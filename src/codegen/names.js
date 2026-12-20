@@ -62,6 +62,18 @@ function functionBaseName(name) {
   return escapeName(name);
 }
 
+/** Properties of objects and functions that a C++ member must not hide. */
+var MEMBER_RESERVED = {};
+['constructor', 'prototype', '__proto__', 'toString', 'valueOf', 'hasOwnProperty',
+  'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'name', 'length', 'caller',
+  'arguments', 'apply', 'call', 'bind'
+].forEach(function (w) { MEMBER_RESERVED[w] = true; });
+
+/** A C++ member name usable as a JavaScript property name. */
+function memberName(name) {
+  return MEMBER_RESERVED[name] ? name + '$' : name;
+}
+
 /** Replaces the characters a JavaScript name cannot hold with `_`. */
 function sanitize(text) {
   return text.replace(/::/g, '_').replace(/[^A-Za-z0-9_]+/g, '_').replace(/_+$/, '')
@@ -144,8 +156,11 @@ function canonical(decl) {
  * @constructor
  * @param {Object} globalNamespace NamespaceDecl of the global namespace.
  */
-function NameTable(globalNamespace) {
+function NameTable(globalNamespace, seed) {
   this.globalNamespace = globalNamespace;
+  this._seed = (seed === undefined || seed === null ? Math.floor(Math.random() * 4294967296) :
+    seed) >>> 0 || 1;
+  this._opaque = {};
   this._names = [];
   this._values = [];
   this._anonymous = 0;
@@ -212,6 +227,95 @@ NameTable.prototype.functionName = function (decl) {
   return this._store(root, name);
 };
 
+/** The function a virtual function overrides first, transitively (its dispatch name). */
+function overrideRoot(decl) {
+  var root = canonical(decl);
+  while (root.overrides && root.overrides.length) {
+    root = canonical(root.overrides[0]);
+  }
+  return root;
+}
+
+/** Next pseudo-random 32-bit value (xorshift32), seeded per build (D-012). */
+NameTable.prototype._next = function () {
+  var x = this._seed;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  this._seed = x >>> 0 || 1;
+  return this._seed;
+};
+
+/**
+ * Opaque name of a private or protected member (D-012): unique in the
+ * build and unrelated to the C++ name.
+ */
+NameTable.prototype.opaqueName = function (decl) {
+  var root = decl.kind === 'FunctionDecl' ? overrideRoot(decl) : canonical(decl);
+  var cached = this._cached(root);
+  var name;
+  if (cached) {
+    return cached;
+  }
+  do {
+    name = '$' + (this._next() % 60466176 + 60466176).toString(36);
+  } while (this._opaque[name]);
+  this._opaque[name] = true;
+  return this._store(root, name);
+};
+
+/** Whether a member is renamed to an opaque name. */
+NameTable.prototype.isHidden = function (decl) {
+  var root = decl.kind === 'FunctionDecl' ? overrideRoot(decl) : canonical(decl);
+  return root.access === 'private' || root.access === 'protected';
+};
+
+/** JavaScript name of a class. */
+NameTable.prototype.recordName = function (rec) {
+  return escapeName(canonical(rec).name || '$anon' + (++this._anonymous));
+};
+
+/** Property name of a data member (field or static). */
+NameTable.prototype.dataMemberName = function (decl) {
+  var root = canonical(decl);
+  return this.isHidden(root) ? this.opaqueName(root) : memberName(root.name);
+};
+
+/** Name of a constructor method (`$init`, `$init$int`, `$copy`, `$move`). */
+NameTable.prototype.constructorName = function (decl) {
+  var ctors;
+  if (decl.isImplicit) {
+    return { 'default': '$init', copy: '$copy', move: '$move' }[decl.special] || '$init';
+  }
+  ctors = (decl.parent.constructors || []).filter(function (c) { return !c.isImplicit; });
+  return ctors.length > 1 ? '$init' + signatureSuffix(decl.type) : '$init';
+};
+
+/**
+ * Property name of a member function. Overriding functions share the name
+ * of the function they override, so that JavaScript dispatches them.
+ */
+NameTable.prototype.methodName = function (decl) {
+  var root;
+  if (decl.methodKind === 'constructor') {
+    return this.constructorName(decl);
+  }
+  if (decl.methodKind === 'destructor') {
+    return '$dtor';
+  }
+  if (decl.isImplicit && decl.special === 'copy-assign') {
+    return '$assign';
+  }
+  if (decl.isImplicit && decl.special === 'move-assign') {
+    return '$moveAssign';
+  }
+  root = overrideRoot(decl);
+  if (this.isHidden(root)) {
+    return this.opaqueName(root);
+  }
+  return memberName(this.functionName(root));
+};
+
 /** Name of a variable of namespace scope. */
 NameTable.prototype.variableName = function (decl) {
   return escapeName(canonical(decl).name);
@@ -242,6 +346,7 @@ function overloadedTemplate(tmpl) {
 module.exports = {
   NameTable: NameTable,
   escapeName: escapeName,
+  overrideRoot: overrideRoot,
   encodeType: encodeType,
   signatureSuffix: signatureSuffix,
   canonical: canonical,

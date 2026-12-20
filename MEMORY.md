@@ -1455,6 +1455,52 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: emitting text directly from the AST (blocks minifier and source
   maps); generating every helper unconditionally (bloats small programs).
 
+### D-075 — Code generation: classes (without inheritance)
+
+- **Status**: Accepted (owner, 2026-12-20, poll: constructors, members, destructors; agent
+  for the rest). Implements D-012 and D-018 for classes.
+- **Decision** (`src/codegen/lower-class.js`):
+  - a class is an ES5 constructor function that creates its fields (zero values; class
+    typed fields start as `null`); this shape is used for both targets until the ES6
+    emitter (ROADMAP) exists;
+  - **constructors are `$init` methods** on the prototype that `return this`:
+    `new P(1, 2)` is `new P().$init$int$int(1, 2)`. The suffix of parameter types is added
+    only when the class has several user-declared constructors; implicit ones are
+    `$init` (default), `$copy`, `$move`. A `return;` inside a constructor returns `this`;
+  - **member functions** are properties of the prototype (static ones of the constructor
+    function), named like free functions (D-073); an overriding function takes the name of
+    the function it overrides, so JavaScript dispatches virtual calls;
+  - **private and protected members** (fields, methods, static data) get opaque names
+    `$xxxxxx` (base 36, unique in the build, from a xorshift generator seeded per build,
+    `options.nameSeed` for reproducible output in tests) and are defined with the helper
+    `$def` (non-enumerable). Public members that would hide JavaScript properties
+    (`name`, `length`, `constructor`, `toString`...) get a trailing `$`;
+  - **initialization order**: member initializers in declaration order, then the body;
+    class-typed members without an initializer use their default constructor; default
+    member initializers are honoured; delegating constructors call `this.$init...`;
+  - **implicit and defaulted special members** (`$init`, `$copy`, `$move`, `$assign`,
+    `$moveAssign`, `$dtor`) are generated field by field only when something uses them;
+  - **destructors** are `$dtor` methods; a class needs one if it declares a non-trivial
+    destructor or has a member that needs one. Local objects (and by-value parameters)
+    of such classes are destroyed in reverse order by `try`/`finally`; `delete p` is
+    `$del(p)` (null-safe), or just `void p` when the class needs no destructor;
+  - pointers and references to class objects are the object references (`&a` and `*p`
+    are the object itself), as D-018; copies are the explicit copy constructor calls that
+    semantic analysis already puts in the AST (D-051);
+  - overloaded operators (member or free) and call operators become method calls;
+    postfix `++`/`--` pass the dummy argument `0`;
+  - static data members: `P.count`, defined after the classes and functions; out-of-line
+    member functions and static member definitions are supported.
+- **Not yet** (reported as errors, ROADMAP Phase 7): inheritance and virtual bases, base
+  initializers, unions, class templates, local classes, array members, initializer lists
+  and aggregate initialization, references and pointers to non-class objects, destructors
+  of temporaries (temporary objects are not destroyed) and of objects declared in `for`
+  or condition statements or directly in `case` labels.
+- **Discarded**: one constructor function per overload (fragile `instanceof` and
+  delegation); methods as instance properties (memory); no destructors on early exit
+  (breaks C++ semantics); creating class-typed fields eagerly in the constructor
+  function (double allocation when a constructor initializes them).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

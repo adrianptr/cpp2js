@@ -16,6 +16,8 @@ var T = require('../semantic/types');
 var I = require('../util/int64');
 var fround = require('../util/fround').fround;
 var Lowering = require('./lower').Lowering;
+var recordOfType = require('./lower').recordOfType;
+var cls = require('./lower-class');
 
 /** The expression under parentheses. */
 function unparen(e) {
@@ -110,10 +112,6 @@ Lowering.prototype._checkType = function (type, range) {
     this.unsupported('64-bit integers', range);
     return false;
   }
-  if (T.isRecord(t)) {
-    this.unsupported('objects of class type', range);
-    return false;
-  }
   if (T.isArray(t)) {
     this.unsupported('arrays', range);
     return false;
@@ -182,6 +180,16 @@ Lowering.prototype.expr = function (e) {
       return J.literal(typeof e.value === 'number' ? e.value : I.toNumber(e.value, false));
     case 'DefaultArgExpr':
       return this.expr(e.param.defaultArg);
+    case 'ThisExpr':
+      return J.thisExpr();
+    case 'MemberExpr':
+      return this._memberExpr(e);
+    case 'ConstructExpr':
+      return this._constructExpr(e);
+    case 'NewExpr':
+      return this._newExpr(e);
+    case 'DeleteExpr':
+      return this._deleteExpr(e);
     case 'InitListExpr':
       if (e.inits.length <= 1 && !T.isRecord(e.type) && !T.isArray(e.type)) {
         return e.inits.length ? this.expr(e.inits[0]) : this.zeroValue(e.type, e.range);
@@ -195,8 +203,7 @@ Lowering.prototype.expr = function (e) {
 };
 
 var KIND_NAMES = {
-  MemberExpr: 'member access', ThisExpr: '\'this\'', ConstructExpr: 'object construction',
-  NewExpr: '\'new\'', DeleteExpr: '\'delete\'', SubscriptExpr: 'subscripts',
+  SubscriptExpr: 'subscripts',
   LambdaExpr: 'lambda expressions', JsExpr: 'inline JavaScript'
 };
 
@@ -249,7 +256,8 @@ Lowering.prototype._declRef = function (e) {
       return this.variableRef(d);
     case 'FunctionDecl':
       if (d.isMethod) {
-        this.unsupported('member functions', e.range);
+        return d.isStatic ? this.staticMemberRef(d) :
+          J.member(J.thisExpr(), this.methodName(d));
       }
       return this.functionRef(d);
     case 'EnumeratorDecl':
@@ -346,8 +354,7 @@ var COMPARE = { '==': '===', '!=': '!==', '<': '<', '>': '>', '<=': '<=', '>=': 
 Lowering.prototype._binaryExpr = function (e) {
   var op = e.operator;
   if (e.function) {
-    this.unsupported('overloaded operators', e.range);
-    return J.literal(null);
+    return this._operatorCall(e.function, [e.left, e.right]);
   }
   if (op === '=') {
     return this._assign(e);
@@ -424,7 +431,7 @@ Lowering.prototype.arithmetic = function (op, a, b, type, range) {
 
 /** Whether an assignable JavaScript expression can be evaluated twice. */
 function isSimpleRef(js) {
-  return js.type === 'Identifier' || (js.type === 'MemberExpression' && !js.computed &&
+  return js.type === 'Identifier' || js.type === 'ThisExpression' || (js.type === 'MemberExpression' && !js.computed &&
     isSimpleRef(js.object));
 }
 
@@ -485,8 +492,8 @@ Lowering.prototype._unaryExpr = function (e) {
   var info;
   var operand;
   if (e.function) {
-    this.unsupported('overloaded operators', e.range);
-    return J.literal(null);
+    return this._operatorCall(e.function, [e.operand], e.isPostfix &&
+      (e.operator === '++' || e.operator === '--'));
   }
   switch (e.operator) {
     case '++':
@@ -508,7 +515,18 @@ Lowering.prototype._unaryExpr = function (e) {
       operand = J.unary('~', this.expr(e.operand));
       return info && !info.signed ? J.binary('>>>', operand, J.literal(0)) : operand;
     case '&':
+      if (recordOfType(e.operand.type) && !T.isReference(e.operand.type) ||
+          (T.isReference(e.operand.type) && recordOfType(e.operand.type))) {
+        // A pointer to a class object is the object reference itself (D-018).
+        return this.expr(e.operand);
+      }
+      this.unsupported('pointers to non-class objects', e.range);
+      return J.literal(null);
     case '*':
+      if (T.isPointer(e.operand.type) && T.isRecord(e.operand.type.pointee.unqualified ||
+          e.operand.type.pointee)) {
+        return this.expr(e.operand);
+      }
       this.unsupported('pointers to non-class objects', e.range);
       return J.literal(null);
     default:
@@ -564,23 +582,101 @@ Lowering.prototype._call = function (e) {
   var callee = unparen(e.callee);
   var self = this;
   var fnType;
+  var args;
   if (callee.kind === 'CastExpr' && callee.conversion === 'FunctionToPointerDecay') {
     callee = unparen(callee.operand);
   }
-  if (callee.kind === 'MemberExpr' || (e['function'] && e['function'].isMethod)) {
-    this.unsupported('member function calls', e.range);
-    return J.literal(null);
+  if (e['function'] && e['function'].isMethod && callee.kind !== 'MemberExpr' &&
+      callee.kind !== 'DeclRefExpr') {
+    return this._operatorCall(e['function'], [e.callee].concat(e.args));
   }
   fnType = T.isPointer(callee.type) ? callee.type.pointee : callee.type;
   if (fnType && fnType.params) {
     fnType.params.forEach(function (p) {
-      if (T.isReference(p)) {
+      if (T.isReference(p) && !recordOfType(p)) {
         self.unsupported('reference parameters', e.range);
       }
     });
     this._checkType(fnType.returnType, e.range);
   }
-  return J.call(this.expr(callee), e.args.map(function (a) { return self.expr(a); }));
+  args = e.args.map(function (a) { return self.expr(a); });
+  return J.call(this.expr(callee), args);
+};
+
+/**
+ * Call of an overloaded operator: a member function is called on the first
+ * operand, a free function gets every operand. A postfix `++`/`--` passes
+ * the dummy `int` argument.
+ */
+Lowering.prototype._operatorCall = function (fn, operands, postfix) {
+  var self = this;
+  var args = operands.map(function (o) { return self.expr(o); });
+  if (postfix) {
+    args.push(J.literal(0));
+  }
+  if (fn.isMethod && !fn.isStatic) {
+    return J.call(J.member(args[0], this.methodName(fn)), args.slice(1));
+  }
+  return J.call(fn.isMethod ? this.staticMemberRef(fn) : this.functionRef(fn), args);
+};
+
+// ---------------------------------------------------------------------------
+// Classes: members, construction, new and delete.
+
+Lowering.prototype._memberExpr = function (e) {
+  var m = e.member;
+  if (e.isQualified) {
+    this.unsupported('qualified member access', e.range);
+  }
+  switch (m.kind) {
+    case 'FieldDecl':
+      return J.member(this.expr(e.object), this.names.dataMemberName(m));
+    case 'VarDecl':
+      return this.staticMemberRef(m);
+    case 'FunctionDecl':
+      return m.isStatic ? this.staticMemberRef(m) :
+        J.member(this.expr(e.object), this.methodName(m));
+    case 'EnumeratorDecl':
+      return J.literal(I.toNumber(m.value, true));
+    default:
+      this.unsupported('members of kind ' + m.kind, e.range);
+      return J.literal(null);
+  }
+};
+
+/** `new C().$init(args)`. */
+Lowering.prototype._constructExpr = function (e) {
+  var rec = recordOfType(e.type);
+  var self = this;
+  if (!e.constructorDecl || !rec) {
+    this.unsupported('aggregate initialization', e.range);
+    return J.literal(null);
+  }
+  return J.call(J.member(this.newObject(rec), this.methodName(e.constructorDecl)),
+    e.args.map(function (a) { return self.expr(a); }));
+};
+
+Lowering.prototype._newExpr = function (e) {
+  if (e.arraySize || !recordOfType(e.allocatedType) || !e.args.length ||
+      e.args[0].kind !== 'ConstructExpr') {
+    this.unsupported('\'new\' of non-class objects and arrays', e.range);
+    return J.literal(null);
+  }
+  return this.expr(e.args[0]);
+};
+
+Lowering.prototype._deleteExpr = function (e) {
+  var pointee = T.isPointer(e.operand.type) ? e.operand.type.pointee : null;
+  var rec = pointee && recordOfType(pointee);
+  if (e.isArray || !rec) {
+    this.unsupported('\'delete\' of non-class objects and arrays', e.range);
+    return J.literal(null);
+  }
+  if (!cls.needsDestructor(rec)) {
+    return J.unary('void', this.expr(e.operand));
+  }
+  this.useMember(rec.destructor);
+  return J.call(J.id(this.helper('$del')), [this.expr(e.operand)]);
 };
 
 module.exports = {

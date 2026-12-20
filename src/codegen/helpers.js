@@ -7,6 +7,20 @@
  */
 
 var HELPERS = {
+  // Defines a non-enumerable, writable property (private members, D-012).
+  $def: [
+    'function $def(object, name, value) {',
+    '  Object.defineProperty(object, name, { value: value, writable: true, configurable: true });',
+    '}'
+  ],
+  // `delete p`: runs the destructor of a non-null object.
+  $del: [
+    'function $del(object) {',
+    '  if (object !== null) {',
+    '    object.$dtor();',
+    '  }',
+    '}'
+  ],
   // 32-bit integer multiplication (ES2015 Math.imul).
   $imul: [
     'var $imul = Math.imul || function (a, b) {',

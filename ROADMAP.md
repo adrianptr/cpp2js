@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 4 / 13   |
+| 7   | Lowering and code generation            | In progress  | 5 / 13   |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 78 / 126 items done.**
+**Overall: 79 / 126 items done.**
 
 ---
 
@@ -149,9 +149,10 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Intermediate representation oriented to JavaScript (D-074).
 - [x] Deterministic name mangling (overloads, namespaces, reserved words) (D-073).
 - [x] Free functions and global variables (D-074).
-- [ ] Classes -> ES5 constructor functions / ES6 classes.
+- [~] Classes -> ES5 constructor functions (D-075); ES6 classes to do; inheritance and
+  initializer lists to do.
 - [ ] Inheritance and virtual dispatch.
-- [ ] Private/protected members as obfuscated non-enumerable properties (D-012).
+- [x] Private/protected members as obfuscated non-enumerable properties (D-012, D-075).
 - [ ] Lambdas -> JavaScript closures (by-value / by-reference captures).
 - [~] Numeric semantics: 32-bit integers, float and division done; 64-bit integers to do.
 - [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
@@ -288,3 +289,5 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-20** — Phase 7 started: first vertical slice of code generation (D-073, D-074);
   free functions, namespaces, overloads and 32-bit arithmetic run end to end; obsolete
   "not implemented" tests replaced, execution tests added.
+- **2026-12-20** — Classes without inheritance (D-075): constructors, methods, statics,
+  special members, destructors at scope exit, opaque private names, overloaded operators.

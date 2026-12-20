@@ -167,6 +167,11 @@ function switchCase(test, consequent) {
   return { test: test, consequent: consequent };
 }
 
+/** `try { block } finally { finalizer }`. */
+function tryFinally(block, finalizer) {
+  return node('TryStatement', { block: block, finalizer: finalizer });
+}
+
 function empty() {
   return node('EmptyStatement', {});
 }
@@ -214,6 +219,7 @@ module.exports = {
   labeled: labeled,
   switchStmt: switchStmt,
   switchCase: switchCase,
+  tryFinally: tryFinally,
   empty: empty,
   rawStmt: rawStmt,
   comment: comment

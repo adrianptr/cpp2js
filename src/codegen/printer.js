@@ -311,6 +311,13 @@ Printer.prototype.stmt = function (s) {
     case 'IfStatement':
       this._if(s, 'if');
       return;
+    case 'TryStatement':
+      this.line('try {');
+      this._body(s.block.body);
+      this.line('} finally {');
+      this._body(s.finalizer.body);
+      this.line('}');
+      return;
     case 'WhileStatement':
       this._withBody('while (' + this.expr(s.test, 0) + ')', s.body);
       return;

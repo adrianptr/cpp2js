@@ -89,7 +89,8 @@ function generateSafely(units, options, diagnostics) {
   try {
     return emit.generate(units.map(function (u) { return u.ast; }), {
       target: options.target || 'es5',
-      platform: options.platform || 'browser'
+      platform: options.platform || 'browser',
+      nameSeed: options.nameSeed
     }, diagnostics);
   } catch (err) {
     if (err instanceof DiagnosticBag.ErrorLimitReached) {

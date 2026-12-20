@@ -46,7 +46,8 @@ function generate(units, options, diagnostics) {
   var lowering = new Lowering({
     diagnostics: diagnostics,
     target: options.target,
-    platform: options.platform
+    platform: options.platform,
+    nameSeed: options.nameSeed
   });
   var errors = diagnostics.errorCount;
   var body = lowering.lowerUnits(units);

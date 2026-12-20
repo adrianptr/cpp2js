@@ -1,0 +1,500 @@
+'use strict';
+
+/**
+ * Lowering of classes (extends Lowering.prototype), D-075.
+ *
+ * A class becomes an ES5 constructor function that creates the fields, with
+ * the member functions on its prototype:
+ *
+ *   function P() { this.x = 0; $def(this, '$k3f9a1', 0); this.f = null; }
+ *   P.prototype.$init$int$int = function (a, b) { ...; return this; };
+ *   P.prototype.dot = function (o) { ... };
+ *   P.count = 0;
+ *
+ * Constructors are `$init` methods (a suffix of parameter types tells the
+ * overloads apart) and `new P(1, 2)` becomes `new P().$init$int$int(1, 2)`.
+ * Destructors are `$dtor` methods, called by `delete` and when a local
+ * object leaves its scope (`try`/`finally`). Private and protected members
+ * get opaque, non-enumerable names (D-012). Implicit special members are
+ * generated only when something uses them.
+ */
+
+var J = require('./js-ast');
+var T = require('../semantic/types');
+var names = require('./names');
+var Lowering = require('./lower').Lowering;
+
+/** The class declaration of a (possibly cv-qualified or reference) type, or null. */
+function recordOf(type) {
+  var t = type;
+  while (t && (T.isReference(t))) {
+    t = t.referee;
+  }
+  t = t && (t.unqualified || t);
+  return t && T.isRecord(t) ? names.canonical(t.decl) : null;
+}
+
+function fieldsOf(rec) {
+  return rec.members.filter(function (m) { return m.kind === 'FieldDecl'; });
+}
+
+/**
+ * Kind of a special member: 'default', 'copy', 'move', 'copy-assign',
+ * 'move-assign', 'destructor', or null.
+ */
+function specialKind(decl) {
+  var p;
+  var t;
+  var rec = decl.parent;
+  if (decl.special) {
+    return decl.special;
+  }
+  if (decl.methodKind === 'destructor') {
+    return 'destructor';
+  }
+  p = decl.params && decl.params[0];
+  if (decl.methodKind === 'constructor') {
+    if (!decl.params.length) {
+      return 'default';
+    }
+  } else if (!(decl.methodKind === 'operator' && decl.name === 'operator=')) {
+    return null;
+  }
+  if (!p || decl.params.length !== 1 || !T.isReference(p.type)) {
+    return null;
+  }
+  t = p.type.referee.unqualified || p.type.referee;
+  if (!T.isRecord(t) || names.canonical(t.decl) !== names.canonical(rec)) {
+    return null;
+  }
+  if (decl.methodKind === 'constructor') {
+    return (p.type.kind === T.TypeKind.RVALUE_REF) ? 'move' : 'copy';
+  }
+  return (p.type.kind === T.TypeKind.RVALUE_REF) ? 'move-assign' : 'copy-assign';
+}
+
+/** Finds a special member of a class (not deleted), or null. */
+function findSpecial(rec, kind) {
+  var list;
+  var i;
+  if (kind === 'destructor') {
+    return rec.destructor || null;
+  }
+  if (kind === 'copy-assign' || kind === 'move-assign') {
+    list = rec.scope.lookupLocal('operator=');
+  } else {
+    list = rec.constructors || [];
+  }
+  for (i = 0; i < list.length; i++) {
+    if (list[i].kind === 'FunctionDecl' && !list[i].isDeleted && specialKind(list[i]) === kind) {
+      return list[i];
+    }
+  }
+  return null;
+}
+
+/** Whether destroying an object of the class needs code (`$dtor`). */
+function needsDestructor(rec) {
+  var d;
+  if (rec.cgNeedsDtor !== undefined) {
+    return rec.cgNeedsDtor;
+  }
+  rec.cgNeedsDtor = false;
+  d = rec.destructor;
+  rec.cgNeedsDtor = !!(d && !d.isImplicit && !d.isDefaulted) || fieldsOf(rec).some(function (f) {
+    var r = !T.isReference(f.type) && recordOf(f.type);
+    return !!r && needsDestructor(r);
+  });
+  return rec.cgNeedsDtor;
+}
+
+// ---------------------------------------------------------------------------
+// References and names.
+
+/** Expression naming a class (`P`, `ns.P`, `Outer.Inner`). */
+Lowering.prototype.recordRef = function (rec) {
+  var root = names.canonical(rec);
+  var name = this.names.recordName(root);
+  if (root.parent && root.parent.kind === 'RecordDecl') {
+    return J.member(this.recordRef(root.parent), name);
+  }
+  return this.qualifiedRef(root.parent, name);
+};
+
+/** Property name of a member function. */
+Lowering.prototype.methodName = function (decl) {
+  this.useMember(decl);
+  return this.names.methodName(decl);
+};
+
+/** Reference to a static member (data or function). */
+Lowering.prototype.staticMemberRef = function (decl) {
+  var root = names.canonical(decl);
+  return J.member(this.recordRef(root.parent), root.kind === 'VarDecl' ?
+    this.names.dataMemberName(root) : this.methodName(root));
+};
+
+/** Marks an implicit or defaulted member as used, so that it gets generated. */
+Lowering.prototype.useMember = function (decl) {
+  if ((decl.isImplicit || (decl.isDefaulted && !decl.body)) && !decl.cgQueued) {
+    decl.cgQueued = true;
+    this.pendingMembers.push(decl);
+  }
+};
+
+/** `new C()`. */
+Lowering.prototype.newObject = function (rec) {
+  return J.newExpr(this.recordRef(rec), []);
+};
+
+// ---------------------------------------------------------------------------
+// Classes.
+
+Lowering.prototype._record = function (rec) {
+  var self = this;
+  var fields;
+  var ctor;
+  var stmts = [];
+  var name;
+  if (rec.cgLowered || !rec.complete) {
+    return;
+  }
+  rec.cgLowered = true;
+  if (rec.tag === 'union') {
+    this.unsupported('unions', rec.range);
+    return;
+  }
+  if (rec.bases && rec.bases.length) {
+    this.unsupported('inheritance', rec.range);
+    return;
+  }
+  if (rec.templateOf || rec.templateArgs) {
+    this.unsupported('class templates', rec.range);
+    return;
+  }
+  name = this.names.recordName(rec);
+  fields = fieldsOf(rec);
+  fields.forEach(function (f) {
+    var value = self.zeroValue(f.type, f.range);
+    if (self.names.isHidden(f)) {
+      stmts.push(J.exprStmt(J.call(J.id(self.helper('$def')), [J.thisExpr(),
+        J.literal(self.names.dataMemberName(f)), value])));
+    } else {
+      stmts.push(J.exprStmt(J.assign(J.member(J.thisExpr(), self.names.dataMemberName(f)),
+        value)));
+    }
+  });
+  ctor = J.functionExpr(name, [], J.block(stmts));
+  if (rec.parent && rec.parent.kind === 'RecordDecl' || !this.names.isGlobal(rec.parent)) {
+    this.classes.push(J.exprStmt(J.assign(this.recordRef(rec), ctor)));
+  } else {
+    this.classes.push(J.functionDecl(name, [], J.block(stmts)));
+  }
+  rec.members.forEach(function (m) {
+    switch (m.kind) {
+      case 'FunctionDecl':
+        if (m.body && !m.isDeleted) {
+          self._method(m);
+        }
+        return;
+      case 'VarDecl':
+        if (m.init) {
+          self._staticMember(m);
+        }
+        return;
+      case 'RecordDecl':
+        self._record(m);
+        return;
+      case 'TemplateDecl':
+        self.unsupported('member templates', m.range);
+        return;
+      default:
+    }
+  });
+};
+
+/** A static data member with an initializer inside the class. */
+Lowering.prototype._staticMember = function (decl) {
+  var name = this.names.dataMemberName(decl);
+  var target = this.recordRef(decl.parent);
+  if (decl.cgEmitted) {
+    return;
+  }
+  decl.cgEmitted = true;
+  if (decl.storage === 'extern') {
+    return;
+  }
+  this.variables.push(this._defineStatic(decl, target, name, this.initialValue(decl)));
+};
+
+/** `P.name = value;` or, for hidden members, `$def(P, '$k', value);`. */
+Lowering.prototype._defineStatic = function (decl, target, name, value) {
+  if (this.names.isHidden(decl)) {
+    return J.exprStmt(J.call(J.id(this.helper('$def')), [target, J.literal(name), value]));
+  }
+  return J.exprStmt(J.assign(J.member(target, name), value));
+};
+
+/** Defines a static data member given outside its class. */
+Lowering.prototype._staticDefinition = function (decl) {
+  var root = names.canonical(decl);
+  var first = root;
+  var inClass;
+  if (decl.init) {
+    inClass = false;
+  } else {
+    inClass = !!(first.init && first.parent === decl.parent);
+  }
+  if (decl.cgEmitted || inClass) {
+    return;
+  }
+  decl.cgEmitted = true;
+  this.variables.push(this._defineStatic(root, this.recordRef(root.parent),
+    this.names.dataMemberName(root), this.initialValue(decl)));
+};
+
+/** A member function with a body (in-class or out-of-line). */
+Lowering.prototype._method = function (decl) {
+  var self = this;
+  var fn;
+  var extra = null;
+  if (decl.cgEmitted) {
+    return;
+  }
+  decl.cgEmitted = true;
+  if (decl.methodKind === 'constructor') {
+    extra = {
+      isConstructor: true,
+      prologue: function () { return self._constructorPrologue(decl); }
+    };
+  } else if (decl.methodKind === 'destructor') {
+    extra = { epilogueFinally: function () { return self._fieldDestructors(decl.parent); } };
+  }
+  fn = this._functionBody(decl, extra);
+  this._addMethod(decl, fn.params, fn.body);
+};
+
+/** Installs a function as a member of the prototype (or of the class when static). */
+Lowering.prototype._addMethod = function (decl, params, body) {
+  var rec = names.canonical(decl.parent);
+  var name = this.names.methodName(decl);
+  var target = decl.isStatic ? this.recordRef(rec) :
+    J.member(this.recordRef(rec), 'prototype');
+  var fn = J.functionExpr(null, params, body);
+  if (this.names.isHidden(decl) && decl.methodKind !== 'constructor' &&
+      decl.methodKind !== 'destructor') {
+    this.methods.push(J.exprStmt(J.call(J.id(this.helper('$def')), [target, J.literal(name),
+      fn])));
+  } else {
+    this.methods.push(J.exprStmt(J.assign(J.member(target, name), fn)));
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Constructors and destructors.
+
+/** The statement `this.field = value;`. */
+Lowering.prototype._setField = function (field, value) {
+  return J.exprStmt(J.assign(J.member(J.thisExpr(), this.names.dataMemberName(field)), value));
+};
+
+/** Member initialization of a user-defined constructor (inside its function context). */
+Lowering.prototype._constructorPrologue = function (decl) {
+  var inits = decl.ctorInits || [];
+  var self = this;
+  var out = [];
+  var delegating = inits.filter(function (i) { return i.isDelegating; })[0];
+  var call;
+  if (delegating) {
+    call = delegating.args[0];
+    if (!call || call.kind !== 'ConstructExpr') {
+      this.unsupported('this delegating constructor', decl.range);
+      return out;
+    }
+    out.push(J.exprStmt(J.call(J.member(J.thisExpr(), this.methodName(call.constructorDecl)),
+      call.args.map(function (a) { return self.expr(a); }))));
+    return out;
+  }
+  if (inits.some(function (i) { return i.base; })) {
+    this.unsupported('base class initializers', decl.range);
+  }
+  fieldsOf(decl.parent).forEach(function (f) {
+    var init = inits.filter(function (i) { return i.member === f; })[0];
+    var value = self._fieldInitialValue(f, init);
+    if (value) {
+      out.push(self._setField(f, value));
+    }
+  });
+  return out;
+};
+
+/** Value a constructor gives a field, or null when it keeps its zero. */
+Lowering.prototype._fieldInitialValue = function (field, init) {
+  var rec = !T.isReference(field.type) && recordOf(field.type);
+  var ctor;
+  if (T.isArray(field.type)) {
+    this.unsupported('array members', field.range);
+    return null;
+  }
+  if (init) {
+    if (!init.args.length) {
+      return rec ? this._defaultConstruct(rec, field.range) : this.zeroValue(field.type,
+        field.range);
+    }
+    return this.expr(init.args[0]);
+  }
+  if (field.init) {
+    return this.expr(field.init);
+  }
+  if (rec) {
+    ctor = this._defaultConstruct(rec, field.range);
+    return ctor;
+  }
+  return null;
+};
+
+/** `new C().$init()` with the default constructor of the class. */
+Lowering.prototype._defaultConstruct = function (rec, range) {
+  var ctor = findSpecial(rec, 'default');
+  var user;
+  if (!ctor) {
+    user = (rec.constructors || []).filter(function (c) {
+      return !c.isDeleted && c.params.every(function (p) { return p.defaultArg; });
+    })[0];
+    ctor = user;
+  }
+  if (!ctor) {
+    this.unsupported('objects without a default constructor', range);
+    return J.literal(null);
+  }
+  return J.call(J.member(this.newObject(rec), this.methodName(ctor)), []);
+};
+
+/** Destructor calls for the fields of a class, in reverse order. */
+Lowering.prototype._fieldDestructors = function (rec) {
+  var out = [];
+  var self = this;
+  fieldsOf(rec).reverse().forEach(function (f) {
+    var r = !T.isReference(f.type) && recordOf(f.type);
+    if (r && needsDestructor(r)) {
+      out.push(J.exprStmt(J.call(J.member(J.member(J.thisExpr(),
+        self.names.dataMemberName(f)), self.methodName(r.destructor)), [])));
+    }
+  });
+  return out;
+};
+
+// ---------------------------------------------------------------------------
+// Implicit special members.
+
+/** Generates the implicit (or defaulted) members used by the program. */
+Lowering.prototype.drainMembers = function () {
+  var decl;
+  while (this.pendingMembers.length) {
+    decl = this.pendingMembers.shift();
+    if (decl.isDeleted) {
+      continue;
+    }
+    this._implicitMember(decl);
+  }
+};
+
+Lowering.prototype._implicitMember = function (decl) {
+  var kind = specialKind(decl);
+  var rec = names.canonical(decl.parent);
+  var self = this;
+  var stmts = [];
+  var params = kind === 'destructor' || kind === 'default' ? [] : ['o'];
+  var o = J.id('o');
+
+  if (!kind) {
+    return;
+  }
+  if (kind === 'destructor') {
+    if (!needsDestructor(rec)) {
+      return;
+    }
+    stmts = this._fieldDestructors(rec);
+  } else if (kind === 'default') {
+    fieldsOf(rec).forEach(function (f) {
+      var value = self._fieldInitialValue(f, null);
+      if (value) {
+        stmts.push(self._setField(f, value));
+      }
+    });
+  } else {
+    fieldsOf(rec).forEach(function (f) {
+      var src = J.member(o, self.names.dataMemberName(f));
+      var field = J.member(J.thisExpr(), self.names.dataMemberName(f));
+      var fr = !T.isReference(f.type) && recordOf(f.type);
+      var special;
+      if (T.isArray(f.type)) {
+        self.unsupported('array members', f.range);
+        return;
+      }
+      if (!fr) {
+        stmts.push(J.exprStmt(J.assign(field, src)));
+      } else if (kind === 'copy' || kind === 'move') {
+        special = (kind === 'move' && findSpecial(fr, 'move')) || findSpecial(fr, 'copy');
+        stmts.push(J.exprStmt(J.assign(field, J.call(J.member(self.newObject(fr),
+          self.methodName(special)), [src]))));
+      } else {
+        special = (kind === 'move-assign' && findSpecial(fr, 'move-assign')) ||
+          findSpecial(fr, 'copy-assign');
+        stmts.push(J.exprStmt(J.call(J.member(field, self.methodName(special)), [src])));
+      }
+    });
+  }
+  if (kind !== 'destructor') {
+    stmts.push(J.returnStmt(J.thisExpr()));
+  }
+  this._addMethod(decl, params, J.block(stmts));
+};
+
+// ---------------------------------------------------------------------------
+// Destruction at the end of a scope.
+
+/** Destructor statements for the local objects a declaration statement creates. */
+Lowering.prototype.localDestructors = function (stmt) {
+  var out = [];
+  var self = this;
+  if (stmt.kind !== 'DeclStmt') {
+    return out;
+  }
+  stmt.decls.slice().reverse().forEach(function (d) {
+    var rec;
+    var name;
+    if (d.kind !== 'VarDecl' || d.storage === 'static' || d.storage === 'extern' ||
+        T.isReference(d.type)) {
+      return;
+    }
+    rec = recordOf(d.type);
+    name = rec && self.fn && self.fn.nameOf(d);
+    if (rec && name && needsDestructor(rec)) {
+      out.push(J.exprStmt(J.call(J.member(J.id(name), self.methodName(rec.destructor)), [])));
+    }
+  });
+  return out;
+};
+
+/** Destructor statements for the by-value parameters of a function. */
+Lowering.prototype.parameterDestructors = function (decl) {
+  var out = [];
+  var self = this;
+  decl.params.slice().reverse().forEach(function (p) {
+    var rec = !T.isReference(p.type) && recordOf(p.type);
+    var name = rec && self.fn.nameOf(p);
+    if (rec && name && needsDestructor(rec)) {
+      out.push(J.exprStmt(J.call(J.member(J.id(name), self.methodName(rec.destructor)), [])));
+    }
+  });
+  return out;
+};
+
+module.exports = {
+  recordOf: recordOf,
+  needsDestructor: needsDestructor,
+  specialKind: specialKind,
+  findSpecial: findSpecial,
+  fieldsOf: fieldsOf
+};

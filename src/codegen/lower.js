@@ -15,6 +15,16 @@ var T = require('../semantic/types');
 var I = require('../util/int64');
 var names = require('./names');
 
+/** The class of a type (through references and qualifiers), or null. */
+function recordOfType(type) {
+  var t = type;
+  while (t && T.isReference(t)) {
+    t = t.referee;
+  }
+  t = t && (t.unqualified || t);
+  return t && T.isRecord(t) ? names.canonical(t.decl) : null;
+}
+
 /**
  * @constructor
  * @param {Object} options `diagnostics`, `target` ('es5' | 'es6'),
@@ -24,13 +34,16 @@ function Lowering(options) {
   this.diagnostics = options.diagnostics;
   this.target = options.target || 'es5';
   this.platform = options.platform || 'browser';
-  this.names = new names.NameTable(options.globalNamespace);
+  this.names = new names.NameTable(options.globalNamespace, options.nameSeed);
   this.globalNamespace = options.globalNamespace;
   // Runtime helpers used by the generated code (emitted once, D-074).
   this.helpers = {};
   // Top-level JavaScript names, which local names must not hide.
   this.topLevelNames = {};
   this.namespaces = [];
+  this.classes = [];
+  this.methods = [];
+  this.pendingMembers = [];
   this.functions = [];
   this.variables = [];
   this.fn = null;
@@ -80,7 +93,8 @@ Lowering.prototype.lowerUnits = function (units) {
       }
     });
   });
-  return this.namespaces.concat(this.functions, this.variables);
+  this.drainMembers();
+  return this.namespaces.concat(this.classes, this.methods, this.functions, this.variables);
 };
 
 /** Names declared in the global namespace, reserved for the whole bundle. */
@@ -91,7 +105,9 @@ Lowering.prototype._collectTopLevelNames = function (decls) {
       self._collectTopLevelNames(d.decls);
     } else if (d.kind === 'NamespaceDecl') {
       self.topLevelNames[self.names.namespaceName(d)] = true;
-    } else if (d.kind === 'FunctionDecl') {
+    } else if (d.kind === 'RecordDecl' && d.name) {
+      self.topLevelNames[self.names.recordName(d)] = true;
+    } else if (d.kind === 'FunctionDecl' && !d.isMethod) {
       self.topLevelNames[self.names.functionName(d)] = true;
     } else if (d.kind === 'VarDecl') {
       self.topLevelNames[self.names.variableName(d)] = true;
@@ -119,12 +135,14 @@ Lowering.prototype._declaration = function (d) {
       }
       return;
     case 'VarDecl':
-      this._globalVariable(d);
+      if (d.parent && d.parent.kind === 'RecordDecl') {
+        this._staticDefinition(d);
+      } else {
+        this._globalVariable(d);
+      }
       return;
     case 'RecordDecl':
-      if (d.isDefined || d.members && d.members.length) {
-        this.unsupported('classes', d.range);
-      }
+      this._record(d);
       return;
     case 'TypedefDecl':
     case 'EnumDecl':
@@ -254,7 +272,7 @@ Lowering.prototype._functionDefinition = function (decl) {
   var name = this.names.functionName(decl);
   var fn;
   if (decl.isMethod) {
-    this.unsupported('member functions', decl.range);
+    this._method(decl);
     return;
   }
   fn = this._functionBody(decl);
@@ -271,21 +289,31 @@ Lowering.prototype._functionDefinition = function (decl) {
 };
 
 /** Parameters and body of a function. */
-Lowering.prototype._functionBody = function (decl) {
+Lowering.prototype._functionBody = function (decl, extra) {
   var saved = this.fn;
   var ctx = new FunctionContext(decl, this.topLevelNames);
   var params;
   var body;
+  var tail;
   var self = this;
   this.fn = ctx;
   try {
+    ctx.isConstructor = !!(extra && extra.isConstructor);
     params = decl.params.map(function (p) {
-      if (T.isReference(p.type)) {
+      if (T.isReference(p.type) && !recordOfType(p.type)) {
         self.unsupported('reference parameters', p.range);
       }
       return ctx.declare(p);
     });
-    body = this.compound(decl.body);
+    body = (extra && extra.prologue ? extra.prologue() : []).concat(this.compound(decl.body));
+    if (extra && extra.isConstructor) {
+      body.push(J.returnStmt(J.thisExpr()));
+    }
+    tail = (extra && extra.epilogueFinally ? extra.epilogueFinally() : [])
+      .concat(this.parameterDestructors(decl));
+    if (tail.length) {
+      body = [J.tryFinally(J.block(body), J.block(tail))];
+    }
     if (ctx.temps.length) {
       body.unshift(J.varDecl('var', ctx.temps.map(function (t) { return { name: t }; })));
     }
@@ -310,7 +338,10 @@ Lowering.prototype.zeroValue = function (type, range) {
     }
     return J.literal(0);
   }
-  if (T.isPointer(t)) {
+  if (T.isPointer(t) || T.isReference(type)) {
+    return J.literal(null);
+  }
+  if (recordOfType(t)) {
     return J.literal(null);
   }
   this.unsupported('objects of type ' + T.typeToString(type), range);
@@ -334,7 +365,10 @@ Lowering.prototype.initialValue = function (decl) {
 Lowering.prototype.isSupportedObjectType = function (type) {
   var t = type.unqualified || type;
   if (T.isReference(type)) {
-    return false;
+    return !!recordOfType(type);
+  }
+  if (recordOfType(t)) {
+    return true;
   }
   if (T.isIntegral(t) || T.isEnum(t)) {
     return T.sizeOf(t) <= 4;
@@ -376,6 +410,9 @@ Lowering.prototype.variableRef = function (decl) {
     return J.id(names.escapeName(decl.name));
   }
   root = names.canonical(decl);
+  if (root.parent && root.parent.kind === 'RecordDecl') {
+    return this.staticMemberRef(root);
+  }
   return this.qualifiedRef(root.parent, this.names.variableName(root));
 };
 
@@ -384,11 +421,26 @@ Lowering.prototype.variableRef = function (decl) {
 
 /** Statements of a compound statement. */
 Lowering.prototype.compound = function (stmt) {
+  return this.stmtList(stmt.stmts || []);
+};
+
+/**
+ * Lowers a sequence of statements; the statements after a local object whose
+ * class has a destructor run inside `try`/`finally`, so that the destructor
+ * runs when the scope is left in any way.
+ */
+Lowering.prototype.stmtList = function (stmts) {
   var out = [];
-  var self = this;
-  (stmt.stmts || []).forEach(function (s) {
-    self.stmt(s, out);
-  });
+  var i;
+  var dtors;
+  for (i = 0; i < stmts.length; i++) {
+    this.stmt(stmts[i], out);
+    dtors = this.localDestructors(stmts[i]);
+    if (dtors.length) {
+      out.push(J.tryFinally(J.block(this.stmtList(stmts.slice(i + 1))), J.block(dtors)));
+      break;
+    }
+  }
   return out;
 };
 
@@ -415,7 +467,8 @@ Lowering.prototype.stmt = function (s, out) {
       s.decls.forEach(function (d) { self._localDeclaration(d, out); });
       return;
     case 'ReturnStmt':
-      out.push(J.returnStmt(s.value ? this.expr(s.value) : null));
+      out.push(J.returnStmt(s.value ? this.expr(s.value) : (this.fn && this.fn.isConstructor ?
+        J.thisExpr() : null)));
       return;
     case 'IfStmt':
       this._if(s, out);
@@ -608,7 +661,9 @@ Lowering.prototype._switch = function (s, out) {
 };
 
 module.exports = {
-  Lowering: Lowering
+  Lowering: Lowering,
+  recordOfType: recordOfType
 };
 
+require('./lower-class');
 require('./lower-expr');
