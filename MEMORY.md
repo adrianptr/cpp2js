@@ -1501,6 +1501,34 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   (breaks C++ semantics); creating class-typed fields eagerly in the constructor
   function (double allocation when a constructor initializes them).
 
+### D-076 — Code generation: single inheritance and virtual functions
+
+- **Status**: Accepted (agent, 2026-12-20; follows D-075 and the single inheritance of D-010).
+- **Decision** (`lower-class.js`, `names.js`):
+  - a derived class calls the constructor function of its base (`B.call(this)`, only when the
+    base chain has fields) and the helper `$extends(D, B)` sets up the prototype chain
+    (`Object.create`, non-enumerable `constructor`); a base class is lowered before its
+    derived classes;
+  - **base subobjects are initialized by name, not by dispatch**: constructors, destructors,
+    copy and assignment of the base are called as `B.prototype.$init.call(this, ...)`,
+    because the derived class defines methods with the same names. Order: bases, then fields
+    (D-075); destructors run the body, the fields in reverse, then the base's `$dtor`;
+  - **virtual dispatch is JavaScript dispatch**: an overriding function has the name of the
+    function it overrides (D-075), so `p->f()` is `p.f()`. `Base::f()` is not virtual and
+    becomes `B.prototype.f.call(obj, ...)`;
+  - **hiding**: a member that hides a base-class member of the same C++ name (field, static
+    or function, unless it overrides) gets the suffix `$$Class` (`g$$D`), because JavaScript
+    would merge the two properties;
+  - `DerivedToBase`, `BaseToDerived` and `MaterializeTemporary` conversions are no-ops;
+    destructors of bases count in `needsDestructor`.
+- **Not yet**: multiple and virtual inheritance (errors), inherited constructors (rejected by
+  semantic analysis). **Known limits**: a virtual call made inside a constructor or
+  destructor dispatches to the most derived class, not the class under construction
+  (C++11 12.7/4); a non-virtual `operator=` called through a base reference runs the
+  derived class's `$assign`.
+- **Discarded**: copying base members into the derived prototype; per-class name prefixes
+  for every member (unreadable output).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

@@ -120,3 +120,39 @@ test('classes: namespaces, statics, reserved member names, by-value parameters',
   assert.equal(run(text), 235);
   assert.equal(run(text, 'es6'), 235);
 });
+
+test('inheritance: virtual dispatch, hiding and qualified calls', function () {
+  var text = 'struct B { int x; B(int a) : x(a) {} virtual int f() { return x; } int g() { return 1; }\n' +
+    ' virtual ~B() {} };\n' +
+    'struct D : B { int y; D() : B(3), y(4) {} int f() { return B::f() + y; } int g() { return 2; } };\n' +
+    'int main() { D d; B &r = d; B *p = &d; return r.f() * 100 + p->g() * 10 + d.g(); }';
+  assert.equal(run(text), 712);
+});
+
+test('inheritance: abstract classes, three levels and implicit constructors', function () {
+  var text = 'struct Shape { virtual int area() const = 0; int twice() const { return 2 * area(); } };\n' +
+    'struct Rect : Shape { int w, h; Rect(int a, int b) : w(a), h(b) {} int area() const { return w * h; } };\n' +
+    'struct Sq : Rect { Sq(int s) : Rect(s, s) {} int area() const { return Rect::area() + 1; } };\n' +
+    'struct Tagged : Sq { int tag = 9; Tagged() : Sq(2) {} };\n' +
+    'int total(const Shape &s) { return s.twice(); }\n' +
+    'int main() { Rect r(2, 3); Sq q(3); Tagged t; Tagged c = t; Shape *p = &q;' +
+    ' return total(r) * 1000 + total(q) * 10 + c.area() + c.tag + p->area(); }';
+  assert.equal(run(text), 12000 + 200 + 5 + 9 + 10);
+});
+
+test('inheritance: destructors and member initialization order', function () {
+  var text = 'int log = 0;\n' +
+    'struct A { int i; A(int v) : i(v) { log = log * 10 + 1; } virtual ~A() { log = log * 10 + 4; } };\n' +
+    'struct M { M() { log = log * 10 + 2; } ~M() { log = log * 10 + 5; } };\n' +
+    'struct B : A { M m; B() : A(1) { log = log * 10 + 3; } ~B() { log = log * 10 + 6; } };\n' +
+    'int main() { { B b; } int first = log; log = 0; A *p = new B(); delete p;\n' +
+    ' return first == 123654 && log == 123654 ? 1 : 0; }';
+  assert.equal(run(text), 1);
+});
+
+test('inheritance: protected members and fields that hide base fields', function () {
+  var text = 'struct A { protected: int v; public: A() : v(1) {} int a() const { return v; } };\n' +
+    'struct B : A { int v; B() : v(20) {} int sum() const { return A::v + v; } int b() const { return v; } };\n' +
+    'int main() { B b; A &a = b; return a.a() * 100 + b.b() + b.sum() * 1000; }';
+  assert.equal(run(text), 21120);
+});

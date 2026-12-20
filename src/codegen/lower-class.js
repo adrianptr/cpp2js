@@ -34,6 +34,11 @@ function recordOf(type) {
   return t && T.isRecord(t) ? names.canonical(t.decl) : null;
 }
 
+/** Whether instances of the class (or of its bases) have data members. */
+function hasFields(rec) {
+  return fieldsOf(rec).length > 0 || names.baseRecords(rec).some(hasFields);
+}
+
 function fieldsOf(rec) {
   return rec.members.filter(function (m) { return m.kind === 'FieldDecl'; });
 }
@@ -104,7 +109,7 @@ function needsDestructor(rec) {
   rec.cgNeedsDtor = !!(d && !d.isImplicit && !d.isDefaulted) || fieldsOf(rec).some(function (f) {
     var r = !T.isReference(f.type) && recordOf(f.type);
     return !!r && needsDestructor(r);
-  });
+  }) || names.baseRecords(rec).some(needsDestructor);
   return rec.cgNeedsDtor;
 }
 
@@ -156,6 +161,7 @@ Lowering.prototype._record = function (rec) {
   var ctor;
   var stmts = [];
   var name;
+  var base;
   if (rec.cgLowered || !rec.complete) {
     return;
   }
@@ -164,9 +170,20 @@ Lowering.prototype._record = function (rec) {
     this.unsupported('unions', rec.range);
     return;
   }
-  if (rec.bases && rec.bases.length) {
-    this.unsupported('inheritance', rec.range);
+  if (rec.bases && rec.bases.length > 1) {
+    this.unsupported('multiple inheritance', rec.range);
     return;
+  }
+  if (rec.bases && rec.bases.length && rec.bases[0].isVirtual) {
+    this.unsupported('virtual base classes', rec.range);
+    return;
+  }
+  base = rec.bases && rec.bases.length ? recordOf(rec.bases[0].type) : null;
+  if (base) {
+    this._record(base);
+    if (hasFields(base)) {
+      stmts.push(J.exprStmt(J.call(J.member(this.recordRef(base), 'call'), [J.thisExpr()])));
+    }
   }
   if (rec.templateOf || rec.templateArgs) {
     this.unsupported('class templates', rec.range);
@@ -189,6 +206,10 @@ Lowering.prototype._record = function (rec) {
     this.classes.push(J.exprStmt(J.assign(this.recordRef(rec), ctor)));
   } else {
     this.classes.push(J.functionDecl(name, [], J.block(stmts)));
+  }
+  if (base) {
+    this.classes.push(J.exprStmt(J.call(J.id(this.helper('$extends')),
+      [this.recordRef(rec), this.recordRef(base)])));
   }
   rec.members.forEach(function (m) {
     switch (m.kind) {
@@ -315,9 +336,19 @@ Lowering.prototype._constructorPrologue = function (decl) {
       call.args.map(function (a) { return self.expr(a); }))));
     return out;
   }
-  if (inits.some(function (i) { return i.base; })) {
-    this.unsupported('base class initializers', decl.range);
-  }
+  names.baseRecords(decl.parent).forEach(function (base) {
+    var init = inits.filter(function (i) { return i.base; })[0];
+    var call;
+    if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
+      call = self._baseCall(base, init.args[0].constructorDecl, init.args[0].args.map(
+        function (a) { return self.expr(a); }));
+    } else {
+      call = self._baseDefault(base, decl.range);
+    }
+    if (call) {
+      out.push(J.exprStmt(call));
+    }
+  });
   fieldsOf(decl.parent).forEach(function (f) {
     var init = inits.filter(function (i) { return i.member === f; })[0];
     var value = self._fieldInitialValue(f, init);
@@ -326,6 +357,22 @@ Lowering.prototype._constructorPrologue = function (decl) {
     }
   });
   return out;
+};
+
+/** `Base.prototype.name.call(this, args)`: a base member function, not the overriding one. */
+Lowering.prototype._baseCall = function (base, fn, args) {
+  return J.call(J.member(J.member(J.member(this.recordRef(base), 'prototype'),
+    this.methodName(fn)), 'call'), [J.thisExpr()].concat(args));
+};
+
+/** Default initialization of a base class subobject. */
+Lowering.prototype._baseDefault = function (base, range) {
+  var ctor = this._defaultConstructor(base);
+  if (!ctor) {
+    this.unsupported('base classes without a default constructor', range);
+    return null;
+  }
+  return this._baseCall(base, ctor, []);
 };
 
 /** Value a constructor gives a field, or null when it keeps its zero. */
@@ -355,14 +402,7 @@ Lowering.prototype._fieldInitialValue = function (field, init) {
 
 /** `new C().$init()` with the default constructor of the class. */
 Lowering.prototype._defaultConstruct = function (rec, range) {
-  var ctor = findSpecial(rec, 'default');
-  var user;
-  if (!ctor) {
-    user = (rec.constructors || []).filter(function (c) {
-      return !c.isDeleted && c.params.every(function (p) { return p.defaultArg; });
-    })[0];
-    ctor = user;
-  }
+  var ctor = this._defaultConstructor(rec);
   if (!ctor) {
     this.unsupported('objects without a default constructor', range);
     return J.literal(null);
@@ -370,7 +410,14 @@ Lowering.prototype._defaultConstruct = function (rec, range) {
   return J.call(J.member(this.newObject(rec), this.methodName(ctor)), []);
 };
 
-/** Destructor calls for the fields of a class, in reverse order. */
+/** The constructor that default-initializes a class, or null. */
+Lowering.prototype._defaultConstructor = function (rec) {
+  return findSpecial(rec, 'default') || (rec.constructors || []).filter(function (c) {
+    return !c.isDeleted && c.params.every(function (p) { return p.defaultArg; });
+  })[0] || null;
+};
+
+/** Destructor calls for the fields of a class, in reverse order, then its base. */
 Lowering.prototype._fieldDestructors = function (rec) {
   var out = [];
   var self = this;
@@ -379,6 +426,11 @@ Lowering.prototype._fieldDestructors = function (rec) {
     if (r && needsDestructor(r)) {
       out.push(J.exprStmt(J.call(J.member(J.member(J.thisExpr(),
         self.names.dataMemberName(f)), self.methodName(r.destructor)), [])));
+    }
+  });
+  names.baseRecords(rec).forEach(function (base) {
+    if (needsDestructor(base)) {
+      out.push(J.exprStmt(self._baseCall(base, base.destructor, [])));
     }
   });
   return out;
@@ -416,6 +468,12 @@ Lowering.prototype._implicitMember = function (decl) {
     }
     stmts = this._fieldDestructors(rec);
   } else if (kind === 'default') {
+    names.baseRecords(rec).forEach(function (base) {
+      var call = self._baseDefault(base, rec.range);
+      if (call) {
+        stmts.push(J.exprStmt(call));
+      }
+    });
     fieldsOf(rec).forEach(function (f) {
       var value = self._fieldInitialValue(f, null);
       if (value) {
@@ -423,6 +481,13 @@ Lowering.prototype._implicitMember = function (decl) {
       }
     });
   } else {
+    names.baseRecords(rec).forEach(function (base) {
+      var special = kind === 'copy' || kind === 'move' ?
+        (kind === 'move' && findSpecial(base, 'move')) || findSpecial(base, 'copy') :
+        (kind === 'move-assign' && findSpecial(base, 'move-assign')) ||
+        findSpecial(base, 'copy-assign');
+      stmts.push(J.exprStmt(self._baseCall(base, special, [o])));
+    });
     fieldsOf(rec).forEach(function (f) {
       var src = J.member(o, self.names.dataMemberName(f));
       var field = J.member(J.thisExpr(), self.names.dataMemberName(f));

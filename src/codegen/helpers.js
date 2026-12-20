@@ -13,6 +13,14 @@ var HELPERS = {
     '  Object.defineProperty(object, name, { value: value, writable: true, configurable: true });',
     '}'
   ],
+  // Derived class: the prototype chain of single inheritance.
+  $extends: [
+    'function $extends(derived, base) {',
+    '  derived.prototype = Object.create(base.prototype);',
+    '  Object.defineProperty(derived.prototype, \'constructor\',',
+    '    { value: derived, writable: true, configurable: true });',
+    '}'
+  ],
   // `delete p`: runs the destructor of a non-null object.
   $del: [
     'function $del(object) {',

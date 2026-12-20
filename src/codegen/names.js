@@ -278,7 +278,8 @@ NameTable.prototype.recordName = function (rec) {
 /** Property name of a data member (field or static). */
 NameTable.prototype.dataMemberName = function (decl) {
   var root = canonical(decl);
-  return this.isHidden(root) ? this.opaqueName(root) : memberName(root.name);
+  return this.isHidden(root) ? this.opaqueName(root) : memberName(root.name) +
+    this._hiding(root);
 };
 
 /** Name of a constructor method (`$init`, `$init$int`, `$copy`, `$move`). */
@@ -313,7 +314,35 @@ NameTable.prototype.methodName = function (decl) {
   if (this.isHidden(root)) {
     return this.opaqueName(root);
   }
-  return memberName(this.functionName(root));
+  return memberName(this.functionName(root)) + (root.overrides && root.overrides.length ? '' :
+    this._hiding(root));
+};
+
+/** Class declarations of the direct bases of a class. */
+function baseRecords(rec) {
+  return (canonical(rec).bases || []).map(function (b) {
+    return canonical((b.type.unqualified || b.type).decl);
+  });
+}
+
+/** Whether some ancestor of the class declares a member called `name`. */
+function ancestorDeclares(rec, name) {
+  return baseRecords(rec).some(function (base) {
+    return base.members.some(function (m) {
+      return m.name === name && (m.kind === 'FieldDecl' || m.kind === 'VarDecl' ||
+        (m.kind === 'FunctionDecl' && !m.methodKind));
+    }) || ancestorDeclares(base, name);
+  });
+}
+
+/**
+ * Suffix that keeps a member from replacing a member of a base class with
+ * the same name that it hides (C++ keeps both; JavaScript properties would
+ * collapse into one).
+ */
+NameTable.prototype._hiding = function (decl) {
+  return decl.parent && ancestorDeclares(decl.parent, decl.name) ?
+    '$$' + this.recordName(decl.parent) : '';
 };
 
 /** Name of a variable of namespace scope. */
@@ -347,6 +376,7 @@ module.exports = {
   NameTable: NameTable,
   escapeName: escapeName,
   overrideRoot: overrideRoot,
+  baseRecords: baseRecords,
   encodeType: encodeType,
   signatureSuffix: signatureSuffix,
   canonical: canonical,

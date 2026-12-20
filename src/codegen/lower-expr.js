@@ -279,6 +279,9 @@ Lowering.prototype._cast = function (e) {
   switch (e.conversion) {
     case 'LValueToRValue':
     case 'NoOp':
+    case 'DerivedToBase':
+    case 'BaseToDerived':
+    case 'MaterializeTemporary':
     case 'FunctionToPointerDecay':
       return this.expr(e.operand);
     case 'ArrayToPointerDecay':
@@ -600,6 +603,12 @@ Lowering.prototype._call = function (e) {
     this._checkType(fnType.returnType, e.range);
   }
   args = e.args.map(function (a) { return self.expr(a); });
+  if (callee.kind === 'MemberExpr' && callee.isQualified && callee.member.kind === 'FunctionDecl' &&
+      !callee.member.isStatic) {
+    // `Base::f()` is not a virtual call: it names the function of that class.
+    return J.call(J.member(J.member(J.member(this.recordRef(callee.member.parent), 'prototype'),
+      this.methodName(callee.member)), 'call'), [this.expr(callee.object)].concat(args));
+  }
   return J.call(this.expr(callee), args);
 };
 
@@ -625,9 +634,6 @@ Lowering.prototype._operatorCall = function (fn, operands, postfix) {
 
 Lowering.prototype._memberExpr = function (e) {
   var m = e.member;
-  if (e.isQualified) {
-    this.unsupported('qualified member access', e.range);
-  }
   switch (m.kind) {
     case 'FieldDecl':
       return J.member(this.expr(e.object), this.names.dataMemberName(m));
