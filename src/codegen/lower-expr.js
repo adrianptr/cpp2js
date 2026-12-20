@@ -18,6 +18,11 @@ var fround = require('../util/fround').fround;
 var Lowering = require('./lower').Lowering;
 var recordOfType = require('./lower').recordOfType;
 var cls = require('./lower-class');
+var ptr = require('./lower-ptr');
+
+function unqual(type) {
+  return type && (type.unqualified || type);
+}
 
 /** The expression under parentheses. */
 function unparen(e) {
@@ -112,10 +117,6 @@ Lowering.prototype._checkType = function (type, range) {
     this.unsupported('64-bit integers', range);
     return false;
   }
-  if (T.isArray(t)) {
-    this.unsupported('arrays', range);
-    return false;
-  }
   return true;
 };
 
@@ -170,12 +171,12 @@ Lowering.prototype.expr = function (e) {
     case 'UnaryExpr':
       return this._unaryExpr(e);
     case 'ConditionalExpr':
-      if (e.valueCategory === 'lvalue') {
-        this.unsupported('conditional expressions used as lvalues', e.range);
+      if (e.valueCategory === 'lvalue' && ptr.isScalarType(e.type)) {
+        return this.getValue(e);
       }
       return J.conditional(this.expr(e.condition), this.expr(e.then), this.expr(e.otherwise));
     case 'CallExpr':
-      return this._call(e);
+      return this.returnsScalarReference(e) ? this.getValue(e) : this._call(e);
     case 'SizeofExpr':
       return J.literal(typeof e.value === 'number' ? e.value : I.toNumber(e.value, false));
     case 'DefaultArgExpr':
@@ -191,11 +192,9 @@ Lowering.prototype.expr = function (e) {
     case 'DeleteExpr':
       return this._deleteExpr(e);
     case 'InitListExpr':
-      if (e.inits.length <= 1 && !T.isRecord(e.type) && !T.isArray(e.type)) {
-        return e.inits.length ? this.expr(e.inits[0]) : this.zeroValue(e.type, e.range);
-      }
-      this.unsupported('initializer lists', e.range);
-      return J.literal(null);
+      return this.initListValue(e);
+    case 'SubscriptExpr':
+      return this.getValue(e);
     default:
       this.unsupported(describeKind(e.kind), e.range);
       return J.literal(null);
@@ -203,7 +202,7 @@ Lowering.prototype.expr = function (e) {
 };
 
 var KIND_NAMES = {
-  SubscriptExpr: 'subscripts',
+
   LambdaExpr: 'lambda expressions', JsExpr: 'inline JavaScript'
 };
 
@@ -253,7 +252,7 @@ Lowering.prototype._declRef = function (e) {
         this.unsupported('lambda captures', e.range);
       }
       this._checkType(T.removeReference(d.type), e.range);
-      return this.variableRef(d);
+      return ptr.isScalarType(T.removeReference(d.type)) ? this.getValue(e) : this.variableRef(d);
     case 'FunctionDecl':
       if (d.isMethod) {
         return d.isStatic ? this.staticMemberRef(d) :
@@ -288,8 +287,16 @@ Lowering.prototype._cast = function (e) {
       if (unparen(e.operand).kind === 'StringLiteral') {
         return this.expr(e.operand);
       }
-      this.unsupported('arrays', e.range);
-      return J.literal(null);
+      this.noteClassCells(ptr.elementOf(e.operand.type));
+      return this.ptrNew(this.expr(e.operand), J.literal(0));
+    case 'BitCast':
+      if (T.isPointer(unqual(from)) && T.isPointer(unqual(to)) &&
+          (T.isVoid(unqual(unqual(from).pointee)) || T.isVoid(unqual(unqual(to).pointee)) ||
+          (recordOfType(unqual(from).pointee) && recordOfType(unqual(to).pointee)))) {
+        return this.expr(e.operand);
+      }
+      this.unsupported('this reinterpretation of a pointer', e.range);
+      return this.expr(e.operand);
     case 'ToVoid':
       return J.unary('void', this.expr(e.operand));
     case 'NullToPointer':
@@ -372,23 +379,15 @@ Lowering.prototype._binaryExpr = function (e) {
     return J.binary(op, this.expr(e.left), this.expr(e.right));
   }
   if (COMPARE[op]) {
-    if (T.isPointer(e.left.type) && !T.isNullPointer(e.left.type)) {
-      this._checkPointer(e.left.type, e.range);
+    if (T.isPointer(unqual(e.left.type)) || T.isPointer(unqual(e.right.type))) {
+      return this.pointerComparison(e, COMPARE);
     }
     return J.binary(COMPARE[op], this.expr(e.left), this.expr(e.right));
   }
-  if (T.isPointer(e.left.type) || T.isPointer(e.right.type)) {
-    this.unsupported('pointer arithmetic', e.range);
-    return J.literal(null);
+  if (T.isPointer(unqual(e.left.type)) || T.isPointer(unqual(e.right.type))) {
+    return this.pointerArithmetic(e);
   }
   return this.arithmetic(op, this.expr(e.left), this.expr(e.right), e.type, e.range);
-};
-
-Lowering.prototype._checkPointer = function (type, range) {
-  if (!T.isRecord(type.pointee) && !T.isFunction(type.pointee)) {
-    // Pointers to scalars need the cell helper of D-018.
-    this.unsupported('pointers to non-class objects', range);
-  }
 };
 
 /**
@@ -432,26 +431,13 @@ Lowering.prototype.arithmetic = function (op, a, b, type, range) {
   return J.literal(0);
 };
 
-/** Whether an assignable JavaScript expression can be evaluated twice. */
-function isSimpleRef(js) {
-  return js.type === 'Identifier' || js.type === 'ThisExpression' || (js.type === 'MemberExpression' && !js.computed &&
-    isSimpleRef(js.object));
-}
-
-Lowering.prototype._lvalue = function (e) {
-  var js = this.expr(e);
-  if (!isSimpleRef(js)) {
-    this.unsupported('assignment to this kind of expression', e.range);
-  }
-  return js;
-};
-
 Lowering.prototype._assign = function (e) {
-  var target = this._lvalue(e.left);
+  var pl;
   if (!this._checkType(e.left.type, e.range)) {
     return J.literal(null);
   }
-  return J.assign(target, this.expr(e.right));
+  pl = this.place(e.left);
+  return this.afterPlace(pl, this.setPlace(pl, this.expr(e.right)));
 };
 
 /**
@@ -460,17 +446,21 @@ Lowering.prototype._assign = function (e) {
  */
 Lowering.prototype._compoundAssign = function (e) {
   var op = e.operator.slice(0, -1);
-  var target = this._lvalue(e.left);
+  var pl;
   var lhsType = e.left.type;
   var compType = e.computationType || e.type;
-  var current = target;
+  var current;
   var value;
   if (!this._checkType(lhsType, e.range)) {
     return J.literal(null);
   }
-  if (T.isPointer(lhsType)) {
-    this.unsupported('pointer arithmetic', e.range);
-    return J.literal(null);
+  pl = this.dup(this.place(e.left));
+  current = this.getPlace(pl);
+  if (T.isPointer(unqual(lhsType))) {
+    this.noteClassCells(unqual(lhsType).pointee);
+    value = this.padd(current, op === '-' ? J.unary('-', this.expr(e.right)) :
+      this.expr(e.right));
+    return this.afterPlace(pl, this.setPlace(pl, value));
   }
   if (intInfo(lhsType) && intInfo(compType)) {
     current = this.convertInt(current, lhsType, compType);
@@ -488,7 +478,7 @@ Lowering.prototype._compoundAssign = function (e) {
   } else if (isFloat(lhsType) && !isFloat(compType)) {
     value = this.fround(value);
   }
-  return J.assign(target, value);
+  return this.afterPlace(pl, this.setPlace(pl, value));
 };
 
 Lowering.prototype._unaryExpr = function (e) {
@@ -518,20 +508,20 @@ Lowering.prototype._unaryExpr = function (e) {
       operand = J.unary('~', this.expr(e.operand));
       return info && !info.signed ? J.binary('>>>', operand, J.literal(0)) : operand;
     case '&':
-      if (recordOfType(e.operand.type) && !T.isReference(e.operand.type) ||
-          (T.isReference(e.operand.type) && recordOfType(e.operand.type))) {
-        // A pointer to a class object is the object reference itself (D-018).
+      if (recordOfType(e.operand.type) && !T.isReference(e.operand.type)) {
+        // A pointer to a class object is the object reference itself (D-018),
+        // except for an element of an array when pointers may be cells.
+        if (this.classCells() && unparen(e.operand).kind === 'SubscriptExpr') {
+          return this.address(e.operand);
+        }
         return this.expr(e.operand);
       }
-      this.unsupported('pointers to non-class objects', e.range);
-      return J.literal(null);
+      if (T.isFunction(unqual(e.operand.type))) {
+        return this.expr(e.operand);
+      }
+      return this.address(e.operand);
     case '*':
-      if (T.isPointer(e.operand.type) && T.isRecord(e.operand.type.pointee.unqualified ||
-          e.operand.type.pointee)) {
-        return this.expr(e.operand);
-      }
-      this.unsupported('pointers to non-class objects', e.range);
-      return J.literal(null);
+      return this.getValue(e);
     default:
       this.unsupported('the operator \'' + e.operator + '\'', e.range);
       return J.literal(null);
@@ -541,41 +531,52 @@ Lowering.prototype._unaryExpr = function (e) {
 /**
  * `++x`, `x--`... With `discard`, the value is not needed. The old value
  * of an integer is recomputed from the new one (`(x = x + 1 | 0) - 1 | 0`
- * wraps back exactly); floating-point values use a temporary.
+ * wraps back exactly); other types use a temporary.
  */
 Lowering.prototype._incDec = function (e, discard) {
-  var target = this._lvalue(e.operand);
   var type = e.operand.type;
   var info = intInfo(type);
   var delta = e.operator === '++' ? '+' : '-';
   var back = e.operator === '++' ? '-' : '+';
+  var pl;
+  var target;
   var store;
   var temp;
+  var next;
   if (!this._checkType(type, e.range)) {
     return J.literal(null);
   }
-  if (T.isPointer(type)) {
-    this.unsupported('pointer arithmetic', e.range);
-    return J.literal(null);
+  pl = this.dup(this.place(e.operand));
+  target = this.getPlace(pl);
+  if (T.isPointer(unqual(type))) {
+    this.noteClassCells(unqual(type).pointee);
+    next = this.padd(target, J.literal(e.operator === '++' ? 1 : -1));
+    if (discard || !e.isPostfix) {
+      return this.afterPlace(pl, this.setPlace(pl, next));
+    }
+    temp = this.newTemp();
+    return this.afterPlace(pl, J.sequence([J.assign(J.id(temp), target),
+      this.setPlace(pl, this.padd(J.id(temp), J.literal(e.operator === '++' ? 1 : -1))),
+      J.id(temp)]));
   }
   if (info && info.bool) {
     // `++b` sets true (deprecated); `--b` is ill-formed.
-    store = J.assign(target, J.literal(true));
-    return discard || !e.isPostfix ? store : J.sequence([J.assign(J.id(temp = this.fn.temp()),
-      target), store, J.id(temp)]);
+    store = this.setPlace(pl, J.literal(true));
+    return this.afterPlace(pl, discard || !e.isPostfix ? store :
+      J.sequence([J.assign(J.id(temp = this.newTemp()), target), store, J.id(temp)]));
   }
   if (info) {
-    store = J.assign(target, this.wrapInt(J.binary(delta, target, J.literal(1)), info));
-    return discard || !e.isPostfix ? store :
-      this.wrapInt(J.binary(back, store, J.literal(1)), info);
+    store = this.setPlace(pl, this.wrapInt(J.binary(delta, target, J.literal(1)), info));
+    return this.afterPlace(pl, discard || !e.isPostfix ? store :
+      this.wrapInt(J.binary(back, store, J.literal(1)), info));
   }
-  store = J.assign(target, isFloat(type) ? this.fround(J.binary(delta, target, J.literal(1))) :
+  store = this.setPlace(pl, isFloat(type) ? this.fround(J.binary(delta, target, J.literal(1))) :
     J.binary(delta, target, J.literal(1)));
   if (discard || !e.isPostfix) {
-    return store;
+    return this.afterPlace(pl, store);
   }
-  temp = this.fn.temp();
-  return J.sequence([J.assign(J.id(temp), target), store, J.id(temp)]);
+  temp = this.newTemp();
+  return this.afterPlace(pl, J.sequence([J.assign(J.id(temp), target), store, J.id(temp)]));
 };
 
 // ---------------------------------------------------------------------------
@@ -595,14 +596,11 @@ Lowering.prototype._call = function (e) {
   }
   fnType = T.isPointer(callee.type) ? callee.type.pointee : callee.type;
   if (fnType && fnType.params) {
-    fnType.params.forEach(function (p) {
-      if (T.isReference(p) && !recordOfType(p)) {
-        self.unsupported('reference parameters', e.range);
-      }
-    });
     this._checkType(fnType.returnType, e.range);
   }
-  args = e.args.map(function (a) { return self.expr(a); });
+  args = e.args.map(function (a, i) {
+    return self.argument(a, fnType && fnType.params && fnType.params[i]);
+  });
   if (callee.kind === 'MemberExpr' && callee.isQualified && callee.member.kind === 'FunctionDecl' &&
       !callee.member.isStatic) {
     // `Base::f()` is not a virtual call: it names the function of that class.
@@ -619,7 +617,10 @@ Lowering.prototype._call = function (e) {
  */
 Lowering.prototype._operatorCall = function (fn, operands, postfix) {
   var self = this;
-  var args = operands.map(function (o) { return self.expr(o); });
+  var offset = fn.isMethod && !fn.isStatic ? 1 : 0;
+  var args = operands.map(function (o, i) {
+    return i >= offset ? self.argument(o, fn.type.params[i - offset]) : self.expr(o);
+  });
   if (postfix) {
     args.push(J.literal(0));
   }
@@ -636,12 +637,15 @@ Lowering.prototype._memberExpr = function (e) {
   var m = e.member;
   switch (m.kind) {
     case 'FieldDecl':
-      return J.member(this.expr(e.object), this.names.dataMemberName(m));
+      if (T.isReference(m.type) && ptr.isScalarType(ptr.referent(m.type))) {
+        return this.getValue(e);
+      }
+      return J.member(this.objectOf(e.object, e.isArrow), this.names.dataMemberName(m));
     case 'VarDecl':
-      return this.staticMemberRef(m);
+      return ptr.isScalarType(m.type) ? this.getValue(e) : this.staticMemberRef(m);
     case 'FunctionDecl':
       return m.isStatic ? this.staticMemberRef(m) :
-        J.member(this.expr(e.object), this.methodName(m));
+        J.member(this.objectOf(e.object, e.isArrow), this.methodName(m));
     case 'EnumeratorDecl':
       return J.literal(I.toNumber(m.value, true));
     default:
@@ -659,30 +663,36 @@ Lowering.prototype._constructExpr = function (e) {
     return J.literal(null);
   }
   return J.call(J.member(this.newObject(rec), this.methodName(e.constructorDecl)),
-    e.args.map(function (a) { return self.expr(a); }));
+    e.args.map(function (a, i) {
+      return self.argument(a, e.constructorDecl.type.params[i]);
+    }));
 };
 
 Lowering.prototype._newExpr = function (e) {
-  if (e.arraySize || !recordOfType(e.allocatedType) || !e.args.length ||
-      e.args[0].kind !== 'ConstructExpr') {
-    this.unsupported('\'new\' of non-class objects and arrays', e.range);
-    return J.literal(null);
+  if (!e.arraySize && recordOfType(e.allocatedType) && e.args.length &&
+      e.args[0].kind === 'ConstructExpr') {
+    return this.expr(e.args[0]);
   }
-  return this.expr(e.args[0]);
+  return this.newNonClass(e);
 };
 
 Lowering.prototype._deleteExpr = function (e) {
-  var pointee = T.isPointer(e.operand.type) ? e.operand.type.pointee : null;
+  var pointee = T.isPointer(unqual(e.operand.type)) ? unqual(e.operand.type).pointee : null;
   var rec = pointee && recordOfType(pointee);
-  if (e.isArray || !rec) {
-    this.unsupported('\'delete\' of non-class objects and arrays', e.range);
+  var operand;
+  if (!pointee) {
+    this.unsupported('\'delete\' of this expression', e.range);
     return J.literal(null);
   }
-  if (!cls.needsDestructor(rec)) {
+  if (!rec || !cls.needsDestructor(rec)) {
     return J.unary('void', this.expr(e.operand));
   }
   this.useMember(rec.destructor);
-  return J.call(J.id(this.helper('$del')), [this.expr(e.operand)]);
+  if (e.isArray) {
+    return this.helperCall('$delArr', [this.expr(e.operand)]);
+  }
+  operand = this.objectOf(e.operand, true);
+  return this.helperCall('$del', [operand]);
 };
 
 module.exports = {

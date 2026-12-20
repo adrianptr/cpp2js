@@ -156,3 +156,60 @@ test('inheritance: protected members and fields that hide base fields', function
     'int main() { B b; A &a = b; return a.a() * 100 + b.b() + b.sum() * 1000; }';
   assert.equal(run(text), 21120);
 });
+
+function both(text, expected) {
+  assert.equal(run(text), expected);
+  assert.equal(run(text, 'es6'), expected);
+}
+
+test('references and pointers to scalars', function () {
+  both('void swap(int &a, int &b) { int t = a; a = b; b = t; }\n' +
+    'void set(int *p, int v) { *p = v; }\n' +
+    'int &larger(int &a, int &b) { return a > b ? a : b; }\n' +
+    'int main() { int x = 1, y = 2; swap(x, y); int *p = &y; set(p, 40); larger(x, y) += 2;\n' +
+    ' int &r = x; r++; int **pp = &p; **pp += 1; const int &c = 5;\n' +
+    ' return x * 100 + y * 10 + c + (p == &y ? 1000 : 0); }', 1735);
+});
+
+test('pointers to scalars: compare, null, global pointers', function () {
+  both('int g = 7; int *gp = &g;\n int main() { int a = 1; int *p = 0; int *q = &a; int *r = &a;\n' +
+    ' return (p == nullptr ? 1 : 0) + (q == r ? 10 : 0) + (q != &g ? 100 : 0) + *gp * 1000; }', 7111);
+});
+
+test('arrays: indexing, two dimensions, initializers and sizeof', function () {
+  both('int g[4] = {1, 2};\n int main() { int a[5] = {1, 2, 3}; int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n' +
+    ' int s = 0; for (int i = 0; i < 2; ++i) for (int j = 0; j < 3; ++j) s += m[i][j] * (i + 1);\n' +
+    ' a[4] = 9; return s * 100 + a[0] + a[2] + a[3] + a[4] + g[1] + g[3] +' +
+    ' (int)(sizeof(a) / sizeof(a[0])) * 1000; }', 8615);
+});
+
+test('pointer arithmetic over arrays', function () {
+  both('int sum(const int *p, const int *end) { int s = 0; while (p != end) s += *p++; return s; }\n' +
+    'int main() { int a[5] = {1, 2, 3, 4, 5}; int *p = a + 1; int *q = &a[4]; p += 1; *p = 30;\n' +
+    ' return sum(a, a + 5) * 100 + (q - p) * 10 + p[1] + (p < q ? 1000 : 0) + *(a + 4) * 0; }', 42 * 100 + 20 + 4 + 1000);
+});
+
+test('C strings: literals, char buffers and pointer walks', function () {
+  both('int length(const char *s) { int n = 0; while (*s++) n++; return n; }\n' +
+    'void copy(char *d, const char *s) { while ((*d++ = *s++)) {} }\n' +
+    'int main() { char buf[8]; copy(buf, "hello"); const char *p = buf + 1; const char *lit = "abc";\n' +
+    ' return length(buf) * 100 + length(lit) * 10 + (*p == 101 ? 1 : 0) + (lit[2] == 99 ? 1000 : 0); }', 1000 + 500 + 30 + 1);
+});
+
+test('new and delete of scalars and arrays', function () {
+  both('int main() { int *a = new int[4]; for (int i = 0; i < 4; ++i) a[i] = i * i; int *s = new int(5);\n' +
+    ' int r = a[3] + *s; delete s; delete[] a; return r; }', 14);
+});
+
+test('arrays of objects, pointers to elements and destructors', function () {
+  both('int dead = 0; struct E { int v; E() : v(2) {} ~E() { dead++; } };\n' +
+    'int main() { int r; { E es[3]; es[1].v = 5; E *p = es; p++; r = es[0].v + p->v + p[1].v + (p - es) * 100; }\n' +
+    ' E *h = new E[2]; delete[] h; return r * 10 + dead; }', (2 + 5 + 2 + 100) * 10 + 5);
+});
+
+test('reference members, array members and aggregate initialization', function () {
+  both('struct Ref { int &r; Ref(int &x) : r(x) {} void bump() { r += 5; } };\n' +
+    'struct Buf { int d[3]; int n; };\n struct Pair { int a, b; };\n' +
+    'int main() { int v = 1; Ref f(v); f.bump(); Buf b = {{1, 2, 3}, 3}; Buf c = b; c.d[0] = 10;\n' +
+    ' Pair p = {4, 5}; return v * 1000 + b.d[0] * 100 + c.d[0] + p.a + p.b; }', 6000 + 100 + 10 + 9);
+});

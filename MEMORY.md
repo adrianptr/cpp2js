@@ -1529,6 +1529,45 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: copying base members into the derived prototype; per-class name prefixes
   for every member (unreadable output).
 
+### D-077 — Code generation: pointers, references to scalars and arrays
+
+- **Status**: Accepted (owner, 2026-12-20, poll: cells with boxed variables; pointers to class
+  objects as cells when they come from arrays; `char` pointers as string or cell). Implements D-018.
+- **Decision** (`src/codegen/lower-ptr.js`, runtime helpers in `helpers.js`):
+  - **arrays** are JavaScript arrays, nested for several dimensions; `a[i]` is `a[i]`, an
+    initializer list is an array literal (`$zeros`/`$pad`/`$array` for large or class-typed
+    arrays), `char s[] = "..."` is `$chars`; array members are copied by `slice`/`map`;
+  - **pointers to scalars** are cells `new $Ptr(array, index)` (the index is a property name for
+    `&obj.field`); `null` is `null`; arithmetic is `$padd`, difference `$pdiff`, comparison
+    `$peq` or `$pdiff(a, b) < 0` (cells are compared by content, never with `===`);
+  - **references to scalars** are cells too, read and written through `r.a[r.i]`; binding a
+    temporary (`const int &r = 5`) creates a cell holding it;
+  - **boxed variables**: a variable whose address is taken or to which a reference is bound is
+    declared `var x = [0]` and used as `x[0]` (parameters: `x = [x]` first). Which variables
+    those are is found by a **first pass of code generation whose output is dropped**
+    (`emit.js`; the facts live in `decl.cgBoxed` and `shared`), because uses may come before
+    or after the declaration, even in other functions. Per-pass marks use `Lowering.seen`;
+  - **`char` pointers** are a JavaScript string (a literal: `p + n` is `slice`, `*p` is
+    `charCodeAt`, `0` at the end) or a cell over a `char` array; `*p`, `p[i]` and stores use
+    `$ld`/`$at`/`$st`/`$sti`, which accept both, writing to a literal throws;
+  - **pointers to class objects** stay plain object references (readable `p->x`) unless the
+    program does arithmetic on them, decays an array of objects or uses `new T[n]` of a class
+    (found by the first pass): then they may be cells and every dereference is `$obj(p)`,
+    comparisons are `$peq`, `&arr[i]` is a cell (D-077 owner choice);
+  - every lvalue of scalar type goes through a **place** (`var`, `elem`, `cell`, `dyn`,
+    `dynIndex`, `val`) that gives read, write and address; compound assignments and `++` evaluate
+    their operands once (temporaries, also outside functions);
+  - `new int` / `new int[n]` produce cells over fresh arrays; `delete` of scalars only
+    evaluates its operand; `delete[]` of objects with destructors calls `$delArr`; local
+    arrays and array members of objects with destructors use `$dtorArray`;
+  - aggregate initialization of classes without constructors assigns the fields in order.
+- **Not yet**: range-based `for`, `static` local variables, pointers to members, arithmetic
+  on `void *`, `reinterpret_cast` between unrelated pointers (error), arrays of unknown size
+  without initializer, dereferencing a null pointer is not diagnosed.
+- **Discarded**: getter/setter closures for pointers (no arithmetic or comparison); every
+  pointer to a class object as a cell (unreadable); `const char *` as a `char` array (not
+  passable to JavaScript).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

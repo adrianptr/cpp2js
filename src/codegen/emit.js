@@ -43,11 +43,22 @@ function entryPoint(main, platform) {
  * @returns {?string} The JavaScript text, or null after errors.
  */
 function generate(units, options, diagnostics) {
-  var lowering = new Lowering({
+  var shared = {};
+  var lowering;
+  // The first pass only discovers which variables have their address taken
+  // and whether pointers to class objects may be cells; its output is dropped.
+  new Lowering({
+    diagnostics: { errorCount: 0, error: function () {} },
+    target: options.target,
+    platform: options.platform,
+    shared: shared
+  }).lowerUnits(units);
+  lowering = new Lowering({
     diagnostics: diagnostics,
     target: options.target,
     platform: options.platform,
-    nameSeed: options.nameSeed
+    nameSeed: options.nameSeed,
+    shared: shared
   });
   var errors = diagnostics.errorCount;
   var body = lowering.lowerUnits(units);

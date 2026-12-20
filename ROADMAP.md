@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 6 / 13   |
+| 7   | Lowering and code generation            | In progress  | 7 / 14   |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 80 / 126 items done.**
+**Overall: 81 / 127 items done.**
 
 ---
 
@@ -149,11 +149,11 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Intermediate representation oriented to JavaScript (D-074).
 - [x] Deterministic name mangling (overloads, namespaces, reserved words) (D-073).
 - [x] Free functions and global variables (D-074).
-- [~] Classes -> ES5 constructor functions (D-075); ES6 classes and
-  initializer lists to do.
+- [~] Classes -> ES5 constructor functions (D-075); ES6 classes to do.
 - [x] Single inheritance and virtual dispatch (D-076); multiple and virtual bases later.
 - [x] Private/protected members as obfuscated non-enumerable properties (D-012, D-075).
 - [ ] Lambdas -> JavaScript closures (by-value / by-reference captures).
+- [x] Pointers, references to scalars, arrays, `new[]`/`delete[]`, strings (D-018, D-077).
 - [~] Numeric semantics: 32-bit integers, float and division done; 64-bit integers to do.
 - [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
 - [x] ES5 emitter and program wrapper (D-074).
@@ -292,3 +292,5 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-20** — Classes without inheritance (D-075): constructors, methods, statics,
   special members, destructors at scope exit, opaque private names, overloaded operators.
 - **2026-12-20** — Single inheritance, virtual functions, base initializers, name hiding (D-076).
+- **2026-12-20** — Pointers, references to scalars and arrays (D-077): boxed variables found by a
+  first pass, cells, C strings as strings or cells, aggregate initialization.

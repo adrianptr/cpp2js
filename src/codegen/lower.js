@@ -14,6 +14,7 @@ var J = require('./js-ast');
 var T = require('../semantic/types');
 var I = require('../util/int64');
 var names = require('./names');
+var helpers = require('./helpers');
 
 /** The class of a type (through references and qualifiers), or null. */
 function recordOfType(type) {
@@ -32,6 +33,9 @@ function recordOfType(type) {
  */
 function Lowering(options) {
   this.diagnostics = options.diagnostics;
+  // Facts discovered by the first pass (variables whose address is taken...).
+  this.shared = options.shared || {};
+  this.pass = {};
   this.target = options.target || 'es5';
   this.platform = options.platform || 'browser';
   this.names = new names.NameTable(options.globalNamespace, options.nameSeed);
@@ -41,6 +45,7 @@ function Lowering(options) {
   // Top-level JavaScript names, which local names must not hide.
   this.topLevelNames = {};
   this.namespaces = [];
+  this.globalTemps = [];
   this.classes = [];
   this.methods = [];
   this.pendingMembers = [];
@@ -55,6 +60,19 @@ Lowering.prototype.unsupported = function (what, range) {
   this.diagnostics.error('code generation for ' + what + ' is not supported yet', range);
 };
 
+/**
+ * Whether `node` was already marked with `key` in this pass of code
+ * generation (marks it otherwise). Code generation runs twice, see emit.js.
+ */
+Lowering.prototype.seen = function (node, key) {
+  var field = 'cg$' + key;
+  if (node[field] === this.pass) {
+    return true;
+  }
+  node[field] = this.pass;
+  return false;
+};
+
 /** The keyword of local declarations. */
 Lowering.prototype.declKind = function () {
   return this.target === 'es6' ? 'let' : 'var';
@@ -62,7 +80,9 @@ Lowering.prototype.declKind = function () {
 
 /** Marks a runtime helper as used and returns its name. */
 Lowering.prototype.helper = function (name) {
+  var self = this;
   this.helpers[name] = true;
+  helpers.dependencies(name).forEach(function (dep) { self.helper(dep); });
   return name;
 };
 
@@ -94,6 +114,11 @@ Lowering.prototype.lowerUnits = function (units) {
     });
   });
   this.drainMembers();
+  if (this.globalTemps.length) {
+    this.variables.unshift(J.varDecl('var', this.globalTemps.map(function (t) {
+      return { name: t };
+    })));
+  }
   return this.namespaces.concat(this.classes, this.methods, this.functions, this.variables);
 };
 
@@ -295,17 +320,20 @@ Lowering.prototype._functionBody = function (decl, extra) {
   var params;
   var body;
   var tail;
+  var boxes = [];
   var self = this;
   this.fn = ctx;
   try {
     ctx.isConstructor = !!(extra && extra.isConstructor);
     params = decl.params.map(function (p) {
-      if (T.isReference(p.type) && !recordOfType(p.type)) {
-        self.unsupported('reference parameters', p.range);
-      }
       return ctx.declare(p);
     });
-    body = (extra && extra.prologue ? extra.prologue() : []).concat(this.compound(decl.body));
+    decl.params.forEach(function (p, i) {
+      if (!T.isReference(p.type) && self.isBoxed(p)) {
+        boxes.push(J.exprStmt(J.assign(J.id(params[i]), J.array([J.id(params[i])]))));
+      }
+    });
+    body = boxes.concat(extra && extra.prologue ? extra.prologue() : []).concat(this.compound(decl.body));
     if (extra && extra.isConstructor) {
       body.push(J.returnStmt(J.thisExpr()));
     }
@@ -344,19 +372,28 @@ Lowering.prototype.zeroValue = function (type, range) {
   if (recordOfType(t)) {
     return J.literal(null);
   }
+  if (T.isArray(t)) {
+    return this.arrayValue(t, null, null, range);
+  }
   this.unsupported('objects of type ' + T.typeToString(type), range);
   return J.literal(null);
 };
 
 /** Initial value of a variable: its initializer or zero. */
 Lowering.prototype.initialValue = function (decl) {
+  var ptr = require('./lower-ptr');
   if (!this.isSupportedObjectType(decl.type)) {
     this.unsupported('objects of type ' + T.typeToString(decl.type), decl.range);
     return J.literal(null);
   }
+  if (T.isReference(decl.type) && ptr.isScalarType(ptr.referent(decl.type))) {
+    return decl.init ? this.bindReference(decl.init) : J.literal(null);
+  }
+  if (T.isArray(decl.type.unqualified || decl.type)) {
+    return this.arrayValue(decl.type, decl.init, null, decl.range);
+  }
   if (decl.init && decl.init.kind === 'InitListExpr') {
-    return decl.init.inits.length ? this.expr(decl.init.inits[0]) :
-      this.zeroValue(decl.type, decl.range);
+    return this.initListValue(decl.init);
   }
   return decl.init ? this.expr(decl.init) : this.zeroValue(decl.type, decl.range);
 };
@@ -365,10 +402,14 @@ Lowering.prototype.initialValue = function (decl) {
 Lowering.prototype.isSupportedObjectType = function (type) {
   var t = type.unqualified || type;
   if (T.isReference(type)) {
-    return !!recordOfType(type);
+    return !!recordOfType(type) || T.isScalar(type.referee.unqualified || type.referee) ||
+      T.isArray(type.referee.unqualified || type.referee);
   }
   if (recordOfType(t)) {
     return true;
+  }
+  if (T.isArray(t)) {
+    return this.isSupportedObjectType(t.element);
   }
   if (T.isIntegral(t) || T.isEnum(t)) {
     return T.sizeOf(t) <= 4;
@@ -378,6 +419,7 @@ Lowering.prototype.isSupportedObjectType = function (type) {
 
 Lowering.prototype._globalVariable = function (decl) {
   var name;
+  var value;
   if (decl.storage === 'extern' && !decl.init) {
     return;
   }
@@ -385,11 +427,14 @@ Lowering.prototype._globalVariable = function (decl) {
     return;
   }
   name = this.names.variableName(decl);
+  value = this.initialValue(decl);
+  if (this.isBoxed(decl)) {
+    value = J.array([value]);
+  }
   if (this.names.isGlobal(decl.parent)) {
-    this.variables.push(J.varDecl('var', [{ name: name, init: this.initialValue(decl) }]));
+    this.variables.push(J.varDecl('var', [{ name: name, init: value }]));
   } else {
-    this.variables.push(J.exprStmt(J.assign(this.qualifiedRef(decl.parent, name),
-      this.initialValue(decl))));
+    this.variables.push(J.exprStmt(J.assign(this.qualifiedRef(decl.parent, name), value)));
   }
 };
 
@@ -467,7 +512,7 @@ Lowering.prototype.stmt = function (s, out) {
       s.decls.forEach(function (d) { self._localDeclaration(d, out); });
       return;
     case 'ReturnStmt':
-      out.push(J.returnStmt(s.value ? this.expr(s.value) : (this.fn && this.fn.isConstructor ?
+      out.push(J.returnStmt(s.value ? this._returnValue(s.value) : (this.fn && this.fn.isConstructor ?
         J.thisExpr() : null)));
       return;
     case 'IfStmt':
@@ -510,6 +555,16 @@ Lowering.prototype.stmt = function (s, out) {
   }
 };
 
+/** The value of a `return`: a cell when the function returns a reference to a scalar. */
+Lowering.prototype._returnValue = function (value) {
+  var type = this.fn && this.fn.decl.type && this.fn.decl.type.returnType;
+  var ptr = require('./lower-ptr');
+  if (type && T.isReference(type) && ptr.isScalarType(ptr.referent(type))) {
+    return this.bindReference(value);
+  }
+  return this.expr(value);
+};
+
 /** Body of a loop or branch as a list of statements. */
 Lowering.prototype._loopBody = function (body) {
   var out = [];
@@ -522,6 +577,7 @@ Lowering.prototype._loopBody = function (body) {
 
 Lowering.prototype._localDeclaration = function (d, out) {
   var name;
+  var value;
   if (d.kind !== 'VarDecl') {
     if (d.kind === 'RecordDecl' && (d.isDefined || (d.members && d.members.length))) {
       this.unsupported('local classes', d.range);
@@ -536,7 +592,9 @@ Lowering.prototype._localDeclaration = function (d, out) {
     return;
   }
   name = this.fn.declare(d);
-  out.push(J.varDecl(this.declKind(), [{ name: name, init: this.initialValue(d) }]));
+  value = this.initialValue(d);
+  out.push(J.varDecl(this.declKind(), [{ name: name, init: this.isBoxed(d) ?
+    J.array([value]) : value }]));
 };
 
 /** A variable declared in a condition, as a declaration statement. */
@@ -666,4 +724,5 @@ module.exports = {
 };
 
 require('./lower-class');
+require('./lower-ptr');
 require('./lower-expr');

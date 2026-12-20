@@ -107,7 +107,9 @@ function needsDestructor(rec) {
   rec.cgNeedsDtor = false;
   d = rec.destructor;
   rec.cgNeedsDtor = !!(d && !d.isImplicit && !d.isDefaulted) || fieldsOf(rec).some(function (f) {
-    var r = !T.isReference(f.type) && recordOf(f.type);
+    var ft = f.type.unqualified || f.type;
+    var r = !T.isReference(f.type) && recordOf(T.isArray(ft) ?
+      require('./lower-ptr').elementOf(ft) : f.type);
     return !!r && needsDestructor(r);
   }) || names.baseRecords(rec).some(needsDestructor);
   return rec.cgNeedsDtor;
@@ -141,8 +143,7 @@ Lowering.prototype.staticMemberRef = function (decl) {
 
 /** Marks an implicit or defaulted member as used, so that it gets generated. */
 Lowering.prototype.useMember = function (decl) {
-  if ((decl.isImplicit || (decl.isDefaulted && !decl.body)) && !decl.cgQueued) {
-    decl.cgQueued = true;
+  if ((decl.isImplicit || (decl.isDefaulted && !decl.body)) && !this.seen(decl, 'queued')) {
     this.pendingMembers.push(decl);
   }
 };
@@ -162,10 +163,9 @@ Lowering.prototype._record = function (rec) {
   var stmts = [];
   var name;
   var base;
-  if (rec.cgLowered || !rec.complete) {
+  if (!rec.complete || this.seen(rec, 'lowered')) {
     return;
   }
-  rec.cgLowered = true;
   if (rec.tag === 'union') {
     this.unsupported('unions', rec.range);
     return;
@@ -238,14 +238,19 @@ Lowering.prototype._record = function (rec) {
 Lowering.prototype._staticMember = function (decl) {
   var name = this.names.dataMemberName(decl);
   var target = this.recordRef(decl.parent);
-  if (decl.cgEmitted) {
+  if (this.seen(decl, 'emitted')) {
     return;
   }
-  decl.cgEmitted = true;
   if (decl.storage === 'extern') {
     return;
   }
-  this.variables.push(this._defineStatic(decl, target, name, this.initialValue(decl)));
+  this.variables.push(this._defineStatic(decl, target, name, this._staticValue(decl)));
+};
+
+/** Initial value of a static data member (a box when its address is taken). */
+Lowering.prototype._staticValue = function (decl) {
+  var value = this.initialValue(decl);
+  return this.isBoxed(decl) ? J.array([value]) : value;
 };
 
 /** `P.name = value;` or, for hidden members, `$def(P, '$k', value);`. */
@@ -266,12 +271,11 @@ Lowering.prototype._staticDefinition = function (decl) {
   } else {
     inClass = !!(first.init && first.parent === decl.parent);
   }
-  if (decl.cgEmitted || inClass) {
+  if (inClass || this.seen(decl, 'emitted')) {
     return;
   }
-  decl.cgEmitted = true;
   this.variables.push(this._defineStatic(root, this.recordRef(root.parent),
-    this.names.dataMemberName(root), this.initialValue(decl)));
+    this.names.dataMemberName(root), this._staticValue(decl)));
 };
 
 /** A member function with a body (in-class or out-of-line). */
@@ -279,10 +283,9 @@ Lowering.prototype._method = function (decl) {
   var self = this;
   var fn;
   var extra = null;
-  if (decl.cgEmitted) {
+  if (this.seen(decl, 'emitted')) {
     return;
   }
-  decl.cgEmitted = true;
   if (decl.methodKind === 'constructor') {
     extra = {
       isConstructor: true,
@@ -379,9 +382,14 @@ Lowering.prototype._baseDefault = function (base, range) {
 Lowering.prototype._fieldInitialValue = function (field, init) {
   var rec = !T.isReference(field.type) && recordOf(field.type);
   var ctor;
-  if (T.isArray(field.type)) {
-    this.unsupported('array members', field.range);
-    return null;
+  var ptr = require('./lower-ptr');
+  var type = field.type.unqualified || field.type;
+  if (T.isArray(type)) {
+    return this._arrayField(field, init && init.args[0] || field.init);
+  }
+  if (T.isReference(field.type) && ptr.isScalarType(ptr.referent(field.type))) {
+    return init && init.args.length ? this.bindReference(init.args[0]) :
+      (field.init ? this.bindReference(field.init) : null);
   }
   if (init) {
     if (!init.args.length) {
@@ -398,6 +406,15 @@ Lowering.prototype._fieldInitialValue = function (field, init) {
     return ctor;
   }
   return null;
+};
+
+/** Value of an array member: its initializer, or the default construction of its elements. */
+Lowering.prototype._arrayField = function (field, init) {
+  var elem = require('./lower-ptr').elementOf(field.type);
+  if (!init && !recordOf(elem)) {
+    return null;
+  }
+  return this.arrayValue(field.type, init || null, null, field.range);
 };
 
 /** `new C().$init()` with the default constructor of the class. */
@@ -422,7 +439,14 @@ Lowering.prototype._fieldDestructors = function (rec) {
   var out = [];
   var self = this;
   fieldsOf(rec).reverse().forEach(function (f) {
+    var ft = f.type.unqualified || f.type;
+    var er = T.isArray(ft) && recordOf(require('./lower-ptr').elementOf(ft));
     var r = !T.isReference(f.type) && recordOf(f.type);
+    if (er && needsDestructor(er)) {
+      out.push(J.exprStmt(self.helperCall('$dtorArray', [J.member(J.thisExpr(),
+        self.names.dataMemberName(f))])));
+      return;
+    }
     if (r && needsDestructor(r)) {
       out.push(J.exprStmt(J.call(J.member(J.member(J.thisExpr(),
         self.names.dataMemberName(f)), self.methodName(r.destructor)), [])));
@@ -493,8 +517,8 @@ Lowering.prototype._implicitMember = function (decl) {
       var field = J.member(J.thisExpr(), self.names.dataMemberName(f));
       var fr = !T.isReference(f.type) && recordOf(f.type);
       var special;
-      if (T.isArray(f.type)) {
-        self.unsupported('array members', f.range);
+      if (T.isArray(f.type.unqualified || f.type)) {
+        stmts.push(J.exprStmt(J.assign(field, self.copyArray(f.type, src))));
         return;
       }
       if (!fr) {
@@ -533,10 +557,13 @@ Lowering.prototype.localDestructors = function (stmt) {
         T.isReference(d.type)) {
       return;
     }
-    rec = recordOf(d.type);
+    var dt = d.type.unqualified || d.type;
+    var isArray = T.isArray(dt);
+    rec = recordOf(isArray ? require('./lower-ptr').elementOf(dt) : d.type);
     name = rec && self.fn && self.fn.nameOf(d);
     if (rec && name && needsDestructor(rec)) {
-      out.push(J.exprStmt(J.call(J.member(J.id(name), self.methodName(rec.destructor)), [])));
+      out.push(J.exprStmt(isArray ? self.helperCall('$dtorArray', [J.id(name)]) :
+        J.call(J.member(J.id(name), self.methodName(rec.destructor)), [])));
     }
   });
   return out;
