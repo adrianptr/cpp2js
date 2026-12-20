@@ -1,0 +1,614 @@
+'use strict';
+
+/**
+ * Lowering: C++ AST (after semantic analysis) -> JavaScript IR (D-074).
+ *
+ * This module handles translation units, declarations and statements;
+ * `lower-expr.js` adds expressions and the numeric semantics of D-016.
+ * Constructs that code generation does not support yet are reported as
+ * errors (`code generation for ... is not supported yet`) and replaced by
+ * placeholders, so that every unsupported construct of a unit is listed.
+ */
+
+var J = require('./js-ast');
+var T = require('../semantic/types');
+var I = require('../util/int64');
+var names = require('./names');
+
+/**
+ * @constructor
+ * @param {Object} options `diagnostics`, `target` ('es5' | 'es6'),
+ *   `platform`, `globalNamespace`.
+ */
+function Lowering(options) {
+  this.diagnostics = options.diagnostics;
+  this.target = options.target || 'es5';
+  this.platform = options.platform || 'browser';
+  this.names = new names.NameTable(options.globalNamespace);
+  this.globalNamespace = options.globalNamespace;
+  // Runtime helpers used by the generated code (emitted once, D-074).
+  this.helpers = {};
+  // Top-level JavaScript names, which local names must not hide.
+  this.topLevelNames = {};
+  this.namespaces = [];
+  this.functions = [];
+  this.variables = [];
+  this.fn = null;
+  this.main = null;
+}
+
+/** Reports a construct that code generation does not support yet. */
+Lowering.prototype.unsupported = function (what, range) {
+  this.diagnostics.error('code generation for ' + what + ' is not supported yet', range);
+};
+
+/** The keyword of local declarations. */
+Lowering.prototype.declKind = function () {
+  return this.target === 'es6' ? 'let' : 'var';
+};
+
+/** Marks a runtime helper as used and returns its name. */
+Lowering.prototype.helper = function (name) {
+  this.helpers[name] = true;
+  return name;
+};
+
+// ---------------------------------------------------------------------------
+// Translation units.
+
+/**
+ * Lowers every translation unit into the statements of the program body
+ * (the wrapper is added by `emit.js`): namespace objects, then functions,
+ * then variables in declaration order, so that functions exist before any
+ * initializer runs.
+ *
+ * @param {Array.<Object>} units TranslationUnit nodes.
+ * @returns {Array.<Object>} JavaScript statements.
+ */
+Lowering.prototype.lowerUnits = function (units) {
+  var self = this;
+  units.forEach(function (unit) {
+    self._collectTopLevelNames(unit.decls);
+  });
+  units.forEach(function (unit) {
+    self._declarations(unit.decls);
+    (unit.instantiations || []).forEach(function (decl) {
+      if (decl.kind === 'FunctionDecl' && !decl.isMethod) {
+        self._functionDefinition(decl);
+      } else if (decl.kind === 'RecordDecl' || decl.kind === 'FunctionDecl') {
+        self.unsupported('class template instantiations', decl.range);
+      }
+    });
+  });
+  return this.namespaces.concat(this.functions, this.variables);
+};
+
+/** Names declared in the global namespace, reserved for the whole bundle. */
+Lowering.prototype._collectTopLevelNames = function (decls) {
+  var self = this;
+  decls.forEach(function (d) {
+    if (d.kind === 'LinkageSpecDecl') {
+      self._collectTopLevelNames(d.decls);
+    } else if (d.kind === 'NamespaceDecl') {
+      self.topLevelNames[self.names.namespaceName(d)] = true;
+    } else if (d.kind === 'FunctionDecl') {
+      self.topLevelNames[self.names.functionName(d)] = true;
+    } else if (d.kind === 'VarDecl') {
+      self.topLevelNames[self.names.variableName(d)] = true;
+    }
+  });
+};
+
+Lowering.prototype._declarations = function (decls) {
+  var self = this;
+  decls.forEach(function (d) { self._declaration(d); });
+};
+
+Lowering.prototype._declaration = function (d) {
+  switch (d.kind) {
+    case 'NamespaceDecl':
+      this._namespace(d);
+      this._declarations(d.decls || []);
+      return;
+    case 'LinkageSpecDecl':
+      this._declarations(d.decls || []);
+      return;
+    case 'FunctionDecl':
+      if (d.body && !d.isDeleted) {
+        this._functionDefinition(d);
+      }
+      return;
+    case 'VarDecl':
+      this._globalVariable(d);
+      return;
+    case 'RecordDecl':
+      if (d.isDefined || d.members && d.members.length) {
+        this.unsupported('classes', d.range);
+      }
+      return;
+    case 'TypedefDecl':
+    case 'EnumDecl':
+    case 'StaticAssertDecl':
+    case 'UsingDecl':
+    case 'UsingDirectiveDecl':
+    case 'NamespaceAliasDecl':
+    case 'TemplateDecl':
+    case 'EmptyDecl':
+    case 'FriendDecl':
+      return;
+    default:
+      this.unsupported('declarations of kind ' + d.kind, d.range);
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Namespaces.
+
+/** Expression naming a namespace object (`a.b`), or null for the global one. */
+Lowering.prototype.namespaceObject = function (context) {
+  var path = this.names.namespacePath(context);
+  var expr = null;
+  var self = this;
+  path.forEach(function (ns) {
+    var name = self.names.namespaceName(ns);
+    expr = expr ? J.member(expr, name) : J.id(name);
+  });
+  return expr;
+};
+
+/** Creates the object of a namespace the first time it is seen. */
+Lowering.prototype._namespace = function (ns) {
+  var path = this.names.namespacePath(ns);
+  var self = this;
+  path.forEach(function (n, i) {
+    var name;
+    var parent;
+    if (self._created(n)) {
+      return;
+    }
+    name = self.names.namespaceName(n);
+    parent = i ? self.namespaceObject(path[i - 1]) : null;
+    self.namespaces.push(parent ? J.exprStmt(J.assign(J.member(parent, name), J.object([]))) :
+      J.varDecl('var', [{ name: name, init: J.object([]) }]));
+  });
+};
+
+Lowering.prototype._created = function (ns) {
+  var key = this.names.namespacePath(ns).map(function (n) { return n.name; }).join('::');
+  var original = ns;
+  while (original.previous) {
+    original = original.previous;
+  }
+  this._namespacesSeen = this._namespacesSeen || {};
+  if (this._namespacesSeen[key]) {
+    return true;
+  }
+  this._namespacesSeen[key] = true;
+  return false;
+};
+
+/**
+ * Expression referring to a namespace-scope entity: `name` in the global
+ * namespace, `ns.inner.name` otherwise.
+ */
+Lowering.prototype.qualifiedRef = function (context, name) {
+  var object = this.namespaceObject(context);
+  return object ? J.member(object, name) : J.id(name);
+};
+
+/** Reference to a function. */
+Lowering.prototype.functionRef = function (decl) {
+  var root = decl.templateOf ? decl : names.canonical(decl);
+  return this.qualifiedRef(root.parent, this.names.functionName(root));
+};
+
+// ---------------------------------------------------------------------------
+// Functions.
+
+/**
+ * Per-function state: JavaScript names of locals (unique in the whole
+ * function, since `var` is function-scoped) and temporaries.
+ *
+ * @constructor
+ */
+function FunctionContext(decl, reserved) {
+  this.decl = decl;
+  this.used = Object.create(reserved);
+  this.localDecls = [];
+  this.localNames = [];
+  this.temps = [];
+}
+
+/** Gives a local declaration a JavaScript name not used in the function. */
+FunctionContext.prototype.declare = function (decl) {
+  var base = names.escapeName(decl.name || '$unnamed');
+  var name = base;
+  var n = 1;
+  while (this.used[name]) {
+    name = base + '$' + n++;
+  }
+  this.used[name] = true;
+  this.localDecls.push(decl);
+  this.localNames.push(name);
+  return name;
+};
+
+FunctionContext.prototype.nameOf = function (decl) {
+  var i = this.localDecls.indexOf(decl);
+  return i === -1 ? null : this.localNames[i];
+};
+
+/** A new temporary variable, declared at the top of the function. */
+FunctionContext.prototype.temp = function () {
+  var name = '$t';
+  var n = 1;
+  while (this.used[name + n]) {
+    n++;
+  }
+  this.used[name + n] = true;
+  this.temps.push(name + n);
+  return name + n;
+};
+
+Lowering.prototype._functionDefinition = function (decl) {
+  var name = this.names.functionName(decl);
+  var fn;
+  if (decl.isMethod) {
+    this.unsupported('member functions', decl.range);
+    return;
+  }
+  fn = this._functionBody(decl);
+  if (this.names.isGlobal(decl.parent) && !decl.templateOf || (decl.templateOf &&
+      this.names.isGlobal(decl.parent))) {
+    this.functions.push(J.functionDecl(name, fn.params, fn.body));
+  } else {
+    this.functions.push(J.exprStmt(J.assign(this.qualifiedRef(decl.parent, name),
+      J.functionExpr(null, fn.params, fn.body))));
+  }
+  if (decl.name === 'main' && this.names.isGlobal(decl.parent) && !decl.templateOf) {
+    this.main = decl;
+  }
+};
+
+/** Parameters and body of a function. */
+Lowering.prototype._functionBody = function (decl) {
+  var saved = this.fn;
+  var ctx = new FunctionContext(decl, this.topLevelNames);
+  var params;
+  var body;
+  var self = this;
+  this.fn = ctx;
+  try {
+    params = decl.params.map(function (p) {
+      if (T.isReference(p.type)) {
+        self.unsupported('reference parameters', p.range);
+      }
+      return ctx.declare(p);
+    });
+    body = this.compound(decl.body);
+    if (ctx.temps.length) {
+      body.unshift(J.varDecl('var', ctx.temps.map(function (t) { return { name: t }; })));
+    }
+  } finally {
+    this.fn = saved;
+  }
+  return { params: params, body: J.block(body) };
+};
+
+// ---------------------------------------------------------------------------
+// Variables.
+
+/** The JavaScript value a C++ object of `type` starts with (zero, D-074). */
+Lowering.prototype.zeroValue = function (type, range) {
+  var t = type.unqualified || type;
+  if (T.isBool(t)) {
+    return J.literal(false);
+  }
+  if (T.isArithmetic(t) || T.isEnum(t)) {
+    if (T.sizeOf(t) === 8 && T.isIntegral(t)) {
+      this.unsupported('64-bit integers', range);
+    }
+    return J.literal(0);
+  }
+  if (T.isPointer(t)) {
+    return J.literal(null);
+  }
+  this.unsupported('objects of type ' + T.typeToString(type), range);
+  return J.literal(null);
+};
+
+/** Initial value of a variable: its initializer or zero. */
+Lowering.prototype.initialValue = function (decl) {
+  if (!this.isSupportedObjectType(decl.type)) {
+    this.unsupported('objects of type ' + T.typeToString(decl.type), decl.range);
+    return J.literal(null);
+  }
+  if (decl.init && decl.init.kind === 'InitListExpr') {
+    return decl.init.inits.length ? this.expr(decl.init.inits[0]) :
+      this.zeroValue(decl.type, decl.range);
+  }
+  return decl.init ? this.expr(decl.init) : this.zeroValue(decl.type, decl.range);
+};
+
+/** Scalar types handled by this step of code generation. */
+Lowering.prototype.isSupportedObjectType = function (type) {
+  var t = type.unqualified || type;
+  if (T.isReference(type)) {
+    return false;
+  }
+  if (T.isIntegral(t) || T.isEnum(t)) {
+    return T.sizeOf(t) <= 4;
+  }
+  return T.isFloating(t) || T.isPointer(t);
+};
+
+Lowering.prototype._globalVariable = function (decl) {
+  var name;
+  if (decl.storage === 'extern' && !decl.init) {
+    return;
+  }
+  if (decl.linkage === 'JS') {
+    return;
+  }
+  name = this.names.variableName(decl);
+  if (this.names.isGlobal(decl.parent)) {
+    this.variables.push(J.varDecl('var', [{ name: name, init: this.initialValue(decl) }]));
+  } else {
+    this.variables.push(J.exprStmt(J.assign(this.qualifiedRef(decl.parent, name),
+      this.initialValue(decl))));
+  }
+};
+
+/** Reference to a variable (local or of namespace scope). */
+Lowering.prototype.variableRef = function (decl) {
+  var local = this.fn && this.fn.nameOf(decl);
+  var root;
+  if (local) {
+    return J.id(local);
+  }
+  if (decl.kind === 'ParamDecl' || (decl.ownerFunction && decl.storage !== 'extern' &&
+      decl.storage !== 'static')) {
+    this.unsupported('this use of a local variable', decl.range);
+    return J.id(names.escapeName(decl.name));
+  }
+  if (decl.ownerFunction && decl.storage === 'static') {
+    this.unsupported('static local variables', decl.range);
+    return J.id(names.escapeName(decl.name));
+  }
+  root = names.canonical(decl);
+  return this.qualifiedRef(root.parent, this.names.variableName(root));
+};
+
+// ---------------------------------------------------------------------------
+// Statements.
+
+/** Statements of a compound statement. */
+Lowering.prototype.compound = function (stmt) {
+  var out = [];
+  var self = this;
+  (stmt.stmts || []).forEach(function (s) {
+    self.stmt(s, out);
+  });
+  return out;
+};
+
+/** A statement as a single JavaScript statement (a block if needed). */
+Lowering.prototype.single = function (stmt) {
+  var out = [];
+  this.stmt(stmt, out);
+  return out.length === 1 ? out[0] : J.block(out);
+};
+
+/** Lowers a statement, appending the JavaScript statements to `out`. */
+Lowering.prototype.stmt = function (s, out) {
+  var self = this;
+  switch (s.kind) {
+    case 'CompoundStmt':
+      out.push(J.block(this.compound(s)));
+      return;
+    case 'NullStmt':
+      return;
+    case 'ExprStmt':
+      out.push(J.exprStmt(this.exprForEffect(s.expr)));
+      return;
+    case 'DeclStmt':
+      s.decls.forEach(function (d) { self._localDeclaration(d, out); });
+      return;
+    case 'ReturnStmt':
+      out.push(J.returnStmt(s.value ? this.expr(s.value) : null));
+      return;
+    case 'IfStmt':
+      this._if(s, out);
+      return;
+    case 'WhileStmt':
+      this._while(s, out);
+      return;
+    case 'DoStmt':
+      out.push(J.doWhile(J.block(this._loopBody(s.body)), this.expr(s.condition)));
+      return;
+    case 'ForStmt':
+      this._for(s, out);
+      return;
+    case 'SwitchStmt':
+      this._switch(s, out);
+      return;
+    case 'BreakStmt':
+      out.push(J.breakStmt());
+      return;
+    case 'ContinueStmt':
+      out.push(J.continueStmt());
+      return;
+    case 'CaseStmt':
+    case 'DefaultStmt':
+      this.unsupported('case labels nested in statements', s.range);
+      return;
+    case 'GotoStmt':
+    case 'LabelStmt':
+      this.unsupported('goto', s.range);
+      return;
+    case 'RangeForStmt':
+      this.unsupported('range-based for', s.range);
+      return;
+    case 'JsStmt':
+      this.unsupported('inline JavaScript', s.range);
+      return;
+    default:
+      this.unsupported('statements of kind ' + s.kind, s.range);
+  }
+};
+
+/** Body of a loop or branch as a list of statements. */
+Lowering.prototype._loopBody = function (body) {
+  var out = [];
+  if (body.kind === 'CompoundStmt') {
+    return this.compound(body);
+  }
+  this.stmt(body, out);
+  return out;
+};
+
+Lowering.prototype._localDeclaration = function (d, out) {
+  var name;
+  if (d.kind !== 'VarDecl') {
+    if (d.kind === 'RecordDecl' && (d.isDefined || (d.members && d.members.length))) {
+      this.unsupported('local classes', d.range);
+    }
+    return;
+  }
+  if (d.storage === 'static') {
+    this.unsupported('static local variables', d.range);
+    return;
+  }
+  if (d.storage === 'extern') {
+    return;
+  }
+  name = this.fn.declare(d);
+  out.push(J.varDecl(this.declKind(), [{ name: name, init: this.initialValue(d) }]));
+};
+
+/** A variable declared in a condition, as a declaration statement. */
+Lowering.prototype._conditionVariable = function (decl) {
+  var out = [];
+  this._localDeclaration(decl, out);
+  return out;
+};
+
+Lowering.prototype._if = function (s, out) {
+  var test;
+  var stmt;
+  var pre = s.conditionVar ? this._conditionVariable(s.conditionVar) : [];
+  test = this.expr(s.condition);
+  stmt = J.ifStmt(test, J.block(this._loopBody(s.then)),
+    s.otherwise ? this._else(s.otherwise) : null);
+  if (pre.length) {
+    out.push(J.block(pre.concat([stmt])));
+  } else {
+    out.push(stmt);
+  }
+};
+
+/** `else if` chains stay flat. */
+Lowering.prototype._else = function (otherwise) {
+  var out;
+  if (otherwise.kind === 'IfStmt' && !otherwise.conditionVar) {
+    out = [];
+    this._if(otherwise, out);
+    return out[0];
+  }
+  return J.block(this._loopBody(otherwise));
+};
+
+/** `while (T x = e) body` becomes `for (;;) { var x = e; if (!c) break; body }`. */
+Lowering.prototype._while = function (s, out) {
+  var body;
+  if (!s.conditionVar) {
+    out.push(J.whileStmt(this.expr(s.condition), J.block(this._loopBody(s.body))));
+    return;
+  }
+  body = this._conditionVariable(s.conditionVar);
+  body.push(J.ifStmt(this.not(this.expr(s.condition)), J.breakStmt()));
+  out.push(J.forStmt(null, null, null, J.block(body.concat(this._loopBody(s.body)))));
+};
+
+Lowering.prototype._for = function (s, out) {
+  var init = null;
+  var pre = [];
+  var body;
+  var test;
+  var self = this;
+  if (s.init && s.init.kind === 'DeclStmt') {
+    s.init.decls.forEach(function (d) { self._localDeclaration(d, pre); });
+    if (pre.length === 1) {
+      init = pre[0];
+      pre = [];
+    } else if (pre.length > 1) {
+      init = J.varDecl(this.declKind(), [].concat.apply([], pre.map(function (v) {
+        return v.declarations.map(function (d) { return { name: d.id.name, init: d.init }; });
+      })));
+      pre = [];
+    }
+  } else if (s.init && s.init.kind === 'ExprStmt') {
+    init = this.exprForEffect(s.init.expr);
+  }
+  body = this._loopBody(s.body);
+  if (s.conditionVar) {
+    body = this._conditionVariable(s.conditionVar).concat([
+      J.ifStmt(this.not(this.expr(s.condition)), J.breakStmt())], body);
+    test = null;
+  } else {
+    test = s.condition ? this.expr(s.condition) : null;
+  }
+  out.push(J.forStmt(init, test, s.increment ? this.exprForEffect(s.increment) : null,
+    J.block(body)));
+};
+
+/**
+ * `switch`: the labels must be statements of the switch body itself
+ * (labels inside nested statements, as in Duff's device, come with goto).
+ */
+Lowering.prototype._switch = function (s, out) {
+  var cases = [];
+  var current = null;
+  var self = this;
+  var pre = s.conditionVar ? this._conditionVariable(s.conditionVar) : [];
+  var discriminant = this.expr(s.condition);
+  var body = s.body && s.body.kind === 'CompoundStmt' ? s.body.stmts : [s.body];
+  var signed = !T.isUnsigned(s.condition.type);
+
+  function label(stmt) {
+    while (stmt && (stmt.kind === 'CaseStmt' || stmt.kind === 'DefaultStmt')) {
+      current = J.switchCase(stmt.kind === 'CaseStmt' ? J.literal(stmt.constant === null ?
+        0 : I.toNumber(stmt.constant, signed)) : null, []);
+      cases.push(current);
+      stmt = stmt.body;
+    }
+    return stmt;
+  }
+
+  body.forEach(function (stmt) {
+    stmt = label(stmt);
+    if (!stmt) {
+      return;
+    }
+    if (!current) {
+      // Statements before the first label are never executed, except
+      // declarations, whose names the cases may use.
+      if (stmt.kind === 'DeclStmt') {
+        self.stmt(stmt, pre);
+      }
+      return;
+    }
+    self.stmt(stmt, current.consequent);
+  });
+  if (pre.length) {
+    out.push(J.block(pre.concat([J.switchStmt(discriminant, cases)])));
+  } else {
+    out.push(J.switchStmt(discriminant, cases));
+  }
+};
+
+module.exports = {
+  Lowering: Lowering
+};
+
+require('./lower-expr');

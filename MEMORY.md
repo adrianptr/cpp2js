@@ -1396,6 +1396,65 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Not done**: `-Wsometimes-uninitialized` (needs flow analysis),
   `-Wall`-only warnings (unused variables, sign compare...).
 
+### D-072 — Examples as Markdown pages
+
+- **Status**: Accepted (owner request, 2026-11-20).
+- **Decision**: `examples/` holds one Markdown file per example plus
+  `examples/README.md`, the index linking them. Each example shows the
+  original C++ code and the JavaScript that cpp2js generates for it, side
+  by side or one after the other, with a short explanation of the
+  differences. The generated code in the pages must be the real output
+  of the compiler (checked by the end-to-end tests of Phase 11).
+- **Reason**: owner request; it documents the translation choices.
+
+### D-073 — Code generation: shape of the output
+
+- **Status**: Accepted (owner, 2026-11-20, poll).
+- **Decision**:
+  - **namespaces become nested objects**: `var geo = {}; geo.dot =
+    function (a, b) {...};`, reopened namespaces reuse the object, nested
+    ones are properties (`a.b = {}`); names of the global namespace are
+    plain functions and variables of the bundle scope;
+  - **overloaded functions get a deterministic suffix built from their
+    parameter types** (`f$int`, `f$double`, `f$void` for no parameters);
+    a function name that is not overloaded in its scope stays unchanged;
+  - **development order is vertical**: JavaScript IR, ES5 emitter, a
+    minimal printer and the program wrapper calling `main()` come first,
+    so tests run the generated code from the start; then classes,
+    inheritance, lambdas, goto, ES6, `__js__` and `extern "JS"`. The full
+    printer, minifier and source maps stay in Phase 8, the bundler in
+    Phase 9.
+- **Discarded**: flat mangled names (`geo$dot`); Itanium-like or numeric
+  overload names; implementing Phase 7 item by item without running the
+  output.
+
+### D-074 — Code generation: first vertical slice
+
+- **Status**: Accepted (agent, 2026-12-20; implements D-073).
+- **Decision**:
+  - `src/codegen/` holds the whole slice: `js-ast.js` (ESTree-like IR),
+    `lower.js` / `lower-expr.js` (C++ AST -> IR), `names.js` (D-073 names; reserved
+    words and runtime globals get a trailing `$`), `helpers.js` (runtime helpers
+    `$imul`, `$fround`, emitted only when used), `printer.js` (minimal pretty
+    printer, parentheses by precedence) and `emit.js` (program wrapper).
+    The planned `lowering/`, `printer/` directories are replaced by this one for now.
+  - the program is an IIFE with `'use strict'`; `main()` is called at the end. On
+    `node` its result is stored in `process.exitCode`; on `mixed` only when
+    `process` exists; on `browser` it is ignored.
+  - `int` arithmetic uses `| 0`, products use `$imul`, `float` uses `$fround`
+    (`src/util/fround.js` is the in-compiler twin), division and remainder
+    truncate toward zero (D-016).
+  - constructs not yet supported are reported as errors (`code generation for ...
+    is not supported yet`) and replaced by placeholders, so one run lists them all.
+    Currently: classes and member functions, arrays, pointers, references to
+    non-trivial entities, lambda captures, 64-bit integers, `goto`, overloaded
+    operators, initializer lists.
+  - `--check` stops after semantic analysis; `Sema` exposes `globalNamespace` on the
+    TranslationUnit node for the name table.
+  - tests run the generated code in a `vm` sandbox (`test/codegen/run.test.js`).
+- **Discarded**: emitting text directly from the AST (blocks minifier and source
+  maps); generating every helper unconditionally (bloats small programs).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).
@@ -1576,8 +1635,7 @@ cpp2js/
 │   ├── parser/              # parser.js, parse-expr.js, parse-stmt.js (D-042)
 │   ├── ast/                 # nodes.js (D-040), dump.js (D-042)
 │   ├── semantic/            # types, scope, sema, sema-expr, conversions, overload, constant
-│   ├── lowering/            # C++ AST -> JS-oriented intermediate representation
-│   ├── codegen/             # IR -> JavaScript AST for ES5 / ES6
+│   ├── codegen/             # js-ast, lower, lower-expr, names, helpers, printer, emit (D-074)
 │   ├── printer/             # Pretty printer and minifier
 │   ├── sourcemap/           # Source Map v3 builder, VLQ encoder
 │   ├── bundler/             # Combines translation units into one bundle

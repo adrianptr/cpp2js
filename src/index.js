@@ -16,6 +16,7 @@ var DiagnosticBag = require('./diagnostics/diagnostic-bag');
 var Preprocessor = require('./preprocessor/preprocessor').Preprocessor;
 var Lexer = require('./lexer/lexer').Lexer;
 var Parser = require('./parser/parser').Parser;
+var emit = require('./codegen/emit');
 
 /**
  * Reads a file as UTF-8 text (default `readFile` of `compile`).
@@ -54,6 +55,8 @@ function compile(options) {
   var readFile = options.readFile || readFileUtf8;
   var sources = [];
   var units = [];
+  var files = [];
+  var code;
 
   try {
     compileUnits(options, diagnostics, readFile, sources, units);
@@ -64,8 +67,12 @@ function compile(options) {
     }
   }
 
-  if (!diagnostics.hasErrors()) {
-    diagnostics.error('compilation is not implemented yet');
+  // `--check` stops after semantic analysis (D-021).
+  if (!diagnostics.hasErrors() && !options.check) {
+    code = generateSafely(units, options, diagnostics);
+    if (code !== null) {
+      files.push({ path: options.output || null, contents: code });
+    }
   }
 
   return {
@@ -73,8 +80,23 @@ function compile(options) {
     diagnostics: diagnostics,
     sources: sources,
     units: units,
-    files: []
+    files: files
   };
+}
+
+/** Code generation, stopped by the error limit like the other phases. */
+function generateSafely(units, options, diagnostics) {
+  try {
+    return emit.generate(units.map(function (u) { return u.ast; }), {
+      target: options.target || 'es5',
+      platform: options.platform || 'browser'
+    }, diagnostics);
+  } catch (err) {
+    if (err instanceof DiagnosticBag.ErrorLimitReached) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 /** Reads, preprocesses, lexes and parses every input. */

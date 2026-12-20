@@ -1,0 +1,72 @@
+'use strict';
+
+/**
+ * Code generation entry point (D-074): lowers the translation units,
+ * wraps the program in a function scope with the runtime helpers it
+ * uses, calls `main()` (D-011) and prints the result.
+ *
+ * The wrapper is the minimal one of Phase 7; Phase 9 (bundler) adds the
+ * exports of D-014 and the standard library linking of D-019.
+ */
+
+var J = require('./js-ast');
+var Lowering = require('./lower').Lowering;
+var printer = require('./printer');
+var helpers = require('./helpers');
+
+/**
+ * Statements that run `main()`: on Node.js its result becomes the exit
+ * code of the process.
+ */
+function entryPoint(main, platform) {
+  var call = J.call(J.id('main'), []);
+  var exitCode = J.member(J.id('process'), 'exitCode');
+  if (platform === 'node') {
+    return [J.exprStmt(J.assign(exitCode, call))];
+  }
+  if (platform === 'mixed') {
+    return [
+      J.varDecl('var', [{ name: '$status', init: call }]),
+      J.ifStmt(J.binary('!==', J.unary('typeof', J.id('process')), J.literal('undefined')),
+        J.block([J.exprStmt(J.assign(exitCode, J.id('$status')))]))
+    ];
+  }
+  return [J.exprStmt(call)];
+}
+
+/**
+ * Generates the program.
+ *
+ * @param {Array.<Object>} units TranslationUnit nodes.
+ * @param {Object} options `target`, `platform`.
+ * @param {DiagnosticBag} diagnostics
+ * @returns {?string} The JavaScript text, or null after errors.
+ */
+function generate(units, options, diagnostics) {
+  var lowering = new Lowering({
+    diagnostics: diagnostics,
+    target: options.target,
+    platform: options.platform
+  });
+  var errors = diagnostics.errorCount;
+  var body = lowering.lowerUnits(units);
+  var inner = [J.exprStmt(J.literal('use strict'))];
+  if (!lowering.main) {
+    diagnostics.error('undefined reference to \'main\'');
+  } else if (lowering.main.params.length) {
+    lowering.unsupported('the parameters of \'main\'', lowering.main.range);
+  }
+  if (diagnostics.errorCount > errors) {
+    return null;
+  }
+  Object.keys(lowering.helpers).sort().forEach(function (name) {
+    inner.push(J.rawStmt(helpers.helperLines(name)));
+  });
+  inner = inner.concat(body, entryPoint(lowering.main, options.platform));
+  return printer.print(J.program([J.exprStmt(J.call(J.functionExpr(null, [],
+    J.block(inner)), []))]));
+}
+
+module.exports = {
+  generate: generate
+};

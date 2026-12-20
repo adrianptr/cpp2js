@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | Not started  | 0 / 13   |
+| 7   | Lowering and code generation            | In progress  | 4 / 13   |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
-| 11  | Quality, documentation, release         | Not started  | 0 / 7    |
+| 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 74 / 125 items done.**
+**Overall: 78 / 126 items done.**
 
 ---
 
@@ -146,16 +146,16 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 
 ## Phase 7 — Lowering and code generation
 
-- [ ] Intermediate representation oriented to JavaScript.
-- [ ] Deterministic name mangling (overloads, namespaces, reserved words).
-- [ ] Free functions and global variables.
+- [x] Intermediate representation oriented to JavaScript (D-074).
+- [x] Deterministic name mangling (overloads, namespaces, reserved words) (D-073).
+- [x] Free functions and global variables (D-074).
 - [ ] Classes -> ES5 constructor functions / ES6 classes.
 - [ ] Inheritance and virtual dispatch.
 - [ ] Private/protected members as obfuscated non-enumerable properties (D-012).
 - [ ] Lambdas -> JavaScript closures (by-value / by-reference captures).
-- [ ] Numeric semantics (integer arithmetic, division, overflow).
-- [ ] Control flow (including `switch` fall-through and `goto`, hybrid technique of D-048).
-- [ ] ES5 emitter.
+- [~] Numeric semantics: 32-bit integers, float and division done; 64-bit integers to do.
+- [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
+- [x] ES5 emitter and program wrapper (D-074).
 - [ ] ES6 emitter.
 - [ ] Emission of `__js__` as an isolated function with its operands bound (D-026).
 - [ ] Emission of `extern "JS"` access: `require()` of modules, global objects (D-031).
@@ -204,6 +204,9 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 
 ## Phase 11 — Quality, documentation, release
 
+- [ ] Examples in `examples/` as Markdown pages (D-072): `examples/README.md` is the index;
+  each example shows the original C++ source next to the generated JavaScript and explains
+  the differences. Added as soon as code generation produces output (Phase 7 onwards).
 - [ ] End-to-end tests over the `examples/` programs.
 - [ ] Usage guide for every CLI flag in `README.md`.
 - [ ] Documentation of the supported C++ subset and its limits.
@@ -280,3 +283,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-11-20** — Syntax error recovery (D-069); Phase 5 done.
 - **2026-11-20** — `--error-limit` (D-070).
 - **2026-11-20** — Clang's default warnings (D-071); Phase 6 done.
+- **2026-11-20** — Item added to Phase 11: Markdown examples with an index, C++ next to
+  JavaScript (D-072, owner request).
+- **2026-12-20** — Phase 7 started: first vertical slice of code generation (D-073, D-074);
+  free functions, namespaces, overloads and 32-bit arithmetic run end to end; obsolete
+  "not implemented" tests replaced, execution tests added.

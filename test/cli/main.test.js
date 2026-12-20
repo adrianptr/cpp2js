@@ -83,15 +83,13 @@ test('missing input files are compilation errors', function () {
     'no such file or directory\n1 error generated.\n');
 });
 
-test('reports that the pipeline is not implemented yet', function () {
+test('--check stops after semantic analysis and writes nothing', function () {
   var r = runCli(['a.cpp', '--check'], { 'a.cpp': 'int main() {}\n' });
-  assert.equal(r.code, cli.EXIT_COMPILE_ERROR);
+  assert.equal(r.code, 0);
   assert.equal(r.stdout, '');
-  assert.equal(r.stderr, 'cpp2js: error: compilation is not implemented yet\n' +
-    '1 error generated.\n');
-  assert.equal(runCli(['a.cpp', '--check', '--quiet'], { 'a.cpp': '' }).stderr,
-    'cpp2js: error: compilation is not implemented yet\n');
+  assert.equal(r.stderr, '');
 });
+
 test('stops after --error-limit errors', function () {
   var text = '';
   var i;

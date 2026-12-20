@@ -1,0 +1,249 @@
+'use strict';
+
+/**
+ * Deterministic JavaScript names for C++ entities (D-073, D-074).
+ *
+ *   - names of the global namespace stay as written; namespaces are
+ *     nested objects (`geo.dot`);
+ *   - an overloaded function gets a suffix built from its parameter types
+ *     (`f$int$double`, `f$void`); a function that is not overloaded in its
+ *     scope keeps its name;
+ *   - a function template specialization adds its template arguments
+ *     after `$$` (`max$$int`);
+ *   - C++ names that are reserved in JavaScript, or that would hide the
+ *     globals the generated code uses, get a trailing `$`.
+ *
+ * `$` never appears in C++ identifiers, so generated names cannot clash
+ * with user names.
+ */
+
+var T = require('../semantic/types');
+var I = require('../util/int64');
+
+var RESERVED = {};
+['arguments', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger',
+  'default', 'delete', 'do', 'else', 'enum', 'eval', 'export', 'extends', 'false', 'finally',
+  'for', 'function', 'if', 'implements', 'import', 'in', 'instanceof', 'interface', 'let',
+  'new', 'null', 'package', 'private', 'protected', 'public', 'return', 'static', 'super',
+  'switch', 'this', 'throw', 'true', 'try', 'typeof', 'var', 'void', 'while', 'with', 'yield',
+  'undefined', 'NaN', 'Infinity',
+  // Globals the generated code and the runtime rely on.
+  'Math', 'Object', 'Array', 'String', 'Number', 'Boolean', 'Function', 'Error', 'TypeError',
+  'RangeError', 'JSON', 'Date', 'RegExp', 'Symbol', 'Map', 'Set', 'Promise', 'console',
+  'process', 'require', 'module', 'exports', 'window', 'self', 'globalThis', 'document'
+].forEach(function (w) { RESERVED[w] = true; });
+
+/** A C++ identifier usable as a JavaScript name. */
+function escapeName(name) {
+  return RESERVED[name] ? name + '$' : name;
+}
+
+var OPERATOR_NAMES = {
+  '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '%': 'mod', '^': 'xor', '&': 'and',
+  '|': 'or', '~': 'compl', '!': 'not', '=': 'assign', '<': 'lt', '>': 'gt', '+=': 'add_assign',
+  '-=': 'sub_assign', '*=': 'mul_assign', '/=': 'div_assign', '%=': 'mod_assign',
+  '^=': 'xor_assign', '&=': 'and_assign', '|=': 'or_assign', '<<': 'shl', '>>': 'shr',
+  '<<=': 'shl_assign', '>>=': 'shr_assign', '==': 'eq', '!=': 'ne', '<=': 'le', '>=': 'ge',
+  '&&': 'land', '||': 'lor', '++': 'inc', '--': 'dec', ',': 'comma', '->*': 'arrow_star',
+  '->': 'arrow', '()': 'call', '[]': 'index', 'new': 'new', 'delete': 'delete',
+  'new[]': 'new_array', 'delete[]': 'delete_array'
+};
+
+/** JavaScript base name of a function name (`operator+` -> `operator_add`). */
+function functionBaseName(name) {
+  var m = /^operator\s*(.*)$/.exec(name);
+  if (m && OPERATOR_NAMES[m[1]]) {
+    return 'operator_' + OPERATOR_NAMES[m[1]];
+  }
+  if (m && m[1]) {
+    // Conversion function: `operator int` -> `operator_int`.
+    return 'operator_' + sanitize(m[1]);
+  }
+  return escapeName(name);
+}
+
+/** Replaces the characters a JavaScript name cannot hold with `_`. */
+function sanitize(text) {
+  return text.replace(/::/g, '_').replace(/[^A-Za-z0-9_]+/g, '_').replace(/_+$/, '')
+    .replace(/^_+/, '');
+}
+
+var BUILTIN_CODES = {
+  'unsigned int': 'uint', 'unsigned char': 'uchar', 'signed char': 'schar',
+  'unsigned short': 'ushort', 'unsigned long': 'ulong', 'long long': 'llong',
+  'unsigned long long': 'ullong', 'long double': 'ldouble', 'std::nullptr_t': 'nullptr'
+};
+
+/**
+ * Encodes a type as part of an identifier: `const char *` ->
+ * `const_char_ptr`, `geo::Vec &` -> `geo_Vec_ref`.
+ */
+function encodeType(type) {
+  var prefix = (type.isConst ? 'const_' : '') + (type.isVolatile ? 'volatile_' : '');
+  var t = type.unqualified || type;
+  switch (t.kind) {
+    case T.TypeKind.BUILTIN:
+      return prefix + (BUILTIN_CODES[t.name] || t.name);
+    case T.TypeKind.POINTER:
+      return encodeType(t.pointee) + '_ptr' + (prefix ? '_' + prefix.slice(0, -1) : '');
+    case T.TypeKind.LVALUE_REF:
+      return encodeType(t.referee) + '_ref';
+    case T.TypeKind.RVALUE_REF:
+      return encodeType(t.referee) + '_rref';
+    case T.TypeKind.ARRAY:
+      return prefix + encodeType(t.element) + '_arr' + (t.size === null ? '' : t.size);
+    case T.TypeKind.FUNCTION:
+      return 'fn_' + encodeType(t.returnType) + '_of' + (t.params.length ? '_' +
+        t.params.map(encodeType).join('_') : '_void') + (t.variadic ? '_etc' : '');
+    default:
+      return prefix + sanitize(t.decl.qualifiedName || t.decl.name || 'anon');
+  }
+}
+
+/** `$int$double`, `$void` for no parameters, `$etc` for `...`. */
+function signatureSuffix(fnType) {
+  var parts = fnType.params.map(encodeType);
+  if (fnType.variadic) {
+    parts.push('etc');
+  }
+  if (!parts.length) {
+    parts.push('void');
+  }
+  if (fnType.methodConst) {
+    parts.push('const');
+  }
+  return '$' + parts.join('$');
+}
+
+/** `$$int$3` for the template arguments `<int, 3>`. */
+function templateSuffix(args) {
+  var parts = [];
+  (function add(list) {
+    list.forEach(function (a) {
+      if (a.kind === 'pack') {
+        add(a.elements);
+      } else if (a.kind === 'type') {
+        parts.push(encodeType(a.type));
+      } else {
+        parts.push(I.toString(a.value, !T.isUnsigned(a.type)).replace('-', 'm'));
+      }
+    });
+  }(args));
+  return '$$' + (parts.length ? parts.join('$') : 'none');
+}
+
+/** First declaration of a redeclaration chain. */
+function canonical(decl) {
+  while (decl && decl.previous) {
+    decl = decl.previous;
+  }
+  return decl;
+}
+
+/**
+ * @constructor
+ * @param {Object} globalNamespace NamespaceDecl of the global namespace.
+ */
+function NameTable(globalNamespace) {
+  this.globalNamespace = globalNamespace;
+  this._names = [];
+  this._values = [];
+  this._anonymous = 0;
+}
+
+NameTable.prototype._cached = function (decl) {
+  var i = this._names.indexOf(decl);
+  return i === -1 ? null : this._values[i];
+};
+
+NameTable.prototype._store = function (decl, value) {
+  this._names.push(decl);
+  this._values.push(value);
+  return value;
+};
+
+/** Whether a declaration context is the global namespace. */
+NameTable.prototype.isGlobal = function (context) {
+  // The global namespace of every translation unit has no parent.
+  return !context || (context.kind === 'NamespaceDecl' && !context.parent);
+};
+
+/** JavaScript name of a namespace object (one property of its parent). */
+NameTable.prototype.namespaceName = function (ns) {
+  var cached = this._cached(ns);
+  if (cached) {
+    return cached;
+  }
+  return this._store(ns, ns.name ? escapeName(ns.name) : '$anon' + (++this._anonymous));
+};
+
+/** Namespaces from the outermost to `context` (excluding the global one). */
+NameTable.prototype.namespacePath = function (context) {
+  var path = [];
+  while (context && context.kind === 'NamespaceDecl' && !this.isGlobal(context)) {
+    path.unshift(context);
+    context = context.parent;
+  }
+  return path;
+};
+
+/**
+ * Name of a function (its own name, without the namespace path): the
+ * overload suffix is added when another function of the same name is
+ * declared in the same scope.
+ */
+NameTable.prototype.functionName = function (decl) {
+  var root = decl.templateOf ? decl : canonical(decl);
+  var cached = this._cached(root);
+  var base;
+  var name;
+  if (cached) {
+    return cached;
+  }
+  base = functionBaseName(root.name);
+  if (root.templateOf) {
+    name = base + templateSuffix(root.templateArgs);
+    if (overloadedTemplate(root.templateOf)) {
+      name += signatureSuffix(root.type);
+    }
+  } else {
+    name = isOverloaded(root) ? base + signatureSuffix(root.type) : base;
+  }
+  return this._store(root, name);
+};
+
+/** Name of a variable of namespace scope. */
+NameTable.prototype.variableName = function (decl) {
+  return escapeName(canonical(decl).name);
+};
+
+/** Whether other functions share the name of `decl` in its scope. */
+function isOverloaded(decl) {
+  var scope = decl.parent && decl.parent.scope;
+  var found;
+  if (!scope) {
+    return false;
+  }
+  found = scope.lookupLocal(decl.name).filter(function (d) {
+    return d.kind === 'FunctionDecl' && canonical(d) !== decl;
+  });
+  return found.length > 0 || scope.lookupLocal(decl.name).some(function (d) {
+    return d.kind === 'TemplateDecl';
+  });
+}
+
+function overloadedTemplate(tmpl) {
+  var scope = tmpl.scope;
+  return !!scope && scope.lookupLocal(tmpl.name).filter(function (d) {
+    return d !== tmpl;
+  }).length > 0;
+}
+
+module.exports = {
+  NameTable: NameTable,
+  escapeName: escapeName,
+  encodeType: encodeType,
+  signatureSuffix: signatureSuffix,
+  canonical: canonical,
+  RESERVED: RESERVED
+};

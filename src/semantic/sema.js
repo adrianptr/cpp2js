@@ -63,6 +63,7 @@ function Sema(diagnostics, source, options) {
   this.scope = this.globalNamespace.scope;
   this.translationUnit = ast.createNode('TranslationUnit', null, { decls: [],
     source: source, instantiations: [] });
+  this.translationUnit.globalNamespace = this.globalNamespace;
 }
 
 // ---------------------------------------------------------------------------
