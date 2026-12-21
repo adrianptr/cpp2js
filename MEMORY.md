@@ -1619,6 +1619,22 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: lowering arrays to indexed `for` loops (needs a second path, and would
   diverge from the standard expansion for class ranges).
 
+### D-080 — Code generation: static local variables
+
+- **Status**: Accepted (2026-12-21).
+- **Decision** (`Lowering._staticLocal`): a `static` local variable lives at program level, named
+  `$s<N>$<name>` (N counts static locals in lowering order), in a block emitted after the functions
+  and before the namespace-scope variables (so a global initializer that calls the function sees
+  the storage). With no initializer or a constant one (literals, enumerators, `-x`, lists of
+  those) it simply starts with its value; any other initializer (calls, objects) is run the first
+  time the declaration is reached: `if (!$s1$x$done) { $s1$x$done = true; $s1$x = init; }`. A
+  static local whose address is taken is boxed like any variable.
+- **Known limit**: destructors of static objects do not run at program exit (the same holds for
+  namespace-scope objects); an exception thrown by the initializer is not modelled.
+- **Discarded**: closures (`(function () { var n; return ... })()`) around each function (breaks
+  methods and the uniform function output); per-function object properties (`counter.n`, readable
+  from outside, clashes with overload suffixes).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

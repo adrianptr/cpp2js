@@ -298,3 +298,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   for `nullptr`, unsupported operations are silent no-ops; replaces the class-pointer and
   `char *` special cases of D-077.
 - **2026-12-21** — Range-based `for` (D-079).
+- **2026-12-21** — Static local variables (D-080).

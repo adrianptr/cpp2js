@@ -255,3 +255,16 @@ test('range-based for over arrays and classes with begin and end', function () {
     ' int m[2][2] = {{1, 2}, {3, 4}}; for (auto &row : m) for (int e : row) s += e;\n' +
     ' return s * 1000 + D::sum; }', 77006);
 });
+
+test('static local variables', function () {
+  both('int g = 0; int counter();\nint early = counter();\n' +
+    'int counter() { static int n = 10; return ++n; }\n' +
+    'int fact(int k) { static int calls; calls++; return k <= 1 ? calls : k * fact(k - 1); }\n' +
+    'struct T { int v; T() : v(100) { } int bump() { static int hits = 5; hits += v; return hits; } };\n' +
+    'int mk() { return 7; }\nint lazy() { static int x = mk(); x++; return x; }\n' +
+    'int *addr() { static int z = 3; return &z; }\n' +
+    'int main() { counter(); int c = counter();\n' +
+    ' T a, b; a.bump(); int h = b.bump(); int l = lazy() + lazy();\n' +
+    ' *addr() += 1; int z = *addr();\n' +
+    ' return c * 1000000 + h * 1000 + l * 10 + z + fact(3) * 0 + early * 0; }', 13205174);
+});

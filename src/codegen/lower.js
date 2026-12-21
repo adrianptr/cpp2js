@@ -53,6 +53,9 @@ function Lowering(options) {
   this.variables = [];
   this.fn = null;
   this.main = null;
+  // Static local variables: their hoisted names, in the order of declaration (D-080).
+  this.staticLocals = [];
+  this.staticStorage = [];
 }
 
 /** Reports a construct that code generation does not support yet. */
@@ -119,7 +122,8 @@ Lowering.prototype.lowerUnits = function (units) {
       return { name: t };
     })));
   }
-  return this.namespaces.concat(this.classes, this.methods, this.functions, this.variables);
+  return this.namespaces.concat(this.classes, this.methods, this.functions, this.staticStorage,
+    this.variables);
 };
 
 /** Names declared in the global namespace, reserved for the whole bundle. */
@@ -453,9 +457,8 @@ Lowering.prototype.variableRef = function (decl) {
     this.unsupported('this use of a local variable', decl.range);
     return J.id(names.escapeName(decl.name));
   }
-  if (decl.ownerFunction && decl.storage === 'static') {
-    this.unsupported('static local variables', decl.range);
-    return J.id(names.escapeName(decl.name));
+  if (decl.storage === 'static' && this.hasStaticLocal(decl)) {
+    return J.id(this.staticLocalName(decl));
   }
   root = names.canonical(decl);
   if (root.parent && root.parent.kind === 'RecordDecl') {
@@ -588,7 +591,7 @@ Lowering.prototype._localDeclaration = function (d, out) {
     return;
   }
   if (d.storage === 'static') {
-    this.unsupported('static local variables', d.range);
+    this._staticLocal(d, out);
     return;
   }
   if (d.storage === 'extern') {
@@ -598,6 +601,90 @@ Lowering.prototype._localDeclaration = function (d, out) {
   value = this.initialValue(d);
   out.push(J.varDecl(this.declKind(), [{ name: name, init: this.isBoxed(d) ?
     J.array([value]) : value }]));
+};
+
+/** Whether `decl` is a static local variable whose declaration was lowered. */
+Lowering.prototype.hasStaticLocal = function (decl) {
+  return this.staticLocals.some(function (entry) { return entry.decl === decl; });
+};
+
+/** The program-level name of a static local variable (named on first use). */
+Lowering.prototype.staticLocalName = function (decl) {
+  var i;
+  var name;
+  for (i = 0; i < this.staticLocals.length; i++) {
+    if (this.staticLocals[i].decl === decl) {
+      return this.staticLocals[i].name;
+    }
+  }
+  name = '$s' + (this.staticLocals.length + 1) + '$' + names.escapeName(decl.name);
+  this.staticLocals.push({ decl: decl, name: name });
+  return name;
+};
+
+/** Whether an initializer is a constant the program can store before it runs. */
+function isConstantInit(init) {
+  var e = init;
+  var i;
+  while (e && (e.kind === 'ParenExpr' || (e.kind === 'CastExpr' && e.conversion !== 'LValueToRValue' &&
+      e.conversion !== 'ArrayToPointerDecay' && e.conversion !== 'MaterializeTemporary'))) {
+    e = e.kind === 'ParenExpr' ? e.expr : e.operand;
+  }
+  if (!e) {
+    return true;
+  }
+  switch (e.kind) {
+    case 'IntegerLiteral':
+    case 'CharLiteral':
+    case 'FloatLiteral':
+    case 'BoolLiteral':
+    case 'NullptrLiteral':
+    case 'EnumeratorDecl':
+      return true;
+    case 'UnaryExpr':
+      return (e.operator === '-' || e.operator === '+') && !e['function'] && isConstantInit(e.operand);
+    case 'InitListExpr':
+      for (i = 0; i < e.inits.length; i++) {
+        if (!isConstantInit(e.inits[i])) {
+          return false;
+        }
+      }
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * A `static` local variable lives at program level (`$s1$count`). With a
+ * constant initializer (or none) it simply starts with its value; otherwise it
+ * is initialized the first time the declaration is reached, guarded by a flag.
+ */
+Lowering.prototype._staticLocal = function (d, out) {
+  var name;
+  var flag;
+  var boxed;
+  var target;
+  var value;
+  var constant;
+  if (this.seen(d, 'static')) {
+    return;
+  }
+  name = this.staticLocalName(d);
+  boxed = this.isBoxed(d);
+  constant = T.isReference(d.type) ? false : (!d.init || isConstantInit(d.init)) &&
+    !recordOfType(d.type);
+  value = constant ? this.initialValue(d) : J.literal(null);
+  this.staticStorage.push(J.varDecl('var', [{ name: name, init: boxed ? J.array([value]) : value }]));
+  if (constant) {
+    return;
+  }
+  flag = name + '$done';
+  this.staticStorage.push(J.varDecl('var', [{ name: flag, init: J.literal(false) }]));
+  target = boxed ? J.member(J.id(name), 0, true) : J.id(name);
+  out.push(J.ifStmt(J.unary('!', J.id(flag)), J.block([
+    J.exprStmt(J.assign(J.id(flag), J.literal(true))),
+    J.exprStmt(J.assign(target, this.initialValue(d)))])));
 };
 
 /** A variable declared in a condition, as a declaration statement. */
