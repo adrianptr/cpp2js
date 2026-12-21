@@ -8,81 +8,80 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $padd: ['$Ptr'], $peq: ['$Ptr'], $obj: ['$Ptr'], $at: ['$Ptr'], $ld: ['$at'], $st: ['$sti'],
-  $sti: [], $delArr: [], $dtorArray: []
+  $delArr: [], $del: [], $dtorArray: []
 };
 
 var HELPERS = {
-  // Pointer to an element of an array (or to a property of an object): D-018.
+  // The pointer wrapper (D-078): `a` is the container (an array, an object or a
+  // string literal) and `i` the key of the target in it; `i` is undefined when
+  // the pointer designates the object `a` itself, and `a` is null for the null
+  // pointer `$nil`. Pointers are immutable. An operation the target does not
+  // support does nothing (and reads give 0).
   $Ptr: [
     'function $Ptr(a, i) {',
     '  this.a = a;',
     '  this.i = i;',
-    '}'
-  ],
-  // `p + n`; a string pointer (string literal) is the rest of the string.
-  $padd: [
-    'function $padd(p, n) {',
-    '  if (n === 0) {',
-    '    return p;',
+    '}',
+    '$Ptr.prototype.get = function () {',
+    '  var a = this.a;',
+    '  var v;',
+    '  if (a === null) {',
+    '    return 0;',
     '  }',
-    '  if (typeof p === \'string\') {',
-    '    return p.slice(n);',
+    '  if (this.i === undefined) {',
+    '    return a;',
     '  }',
-    '  return new $Ptr(p.a, p.i + n);',
-    '}'
-  ],
-  // `a - b`.
-  $pdiff: [
-    'function $pdiff(a, b) {',
-    '  return typeof a === \'string\' ? b.length - a.length : a.i - b.i;',
-    '}'
-  ],
-  // `a == b` between pointers that may be cells.
-  $peq: [
-    'function $peq(a, b) {',
-    '  if (a === b) {',
+    '  if (typeof a === \'string\') {',
+    '    return this.i >= 0 && this.i < a.length ? a.charCodeAt(this.i) : 0;',
+    '  }',
+    '  v = a[this.i];',
+    '  return v === undefined ? 0 : v;',
+    '};',
+    '$Ptr.prototype.set = function (v) {',
+    '  if (this.a !== null && this.i !== undefined && typeof this.a !== \'string\') {',
+    '    this.a[this.i] = v;',
+    '  }',
+    '  return v;',
+    '};',
+    '$Ptr.prototype.at = function (n) {',
+    '  var v;',
+    '  if (this.a === null || this.i === undefined) {',
+    '    return n === 0 ? this.get() : 0;',
+    '  }',
+    '  if (typeof this.a === \'string\') {',
+    '    return this.i + n >= 0 && this.i + n < this.a.length ? this.a.charCodeAt(this.i + n) : 0;',
+    '  }',
+    '  v = this.a[this.i + n];',
+    '  return v === undefined ? 0 : v;',
+    '};',
+    '$Ptr.prototype.put = function (n, v) {',
+    '  if (this.a !== null && this.i !== undefined && typeof this.a !== \'string\') {',
+    '    this.a[this.i + n] = v;',
+    '  }',
+    '  return v;',
+    '};',
+    '$Ptr.prototype.add = function (n) {',
+    '  if (n === 0 || this.a === null) {',
+    '    return this;',
+    '  }',
+    '  return this.i === undefined ? $nil : new $Ptr(this.a, this.i + n);',
+    '};',
+    '$Ptr.prototype.diff = function (q) {',
+    '  return this.i === undefined || q.i === undefined ? 0 : this.i - q.i;',
+    '};',
+    '$Ptr.prototype.eq = function (q) {',
+    '  if (this === q) {',
     '    return true;',
     '  }',
-    '  if (a instanceof $Ptr) {',
-    '    return b instanceof $Ptr ? a.a === b.a && a.i === b.i : a.a[a.i] === b;',
+    '  if (this.a === null || q.a === null) {',
+    '    return this.a === q.a;',
     '  }',
-    '  return b instanceof $Ptr && b.a[b.i] === a;',
-    '}'
-  ],
-  // The object a pointer to a class designates (a cell or the object itself).
-  $obj: [
-    'function $obj(p) {',
-    '  return p instanceof $Ptr ? p.a[p.i] : p;',
-    '}'
-  ],
-  // `p[i]` for a `char` pointer: a string literal or a cell.
-  $at: [
-    'function $at(p, i) {',
-    '  if (typeof p === \'string\') {',
-    '    return i >= 0 && i < p.length ? p.charCodeAt(i) : 0;',
+    '  if (this.a === q.a && this.i === q.i) {',
+    '    return true;',
     '  }',
-    '  return p.a[p.i + i];',
-    '}'
-  ],
-  $ld: [
-    'function $ld(p) {',
-    '  return $at(p, 0);',
-    '}'
-  ],
-  // `p[i] = v` and `*p = v` for a `char` pointer.
-  $sti: [
-    'function $sti(p, i, v) {',
-    '  if (typeof p === \'string\') {',
-    '    throw new TypeError(\'cannot write to a string literal\');',
-    '  }',
-    '  return p.a[p.i + i] = v;',
-    '}'
-  ],
-  $st: [
-    'function $st(p, v) {',
-    '  return $sti(p, 0, v);',
-    '}'
+    '  return (this.i === undefined || q.i === undefined) && this.get() === q.get();',
+    '};',
+    'var $nil = new $Ptr(null, undefined);'
   ],
   // An array of `n` values made by `make(index)`.
   $array: [
@@ -143,7 +142,7 @@ var HELPERS = {
   $delArr: [
     'function $delArr(p) {',
     '  var i;',
-    '  if (p !== null) {',
+    '  if (p.a !== null && p.i !== undefined) {',
     '    for (i = p.a.length - 1; i >= p.i; i--) {',
     '      p.a[i].$dtor();',
     '    }',
@@ -164,11 +163,11 @@ var HELPERS = {
     '    { value: derived, writable: true, configurable: true });',
     '}'
   ],
-  // `delete p`: runs the destructor of a non-null object.
+  // `delete p`: runs the destructor of the object a non-null pointer designates.
   $del: [
-    'function $del(object) {',
-    '  if (object !== null) {',
-    '    object.$dtor();',
+    'function $del(p) {',
+    '  if (p.a !== null) {',
+    '    p.get().$dtor();',
     '  }',
     '}'
   ],

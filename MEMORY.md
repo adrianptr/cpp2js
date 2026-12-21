@@ -1533,6 +1533,9 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 
 - **Status**: Accepted (owner, 2026-12-20, poll: cells with boxed variables; pointers to class
   objects as cells when they come from arrays; `char` pointers as string or cell). Implements D-018.
+  **Partly superseded by D-078** (pointer representation: class pointers, `char` pointers, `$obj`,
+  `$padd`, `$ld`/`$at`/`$st`/`$sti`, `null`): arrays, references, boxed variables, places and the
+  first pass still stand.
 - **Decision** (`src/codegen/lower-ptr.js`, runtime helpers in `helpers.js`):
   - **arrays** are JavaScript arrays, nested for several dimensions; `a[i]` is `a[i]`, an
     initializer list is an array literal (`$zeros`/`$pad`/`$array` for large or class-typed
@@ -1567,6 +1570,38 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: getter/setter closures for pointers (no arithmetic or comparison); every
   pointer to a class object as a cell (unreadable); `const char *` as a `char` array (not
   passable to JavaScript).
+
+### D-078 — Every data pointer is a `$Ptr` wrapper
+
+- **Status**: Accepted (owner idea, 2026-12-21, then a poll: always a wrapper including class
+  pointers; null as a null `$Ptr` with silent no-ops; one `$Ptr` with a (container, key) target).
+  Supersedes the pointer representation of D-077.
+- **Decision** (`lower-ptr.js`, `helpers.js`):
+  - **every pointer to data is a `$Ptr(a, i)`**: `a` is the container (array, object or string
+    literal), `i` the key; `i` is `undefined` when the pointer designates the object `a` itself
+    (`&obj`, `this`, `new C`); `char *` literals are `new $Ptr('text', 0)`. Pointers are
+    immutable (`add` returns a new wrapper). Pointers to **functions** stay plain functions
+    (nothing to wrap: they are only called and compared);
+  - **`nullptr` is `$nil`** (a `$Ptr` with `a === null`); `p == nullptr` is `p.a === null`,
+    pointer to bool is `p.a !== null`;
+  - methods: `get`/`set` (`*p`), `at`/`put` (`p[i]`), `add` (`p + n`), `diff` (`p - q`, `<`),
+    `eq` (`==`, by container and key, or by identity of the designated object, so `&arr[1]` equals
+    a pointer to the same object);
+  - **operations the target cannot support do nothing and raise no error**: reading through
+    `$nil` or past the end of a string gives `0`, writing through `$nil` or to a string literal is
+    ignored, `p + n` on a pointer to a single object (or `$nil`) gives `$nil`, i.e. the pointer
+    "loses its reference" as an address change would in C++;
+  - `p->x` is `p.get().x`, but `this->x`/`&obj` are used directly (`objectOf`/`_rawObject`);
+    `*this`, `this` as a value is `new $Ptr(this)`;
+  - `delete p` is `$del(p)` (`p.get().$dtor()` when not null), `delete[]` is `$delArr`;
+  - the `classCells` flag, `$obj`, `$padd`, `$pdiff`, `$peq`, `$ld`, `$at`, `$st`, `$sti` are gone;
+    the first pass of D-077 still finds the boxed variables.
+- **Known limit**: calling a *method* through a null pointer still throws a `TypeError` (the
+  value read is `0`); a null-pointer diagnostic could be added behind a future `--checked`
+  option.
+- **Discarded**: class pointers as plain references (second representation, `classCells`); a
+  `char *` that is sometimes a string and sometimes a cell; subclasses of `$Ptr` per target;
+  throwing on null dereference (against the owner's idea of silent no-ops).
 
 ### D-022 — In-house test runner
 

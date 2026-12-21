@@ -2,20 +2,21 @@
 
 /**
  * Lowering of pointers, references to scalars and arrays (extends
- * Lowering.prototype), D-077.
+ * Lowering.prototype), D-077 and D-078.
  *
- * Representation (D-018):
+ * Representation:
  *   - an array is a JavaScript array (nested for several dimensions);
- *   - a pointer to a scalar is a cell `new $Ptr(array, index)`; the index is
- *     a property name when the target is a field (`new $Ptr(obj, 'x')`);
- *   - a reference to a scalar is a cell too, dereferenced on every use;
+ *   - every pointer to data is a `$Ptr` wrapper (container, key): `new $Ptr(array,
+ *     index)`, `new $Ptr(object, 'field')`, `new $Ptr('literal', 0)` for a string
+ *     literal, `new $Ptr(object)` for a pointer to a whole object; the null
+ *     pointer is `$nil`. Pointers to functions stay plain functions;
+ *   - a reference to a scalar is a wrapper too, read and written on every use;
  *   - a variable whose address is taken, or that a reference is bound to, is
  *     boxed: `var x = [0]` and `x[0]` (found by a first pass of code
  *     generation, see emit.js);
- *   - a `char` pointer may also be a JavaScript string (string literals);
- *   - a pointer to a class object is the object itself, unless the program
- *     does arithmetic on such pointers or decays arrays of objects: then
- *     the pointer may be a cell and every dereference goes through `$obj`.
+ *   - operations a target cannot support (a write through the null pointer or
+ *     to a string literal, arithmetic on a pointer to a single object) do
+ *     nothing: the pointer simply stops designating anything.
  *
  * Every lvalue of scalar type is lowered through a "place": what to read
  * and write, and how to take its address.
@@ -69,10 +70,6 @@ function isSimple(js) {
   }
 }
 
-function isNullLiteral(js) {
-  return js.type === 'Literal' && js.value === null;
-}
-
 /** Innermost element type of an array type. */
 function elementOf(type) {
   var t = unqual(type);
@@ -90,7 +87,7 @@ Lowering.prototype.ptrNew = function (array, index) {
 };
 
 Lowering.prototype.padd = function (p, n) {
-  return J.call(J.id(this.helper('$padd')), [p, n]);
+  return this.ptrCall(p, 'add', [n]);
 };
 
 Lowering.prototype.helperCall = function (name, args) {
@@ -119,16 +116,26 @@ Lowering.prototype._simple = function (js, pre) {
   return J.id(t);
 };
 
-/** Whether the first pass found that pointers to class objects may be cells. */
-Lowering.prototype.classCells = function () {
-  return !!this.shared.classCells;
+/** The null pointer. */
+Lowering.prototype.nil = function () {
+  this.helper('$Ptr');
+  return J.id('$nil');
 };
 
-/** Records that pointers to class objects may be cells (first pass). */
-Lowering.prototype.noteClassCells = function (type) {
-  if (type && recordOfType(type)) {
-    this.shared.classCells = true;
-  }
+/** A pointer to the whole object `js` (of class type). */
+Lowering.prototype.ptrObject = function (js) {
+  return J.newExpr(J.id(this.helper('$Ptr')), [js]);
+};
+
+/** `p.name(args)` on a pointer wrapper. */
+Lowering.prototype.ptrCall = function (p, name, args) {
+  return J.call(J.member(p, name), args || []);
+};
+
+/** Whether `type` is a pointer to data (not to a function). */
+Lowering.prototype.isDataPointer = function (type) {
+  var t = unqual(type);
+  return !!t && T.isPointer(t) && !T.isFunction(unqual(t.pointee));
 };
 
 /** Marks a variable as boxed (first pass). */
@@ -148,33 +155,37 @@ Lowering.prototype.isBoxed = function (decl) {
 // Places.
 
 /**
- * A pointer to an object of class type as the object: the pointer itself, or
- * `$obj(p)` when pointers to class objects may be cells.
+ * The object a pointer to a class designates (`p->`, `*p`): `this` and `&x`
+ * give the object itself, any other pointer is read with `get()`.
  */
 Lowering.prototype.objectOf = function (node, isPointer) {
-  var js = this.expr(node);
-  if (isPointer && this.classCells() && !this._isRawPointer(node)) {
-    return this.helperCall('$obj', [js]);
+  var raw;
+  if (!isPointer) {
+    return this.expr(node);
   }
-  return js;
+  raw = this._rawObject(node);
+  return raw || this.ptrCall(this.expr(node), 'get');
 };
 
-/** Whether an expression of pointer type certainly is an object reference. */
-Lowering.prototype._isRawPointer = function (node) {
+/** The JavaScript object a pointer expression certainly designates, or null. */
+Lowering.prototype._rawObject = function (node) {
   var core = unparen(node);
-  while (core && core.kind === 'CastExpr') {
+  while (core && core.kind === 'CastExpr' && (core.conversion === 'NoOp' ||
+      core.conversion === 'DerivedToBase' || core.conversion === 'BaseToDerived' ||
+      core.conversion === 'BitCast')) {
     core = unparen(core.operand);
   }
   if (!core) {
-    return false;
+    return null;
   }
   if (core.kind === 'ThisExpr') {
-    return true;
+    return J.thisExpr();
   }
-  if (core.kind === 'UnaryExpr' && core.operator === '&') {
-    return unparen(core.operand).kind !== 'SubscriptExpr';
+  if (core.kind === 'UnaryExpr' && core.operator === '&' && !core['function'] &&
+      recordOfType(core.operand.type) && unparen(core.operand).kind !== 'SubscriptExpr') {
+    return this.expr(core.operand);
   }
-  return core.kind === 'NewExpr' && !core.arraySize;
+  return null;
 };
 
 /**
@@ -301,8 +312,6 @@ Lowering.prototype._placeStatic = function (m, pl) {
 
 Lowering.prototype._placeSubscript = function (e, pl) {
   var base = unparen(e.base);
-  var pointee;
-  var p;
   var index = this.expr(e.index);
   if (base.kind === 'CastExpr' && base.conversion === 'ArrayToPointerDecay' &&
       unparen(base.operand).kind !== 'StringLiteral') {
@@ -312,25 +321,9 @@ Lowering.prototype._placeSubscript = function (e, pl) {
     pl.computed = true;
     return pl;
   }
-  pointee = unqual(unqual(e.base.type).pointee);
-  p = this.expr(e.base);
-  if (isCharLike(pointee)) {
-    pl.kind = 'dynIndex';
-    pl.ptr = p;
-    pl.index = index;
-    return pl;
-  }
-  if (recordOfType(pointee)) {
-    this.noteClassCells(pointee);
-    pl.kind = 'val';
-    pl.js = this.helperCall('$obj', [this.padd(p, index)]);
-    return pl;
-  }
-  p = this._simple(p, pl.pre);
-  pl.kind = 'elem';
-  pl.base = J.member(p, 'a');
-  pl.key = J.binary('+', J.member(p, 'i'), index);
-  pl.computed = true;
+  pl.kind = 'dynIndex';
+  pl.ptr = this.expr(e.base);
+  pl.index = index;
   return pl;
 };
 
@@ -347,7 +340,7 @@ Lowering.prototype._placeDeref = function (e, pl) {
     return pl;
   }
   pl.ptr = this.expr(e.operand);
-  pl.kind = isCharLike(pointee) ? 'dyn' : 'cell';
+  pl.kind = 'cell';
   return pl;
 };
 
@@ -362,7 +355,7 @@ Lowering.prototype.dup = function (pl) {
     if (pl.computed) {
       pl.key = this._simple(pl.key, pl.pre);
     }
-  } else if (pl.kind === 'cell' || pl.kind === 'dyn') {
+  } else if (pl.kind === 'cell') {
     pl.ptr = this._simple(pl.ptr, pl.pre);
   } else if (pl.kind === 'dynIndex') {
     pl.ptr = this._simple(pl.ptr, pl.pre);
@@ -380,25 +373,10 @@ Lowering.prototype.getPlace = function (pl) {
     case 'elem':
       return J.member(pl.base, pl.computed ? pl.key : pl.key.value, pl.computed);
     case 'cell':
-      return this._cellAccess(pl);
-    case 'dyn':
-      return this.helperCall('$ld', [pl.ptr]);
+      return this.ptrCall(pl.ptr, 'get');
     default:
-      return this.helperCall('$at', [pl.ptr, pl.index]);
+      return this.ptrCall(pl.ptr, 'at', [pl.index]);
   }
-};
-
-/** `p.a[p.i]`; a pointer that is not simple is assigned to a temporary inline. */
-Lowering.prototype._cellAccess = function (pl) {
-  var ptr = pl.ptr;
-  var first = ptr;
-  var t;
-  if (!isSimple(ptr)) {
-    t = this.newTemp();
-    first = J.assign(J.id(t), ptr);
-    ptr = J.id(t);
-  }
-  return J.member(J.member(first, 'a'), J.member(ptr, 'i'), true);
 };
 
 /** The JavaScript expression that stores `value` in a place and yields it. */
@@ -406,12 +384,11 @@ Lowering.prototype.setPlace = function (pl, value) {
   switch (pl.kind) {
     case 'var':
     case 'elem':
-    case 'cell':
       return J.assign(this.getPlace(pl), value);
-    case 'dyn':
-      return this.helperCall('$st', [pl.ptr, value]);
+    case 'cell':
+      return this.ptrCall(pl.ptr, 'set', [value]);
     case 'dynIndex':
-      return this.helperCall('$sti', [pl.ptr, pl.index, value]);
+      return this.ptrCall(pl.ptr, 'put', [pl.index, value]);
     default:
       this.unsupported('assignment to this kind of expression', null);
       return J.literal(null);
@@ -429,7 +406,7 @@ Lowering.prototype.getValue = function (e) {
   return this.afterPlace(pl, this.getPlace(pl));
 };
 
-/** The address of a place: a cell. */
+/** The address of a place: a pointer. */
 Lowering.prototype.addressOfPlace = function (pl) {
   switch (pl.kind) {
     case 'var':
@@ -438,12 +415,11 @@ Lowering.prototype.addressOfPlace = function (pl) {
       }
       return this.ptrNew(J.array([pl.js]), J.literal(0));
     case 'elem':
-      return this.ptrNew(pl.base, pl.computed ? pl.key : pl.key);
+      return this.ptrNew(pl.base, pl.key);
     case 'cell':
-    case 'dyn':
       return pl.ptr;
     case 'dynIndex':
-      return this.padd(pl.ptr, pl.index);
+      return this.ptrCall(pl.ptr, 'add', [pl.index]);
     default:
       return this.ptrNew(J.array([pl.js]), J.literal(0));
   }
@@ -490,9 +466,8 @@ Lowering.prototype.pointerArithmetic = function (e) {
   var right = e.right;
   var count;
   var pointer;
-  this.noteClassCells(unqual(T.isPointer(unqual(left.type)) ? left.type : right.type).pointee);
   if (T.isPointer(unqual(left.type)) && T.isPointer(unqual(right.type))) {
-    return this.helperCall('$pdiff', [this.expr(left), this.expr(right)]);
+    return this.ptrCall(this.expr(left), 'diff', [this.expr(right)]);
   }
   pointer = T.isPointer(unqual(left.type)) ? left : right;
   count = this.expr(pointer === left ? right : left);
@@ -503,27 +478,38 @@ Lowering.prototype.pointerArithmetic = function (e) {
   return this.padd(this.expr(pointer), count);
 };
 
+/** Whether an expression is a null pointer constant converted to a pointer. */
+function isNullConstant(node) {
+  var core = unparen(node);
+  while (core && core.kind === 'CastExpr' && core.conversion !== 'NullToPointer') {
+    core = unparen(core.operand);
+  }
+  return !!core && (core.kind === 'NullptrLiteral' || (core.kind === 'CastExpr' &&
+    core.conversion === 'NullToPointer'));
+}
+
 /** Comparison of two pointers. */
 Lowering.prototype.pointerComparison = function (e, strict) {
-  var left = this.expr(e.left);
-  var right = this.expr(e.right);
   var type = T.isPointer(unqual(e.left.type)) ? e.left.type : e.right.type;
   var pointee = T.isPointer(unqual(type)) ? unqual(unqual(type).pointee) : null;
-  var raw;
   var op = e.operator;
-  if (isNullLiteral(left) || isNullLiteral(right)) {
-    return J.binary(strict[op], left, right);
+  var left;
+  var right;
+  var test;
+  if (pointee && T.isFunction(pointee)) {
+    return J.binary(strict[op], this.expr(e.left), this.expr(e.right));
   }
-  raw = pointee && (T.isFunction(pointee) || (recordOfType(pointee) && !this.classCells()));
+  if ((op === '==' || op === '!=') && (isNullConstant(e.left) || isNullConstant(e.right))) {
+    left = this.expr(isNullConstant(e.left) ? e.right : e.left);
+    return J.binary(strict[op], J.member(left, 'a'), J.literal(null));
+  }
+  left = this.expr(e.left);
+  right = this.expr(e.right);
   if (op === '==' || op === '!=') {
-    if (raw) {
-      return J.binary(strict[op], left, right);
-    }
-    return op === '==' ? this.helperCall('$peq', [left, right]) :
-      J.unary('!', this.helperCall('$peq', [left, right]));
+    test = this.ptrCall(left, 'eq', [right]);
+    return op === '==' ? test : J.unary('!', test);
   }
-  return J.binary(op, raw ? left : this.helperCall('$pdiff', [left, right]),
-    raw ? right : J.literal(0));
+  return J.binary(op, this.ptrCall(left, 'diff', [right]), J.literal(0));
 };
 
 // ---------------------------------------------------------------------------
@@ -700,7 +686,6 @@ Lowering.prototype.newNonClass = function (e) {
   if (e.arraySize) {
     n = this.expr(e.arraySize);
     if (rec) {
-      this.shared.classCells = true;
       make = this._factory(e.args.length && e.args[0].kind === 'ConstructExpr' ?
         this.expr(e.args[0]) : this._defaultConstruct(rec, e.range));
       array = this.helperCall('$array', [n, make]);
@@ -711,13 +696,13 @@ Lowering.prototype.newNonClass = function (e) {
       array = this.helperCall('$zeros', [n, this.zeroValue(at, e.range)]);
     } else {
       this.unsupported('\'new\' of this type', e.range);
-      return J.literal(null);
+      return this.nil();
     }
     return this.ptrNew(array, J.literal(0));
   }
   if (!isScalarType(at) && !T.isArray(at)) {
     this.unsupported('\'new\' of this type', e.range);
-    return J.literal(null);
+    return this.nil();
   }
   return this.ptrNew(J.array([e.args.length ? self.expr(e.args[0]) :
     (T.isArray(at) ? self.arrayValue(at, null, null, e.range) : self.zeroValue(at, e.range))]),

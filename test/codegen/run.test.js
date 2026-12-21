@@ -213,3 +213,23 @@ test('reference members, array members and aggregate initialization', function (
     'int main() { int v = 1; Ref f(v); f.bump(); Buf b = {{1, 2, 3}, 3}; Buf c = b; c.d[0] = 10;\n' +
     ' Pair p = {4, 5}; return v * 1000 + b.d[0] * 100 + c.d[0] + p.a + p.b; }', 6000 + 100 + 10 + 9);
 });
+
+test('every data pointer is a wrapper: null, this, string literals, single objects', function () {
+  both('struct Node { int v; Node *next; Node(int x) : v(x), next(nullptr) {}\n' +
+    ' Node *self() { return this; } };\n' +
+    'int len(const char *s) { int n = 0; while (*s++) n++; return n; }\n' +
+    'int main() { Node a(1), b(2); a.next = &b; Node *p = a.next; int r = 0;\n' +
+    ' r += p->v; r += (p == &b) * 10; r += (a.self() == &a) * 100;\n' +
+    ' Node *z = nullptr; r += (z == nullptr) * 1000; r += !z ? 10000 : 0;\n' +
+    ' int *np = 0; *np = 5; int zero = *np; np++; r += zero;\n' +
+    ' r += len("hello") * 100000;\n' +
+    ' Node *single = &a; single++; r += (single == nullptr) * 2;\n' +
+    ' return r; }', 511114);
+});
+
+test('operations a pointer target cannot support do nothing', function () {
+  both('int main() { char *s = (char *)"abc"; s[0] = 120; *s = 121;\n' +
+    ' const char *lit = "abc"; int r = lit[0] + lit[1] + lit[2] + lit[3];\n' +
+    ' int *q = nullptr; q[3] = 7; *q = 1; r += q[3] + *q;\n' +
+    ' return r; }', 294);
+});

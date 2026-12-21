@@ -366,6 +366,9 @@ Lowering.prototype.zeroValue = function (type, range) {
     }
     return J.literal(0);
   }
+  if (this.isDataPointer(t)) {
+    return this.nil();
+  }
   if (T.isPointer(t) || T.isReference(type)) {
     return J.literal(null);
   }

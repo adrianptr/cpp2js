@@ -182,7 +182,7 @@ Lowering.prototype.expr = function (e) {
     case 'DefaultArgExpr':
       return this.expr(e.param.defaultArg);
     case 'ThisExpr':
-      return J.thisExpr();
+      return this.ptrObject(J.thisExpr());
     case 'MemberExpr':
       return this._memberExpr(e);
     case 'ConstructExpr':
@@ -284,15 +284,12 @@ Lowering.prototype._cast = function (e) {
     case 'FunctionToPointerDecay':
       return this.expr(e.operand);
     case 'ArrayToPointerDecay':
-      if (unparen(e.operand).kind === 'StringLiteral') {
-        return this.expr(e.operand);
-      }
-      this.noteClassCells(ptr.elementOf(e.operand.type));
       return this.ptrNew(this.expr(e.operand), J.literal(0));
     case 'BitCast':
       if (T.isPointer(unqual(from)) && T.isPointer(unqual(to)) &&
           (T.isVoid(unqual(unqual(from).pointee)) || T.isVoid(unqual(unqual(to).pointee)) ||
-          (recordOfType(unqual(from).pointee) && recordOfType(unqual(to).pointee)))) {
+          (recordOfType(unqual(from).pointee) && recordOfType(unqual(to).pointee)) ||
+          (ptr.isCharLike(unqual(from).pointee) && ptr.isCharLike(unqual(to).pointee)))) {
         return this.expr(e.operand);
       }
       this.unsupported('this reinterpretation of a pointer', e.range);
@@ -301,7 +298,7 @@ Lowering.prototype._cast = function (e) {
       return J.unary('void', this.expr(e.operand));
     case 'NullToPointer':
       // The operand is a null pointer constant: no side effects.
-      return J.literal(null);
+      return this.isDataPointer(to) ? this.nil() : J.literal(null);
     case 'IntegralCast':
       return this.convertInt(this.expr(e.operand), from, to);
     case 'IntegralToBoolean':
@@ -310,7 +307,8 @@ Lowering.prototype._cast = function (e) {
       return intInfo(from) && intInfo(from).bool ? operand :
         J.binary('!==', operand, J.literal(0));
     case 'PointerToBoolean':
-      return J.binary('!==', this.expr(e.operand), J.literal(null));
+      return J.binary('!==', this.isDataPointer(from) ? J.member(this.expr(e.operand), 'a') :
+        this.expr(e.operand), J.literal(null));
     case 'IntegralToFloating':
       operand = this.expr(e.operand);
       if (intInfo(from).bool) {
@@ -457,7 +455,6 @@ Lowering.prototype._compoundAssign = function (e) {
   pl = this.dup(this.place(e.left));
   current = this.getPlace(pl);
   if (T.isPointer(unqual(lhsType))) {
-    this.noteClassCells(unqual(lhsType).pointee);
     value = this.padd(current, op === '-' ? J.unary('-', this.expr(e.right)) :
       this.expr(e.right));
     return this.afterPlace(pl, this.setPlace(pl, value));
@@ -508,13 +505,10 @@ Lowering.prototype._unaryExpr = function (e) {
       operand = J.unary('~', this.expr(e.operand));
       return info && !info.signed ? J.binary('>>>', operand, J.literal(0)) : operand;
     case '&':
-      if (recordOfType(e.operand.type) && !T.isReference(e.operand.type)) {
-        // A pointer to a class object is the object reference itself (D-018),
-        // except for an element of an array when pointers may be cells.
-        if (this.classCells() && unparen(e.operand).kind === 'SubscriptExpr') {
-          return this.address(e.operand);
-        }
-        return this.expr(e.operand);
+      if (recordOfType(e.operand.type) && !T.isReference(e.operand.type) &&
+          unparen(e.operand).kind !== 'SubscriptExpr') {
+        // A pointer to a whole class object (an element of an array is a cell).
+        return this.ptrObject(this.expr(e.operand));
       }
       if (T.isFunction(unqual(e.operand.type))) {
         return this.expr(e.operand);
@@ -549,7 +543,6 @@ Lowering.prototype._incDec = function (e, discard) {
   pl = this.dup(this.place(e.operand));
   target = this.getPlace(pl);
   if (T.isPointer(unqual(type))) {
-    this.noteClassCells(unqual(type).pointee);
     next = this.padd(target, J.literal(e.operator === '++' ? 1 : -1));
     if (discard || !e.isPostfix) {
       return this.afterPlace(pl, this.setPlace(pl, next));
@@ -605,7 +598,8 @@ Lowering.prototype._call = function (e) {
       !callee.member.isStatic) {
     // `Base::f()` is not a virtual call: it names the function of that class.
     return J.call(J.member(J.member(J.member(this.recordRef(callee.member.parent), 'prototype'),
-      this.methodName(callee.member)), 'call'), [this.expr(callee.object)].concat(args));
+      this.methodName(callee.member)), 'call'), [this.objectOf(callee.object,
+      callee.isArrow)].concat(args));
   }
   return J.call(this.expr(callee), args);
 };
@@ -671,7 +665,7 @@ Lowering.prototype._constructExpr = function (e) {
 Lowering.prototype._newExpr = function (e) {
   if (!e.arraySize && recordOfType(e.allocatedType) && e.args.length &&
       e.args[0].kind === 'ConstructExpr') {
-    return this.expr(e.args[0]);
+    return this.ptrObject(this.expr(e.args[0]));
   }
   return this.newNonClass(e);
 };
@@ -679,7 +673,6 @@ Lowering.prototype._newExpr = function (e) {
 Lowering.prototype._deleteExpr = function (e) {
   var pointee = T.isPointer(unqual(e.operand.type)) ? unqual(e.operand.type).pointee : null;
   var rec = pointee && recordOfType(pointee);
-  var operand;
   if (!pointee) {
     this.unsupported('\'delete\' of this expression', e.range);
     return J.literal(null);
@@ -688,11 +681,7 @@ Lowering.prototype._deleteExpr = function (e) {
     return J.unary('void', this.expr(e.operand));
   }
   this.useMember(rec.destructor);
-  if (e.isArray) {
-    return this.helperCall('$delArr', [this.expr(e.operand)]);
-  }
-  operand = this.objectOf(e.operand, true);
-  return this.helperCall('$del', [operand]);
+  return this.helperCall(e.isArray ? '$delArr' : '$del', [this.expr(e.operand)]);
 };
 
 module.exports = {

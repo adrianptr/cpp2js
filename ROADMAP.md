@@ -153,7 +153,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Single inheritance and virtual dispatch (D-076); multiple and virtual bases later.
 - [x] Private/protected members as obfuscated non-enumerable properties (D-012, D-075).
 - [ ] Lambdas -> JavaScript closures (by-value / by-reference captures).
-- [x] Pointers, references to scalars, arrays, `new[]`/`delete[]`, strings (D-018, D-077).
+- [x] Pointers, references to scalars, arrays, `new[]`/`delete[]`, strings (D-018, D-077, D-078).
 - [~] Numeric semantics: 32-bit integers, float and division done; 64-bit integers to do.
 - [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
 - [x] ES5 emitter and program wrapper (D-074).
@@ -294,3 +294,6 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-20** — Single inheritance, virtual functions, base initializers, name hiding (D-076).
 - **2026-12-20** — Pointers, references to scalars and arrays (D-077): boxed variables found by a
   first pass, cells, C strings as strings or cells, aggregate initialization.
+- **2026-12-21** — Uniform pointer model (D-078): every data pointer is a `$Ptr` wrapper, `$nil`
+  for `nullptr`, unsupported operations are silent no-ops; replaces the class-pointer and
+  `char *` special cases of D-077.
