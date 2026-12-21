@@ -548,7 +548,7 @@ Lowering.prototype.stmt = function (s, out) {
       this.unsupported('goto', s.range);
       return;
     case 'RangeForStmt':
-      this.unsupported('range-based for', s.range);
+      this._rangeFor(s, out);
       return;
     case 'JsStmt':
       this.unsupported('inline JavaScript', s.range);
@@ -674,6 +674,24 @@ Lowering.prototype._for = function (s, out) {
   }
   out.push(J.forStmt(init, test, s.increment ? this.exprForEffect(s.increment) : null,
     J.block(body)));
+};
+
+/**
+ * `for (T x : range) body` as the standard defines it: the hidden `__range`,
+ * `__begin` and `__end` variables, then a `for` whose body declares `x`
+ * from `*__begin` (so that its destructor runs at the end of each pass).
+ */
+Lowering.prototype._rangeFor = function (s, out) {
+  var self = this;
+  var pre = [];
+  var body;
+  [s.rangeVar, s.beginVar, s.endVar].forEach(function (d) {
+    self._localDeclaration(d, pre);
+  });
+  body = this.stmtList([{ kind: 'DeclStmt', decls: [s.variable] }, s.body]);
+  pre.push(J.forStmt(null, this.expr(s.condition), this.exprForEffect(s.increment),
+    J.block(body)));
+  out.push(J.block(pre));
 };
 
 /**

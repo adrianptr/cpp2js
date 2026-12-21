@@ -297,3 +297,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-21** — Uniform pointer model (D-078): every data pointer is a `$Ptr` wrapper, `$nil`
   for `nullptr`, unsupported operations are silent no-ops; replaces the class-pointer and
   `char *` special cases of D-077.
+- **2026-12-21** — Range-based `for` (D-079).

@@ -1604,6 +1604,21 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   `char *` that is sometimes a string and sometimes a cell; subclasses of `$Ptr` per target;
   throwing on null dereference (against the owner's idea of silent no-ops).
 
+### D-079 — Code generation: range-based `for`
+
+- **Status**: Accepted (2026-12-21). Follows the standard's expansion that semantic analysis
+  already builds (`rangeVar`, `beginVar`, `endVar`, `condition`, `increment`, `variable`).
+- **Decision** (`Lowering._rangeFor`): `{ var __range = r; var __begin = ...; var __end = ...;
+  for (; __begin != __end; ++__begin) { var x = *__begin; body } }`. Arrays use pointer
+  wrappers (`__begin` is `new $Ptr(a, 0)`), classes with `begin()`/`end()` or ADL `begin`/`end`
+  use whatever those return; `T &x` over scalars binds the element's cell, so writes reach the
+  array. A loop variable of class type is declared through `stmtList`, so its destructor runs at
+  the end of every pass (also on `continue`/`break`).
+- **Known limit**: the destructor of a temporary range (`for (x : f())`) is not run (as for all
+  temporaries).
+- **Discarded**: lowering arrays to indexed `for` loops (needs a second path, and would
+  diverge from the standard expansion for class ranges).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

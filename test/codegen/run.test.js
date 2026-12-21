@@ -242,3 +242,16 @@ test('function pointers are wrappers too', function () {
     ' r += (f == twice) * 10000 + (f != g) * 20000 + (h == nullptr) * 40000;\n' +
     ' f = g; r += f(0) * 100000; return r; }', 169430);
 });
+
+test('range-based for over arrays and classes with begin and end', function () {
+  both('struct V { int n; int data[4]; int *begin() { return data; } int *end() { return data + n; } };\n' +
+    'struct D { int id; static int sum; D() : id(0) {} D(int i) : id(i) {} ~D() { sum += id; } };\n' +
+    'int D::sum = 0;\n' +
+    'int main() { int a[5] = {1, 2, 3, 4, 5}; int s = 0;\n' +
+    ' for (int x : a) s += x; for (int &x : a) x *= 2; for (auto x : a) s += x;\n' +
+    ' V v; v.n = 3; v.data[0] = 7; v.data[1] = 8; v.data[2] = 9;\n' +
+    ' for (int x : v) { if (x == 8) continue; s += x; }\n' +
+    ' D ds[3] = {D(1), D(2), D(3)}; for (D d : ds) s += d.id;\n' +
+    ' int m[2][2] = {{1, 2}, {3, 4}}; for (auto &row : m) for (int e : row) s += e;\n' +
+    ' return s * 1000 + D::sum; }', 77006);
+});
