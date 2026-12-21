@@ -268,3 +268,36 @@ test('static local variables', function () {
     ' *addr() += 1; int z = *addr();\n' +
     ' return c * 1000000 + h * 1000 + l * 10 + z + fact(3) * 0 + early * 0; }', 13205174);
 });
+
+test('lambdas: captures by copy and by reference, this, nesting, conversion', function () {
+  both('struct C { int base; C() : base(7) {}\n' +
+    '  int run(int d) { auto f = [this, d](int x) { return base * x + d; }; base = 8; return f(2); }\n' +
+    '  int all(int d) { auto f = [=]() { return base + d; }; return f(); } };\n' +
+    'struct P { int v; P(int x) : v(x) {} P(const P &o) : v(o.v + 1) {} };\n' +
+    'template <class F> int twice(F f) { return f(f(1)); }\n' +
+    'auto sq = [](int x) { return x * x; };\n' +
+    'int main() {\n' +
+    '  int n = 5;\n' +
+    '  auto m = [n]() mutable { n += 10; return n; };      // own copy\n' +
+    '  int a = m(), b = m();                                // 15, 25\n' +
+    '  int r = 0;\n' +
+    '  for (int i = 0; i < 3; i++) { auto g = [=]() { return i * 10; }; r += g(); }   // 30\n' +
+    '  int total = 0;\n' +
+    '  auto addTo = [&total](int x) { total += x; };\n' +
+    '  addTo(4); addTo(6);                                  // 10\n' +
+    '  int *pn = &n; *pn = 1;\n' +
+    '  auto adder = [](int k) { return [k](int x) { return x + k; }; };\n' +
+    '  auto add3 = adder(3);\n' +
+    '  P p(100);\n' +
+    '  auto cp = [p]() { return p.v; };                     // copy ctor -> 101\n' +
+    '  int imm = [](int x) { return x + 1; }(41);           // 42\n' +
+    '  C c;\n' +
+    '  return a + b * 100 + r * 10000 + total * 1000000 + add3(1) * 7 + cp() + imm + c.run(1) + c.all(2)\n' +
+    '     + twice(sq) + sq(3) + n;\n' +
+    '}\n\n', 10302724);
+});
+
+test('a closure without captures converts to a function pointer', function () {
+  both('int main() { int (*f)(int) = [](int x) { return x + 1; }; auto g = [](int a, int b) { return a * b; };\n' +
+    ' return f(1) * 100 + g(3, 4) + (f != nullptr) * 1000; }', 1212);
+});

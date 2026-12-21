@@ -101,6 +101,9 @@ function findSpecial(rec, kind) {
 /** Whether destroying an object of the class needs code (`$dtor`). */
 function needsDestructor(rec) {
   var d;
+  if (rec.isLambda) {
+    return false;
+  }
   if (rec.cgNeedsDtor !== undefined) {
     return rec.cgNeedsDtor;
   }

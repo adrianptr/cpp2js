@@ -1635,6 +1635,29 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   methods and the uniform function output); per-function object properties (`counter.n`, readable
   from outside, clashes with overload suffixes).
 
+### D-081 — Code generation: lambdas
+
+- **Status**: Accepted (2026-12-21). Implements D-057 in the generated code
+  (`src/codegen/lower-lambda.js`).
+- **Decision**: a closure is a **JavaScript function**; the closure class that semantic analysis
+  builds is never emitted. `f(args)` and `f.operator()(args)` are plain calls, also in function
+  templates (`template <class F>`). The body is lowered as a nested function (a `FunctionContext`
+  with a parent, so captured variables keep the names of the enclosing function):
+  - **captures by reference** are the JavaScript variables themselves (shared lexically);
+  - **captures by copy** are made by an immediately called function whose parameters are the copied
+    variables: `(function (k) { return function (x) { ... }; })(k)`. Each closure owns its copy, so
+    `mutable` works. A copied class object goes through its copy constructor, an array is copied, a
+    boxed variable gets a new box and a reference to a scalar a new cell;
+  - **`this`** is captured with `.bind(this)` (`.call(this, ...)` for the copying function);
+  - a closure **without captures converts** to a function pointer: `new $Ptr(f)` (D-078);
+  - copying a closure variable (`auto g = f`) shares the function.
+- **Known limits**: copies of a closure share state (a copied `mutable` lambda changes the original's
+  captures); captured objects' destructors do not run; init-captures and generic lambdas are C++14
+  and not supported by the front end; variables captured by reference in a loop with `var`
+  (ES5) are shared across iterations, as they would dangle in C++.
+- **Discarded**: emitting a class per closure with `operator()` (every call goes through a method and
+  copies need a class); arrow functions (the output is ES5).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

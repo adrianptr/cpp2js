@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 7 / 14   |
+| 7   | Lowering and code generation            | In progress  | 8 / 14   |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 81 / 127 items done.**
+**Overall: 82 / 127 items done.**
 
 ---
 
@@ -152,7 +152,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [~] Classes -> ES5 constructor functions (D-075); ES6 classes to do.
 - [x] Single inheritance and virtual dispatch (D-076); multiple and virtual bases later.
 - [x] Private/protected members as obfuscated non-enumerable properties (D-012, D-075).
-- [ ] Lambdas -> JavaScript closures (by-value / by-reference captures).
+- [x] Lambdas -> JavaScript closures (by-value / by-reference captures) (D-081).
 - [x] Pointers, references to scalars, arrays, `new[]`/`delete[]`, strings (D-018, D-077, D-078).
 - [~] Numeric semantics: 32-bit integers, float and division done; 64-bit integers to do.
 - [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
@@ -299,3 +299,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `char *` special cases of D-077.
 - **2026-12-21** — Range-based `for` (D-079).
 - **2026-12-21** — Static local variables (D-080).
+- **2026-12-21** — Lambdas (D-081): closures as functions, captures by copy and by reference, `this`.

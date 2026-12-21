@@ -258,9 +258,11 @@ Lowering.prototype.functionRef = function (decl) {
  *
  * @constructor
  */
-function FunctionContext(decl, reserved) {
+function FunctionContext(decl, reserved, parent) {
   this.decl = decl;
-  this.used = Object.create(reserved);
+  // The context of the function a lambda body is nested in (D-081).
+  this.parent = parent || null;
+  this.used = Object.create(parent ? parent.used : reserved);
   this.localDecls = [];
   this.localNames = [];
   this.temps = [];
@@ -282,7 +284,10 @@ FunctionContext.prototype.declare = function (decl) {
 
 FunctionContext.prototype.nameOf = function (decl) {
   var i = this.localDecls.indexOf(decl);
-  return i === -1 ? null : this.localNames[i];
+  if (i === -1) {
+    return this.parent ? this.parent.nameOf(decl) : null;
+  }
+  return this.localNames[i];
 };
 
 /** A new temporary variable, declared at the top of the function. */
@@ -320,7 +325,7 @@ Lowering.prototype._functionDefinition = function (decl) {
 /** Parameters and body of a function. */
 Lowering.prototype._functionBody = function (decl, extra) {
   var saved = this.fn;
-  var ctx = new FunctionContext(decl, this.topLevelNames);
+  var ctx = new FunctionContext(decl, this.topLevelNames, decl.lambda ? saved : null);
   var params;
   var body;
   var tail;
@@ -681,7 +686,7 @@ Lowering.prototype._staticLocal = function (d, out) {
   }
   flag = name + '$done';
   this.staticStorage.push(J.varDecl('var', [{ name: flag, init: J.literal(false) }]));
-  target = boxed ? J.member(J.id(name), 0, true) : J.id(name);
+  target = boxed ? J.member(J.id(name), J.literal(0), true) : J.id(name);
   out.push(J.ifStmt(J.unary('!', J.id(flag)), J.block([
     J.exprStmt(J.assign(J.id(flag), J.literal(true))),
     J.exprStmt(J.assign(target, this.initialValue(d)))])));
@@ -833,4 +838,5 @@ module.exports = {
 
 require('./lower-class');
 require('./lower-ptr');
+require('./lower-lambda');
 require('./lower-expr');

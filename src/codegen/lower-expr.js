@@ -193,6 +193,8 @@ Lowering.prototype.expr = function (e) {
       return this._deleteExpr(e);
     case 'InitListExpr':
       return this.initListValue(e);
+    case 'LambdaExpr':
+      return this.lambdaExpr(e);
     case 'SubscriptExpr':
       return this.getValue(e);
     default:
@@ -203,7 +205,7 @@ Lowering.prototype.expr = function (e) {
 
 var KIND_NAMES = {
 
-  LambdaExpr: 'lambda expressions', JsExpr: 'inline JavaScript'
+  JsExpr: 'inline JavaScript'
 };
 
 function describeKind(kind) {
@@ -248,9 +250,6 @@ Lowering.prototype._declRef = function (e) {
   switch (d.kind) {
     case 'VarDecl':
     case 'ParamDecl':
-      if (e.isCapture) {
-        this.unsupported('lambda captures', e.range);
-      }
       this._checkType(T.removeReference(d.type), e.range);
       return ptr.isScalarType(T.removeReference(d.type)) ? this.getValue(e) : this.variableRef(d);
     case 'FunctionDecl':
@@ -588,6 +587,16 @@ Lowering.prototype._call = function (e) {
       callee.kind !== 'DeclRefExpr') {
     return this._operatorCall(e['function'], [e.callee].concat(e.args));
   }
+  if (e['function'] && e['function'].parent && e['function'].parent.isLambda &&
+      e['function'].methodKind === 'conversion' && callee.kind === 'MemberExpr') {
+    // A closure without captures converted to a function pointer.
+    return this.ptrObject(this.expr(callee.object));
+  }
+  if (this.isLambdaCall(e['function'])) {
+    return this.closureCall(e['function'], callee.kind === 'MemberExpr' &&
+      callee.member === e['function'] ? this.expr(callee.object) : this.expr(e.callee),
+      e.args);
+  }
   fnType = T.isPointer(callee.type) ? callee.type.pointee : callee.type;
   if (fnType && fnType.params) {
     this._checkType(fnType.returnType, e.range);
@@ -613,6 +622,9 @@ Lowering.prototype._call = function (e) {
  */
 Lowering.prototype._operatorCall = function (fn, operands, postfix) {
   var self = this;
+  if (this.isLambdaCall(fn)) {
+    return this.closureCall(fn, this.expr(operands[0]), operands.slice(1));
+  }
   var offset = fn.isMethod && !fn.isStatic ? 1 : 0;
   var args = operands.map(function (o, i) {
     return i >= offset ? self.argument(o, fn.type.params[i - offset]) : self.expr(o);
@@ -654,6 +666,10 @@ Lowering.prototype._memberExpr = function (e) {
 Lowering.prototype._constructExpr = function (e) {
   var rec = recordOfType(e.type);
   var self = this;
+  if (rec && rec.isLambda && e.args.length === 1) {
+    // Copying a closure shares the function (D-081).
+    return this.expr(e.args[0]);
+  }
   if (!e.constructorDecl || !rec) {
     this.unsupported('aggregate initialization', e.range);
     return J.literal(null);
