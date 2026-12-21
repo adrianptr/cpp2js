@@ -61,6 +61,12 @@ function Lowering(options) {
   this.modulesSeen = {};
 }
 
+/** Reports an unsupported construct and gives a placeholder value. */
+Lowering.prototype.unsupportedValue = function (what, range) {
+  this.unsupported(what, range);
+  return J.literal(0);
+};
+
 /** Reports a construct that code generation does not support yet. */
 Lowering.prototype.unsupported = function (what, range) {
   this.diagnostics.error('code generation for ' + what + ' is not supported yet', range);
@@ -384,8 +390,8 @@ Lowering.prototype.zeroValue = function (type, range) {
     return J.literal(false);
   }
   if (T.isArithmetic(t) || T.isEnum(t)) {
-    if (T.sizeOf(t) === 8 && T.isIntegral(t)) {
-      this.unsupported('64-bit integers', range);
+    if (this.isWide(t)) {
+      return this.wideConst('ZERO');
     }
     return J.literal(0);
   }
@@ -438,7 +444,7 @@ Lowering.prototype.isSupportedObjectType = function (type) {
     return this.isSupportedObjectType(t.element);
   }
   if (T.isIntegral(t) || T.isEnum(t)) {
-    return T.sizeOf(t) <= 4;
+    return true;
   }
   return T.isFloating(t) || T.isPointer(t);
 };
@@ -812,7 +818,7 @@ Lowering.prototype._switch = function (s, out) {
   var current = null;
   var self = this;
   var pre = s.conditionVar ? this._conditionVariable(s.conditionVar) : [];
-  var discriminant = this.expr(s.condition);
+  var discriminant = this.isWide(s.condition.type) ? this.unsupportedValue('switch on a 64-bit integer', s.range) : this.expr(s.condition);
   var body = s.body && s.body.kind === 'CompoundStmt' ? s.body.stmts : [s.body];
   var signed = !T.isUnsigned(s.condition.type);
 
@@ -857,4 +863,5 @@ require('./lower-class');
 require('./lower-ptr');
 require('./lower-lambda');
 require('./lower-js');
+require('./lower-wide');
 require('./lower-expr');

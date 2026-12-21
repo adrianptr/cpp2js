@@ -8,10 +8,28 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
+  $tolong: ['$i64'], $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
 };
 
+/** The source of the 64-bit integer library, without comments (D-083). */
+function int64Source() {
+  var text = require('../util/int64').factory.toString()
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+  return ('var $i64 = (' + text + ')();').split('\n').filter(function (line) {
+    return /\S/.test(line);
+  });
+}
+
 var HELPERS = {
+  // 64-bit integers: immutable Int64 values (two 32-bit halves) and their operations.
+  $i64: int64Source(),
+  // A floating-point number as a 64-bit integer, truncated toward zero.
+  $tolong: [
+    'function $tolong(d) {',
+    '  return $i64.fromNumber(d < 0 ? Math.ceil(d) : Math.floor(d));',
+    '}'
+  ],
   // The pointer wrapper (D-078): `a` is the container (an array, an object or a
   // string literal) and `i` the key of the target in it; `i` is undefined when
   // the pointer designates the object `a` itself, and `a` is null for the null

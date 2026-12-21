@@ -1686,6 +1686,31 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: emitting `var console = {}` for JS namespaces (would hide the real object); passing
   `char` pointers as wrappers to JavaScript (unusable by libraries).
 
+### D-083 — Code generation: 64-bit integers
+
+- **Status**: Accepted (2026-12-22). Implements D-016/D-036 for `long long` and `unsigned long long`
+  (`long` is 32 bits, so only these two and the `int64_t` family are affected;
+  `src/codegen/lower-wide.js`).
+- **Decision**: a 64-bit value is an immutable **`$i64.Int64`** (two unsigned 32-bit halves, the bit
+  pattern); signedness belongs to the operation, chosen from the C++ type, as on a CPU
+  (`add/sub/mul/and/or/xor/shl/shrS/shrU/divS/divU/modS/modU/eq/ltS/ltU/neg/not`). The runtime library
+  is **`src/util/int64.js` itself**: it was wrapped in a `createInt64` factory whose source (comments
+  removed) becomes the `$i64` helper, so the transpiler (`#if`, constants) and the generated code
+  share one implementation. It is emitted only by programs that use 64-bit integers.
+  - literals: `new $i64.Int64(hi, lo)`; zero: `$i64.ZERO`; `++`/`--`: `add`/`sub` with `$i64.ONE`;
+  - to a narrower integer: the low half, then the range of the type; from a narrower one: sign or
+    zero extension (`new Int64(n >> 31, n)`); to `bool`: `!isZero`; to floating: `toNumber` (exact up
+    to 2^53); from floating: `$tolong` (truncation toward zero);
+  - comparisons use `eq`/`ltS`/`ltU` (`>`, `<=`, `>=` by swapping or negating); shift counts, array
+    indexes, pointer offsets and `new[]` sizes of 64-bit type are converted to numbers (low half);
+  - across `extern "JS"` and `__js__` (D-082) a 64-bit value is a JavaScript number (exact up to 2^53).
+- **Verified** against g++ on two programs (hashing, factorial, wrap-around, division, shifts,
+  conversions, compound assignments), both giving 16383.
+- **Known limit**: `switch` on a 64-bit value is an error; enumerations with a 64-bit underlying type
+  are not handled; no BigInt on the ES6 target yet (a possible speed-up).
+- **Discarded**: JavaScript doubles (inexact above 2^53); BigInt (not ES5); a separate runtime
+  library duplicating `int64.js`.
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

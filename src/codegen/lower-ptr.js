@@ -312,7 +312,7 @@ Lowering.prototype._placeStatic = function (m, pl) {
 
 Lowering.prototype._placeSubscript = function (e, pl) {
   var base = unparen(e.base);
-  var index = this.expr(e.index);
+  var index = this.asNumber(this.expr(e.index), e.index.type);
   if (base.kind === 'CastExpr' && base.conversion === 'ArrayToPointerDecay' &&
       unparen(base.operand).kind !== 'StringLiteral') {
     pl.kind = 'elem';
@@ -470,7 +470,8 @@ Lowering.prototype.pointerArithmetic = function (e) {
     return this.ptrCall(this.expr(left), 'diff', [this.expr(right)]);
   }
   pointer = T.isPointer(unqual(left.type)) ? left : right;
-  count = this.expr(pointer === left ? right : left);
+  count = this.asNumber(this.expr(pointer === left ? right : left),
+    (pointer === left ? right : left).type);
   if (e.operator === '-') {
     count = count.type === 'Literal' && typeof count.value === 'number' ?
       J.literal(-count.value) : J.unary('-', count);
@@ -679,7 +680,7 @@ Lowering.prototype.newNonClass = function (e) {
   var make;
   var array;
   if (e.arraySize) {
-    n = this.expr(e.arraySize);
+    n = this.asNumber(this.expr(e.arraySize), e.arraySize.type);
     if (rec) {
       make = this._factory(e.args.length && e.args[0].kind === 'ConstructExpr' ?
         this.expr(e.args[0]) : this._defaultConstruct(rec, e.range));

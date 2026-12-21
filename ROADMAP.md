@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 10 / 14  |
+| 7   | Lowering and code generation            | In progress  | 11 / 14  |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 84 / 127 items done.**
+**Overall: 85 / 127 items done.**
 
 ---
 
@@ -154,7 +154,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Private/protected members as obfuscated non-enumerable properties (D-012, D-075).
 - [x] Lambdas -> JavaScript closures (by-value / by-reference captures) (D-081).
 - [x] Pointers, references to scalars, arrays, `new[]`/`delete[]`, strings (D-018, D-077, D-078).
-- [~] Numeric semantics: 32-bit integers, float and division done; 64-bit integers to do.
+- [x] Numeric semantics: 32-bit integers, float and division, 64-bit integers (D-016, D-083).
 - [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
 - [x] ES5 emitter and program wrapper (D-074).
 - [ ] ES6 emitter.
@@ -302,3 +302,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-21** — Lambdas (D-081): closures as functions, captures by copy and by reference, `this`.
 - **2026-12-21** — `extern "JS"` and `__js__` (D-082): unmangled foreign names, lazy `require`, string and
   function conversions at the boundary, isolated inline fragments.
+- **2026-12-22** — 64-bit integers (D-083): `$i64` runtime built from `util/int64.js`.

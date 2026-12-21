@@ -66,6 +66,9 @@ Lowering.prototype.useModule = function (ns) {
 /** A C++ value of `type` as the JavaScript value a foreign function takes. */
 Lowering.prototype.toJs = function (js, type) {
   var t = unqual(type);
+  if (this.isWide(t)) {
+    return this.wideToNumber(js, t);
+  }
   if (t && T.isPointer(t)) {
     if (T.isFunction(unqual(t.pointee))) {
       return this.helperCall('$jsFn', [js]);
@@ -84,6 +87,9 @@ Lowering.prototype.fromJs = function (js, type) {
   var intInfo = require('./lower-expr').intInfo;
   if (!t) {
     return js;
+  }
+  if (this.isWide(t)) {
+    return this.wideFromNumber(js);
   }
   if (T.isPointer(t)) {
     if (T.isFunction(unqual(t.pointee))) {

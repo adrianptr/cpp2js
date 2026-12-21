@@ -113,10 +113,6 @@ Lowering.prototype._checkType = function (type, range) {
   if (!t || T.isVoid(t)) {
     return true;
   }
-  if ((T.isIntegral(t) || T.isEnum(t)) && T.sizeOf(t) === 8) {
-    this.unsupported('64-bit integers', range);
-    return false;
-  }
   return true;
 };
 
@@ -149,8 +145,10 @@ Lowering.prototype.expr = function (e) {
     case 'ParenExpr':
       return this.expr(e.expr);
     case 'IntegerLiteral':
-      return this._checkType(e.type, e.range) ? J.literal(I.toNumber(e.value,
-        !T.isUnsigned(e.type))) : J.literal(0);
+      if (this.isWide(e.type)) {
+        return this.wideLiteral(e.value);
+      }
+      return J.literal(I.toNumber(e.value, !T.isUnsigned(e.type)));
     case 'CharLiteral':
       return J.literal(typeof e.value === 'number' ? e.value : I.toNumber(e.value,
         !T.isUnsigned(e.type)));
@@ -305,6 +303,9 @@ Lowering.prototype._cast = function (e) {
     case 'IntegralToBoolean':
     case 'FloatingToBoolean':
       operand = this.expr(e.operand);
+      if (this.isWide(from)) {
+        return J.unary('!', this.wideCall('isZero', [operand]));
+      }
       return intInfo(from) && intInfo(from).bool ? operand :
         J.binary('!==', operand, J.literal(0));
     case 'PointerToBoolean':
@@ -312,12 +313,17 @@ Lowering.prototype._cast = function (e) {
         this.expr(e.operand), J.literal(null));
     case 'IntegralToFloating':
       operand = this.expr(e.operand);
-      if (intInfo(from).bool) {
+      if (this.isWide(from)) {
+        operand = this.wideToNumber(operand, from);
+      } else if (intInfo(from).bool) {
         operand = J.unary('+', operand);
       }
       return isFloat(to) ? this.fround(operand) : operand;
     case 'FloatingToIntegral':
       operand = this.expr(e.operand);
+      if (this.isWide(to)) {
+        return this.wideFromNumber(operand);
+      }
       if (intInfo(to).bool) {
         return J.binary('!==', operand, J.literal(0));
       }
@@ -340,9 +346,8 @@ Lowering.prototype.convertInt = function (value, from, to) {
   if (!f || !t) {
     return value;
   }
-  if (t.bits > 32 || f.bits > 32) {
-    this.unsupported('64-bit integers', null);
-    return value;
+  if ((!t.bool && t.bits > 32) || (!f.bool && f.bits > 32)) {
+    return this.convertWide(value, from, to);
   }
   if (t.bool) {
     return f.bool ? value : J.binary('!==', value, J.literal(0));
@@ -377,6 +382,9 @@ Lowering.prototype._binaryExpr = function (e) {
   if (op === '&&' || op === '||') {
     return J.binary(op, this.expr(e.left), this.expr(e.right));
   }
+  if (COMPARE[op] && this.isWide(e.left.type)) {
+    return this.wideCompare(op, this.expr(e.left), this.expr(e.right), e.left.type);
+  }
   if (COMPARE[op]) {
     if (T.isPointer(unqual(e.left.type)) || T.isPointer(unqual(e.right.type))) {
       return this.pointerComparison(e, COMPARE);
@@ -386,14 +394,15 @@ Lowering.prototype._binaryExpr = function (e) {
   if (T.isPointer(unqual(e.left.type)) || T.isPointer(unqual(e.right.type))) {
     return this.pointerArithmetic(e);
   }
-  return this.arithmetic(op, this.expr(e.left), this.expr(e.right), e.type, e.range);
+  return this.arithmetic(op, this.expr(e.left), this.expr(e.right), e.type, e.range,
+    e.right.type);
 };
 
 /**
  * Arithmetic, shift or bitwise operation on operands already converted to
  * `type` (the computation type).
  */
-Lowering.prototype.arithmetic = function (op, a, b, type, range) {
+Lowering.prototype.arithmetic = function (op, a, b, type, range, rightType) {
   var info = intInfo(type);
   var value;
   if (!info) {
@@ -402,8 +411,7 @@ Lowering.prototype.arithmetic = function (op, a, b, type, range) {
     return isFloat(type) ? this.fround(value) : value;
   }
   if (info.bits > 32) {
-    this.unsupported('64-bit integers', range);
-    return J.literal(0);
+    return this.wideArithmetic(op, a, b, info, rightType);
   }
   if (op === '*') {
     value = this.imul(a, b);
@@ -463,11 +471,15 @@ Lowering.prototype._compoundAssign = function (e) {
   if (intInfo(lhsType) && intInfo(compType)) {
     current = this.convertInt(current, lhsType, compType);
   } else if (intInfo(lhsType) && !intInfo(compType)) {
-    current = intInfo(lhsType).bool ? J.unary('+', current) : current;
+    current = intInfo(lhsType).bool ? J.unary('+', current) : this.isWide(lhsType) ?
+      this.wideToNumber(current, lhsType) : current;
   }
-  value = this.arithmetic(op, current, this.expr(e.right), compType, e.range);
+  value = this.arithmetic(op, current, this._compoundOperand(e.right, compType, op), compType,
+    e.range, e.right.type);
   if (intInfo(lhsType) && intInfo(compType)) {
     value = this.convertInt(value, compType, lhsType);
+  } else if (this.isWide(lhsType)) {
+    value = this.wideFromNumber(value);
   } else if (intInfo(lhsType)) {
     // Floating computation stored into an integer: truncation.
     value = intInfo(lhsType).bool ? J.binary('!==', value, J.literal(0)) :
@@ -477,6 +489,19 @@ Lowering.prototype._compoundAssign = function (e) {
     value = this.fround(value);
   }
   return this.afterPlace(pl, this.setPlace(pl, value));
+};
+
+/** The right operand of `x op= y`, in the computation type (shift counts as they are). */
+Lowering.prototype._compoundOperand = function (right, compType, op) {
+  var value = this.expr(right);
+  if (op === '<<' || op === '>>') {
+    return value;
+  }
+  if (this.isWide(compType) && intInfo(right.type)) {
+    return this.convertInt(value, right.type, compType);
+  }
+  return !this.isWide(compType) && this.isWide(right.type) ?
+    this.wideToNumber(value, right.type) : value;
 };
 
 Lowering.prototype._unaryExpr = function (e) {
@@ -500,9 +525,15 @@ Lowering.prototype._unaryExpr = function (e) {
       if (!info) {
         return J.unary('-', operand);
       }
+      if (info.bits === 64) {
+        return this.wideCall('neg', [operand]);
+      }
       return this.wrapInt(J.unary('-', operand), info);
     case '~':
       info = intInfo(e.type);
+      if (info && info.bits === 64) {
+        return this.wideCall('not', [this.expr(e.operand)]);
+      }
       operand = J.unary('~', this.expr(e.operand));
       return info && !info.signed ? J.binary('>>>', operand, J.literal(0)) : operand;
     case '&':
@@ -552,6 +583,17 @@ Lowering.prototype._incDec = function (e, discard) {
     return this.afterPlace(pl, J.sequence([J.assign(J.id(temp), target),
       this.setPlace(pl, this.padd(J.id(temp), J.literal(e.operator === '++' ? 1 : -1))),
       J.id(temp)]));
+  }
+  if (this.isWide(type)) {
+    store = this.setPlace(pl, this.wideCall(delta === '+' ? 'add' : 'sub',
+      [target, this.wideConst('ONE')]));
+    if (discard || !e.isPostfix) {
+      return this.afterPlace(pl, store);
+    }
+    temp = this.newTemp();
+    return this.afterPlace(pl, J.sequence([J.assign(J.id(temp), target),
+      this.setPlace(pl, this.wideCall(delta === '+' ? 'add' : 'sub',
+        [J.id(temp), this.wideConst('ONE')])), J.id(temp)]));
   }
   if (info && info.bool) {
     // `++b` sets true (deprecated); `--b` is ill-formed.

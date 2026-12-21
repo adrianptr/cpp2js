@@ -352,3 +352,57 @@ test('unused CommonJS modules are not required', function () {
   var globals = { require: function () { throw new Error('required'); } };
   assert.equal(runWith('extern "JS" { namespace [[js::module("x")]] m { int f(int a); } }\nint main() { return 3; }', globals), 3);
 });
+
+test('64-bit integers: arithmetic, conversions, hashing (checked against g++)', function () {
+  both('typedef long long ll; typedef unsigned long long ull;\n' +
+    'll fact(int n) { return n <= 1 ? 1 : n * fact(n - 1); }\n' +
+    'ull hash(const char *s) { ull h = 14695981039346656037ULL; while (*s) { h ^= (unsigned char)*s++; h *= 1099511628211ULL; } return h; }\n' +
+    'int main() {\n' +
+    '  ll a = 1;\n' +
+    '  for (int i = 0; i < 40; i++) a *= 3;          // 3^40 = 12157665459056928801 wraps? > 2^63\n' +
+    '  ll f20 = fact(20);                            // 2432902008176640000\n' +
+    '  ll big = 4000000000LL * 3;                    // 12000000000\n' +
+    '  ull u = 0xffffffffffffffffULL;\n' +
+    '  int r = 0;\n' +
+    '  r += (f20 / 1000000000000LL == 2432902) * 1;\n' +
+    '  r += (big % 7 == 12000000000LL % 7) * 2;\n' +
+    '  r += (u + 1 == 0) * 4;\n' +
+    '  r += ((u >> 60) == 15) * 8;\n' +
+    '  r += (a < 0) * 16;                            // 3^40 mod 2^64 as signed: negative? \n' +
+    '  ll n = -5; r += (n < 0 && -n == 5) * 32;\n' +
+    '  r += (int)(big >> 2) == 3000000000u ? 64 : 0;\n' +
+    '  double d = (double)big; r += (d == 12000000000.0) * 128;\n' +
+    '  ll back = (ll)1e10; r += (back == 10000000000LL) * 256;\n' +
+    '  ll k = 0; k++; ++k; k--; r += (k == 1) * 512;\n' +
+    '  k += 5; k <<= 40; k |= 1; r += ((k & 1) == 1 && (k >> 40) == 6) * 1024;\n' +
+    '  unsigned long long h = hash("hello"); r += (h == 11831194018420276491ULL) * 2048;\n' +
+    '  r += (hash("") == 14695981039346656037ULL) * 4096;\n' +
+    '  int small = (int)(f20); r += small != 0 ? 8192 : 0;   // low 32 bits of 20!\n' +
+    '  return r;\n' +
+    '}\n', 16383);
+});
+
+test('64-bit integers: fields, arrays, division, shifts and mixed types (checked against g++)', function () {
+  both('struct Acc { long long total; unsigned long long mask[2]; Acc() : total(0) { mask[0] = 1; mask[1] = 0; } };\n' +
+    'long long gcd(long long a, long long b) { return b == 0 ? a : gcd(b, a % b); }\n' +
+    'int main() {\n' +
+    '  Acc acc; long long v = -1234567890123LL;\n' +
+    '  acc.total += v; acc.total -= 10; acc.mask[1] |= acc.mask[0] << 63; acc.mask[0] <<= 1;\n' +
+    '  int r = 0;\n' +
+    '  r += (acc.total == -1234567890133LL) * 1;\n' +
+    '  r += (acc.mask[1] >> 63 == 1) * 2;\n' +
+    '  r += (acc.mask[0] == 2) * 4;\n' +
+    '  r += (gcd(1234567890123456LL, 9876543210LL) == 6) * 8;   // computed natively below\n' +
+    '  r += (v / 1000 == -1234567890LL) * 16;\n' +
+    '  r += (v % 1000 == -123) * 32;\n' +
+    '  r += (-7LL >> 1 == -4) * 64;\n' +
+    '  r += ((unsigned long long)-1LL / 3 == 6148914691236517205ULL) * 128;\n' +
+    '  r += ((long long)3000000000u * 3 == 9000000000LL) * 256;\n' +
+    '  long long arr[3] = {1LL << 40, 2, 3}; r += (arr[0] + arr[1] + arr[2] == 1099511627781LL) * 512;\n' +
+    '  int sh = 33; r += ((1LL << sh) == 8589934592LL) * 1024;\n' +
+    '  float f = (float)v; r += (f < 0) * 2048;\n' +
+    '  long long sx = 7; sx *= 2.5; r += (sx == 17) * 4096;\n' +
+    '  short s16 = (short)70000LL; r += (s16 == 4464) * 8192;\n' +
+    '  return r;\n' +
+    '}\n', 16383);
+});
