@@ -281,8 +281,9 @@ Lowering.prototype._cast = function (e) {
     case 'DerivedToBase':
     case 'BaseToDerived':
     case 'MaterializeTemporary':
-    case 'FunctionToPointerDecay':
       return this.expr(e.operand);
+    case 'FunctionToPointerDecay':
+      return this.ptrObject(this.expr(e.operand));
     case 'ArrayToPointerDecay':
       return this.ptrNew(this.expr(e.operand), J.literal(0));
     case 'BitCast':
@@ -511,7 +512,7 @@ Lowering.prototype._unaryExpr = function (e) {
         return this.ptrObject(this.expr(e.operand));
       }
       if (T.isFunction(unqual(e.operand.type))) {
-        return this.expr(e.operand);
+        return this.ptrObject(this.expr(e.operand));
       }
       return this.address(e.operand);
     case '*':
@@ -601,7 +602,8 @@ Lowering.prototype._call = function (e) {
       this.methodName(callee.member)), 'call'), [this.objectOf(callee.object,
       callee.isArrow)].concat(args));
   }
-  return J.call(this.expr(callee), args);
+  return J.call(T.isPointer(unqual(callee.type)) ?
+    this.ptrCall(this.expr(callee), 'get') : this.expr(callee), args);
 };
 
 /**

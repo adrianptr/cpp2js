@@ -233,3 +233,12 @@ test('operations a pointer target cannot support do nothing', function () {
     ' int *q = nullptr; q[3] = 7; *q = 1; r += q[3] + *q;\n' +
     ' return r; }', 294);
 });
+
+test('function pointers are wrappers too', function () {
+  both('int twice(int x) { return x * 2; }\nint inc(int x) { return x + 1; }\n' +
+    'int apply(int (*f)(int), int v) { return f ? f(v) : -1; }\n' +
+    'int main() { int (*f)(int) = twice; int (*g)(int) = &inc; int (*h)(int) = nullptr;\n' +
+    ' int r = f(5) + (*g)(1) * 10 + apply(inc, 3) * 100 + apply(h, 3) * 1000;\n' +
+    ' r += (f == twice) * 10000 + (f != g) * 20000 + (h == nullptr) * 40000;\n' +
+    ' f = g; r += f(0) * 100000; return r; }', 169430);
+});

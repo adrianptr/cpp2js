@@ -8,8 +8,8 @@
  *   - an array is a JavaScript array (nested for several dimensions);
  *   - every pointer to data is a `$Ptr` wrapper (container, key): `new $Ptr(array,
  *     index)`, `new $Ptr(object, 'field')`, `new $Ptr('literal', 0)` for a string
- *     literal, `new $Ptr(object)` for a pointer to a whole object; the null
- *     pointer is `$nil`. Pointers to functions stay plain functions;
+ *     literal, `new $Ptr(object)` for a pointer to a whole object or a function;
+ *     the null pointer is `$nil`;
  *   - a reference to a scalar is a wrapper too, read and written on every use;
  *   - a variable whose address is taken, or that a reference is bound to, is
  *     boxed: `var x = [0]` and `x[0]` (found by a first pass of code
@@ -132,10 +132,10 @@ Lowering.prototype.ptrCall = function (p, name, args) {
   return J.call(J.member(p, name), args || []);
 };
 
-/** Whether `type` is a pointer to data (not to a function). */
+/** Whether `type` is a pointer (to data or to a function: both are wrappers). */
 Lowering.prototype.isDataPointer = function (type) {
   var t = unqual(type);
-  return !!t && T.isPointer(t) && !T.isFunction(unqual(t.pointee));
+  return !!t && T.isPointer(t);
 };
 
 /** Marks a variable as boxed (first pass). */
@@ -331,7 +331,7 @@ Lowering.prototype._placeDeref = function (e, pl) {
   var pointee = unqual(unqual(e.operand.type).pointee);
   if (T.isFunction(pointee)) {
     pl.kind = 'val';
-    pl.js = this.expr(e.operand);
+    pl.js = this.ptrCall(this.expr(e.operand), 'get');
     return pl;
   }
   if (recordOfType(pointee)) {
@@ -490,15 +490,10 @@ function isNullConstant(node) {
 
 /** Comparison of two pointers. */
 Lowering.prototype.pointerComparison = function (e, strict) {
-  var type = T.isPointer(unqual(e.left.type)) ? e.left.type : e.right.type;
-  var pointee = T.isPointer(unqual(type)) ? unqual(unqual(type).pointee) : null;
   var op = e.operator;
   var left;
   var right;
   var test;
-  if (pointee && T.isFunction(pointee)) {
-    return J.binary(strict[op], this.expr(e.left), this.expr(e.right));
-  }
   if ((op === '==' || op === '!=') && (isNullConstant(e.left) || isNullConstant(e.right))) {
     left = this.expr(isNullConstant(e.left) ? e.right : e.left);
     return J.binary(strict[op], J.member(left, 'a'), J.literal(null));

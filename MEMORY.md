@@ -1580,8 +1580,9 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   - **every pointer to data is a `$Ptr(a, i)`**: `a` is the container (array, object or string
     literal), `i` the key; `i` is `undefined` when the pointer designates the object `a` itself
     (`&obj`, `this`, `new C`); `char *` literals are `new $Ptr('text', 0)`. Pointers are
-    immutable (`add` returns a new wrapper). Pointers to **functions** stay plain functions
-    (nothing to wrap: they are only called and compared);
+    immutable (`add` returns a new wrapper). Pointers to **functions** are wrappers too
+    (`new $Ptr(fn)`, called as `f.get()(args)`, owner request 2026-12-21): any operation they
+    cannot support, such as `f + 1`, yields `$nil`;
   - **`nullptr` is `$nil`** (a `$Ptr` with `a === null`); `p == nullptr` is `p.a === null`,
     pointer to bool is `p.a !== null`;
   - methods: `get`/`set` (`*p`), `at`/`put` (`p[i]`), `add` (`p + n`), `diff` (`p - q`, `<`),
