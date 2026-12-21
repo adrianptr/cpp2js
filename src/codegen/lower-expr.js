@@ -195,6 +195,8 @@ Lowering.prototype.expr = function (e) {
       return this.initListValue(e);
     case 'LambdaExpr':
       return this.lambdaExpr(e);
+    case 'JsExpr':
+      return this.jsExpression(e);
     case 'SubscriptExpr':
       return this.getValue(e);
     default:
@@ -205,7 +207,6 @@ Lowering.prototype.expr = function (e) {
 
 var KIND_NAMES = {
 
-  JsExpr: 'inline JavaScript'
 };
 
 function describeKind(kind) {
@@ -610,6 +611,9 @@ Lowering.prototype._call = function (e) {
     return J.call(J.member(J.member(J.member(this.recordRef(callee.member.parent), 'prototype'),
       this.methodName(callee.member)), 'call'), [this.objectOf(callee.object,
       callee.isArrow)].concat(args));
+  }
+  if (e['function'] && e['function'].linkage === 'JS') {
+    return this.jsCall(e['function'], this.expr(callee), e);
   }
   return J.call(T.isPointer(unqual(callee.type)) ?
     this.ptrCall(this.expr(callee), 'get') : this.expr(callee), args);

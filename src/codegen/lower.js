@@ -56,6 +56,9 @@ function Lowering(options) {
   // Static local variables: their hoisted names, in the order of declaration (D-080).
   this.staticLocals = [];
   this.staticStorage = [];
+  // `require` calls of CommonJS modules used through `extern "JS"` (D-082).
+  this.requires = [];
+  this.modulesSeen = {};
 }
 
 /** Reports a construct that code generation does not support yet. */
@@ -122,7 +125,7 @@ Lowering.prototype.lowerUnits = function (units) {
       return { name: t };
     })));
   }
-  return this.namespaces.concat(this.classes, this.methods, this.functions, this.staticStorage,
+  return this.requires.concat(this.namespaces, this.classes, this.methods, this.functions, this.staticStorage,
     this.variables);
 };
 
@@ -132,8 +135,12 @@ Lowering.prototype._collectTopLevelNames = function (decls) {
   decls.forEach(function (d) {
     if (d.kind === 'LinkageSpecDecl') {
       self._collectTopLevelNames(d.decls);
+    } else if (d.kind === 'NamespaceDecl' && d.isJs) {
+      self.topLevelNames[d.name] = true;
     } else if (d.kind === 'NamespaceDecl') {
       self.topLevelNames[self.names.namespaceName(d)] = true;
+    } else if ((d.kind === 'FunctionDecl' || d.kind === 'VarDecl') && d.linkage === 'JS') {
+      self.topLevelNames[d.name] = true;
     } else if (d.kind === 'RecordDecl' && d.name) {
       self.topLevelNames[self.names.recordName(d)] = true;
     } else if (d.kind === 'FunctionDecl' && !d.isMethod) {
@@ -205,8 +212,12 @@ Lowering.prototype.namespaceObject = function (context) {
 
 /** Creates the object of a namespace the first time it is seen. */
 Lowering.prototype._namespace = function (ns) {
-  var path = this.names.namespacePath(ns);
+  var path;
   var self = this;
+  if (ns.isJs) {
+    return;
+  }
+  path = this.names.namespacePath(ns);
   path.forEach(function (n, i) {
     var name;
     var parent;
@@ -245,6 +256,9 @@ Lowering.prototype.qualifiedRef = function (context, name) {
 
 /** Reference to a function. */
 Lowering.prototype.functionRef = function (decl) {
+  if (decl.linkage === 'JS') {
+    return this.jsRef(decl);
+  }
   var root = decl.templateOf ? decl : names.canonical(decl);
   return this.qualifiedRef(root.parent, this.names.functionName(root));
 };
@@ -466,6 +480,9 @@ Lowering.prototype.variableRef = function (decl) {
     return J.id(this.staticLocalName(decl));
   }
   root = names.canonical(decl);
+  if (root.linkage === 'JS') {
+    return this.jsRef(root);
+  }
   if (root.parent && root.parent.kind === 'RecordDecl') {
     return this.staticMemberRef(root);
   }
@@ -559,7 +576,7 @@ Lowering.prototype.stmt = function (s, out) {
       this._rangeFor(s, out);
       return;
     case 'JsStmt':
-      this.unsupported('inline JavaScript', s.range);
+      this.jsStatement(s, out);
       return;
     default:
       this.unsupported('statements of kind ' + s.kind, s.range);
@@ -839,4 +856,5 @@ module.exports = {
 require('./lower-class');
 require('./lower-ptr');
 require('./lower-lambda');
+require('./lower-js');
 require('./lower-expr');

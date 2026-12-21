@@ -560,6 +560,7 @@ Parser.prototype.parseNamespace = function (isInline, leading) {
   this.next();
   decl = this.sema.actOnStartNamespace(nameTok ? nameTok.value : null, isInline,
     this.rangeOf(nameTok || keyword), jsModule);
+  decl.isJs = this._linkage === 'JS' || !!(decl.previous && decl.previous.isJs);
   try {
     decls = this.parseDeclarationSeq(true);
     this.expectPunct('}', '', open);

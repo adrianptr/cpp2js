@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 8 / 14   |
+| 7   | Lowering and code generation            | In progress  | 10 / 14  |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 82 / 127 items done.**
+**Overall: 84 / 127 items done.**
 
 ---
 
@@ -158,8 +158,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
 - [x] ES5 emitter and program wrapper (D-074).
 - [ ] ES6 emitter.
-- [ ] Emission of `__js__` as an isolated function with its operands bound (D-026).
-- [ ] Emission of `extern "JS"` access: `require()` of modules, global objects (D-031).
+- [x] Emission of `__js__` as an isolated function with its operands bound (D-026, D-082).
+- [x] Emission of `extern "JS"` access: `require()` of modules, global objects (D-031, D-082).
 
 ## Phase 8 — Printer, minifier, source maps
 
@@ -300,3 +300,5 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-21** — Range-based `for` (D-079).
 - **2026-12-21** — Static local variables (D-080).
 - **2026-12-21** — Lambdas (D-081): closures as functions, captures by copy and by reference, `this`.
+- **2026-12-21** — `extern "JS"` and `__js__` (D-082): unmangled foreign names, lazy `require`, string and
+  function conversions at the boundary, isolated inline fragments.

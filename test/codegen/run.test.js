@@ -301,3 +301,54 @@ test('a closure without captures converts to a function pointer', function () {
   both('int main() { int (*f)(int) = [](int x) { return x + 1; }; auto g = [](int a, int b) { return a * b; };\n' +
     ' return f(1) * 100 + g(3, 4) + (f != nullptr) * 1000; }', 1212);
 });
+
+function runWith(text, globals, platform) {
+  var result = compile({ inputs: ['main.cpp'], platform: platform || 'node', readFile: function () { return text; } });
+  var sandbox = globals;
+  assert.ok(result.files.length === 1, result.diagnostics.format ? result.diagnostics.format() : 'no output');
+  sandbox.process = { exitCode: undefined };
+  vm.runInNewContext(result.files[0].contents, sandbox);
+  return sandbox.process.exitCode;
+}
+
+test('extern "JS" declarations and inline JavaScript', function () {
+  var logs = [];
+  var globals = {
+    console: { log: function (m) { logs.push(m); } }, Math: Math, parseInt: parseInt,
+    host: { counter: 0, each: function (n, cb) { var i; for (i = 0; i < n; i++) { cb(i + 1); } } },
+    require: function (name) {
+      assert.equal(name, 'left-pad');
+      return { leftPad: function (s, w) { while (s.length < w) { s = ' ' + s; } return s; } };
+    }
+  };
+  assert.equal(runWith('extern "JS" {\n' +
+    '  namespace [[js::module("left-pad")]] leftpad { const char *leftPad(const char *text, int width); }\n' +
+    '  namespace Math { double max(double a, double b); double floor(double x); }\n' +
+    '  namespace console { void log(const char *m); }\n' +
+    '  int parseInt(const char *s, int radix);\n' +
+    '  namespace host { int counter; void each(int n, void (*cb)(int)); }\n' +
+    '}\n' +
+    'int sum = 0;\n' +
+    'void add(int v) { sum += v; }\n' +
+    'int main() {\n' +
+    '  console::log(leftpad::leftPad("ab", 5));\n' +
+    '  int m = (int)Math::max(3, 9.5);\n' +
+    '  int p = parseInt("ff", 16);\n' +
+    '  host::counter = 4;\n' +
+    '  host::counter += 3;\n' +
+    '  host::each(3, add);\n' +
+    '  int r = 0;\n' +
+    '  __js__("%0 = %1 * 2 + %0;" : "+" (r) : (m));        // r = 9*2 = 18\n' +
+    '  int t = __js__<int>("Math.floor(%0 / 2)" : (p));     // 127\n' +
+    '  int x = 0, y = 0;\n' +
+    '  __js__("%0 = %2 + 1; %1 = %2 + 2;" : "=" (x), "=" (y) : (t));  // 128 129\n' +
+    '  const char *s = __js__<const char *>("\'hello\'");\n' +
+    '  return r + t * 1000 + sum * 10 + host::counter + x + y + (s[1] == \'e\') * 1000000;\n' +
+    '}\n', globals), 1127342);
+  assert.deepEqual(logs, ['   ab']);
+});
+
+test('unused CommonJS modules are not required', function () {
+  var globals = { require: function () { throw new Error('required'); } };
+  assert.equal(runWith('extern "JS" { namespace [[js::module("x")]] m { int f(int a); } }\nint main() { return 3; }', globals), 3);
+});

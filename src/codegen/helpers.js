@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $delArr: [], $del: [], $dtorArray: []
+  $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
 };
 
 var HELPERS = {
@@ -147,6 +147,42 @@ var HELPERS = {
     '      p.a[i].$dtor();',
     '    }',
     '  }',
+    '}'
+  ],
+  // A `char` pointer as a JavaScript string (null for the null pointer).
+  $jsStr: [
+    'function $jsStr(p) {',
+    '  var a = p.a;',
+    '  var s = \'\';',
+    '  var i;',
+    '  if (a === null) {',
+    '    return null;',
+    '  }',
+    '  if (typeof a === \'string\') {',
+    '    return a.slice(p.i);',
+    '  }',
+    '  for (i = p.i; a[i]; i++) {',
+    '    s += String.fromCharCode(a[i]);',
+    '  }',
+    '  return s;',
+    '}'
+  ],
+  // A pointer to a function as the function (null for the null pointer).
+  $jsFn: [
+    'function $jsFn(p) {',
+    '  return p.a === null ? null : p.get();',
+    '}'
+  ],
+  // A string from JavaScript as a read-only `const char *`.
+  $cstr: [
+    'function $cstr(s) {',
+    '  return typeof s === \'string\' ? new $Ptr(s, 0) : $nil;',
+    '}'
+  ],
+  // A function from JavaScript as a pointer to function.
+  $fptr: [
+    'function $fptr(f) {',
+    '  return typeof f === \'function\' ? new $Ptr(f, undefined) : $nil;',
     '}'
   ],
   // Defines a non-enumerable, writable property (private members, D-012).

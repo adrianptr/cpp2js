@@ -1658,6 +1658,34 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: emitting a class per closure with `operator()` (every call goes through a method and
   copies need a class); arrow functions (the output is ES5).
 
+### D-082 — Code generation: `extern "JS"` and `__js__`
+
+- **Status**: Accepted (2026-12-21). Implements D-026 and D-031 (`src/codegen/lower-js.js`).
+- **Decision**:
+  - **`extern "JS"`**: functions and variables declared there are never emitted and are referred to by
+    their own names, unmangled (no overload suffix): `console::log(s)` is `console.log(s)`, a global
+    `int parseInt(...)` is `parseInt(...)`, `host::counter` is `host.counter` (read and written
+    in place; `&host::counter` is a cell over the object). The parser marks namespaces declared in the
+    block with `isJs`; they get no namespace object. A `[[js::module("m")]]` namespace becomes
+    `var ns = require('m');`, emitted before everything else and **only when something from it is
+    used**, so an unused import never fails at run time; the browser error is the parser's (D-031);
+  - **values at the boundary**: numbers and booleans as they are; integer results are wrapped to their
+    C++ type (`| 0`), `bool` results are `!!x`, `float` results rounded; a `char` pointer argument is
+    a JavaScript string (`$jsStr`, `null` for the null pointer), a `char` pointer result is a read-only
+    string pointer (`$cstr`, `$nil` unless it is a string); a function pointer argument is the
+    function (`$jsFn`), a function pointer result is wrapped (`$fptr`). Other pointers and objects
+    cross as the wrappers and objects the generated code uses;
+  - **`__js__`**: each fragment is a function `(function ($0, $1, ...) { code }).call(this, ...)`
+    whose parameters are the operands in order (outputs first, as in `%N`), so names declared inside
+    never clash with generated names. `"="` outputs start undefined, `"+"` outputs start with the C++
+    value; the function returns the outputs (one value or an array) and the call site stores them
+    into the lvalues, converted like foreign results. `__js__<T>("expr")` is
+    `return (expr)` converted to `T`.
+- **Not yet**: classes declared in `extern "JS"`; JavaScript exceptions are not translated; an
+  `extern "JS"` global used as a boxed variable cannot have its address taken (a copy is used).
+- **Discarded**: emitting `var console = {}` for JS namespaces (would hide the real object); passing
+  `char` pointers as wrappers to JavaScript (unusable by libraries).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).
