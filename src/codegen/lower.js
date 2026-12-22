@@ -621,7 +621,8 @@ Lowering.prototype._localDeclaration = function (d, out) {
   var value;
   if (d.kind !== 'VarDecl') {
     if (d.kind === 'RecordDecl' && (d.isDefined || (d.members && d.members.length))) {
-      this.unsupported('local classes', d.range);
+      // A local class cannot capture the function's variables: it is lowered at program level.
+      this._record(d);
     }
     return;
   }

@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
+  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
 };
 
 /** The source of the 64-bit integer library, without comments (D-083). */
@@ -207,6 +207,30 @@ var HELPERS = {
   $fptr: [
     'function $fptr(f) {',
     '  return typeof f === \'function\' ? new $Ptr(f, undefined) : $nil;',
+    '}'
+  ],
+  // A member of a union: an accessor of the prototype over a typed-array view of the
+  // shared bytes; `kind` is 'n' (number), 'b' (bool) or 'a' (array: the view itself).
+  $ufield: [
+    'function $ufield(C, name, view, kind) {',
+    '  Object.defineProperty(C.prototype, name, {',
+    '    configurable: true,',
+    '    get: function () {',
+    '      var v = this[view];',
+    '      return kind === \'a\' ? v : kind === \'b\' ? v[0] !== 0 : v[0];',
+    '    },',
+    '    set: function (x) {',
+    '      if (kind !== \'a\') {',
+    '        this[view][0] = x;',
+    '      }',
+    '    }',
+    '  });',
+    '}'
+  ],
+  // Copies the bytes of a union.
+  $ucopy: [
+    'function $ucopy(dst, src) {',
+    '  new Uint8Array(dst.$b).set(new Uint8Array(src.$b));',
     '}'
   ],
   // Defines a non-enumerable, writable property (private members, D-012).

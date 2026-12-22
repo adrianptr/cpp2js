@@ -128,6 +128,9 @@ Lowering.prototype.recordRef = function (rec) {
   if (root.parent && root.parent.kind === 'RecordDecl') {
     return J.member(this.recordRef(root.parent), name);
   }
+  if (root.parent && root.parent.kind === 'FunctionDecl') {
+    return J.id(name);
+  }
   return this.qualifiedRef(root.parent, name);
 };
 
@@ -169,11 +172,8 @@ Lowering.prototype._record = function (rec) {
   var base;
   var es6 = this.target === 'es6';
   var node;
+  var union = null;
   if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered')) {
-    return;
-  }
-  if (rec.tag === 'union') {
-    this.unsupported('unions', rec.range);
     return;
   }
   if (rec.bases && rec.bases.length > 1) {
@@ -196,6 +196,14 @@ Lowering.prototype._record = function (rec) {
   }
   name = this.names.recordName(rec);
   fields = fieldsOf(rec);
+  if (rec.tag === 'union') {
+    union = this._unionLayout(rec);
+    if (!union) {
+      return;
+    }
+    stmts = this._unionConstructor(rec, union);
+    fields = [];
+  }
   fields.forEach(function (f) {
     var value = self.zeroValue(f.type, f.range);
     if (self.names.isHidden(f)) {
@@ -206,7 +214,8 @@ Lowering.prototype._record = function (rec) {
         value)));
     }
   });
-  nested = !!(rec.parent && rec.parent.kind === 'RecordDecl') || !this.names.isGlobal(rec.parent);
+  nested = !!(rec.parent && rec.parent.kind === 'RecordDecl') || (!this.names.isGlobal(rec.parent) &&
+    !(rec.parent && rec.parent.kind === 'FunctionDecl'));
   if (es6) {
     // The methods are added to the class body as they are lowered (`_addMethod`).
     node = J.classNode(name, base ? this.recordRef(base) : null,
@@ -225,6 +234,12 @@ Lowering.prototype._record = function (rec) {
       this.classes.push(J.exprStmt(J.call(J.id(this.helper('$extends')),
         [this.recordRef(rec), this.recordRef(base)])));
     }
+  }
+  if (union) {
+    union.forEach(function (u) {
+      self.classes.push(J.exprStmt(self.helperCall('$ufield', [self.recordRef(rec),
+        J.literal(self.names.dataMemberName(u.field)), J.literal(u.view), J.literal(u.kind)])));
+    });
   }
   rec.members.forEach(function (m) {
     switch (m.kind) {
@@ -249,6 +264,61 @@ Lowering.prototype._record = function (rec) {
       default:
     }
   });
+};
+
+// ---------------------------------------------------------------------------
+// Unions.
+
+/**
+ * A union keeps its bytes in one `ArrayBuffer`; every member is a typed-array
+ * view of it, reached through an accessor property of the prototype
+ * (`$ufield`), so that writing one member changes the others as in C++.
+ * Returns `[{field, view, ctor, count, kind}]`, or null (reported) when a
+ * member cannot be stored in bytes.
+ */
+Lowering.prototype._unionLayout = function (rec) {
+  var self = this;
+  var out = [];
+  var ok = true;
+  var intInfo = require('./lower-expr').intInfo;
+  fieldsOf(rec).forEach(function (f, i) {
+    var t = f.type.unqualified || f.type;
+    var count = 1;
+    var info;
+    var ctor = null;
+    var kind;
+    if (T.isArray(t)) {
+      count = T.sizeOf(t) / (T.sizeOf(t.element) || 1);
+      t = t.element.unqualified || t.element;
+    }
+    info = intInfo(t);
+    if (info && !info.bool && info.bits === 64) {
+      info = null;
+    } else if (info) {
+      ctor = info.bool ? 'Uint8Array' : (info.signed ? 'Int' : 'Uint') + info.bits + 'Array';
+    } else if (T.isFloating(t)) {
+      ctor = T.sizeOf(t) === 4 ? 'Float32Array' : 'Float64Array';
+    }
+    if (!ctor) {
+      self.unsupported('unions with members of this type', f.range);
+      ok = false;
+      return;
+    }
+    kind = T.isArray(f.type.unqualified || f.type) ? 'a' : (info && info.bool ? 'b' : 'n');
+    out.push({ field: f, view: '$v' + i, ctor: ctor, count: count, kind: kind });
+  });
+  return ok ? out : null;
+};
+
+/** The constructor body of a union: the buffer and the views of its members. */
+Lowering.prototype._unionConstructor = function (rec, layout) {
+  var stmts = [J.exprStmt(J.assign(J.member(J.thisExpr(), '$b'), J.newExpr(J.id('ArrayBuffer'),
+    [J.literal(Math.max(rec.size || 0, 8))])))];
+  layout.forEach(function (u) {
+    stmts.push(J.exprStmt(J.assign(J.member(J.thisExpr(), u.view), J.newExpr(J.id(u.ctor),
+      [J.member(J.thisExpr(), '$b'), J.literal(0), J.literal(u.count)]))));
+  });
+  return stmts;
 };
 
 /** A static data member with an initializer inside the class. */
@@ -521,7 +591,12 @@ Lowering.prototype._implicitMember = function (decl) {
   if (!kind) {
     return;
   }
-  if (kind === 'destructor') {
+  if (rec.tag === 'union' && kind !== 'destructor') {
+    // The bytes of a union are copied as they are.
+    if (kind !== 'default') {
+      stmts.push(J.exprStmt(this.helperCall('$ucopy', [J.thisExpr(), o])));
+    }
+  } else if (kind === 'destructor') {
     if (!needsDestructor(rec)) {
       return;
     }

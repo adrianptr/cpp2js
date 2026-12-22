@@ -652,3 +652,49 @@ test('class templates: static data of an instantiation and distinct classes per 
     'int main() { Box<int> a; Box<double> b; a.v = 4; b.v = 1.5; Box<int>::count += 10;\n' +
     ' return a.v + (int)b.v + Box<int>::count + Box<double>::count; }', 21);
 });
+
+test('local classes: lowered at program level, also in function templates', function () {
+  both('int f(int n) {\n' +
+    '  struct Acc { int t; Acc() : t(0) {} void add(int x) { t += x; } int get() const { return t; } };\n' +
+    '  struct Sq : Acc { void add(int x) { Acc::add(x * x); } ~Sq() {} };\n' +
+    '  Sq a; Acc b;\n' +
+    '  for (int i = 1; i <= n; i++) { a.add(i); b.add(i); }\n' +
+    '  return a.get() * 100 + b.get();\n' +
+    '}\n' +
+    'template <typename T> T g(T x) { struct Loc { T v; T twice() const { return v + v; } }; Loc l; l.v = x; return l.twice(); }\n' +
+    'int main() { return f(3) + g(5) + (int)g(1.5); }', 1419);
+});
+
+test('unions: shared bytes, copies, arrays, pointers to members (as g++)', function () {
+  both('union Word { unsigned int w; unsigned short h[2]; unsigned char b[4]; signed char s; float f; };\n' +
+    'union Mixed { double d; int i[2]; bool flag; };\n' +
+    'struct Tagged { int tag; Word v; };\n' +
+    'struct Cell { Mixed m; int extra; Cell() : extra(7) { m.d = 0; } };\n' +
+    'union Init { int a; char c; };\n' +
+    'union WithCtor { int x; float y; WithCtor() { x = 0x40000000; } int twice() const { return x * 2; } };\n' +
+    'int main() {\n' +
+    '  Word a; a.w = 0x11223344;\n' +
+    '  int r = a.b[0] + a.b[3] * 2 + a.h[1] + (a.s == 0x44 ? 1 : 0);\n' +
+    '  a.b[1] = 0xff; r += a.w >> 16 & 0xff;\n' +
+    '  Word c = a; c.h[0] = 1; r += (c.w != a.w) + (a.w == 0x1122ff44u ? 1000 : 0);\n' +
+    '  Word d; d = c; r += d.h[0];\n' +
+    '  a.f = 1.5f; r += (a.w >> 20) & 0xff;\n' +
+    '  Mixed m; m.d = 1.0; r += (m.i[1] == 0x3ff00000 ? 100000 : 0);\n' +
+    '  m.i[0] = 0; m.i[1] = 0x40000000; r += (int)m.d;\n' +
+    '  m.flag = true; r += m.flag;\n' +
+    '  Tagged t[2]; t[0].tag = 1; t[0].v.w = 7; t[1] = t[0]; t[1].v.b[0] = 9; r += t[0].v.w + t[1].v.w;\n' +
+    '  Cell cl; cl.m.i[0] = 5; r += cl.m.i[0] + cl.extra;\n' +
+    '  Init in = { 66 }; r += in.c;\n' +
+    '  unsigned int *p = &a.w; *p = 3; r += a.w;\n' +
+    '  WithCtor wc; r += wc.twice() / 1000000 + (int)wc.y;\n' +
+    '  return r;\n' +
+    '}', 103732);
+});
+
+test('unions of members that cannot be stored in bytes are reported', function () {
+  var result = compile({ inputs: ['main.cpp'], platform: 'node', readFile: function () {
+    return 'union U { int i; int *p; }; int main() { U u; return 0; }'; } });
+  assert.ok(result.diagnostics._items.some(function (d) {
+    return /unions with members of this type/.test(d.message);
+  }));
+});

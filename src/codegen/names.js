@@ -273,9 +273,19 @@ NameTable.prototype.isHidden = function (decl) {
 /** JavaScript name of a class. */
 NameTable.prototype.recordName = function (rec) {
   var root = rec.templateArgs ? rec : canonical(rec);
-  // An instantiation of a class template is named after its arguments (`Box$int`).
-  return escapeName((root.name || '$anon' + (++this._anonymous)) +
-    (root.templateArgs && !root.isDependent ? templateSuffix(root.templateArgs) : ''));
+  var cached = this._cached(root);
+  var name;
+  if (cached) {
+    return cached;
+  }
+  // An instantiation of a class template is named after its arguments (`Box$$int`).
+  name = (root.name || '$anon' + (++this._anonymous)) +
+    (root.templateArgs && !root.isDependent ? templateSuffix(root.templateArgs) : '');
+  // A class declared in a function is lowered at program level: a unique name (`Acc$L1`).
+  if (root.parent && root.parent.kind === 'FunctionDecl') {
+    name += '$L' + (this._locals = (this._locals || 0) + 1);
+  }
+  return this._store(root, escapeName(name));
 };
 
 /** Property name of a data member (field or static). */

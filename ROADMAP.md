@@ -20,14 +20,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 3   | Preprocessor                            | Done         | 9 / 9    |
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
-| 6   | Semantic analysis                       | In progress  | 15 / 16  |
+| 6   | Semantic analysis                       | In progress  | 16 / 18  |
 | 7   | Lowering and code generation            | Done         | 14 / 14  |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 89 / 129 items done.**
+**Overall: 90 / 131 items done.**
 
 ---
 
@@ -161,8 +161,10 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Emission of `__js__` as an isolated function with its operands bound (D-026, D-082).
 - [x] Emission of `extern "JS"` access: `require()` of modules, global objects (D-031, D-082).
 - [x] Class templates: instantiations, member templates, static members, specializations (D-086).
+- [x] Local classes and unions (D-087).
+- [ ] Anonymous unions and structs in the parser/semantic phases (`anonymous unions are not supported yet`).
 - [ ] Class-feature gaps reported as errors today: multiple and virtual inheritance,
-  local classes, unions, pointers to members, destructors of temporaries and of global/static objects,
+  pointers to members, destructors of temporaries and of global/static objects,
   objects declared in `for`/condition/`case` without destructors.
 
 ## Phase 8 — Printer, minifier, source maps
@@ -310,3 +312,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-22** — ES6 emitter (D-084): `class`/`extends`/`super`, arrow-function lambdas, BigInt 64-bit integers.
 - **2026-12-22** — `goto` (D-085): labeled blocks and loops for local jumps, a state machine for jumps into blocks; one Phase 7 item added for the class-feature gaps.
 - **2026-12-22** — Class templates (D-086).
+- **2026-12-22** — Local classes and unions (D-087); anonymous unions added as an open front-end item.

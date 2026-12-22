@@ -1796,6 +1796,33 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: one shared JavaScript class for all instantiations (different zero values, `sizeof` and
   static members per argument).
 
+### D-087 — Code generation: local classes and unions
+
+- **Status**: Accepted (agent, 2026-12-22; the owner chose these two class-feature gaps).
+- **Decision**:
+  - **local classes** (declared in a function, also inside function templates) cannot capture the
+    function's variables, so they are lowered at program level like any class, at the point where their
+    declaration is reached; the name gets a program-wide counter (`Acc$L1`, `Loc$L3`) because two functions
+    may declare classes with the same name; references to them are plain identifiers;
+  - **unions** keep their bytes in one `ArrayBuffer`; each member is a typed-array view
+    (`Int32Array`, `Float32Array`, `Uint8Array`, ...) created in the constructor (`this.$b`, `this.$v<i>`) and
+    reached through an accessor property of the prototype (`$ufield`; `bool` members compare with 0,
+    array members return the view itself). Type punning, aliasing and wrap-around follow from the byte
+    storage, and `&u.m` works because pointers are (container, key) pairs (D-078). Implicit copy
+    and assignment copy the bytes (`$ucopy`). Members may be integers up to 32 bits, enumerations,
+    `bool`, `float`, `double` and arrays of them; other members (64-bit integers, pointers, classes) are
+    reported as `unions with members of this type`;
+  - the typed arrays are a run-time API, not syntax: they exist in the ES5 browsers and in Node, and
+    the helpers are emitted only by programs that use unions.
+- **Verified** against g++ on a program using byte, halfword and float views, copies and assignment,
+  arrays of unions in structs, a union in a class, brace initialization, a pointer to a member and
+  a union with a constructor and member function: same result on both targets (103732); a local class
+  program with inheritance and a function template gives 1419.
+- **Known limit**: anonymous unions (`struct S { union { int a; float b; }; };`) are rejected by the front end
+  (`anonymous unions are not supported yet`), not by code generation; see ROADMAP.
+- **Discarded**: one JavaScript property per member with the last write winning (breaks type punning);
+  `DataView` accessors on every access (slower than views created once).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).
