@@ -449,3 +449,159 @@ test('ES6 target: classes, arrow functions and BigInt; ES5 target: none of them'
   assert.ok(!/\bclass\b|=>|\dn\b/.test(es5) && /\$i64/.test(es5) && /\$extends/.test(es5));
   both(text, 2 + 3 + 15 + 1);
 });
+
+test('goto: forward and backward jumps, jumps into blocks and loops, crossing jumps (as g++)', function () {
+  both('int f(int n) {            // forward out of nested loops + backward retry\n' +
+    '  int tries = 0, sum = 0;\n' +
+    'retry:\n' +
+    '  tries++;\n' +
+    '  for (int i = 0; i < n; i++) {\n' +
+    '    for (int j = 0; j < n; j++) {\n' +
+    '      if (i * j == 6) goto found;\n' +
+    '      sum += i + j;\n' +
+    '      if (sum > 1000) goto retry;\n' +
+    '    }\n' +
+    '  }\n' +
+    '  sum = -1;\n' +
+    'found:\n' +
+    '  return sum * 10 + tries;\n' +
+    '}\n' +
+    'int g(int n) {            // jump into a block: state machine\n' +
+    '  int r = 0;\n' +
+    '  if (n > 2) goto inside;\n' +
+    '  r += 1;\n' +
+    '  {\n' +
+    '    r += 10;\n' +
+    '  inside:\n' +
+    '    r += 100;\n' +
+    '  }\n' +
+    '  return r;\n' +
+    '}\n' +
+    'int h(int n) {            // jump into a loop body from outside\n' +
+    '  int c = 0, i = 0;\n' +
+    '  goto mid;\n' +
+    '  while (i < n) {\n' +
+    '    c += 1000;\n' +
+    '  mid:\n' +
+    '    c += 1;\n' +
+    '    i++;\n' +
+    '  }\n' +
+    '  return c;\n' +
+    '}\n' +
+    'int k(int n) {            // crossing jumps\n' +
+    '  int r = 0;\n' +
+    'a:\n' +
+    '  r++;\n' +
+    '  if (r < n) goto b;\n' +
+    '  goto end;\n' +
+    'c:\n' +
+    '  r += 100;\n' +
+    '  goto end;\n' +
+    'b:\n' +
+    '  r += 10;\n' +
+    '  if (r < 50) goto a;\n' +
+    '  goto c;\n' +
+    'end:\n' +
+    '  return r;\n' +
+    '}\n' +
+    'int m(int n) {            // goto into if/else and break/continue in machine\n' +
+    '  int s = 0;\n' +
+    '  for (int i = 0; i < n; i++) {\n' +
+    '    if (i == 1) goto inelse;\n' +
+    '    if (i % 2) { s += 1; } else { s += 2;\n' +
+    '    inelse:\n' +
+    '      s += 5;\n' +
+    '      if (s > 40) break;\n' +
+    '    }\n' +
+    '    if (i == 3) continue;\n' +
+    '    s += 100;\n' +
+    '  }\n' +
+    '  return s;\n' +
+    '}\n' +
+    'int main() {\n' +
+    '  return f(5) + g(1) * 3 + g(5) * 7 + h(4) * 11 + k(3) * 13 + k(9) * 17 + m(6) * 19 + h(0);\n' +
+    '}', 36907);
+});
+
+test('goto: destructors, break/continue through regions, hoisted variables, lambdas (as g++)', function () {
+  both('int log_ = 0;\n' +
+    'struct D { int v; D(int x) : v(x) { log_ = log_ * 10 + x; } ~D() { log_ = log_ * 10 + 9; } };\n' +
+    'int a(int n) {\n' +
+    '  D d0(1);\n' +
+    '  for (int i = 0; i < n; i++) {\n' +
+    '    D d1(2);\n' +
+    '    if (i == 2) goto out;\n' +
+    '  }\n' +
+    '  log_ += 5000;\n' +
+    'out:\n' +
+    '  return log_;\n' +
+    '}\n' +
+    'int b(int n) {            // break/continue targeting an outer loop through a backward-goto region\n' +
+    '  int total = 0;\n' +
+    '  for (int i = 0; i < n; i++) {\n' +
+    '    int tries = 0;\n' +
+    '  again:\n' +
+    '    tries++;\n' +
+    '    if (tries < 3) goto again;\n' +
+    '    if (i == 4) break;\n' +
+    '    if (i % 2) continue;\n' +
+    '    total += tries * 10 + i;\n' +
+    '  }\n' +
+    '  return total;\n' +
+    '}\n' +
+    'int c(int n) {            // variable declared in the jumped region and used after the label\n' +
+    '  int x;\n' +
+    '  if (n > 0) goto skip;\n' +
+    '  int y;\n' +
+    '  y = 5;\n' +
+    '  x = y;\n' +
+    'skip:\n' +
+    '  return n > 0 ? 7 : x;\n' +
+    '}\n' +
+    'int d(int n) {            // two labels on one statement; lambda with its own goto\n' +
+    '  auto f = [](int q) { int r = 0; top: r += q; if (r < 20) goto top; return r; };\n' +
+    '  int s = 0;\n' +
+    'l1: l2:\n' +
+    '  s++;\n' +
+    '  if (s < n) goto l1;\n' +
+    '  if (s < n + 2) goto l2;\n' +
+    '  return s + f(3);\n' +
+    '}\n' +
+    'int e(int n) {            // do/while and for flattened\n' +
+    '  int s = 0, i = 0;\n' +
+    '  goto in;\n' +
+    '  do {\n' +
+    '    s += 3;\n' +
+    '  in:\n' +
+    '    s += 1;\n' +
+    '    i++;\n' +
+    '  } while (i < n);\n' +
+    '  for (int j = 0; j < n; j++) {\n' +
+    '    if (j == 1) goto into_for_body;\n' +
+    '  }\n' +
+    '  return s;\n' +
+    'into_for_body:\n' +
+    '  return s + 1000;\n' +
+    '}\n' +
+    'int main() {\n' +
+    '  int r1 = a(5);\n' +
+    '  return r1 % 1000 + b(8) * 7 + c(0) + c(1) * 3 + d(4) * 11 + e(3) * 13 + e(1);\n' +
+    '}', 14804);
+});
+
+test('goto: structured code for local jumps, a state machine only for jumps into blocks', function () {
+  var local = emitted('int main() { int i = 0; again: i++; if (i < 3) goto again; return i; }', 'es5');
+  var into = emitted('int main() { int i = 0; goto in; while (i < 3) { i += 10; in: i++; } return i; }',
+    'es5');
+  assert.ok(/\$gb\d+: for \(;;\)/.test(local) && !/\$pc/.test(local));
+  assert.ok(/\$pc\d+/.test(into) && /continue \$d\d+/.test(into));
+  both('int main() { int i = 0; goto in; while (i < 3) { i += 10; in: i++; } return i; }', 12);
+});
+
+test('goto into a switch is reported', function () {
+  var result = compile({ inputs: ['main.cpp'], platform: 'node', readFile: function () {
+    return 'int main() { int i = 0; goto in; switch (i) { case 0: in: i++; } return i; }'; } });
+  assert.ok(result.diagnostics._items.some(function (d) {
+    return /goto into a statement of kind SwitchStmt/.test(d.message);
+  }));
+});

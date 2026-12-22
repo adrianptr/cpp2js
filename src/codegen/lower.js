@@ -363,6 +363,7 @@ Lowering.prototype._functionBody = function (decl, extra) {
         boxes.push(J.exprStmt(J.assign(J.id(params[i]), J.array([J.id(params[i])]))));
       }
     });
+    ctx.goto = this.analyzeGotos(decl.body);
     body = boxes.concat(extra && extra.prologue ? extra.prologue() : []).concat(this.compound(decl.body));
     if (extra && extra.isConstructor) {
       body.push(J.returnStmt(J.thisExpr()));
@@ -501,7 +502,7 @@ Lowering.prototype.variableRef = function (decl) {
 
 /** Statements of a compound statement. */
 Lowering.prototype.compound = function (stmt) {
-  return this.stmtList(stmt.stmts || []);
+  return this.stmtList(this.gotoRewrite(stmt));
 };
 
 /**
@@ -532,7 +533,7 @@ Lowering.prototype.single = function (stmt) {
 };
 
 /** Lowers a statement, appending the JavaScript statements to `out`. */
-Lowering.prototype.stmt = function (s, out) {
+Lowering.prototype.plainStmt = function (s, out) {
   var self = this;
   switch (s.kind) {
     case 'CompoundStmt':
@@ -566,18 +567,23 @@ Lowering.prototype.stmt = function (s, out) {
       this._switch(s, out);
       return;
     case 'BreakStmt':
-      out.push(J.breakStmt());
-      return;
     case 'ContinueStmt':
-      out.push(J.continueStmt());
+      this.breakOrContinue(s, out);
       return;
     case 'CaseStmt':
     case 'DefaultStmt':
       this.unsupported('case labels nested in statements', s.range);
       return;
     case 'GotoStmt':
+      this.gotoStmt(s, out);
+      return;
     case 'LabelStmt':
-      this.unsupported('goto', s.range);
+      this.labelStmt(s, out);
+      return;
+    case '$GotoFwd':
+    case '$GotoBack':
+    case '$GotoMachine':
+      this.gotoRegion(s, out);
       return;
     case 'RangeForStmt':
       this._rangeFor(s, out);
@@ -861,6 +867,7 @@ module.exports = {
 };
 
 require('./lower-class');
+require('./lower-goto');
 require('./lower-ptr');
 require('./lower-lambda');
 require('./lower-js');

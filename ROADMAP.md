@@ -20,14 +20,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 3   | Preprocessor                            | Done         | 9 / 9    |
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
-| 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 13 / 14  |
+| 6   | Semantic analysis                       | In progress  | 14 / 15  |
+| 7   | Lowering and code generation            | Done         | 14 / 14  |
 | 8   | Printer, minifier, source maps          | Not started  | 0 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 87 / 127 items done.**
+**Overall: 88 / 128 items done.**
 
 ---
 
@@ -155,11 +155,14 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Lambdas -> JavaScript closures (by-value / by-reference captures) (D-081).
 - [x] Pointers, references to scalars, arrays, `new[]`/`delete[]`, strings (D-018, D-077, D-078).
 - [x] Numeric semantics: 32-bit integers, float and division, 64-bit integers (D-016, D-083).
-- [~] Control flow (if, loops, switch done; goto still to do) (including `switch` fall-through and `goto`, hybrid technique of D-048).
+- [x] Control flow: if, loops, switch with fall-through, `goto` with the hybrid technique (D-048, D-085).
 - [x] ES5 emitter and program wrapper (D-074).
 - [x] ES6 emitter: classes, arrow functions, BigInt for 64-bit integers (D-084).
 - [x] Emission of `__js__` as an isolated function with its operands bound (D-026, D-082).
 - [x] Emission of `extern "JS"` access: `require()` of modules, global objects (D-031, D-082).
+- [ ] Class-feature gaps reported as errors today: multiple and virtual inheritance, class templates,
+  local classes, unions, pointers to members, destructors of temporaries and of global/static objects,
+  objects declared in `for`/condition/`case` without destructors.
 
 ## Phase 8 — Printer, minifier, source maps
 
@@ -304,3 +307,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   function conversions at the boundary, isolated inline fragments.
 - **2026-12-22** — 64-bit integers (D-083): `$i64` runtime built from `util/int64.js`.
 - **2026-12-22** — ES6 emitter (D-084): `class`/`extends`/`super`, arrow-function lambdas, BigInt 64-bit integers.
+- **2026-12-22** — `goto` (D-085): labeled blocks and loops for local jumps, a state machine for jumps into blocks; one Phase 7 item added for the class-feature gaps.

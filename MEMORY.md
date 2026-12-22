@@ -1741,6 +1741,41 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   default parameters, spread and template literals (no use in generated code); keeping `$i64` on ES6
   (safer, but slower and longer; the owner preferred BigInt).
 
+### D-085 — Code generation: `goto` (implements the hybrid technique of D-048)
+
+- **Status**: Accepted (owner, 2026-11-19 for the technique; agent for the details, 2026-12-22).
+  `src/codegen/lower-goto.js`.
+- **Decision**: `analyzeGotos` runs once per function that has a `goto` (lambdas have their own);
+  functions without one are unchanged. Per label:
+  - **structured** when the label is a direct child of a statement list and every jump comes from
+    that list: forward jumps are `break $gfN` out of a labeled block that holds the statements from
+    the first jumping statement to the one before the label; backward jumps are `continue $gbN` of a
+    labeled `for (;;)` that starts at the label and runs to the end of the list (ending in
+    `break $gbN`). Declarations inside a forward block are hoisted before it (the C++ rule that a
+    jump may not bypass an initialized variable guarantees they have no initializer). Leaving a scope
+    by `break`/`continue` runs the `finally` blocks of D-075, so destructors run as in C++;
+  - **state machine** when a jump enters a nested block, if branch or loop, or the regions of
+    several labels cross each other: over the smallest statement-list region that holds the jumps
+    and the labels, `var $pcN = 0; $dN: for (;;) { switch ($pcN) { case 0: ... case 1: ... } break $dN; }`;
+    a jump is `$pcN = n; continue $dN;`. The statements of the region that contain labels are
+    flattened into cases (compound, `if`, `while`, `do`, `for`; their `break`/`continue` become state
+    jumps), the others are lowered normally. Variables declared in flattened scopes are hoisted
+    before the machine. Labels in a flattened position, or lists whose regions overlap, are promoted
+    to the machine until regions are nested or disjoint (fixpoint);
+  - when a function has a backward or machine region, every loop or `switch` that is the target of a
+    `break`/`continue` gets a JavaScript label (`$bN`) and those statements use it, so that the
+    wrapper `for (;;)` does not capture them. The program wrapper and both targets behave alike.
+- **Verified** against g++ on two programs (forward/backward/into-block/into-loop/crossing/
+  into-else/do-while/for, destructors, break/continue through regions, lambdas with goto): same
+  result on ES5 and ES6.
+- **Known limit**: a jump into a `switch`, a range-based `for`, or into the condition-declaration
+  form of `if`/`while`/`for` is reported as an error; a machine region cannot contain a declaration of
+  an object with a destructor at a flattened level (error); jumping into a loop that is itself not
+  flattened is impossible by construction. Backward regions are loops (not state machines), which is
+  more readable than D-048 literally asked for; the observable behaviour is the same.
+- **Discarded**: a state machine for every function with `goto` (unreadable output); loop labels
+  on all loops always (noise when no goto region exists).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).
