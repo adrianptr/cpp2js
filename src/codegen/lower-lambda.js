@@ -70,23 +70,29 @@ Lowering.prototype.lambdaExpr = function (e) {
   var self = this;
   var op = callOperator(e.closure);
   var fn = this._functionBody(op);
-  var inner = J.functionExpr(null, fn.params, fn.body);
+  var es6 = this.target === 'es6';
+  // ES6: arrow functions see the `this` of the enclosing method, so nothing is bound.
+  var inner = es6 ? J.arrow(fn.params, fn.body) : J.functionExpr(null, fn.params, fn.body);
   var copies = e.captures.filter(function (c) { return !c.byReference; });
+  var names = copies.map(function (c) { return self.variableRef(c.variable).name; });
+  var values = function () {
+    return copies.map(function (c) { return self._captureCopy(c.variable); });
+  };
   var iife;
-  if (e.capturesThis) {
+  if (e.capturesThis && !es6) {
     inner = J.call(J.member(inner, 'bind'), [J.thisExpr()]);
   }
   if (!copies.length) {
     return inner;
   }
-  iife = J.functionExpr(null, copies.map(function (c) { return self.variableRef(c.variable).name; }),
-    J.block([J.returnStmt(inner)]));
-  if (e.capturesThis) {
-    return J.call(J.member(iife, 'call'), [J.thisExpr()].concat(copies.map(function (c) {
-      return self._captureCopy(c.variable);
-    })));
+  if (es6) {
+    return J.call(J.arrow(names, J.block([J.returnStmt(inner)])), values());
   }
-  return J.call(iife, copies.map(function (c) { return self._captureCopy(c.variable); }));
+  iife = J.functionExpr(null, names, J.block([J.returnStmt(inner)]));
+  if (e.capturesThis) {
+    return J.call(J.member(iife, 'call'), [J.thisExpr()].concat(values()));
+  }
+  return J.call(iife, values());
 };
 
 /** `f(args)` where `f` is a closure: `object` is the closure expression. */

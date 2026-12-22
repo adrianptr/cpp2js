@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
+  $tolong: ['$i64'], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
 };
 
 /** The source of the 64-bit integer library, without comments (D-083). */
@@ -24,6 +24,12 @@ function int64Source() {
 var HELPERS = {
   // 64-bit integers: immutable Int64 values (two 32-bit halves) and their operations.
   $i64: int64Source(),
+  // A floating-point number truncated to a BigInt (ES6 target); NaN and infinities give 0.
+  $tobig: [
+    'function $tobig(d) {',
+    '  return isFinite(d) ? BigInt(d < 0 ? Math.ceil(d) : Math.floor(d)) : 0n;',
+    '}'
+  ],
   // A floating-point number as a 64-bit integer, truncated toward zero.
   $tolong: [
     'function $tolong(d) {',

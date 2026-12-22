@@ -1707,9 +1707,39 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Verified** against g++ on two programs (hashing, factorial, wrap-around, division, shifts,
   conversions, compound assignments), both giving 16383.
 - **Known limit**: `switch` on a 64-bit value is an error; enumerations with a 64-bit underlying type
-  are not handled; no BigInt on the ES6 target yet (a possible speed-up).
-- **Discarded**: JavaScript doubles (inexact above 2^53); BigInt (not ES5); a separate runtime
+  are not handled; BigInt on the ES6 target: see D-084.
+- **Discarded**: JavaScript doubles (inexact above 2^53); BigInt on ES5 (not available; D-084 uses it on ES6); a separate runtime
   library duplicating `int64.js`.
+
+### D-084 — Code generation: the ES6 emitter
+
+- **Status**: Accepted (owner, 2026-12-22, poll: ES6 constructs and 64-bit representation). Completes
+  D-003 for code generation; refines D-075 (class shape) and D-083 (64-bit values).
+- **Decision** (`--target es6`; the ES5 output is unchanged):
+  - **classes are ES6 `class`es**: `class B extends A { constructor() { super(); fields } ... }`;
+    methods and `static` methods are written into the class body as they are lowered
+    (`Lowering._addMethod`, `classNodes`); nested and namespaced classes are class expressions
+    (`ns.C = class C {...}`); a derived class always calls `super()` (ES5 only calls the base
+    constructor when the base has fields); hidden (private) members and static data are still added
+    afterwards with `$def` / assignment; `$extends` is not emitted. Constructors stay `$init` methods;
+  - **lambdas are arrow functions**: `this` is lexical, so `.bind(this)` and `.call(this, ...)` are
+    not needed; by-copy captures use an arrow IIFE with same-name parameters;
+  - **64-bit integers are BigInts** (`lower-wide.js`, `isBig()`): a value is always kept in the range
+    of its C++ type (`BigInt.asIntN(64, ...)` for signed, `asUintN` for unsigned) after `+ - * << neg`,
+    signed `/`, and unsigned `not`; `/` and `%` truncate like C++; comparisons and `===` are native;
+    conversions between signed and unsigned 64-bit wrap; narrowing is
+    `Number(BigInt.asIntN(32, v))`; shift counts become BigInts; double -> 64-bit uses `$tobig`
+    (NaN/infinity give 0); literals are `123n`. `$i64`/`$tolong` are not emitted;
+  - IR additions: `ArrowFunctionExpression`, `ClassDeclaration`/`ClassExpression` with `MethodDefinition`
+    members, `Super`, `BigIntLiteral`.
+- **Verified**: the whole run-time test suite runs on both targets; the 64-bit programs give the g++
+  result on ES5 (`$i64`) and ES6 (BigInt) (hashing, wrap-around, signed/unsigned conversions).
+- **Known limit**: BigInt literals and `BigInt` are ES2020, newer than ES2015: a program that uses
+  64-bit integers needs an ES2020 runtime on the `es6` target (the owner chose this). Helpers
+  (`$Ptr`, ...) are still ES5 functions; `const` is not used.
+- **Discarded**: `const` for never-reassigned variables (needs reassignment analysis, little gain);
+  default parameters, spread and template literals (no use in generated code); keeping `$i64` on ES6
+  (safer, but slower and longer; the owner preferred BigInt).
 
 ### D-022 — In-house test runner
 

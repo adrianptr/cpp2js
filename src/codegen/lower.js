@@ -47,6 +47,7 @@ function Lowering(options) {
   this.namespaces = [];
   this.globalTemps = [];
   this.classes = [];
+  this.classNodes = [];
   this.methods = [];
   this.pendingMembers = [];
   this.functions = [];

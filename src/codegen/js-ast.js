@@ -94,6 +94,36 @@ function functionExpr(name, params, body) {
     body: body });
 }
 
+/** `(params) => { body }` (ES6 target). */
+function arrow(params, body) {
+  return node('ArrowFunctionExpression', { params: params.map(id), body: body });
+}
+
+/** A BigInt literal from the decimal digits of a non-negative value (ES6 target). */
+function bigint(digits) {
+  return node('BigIntLiteral', { digits: digits });
+}
+
+/**
+ * An ES6 class; `members` come from `method`. It is a declaration statement
+ * or, when `isExpression`, an expression (`ns.C = class C {...}`).
+ */
+function classNode(name, superClass, members, isExpression) {
+  return node(isExpression ? 'ClassExpression' : 'ClassDeclaration', { id: id(name),
+    superClass: superClass || null, members: members });
+}
+
+/** A method of a class body (`constructor` included). */
+function method(name, params, body, isStatic) {
+  return node('MethodDefinition', { key: name, params: params.map(id), body: body,
+    isStatic: !!isStatic });
+}
+
+/** `super(args)`. */
+function superCall(args) {
+  return call(node('Super', {}), args || []);
+}
+
 /** JavaScript text inserted as is (inline JavaScript, D-026). */
 function raw(code, precedence) {
   return node('Raw', { code: code, precedence: precedence === undefined ? 0 : precedence });
@@ -203,6 +233,11 @@ module.exports = {
   property: property,
   thisExpr: thisExpr,
   functionExpr: functionExpr,
+  arrow: arrow,
+  bigint: bigint,
+  classNode: classNode,
+  method: method,
+  superCall: superCall,
   raw: raw,
   program: program,
   block: block,

@@ -406,3 +406,46 @@ test('64-bit integers: fields, arrays, division, shifts and mixed types (checked
     '  return r;\n' +
     '}\n', 16383);
 });
+
+test('64-bit integers: signedness conversions and wrap-around (as g++, both targets)', function () {
+  both('long long mix(long long a, unsigned long long b, int s) {\n' +
+    '  unsigned long long u = (unsigned long long)a;       // negative -> wraps\n' +
+    '  long long back = (long long)(b << s);\n' +
+    '  long long q = a / -7, r = a % 7;\n' +
+    '  unsigned long long m = b * 0x9E3779B97F4A7C15ULL;\n' +
+    '  m ^= m >> 29; m += 1; m <<= 3;\n' +
+    '  long long x = -9223372036854775807LL - 1;           // INT64_MIN\n' +
+    '  x = x - 1;                                          // wraps to INT64_MAX\n' +
+    '  int low = (int)(a * 1000003LL);\n' +
+    '  double d = (double)a / 3.0;\n' +
+    '  long long fromd = (long long)(d * -1.5);\n' +
+    '  short sh = (short)b;\n' +
+    '  unsigned long long un = -(unsigned long long)5;\n' +
+    '  long long k = 5; k++; --k; k <<= 40; k >>= 3; k |= 7; k &= ~2LL;\n' +
+    '  int cmp = (a < (long long)b) + 2 * (u > b) + 4 * (x > 0) + 8 * (un == 0xFFFFFFFFFFFFFFFBULL);\n' +
+    '  return (u >> 60) + back % 1000 + q + r + (long long)(m & 0xFFFF) + low + fromd % 100 + sh + k % 1000 + cmp;\n' +
+    '}\n' +
+    'int main() {\n' +
+    '  long long t = mix(-123456789012345LL, 0xFEDCBA9876543210ULL, 5) + mix(77, 3, 1);\n' +
+    '  return (int)(t & 0xFFFFFF);\n' +
+    '}', 9303584);
+});
+
+function emitted(text, target) {
+  return compile({ inputs: ['main.cpp'], platform: 'node', target: target,
+    readFile: function () { return text; } }).files[0].contents;
+}
+
+test('ES6 target: classes, arrow functions and BigInt; ES5 target: none of them', function () {
+  var text = 'struct A { int v; A() : v(1) {} virtual int f() { return v; } static int k() { return 1; } };\n' +
+    'struct B : A { int f() override { return v + 1; } };\n' +
+    'int main() { int c = 2; auto l = [c](int x) { return x + c; }; B b; long long w = 5;\n' +
+    ' return b.f() + l(1) + (int)(w * 3) + A::k(); }';
+  var es5 = emitted(text, 'es5');
+  var es6 = emitted(text, 'es6');
+  assert.ok(/class B extends A \{/.test(es6) && /constructor\(\) \{/.test(es6) && /super\(\)/.test(es6));
+  assert.ok(/static k\(\)/.test(es6) && /=> \{/.test(es6) && /5n/.test(es6));
+  assert.ok(!/\$i64|\$extends|\.prototype\.f = /.test(es6));
+  assert.ok(!/\bclass\b|=>|\dn\b/.test(es5) && /\$i64/.test(es5) && /\$extends/.test(es5));
+  both(text, 2 + 3 + 15 + 1);
+});

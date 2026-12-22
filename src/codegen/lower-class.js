@@ -163,9 +163,12 @@ Lowering.prototype._record = function (rec) {
   var self = this;
   var fields;
   var ctor;
+  var nested;
   var stmts = [];
   var name;
   var base;
+  var es6 = this.target === 'es6';
+  var node;
   if (!rec.complete || this.seen(rec, 'lowered')) {
     return;
   }
@@ -184,7 +187,10 @@ Lowering.prototype._record = function (rec) {
   base = rec.bases && rec.bases.length ? recordOf(rec.bases[0].type) : null;
   if (base) {
     this._record(base);
-    if (hasFields(base)) {
+    if (es6) {
+      // A derived ES6 constructor must call `super()` before using `this`.
+      stmts.push(J.exprStmt(J.superCall([])));
+    } else if (hasFields(base)) {
       stmts.push(J.exprStmt(J.call(J.member(this.recordRef(base), 'call'), [J.thisExpr()])));
     }
   }
@@ -204,15 +210,25 @@ Lowering.prototype._record = function (rec) {
         value)));
     }
   });
-  ctor = J.functionExpr(name, [], J.block(stmts));
-  if (rec.parent && rec.parent.kind === 'RecordDecl' || !this.names.isGlobal(rec.parent)) {
-    this.classes.push(J.exprStmt(J.assign(this.recordRef(rec), ctor)));
+  nested = !!(rec.parent && rec.parent.kind === 'RecordDecl') || !this.names.isGlobal(rec.parent);
+  if (es6) {
+    // The methods are added to the class body as they are lowered (`_addMethod`).
+    node = J.classNode(name, base ? this.recordRef(base) : null,
+      [J.method('constructor', [], J.block(stmts))], nested);
+    this.classNodes.push({ rec: rec, node: node });
+    this.classes.push(nested ? J.exprStmt(J.assign(this.recordRef(rec), node)) : node);
+    node = null;
   } else {
-    this.classes.push(J.functionDecl(name, [], J.block(stmts)));
-  }
-  if (base) {
-    this.classes.push(J.exprStmt(J.call(J.id(this.helper('$extends')),
-      [this.recordRef(rec), this.recordRef(base)])));
+    ctor = J.functionExpr(name, [], J.block(stmts));
+    if (nested) {
+      this.classes.push(J.exprStmt(J.assign(this.recordRef(rec), ctor)));
+    } else {
+      this.classes.push(J.functionDecl(name, [], J.block(stmts)));
+    }
+    if (base) {
+      this.classes.push(J.exprStmt(J.call(J.id(this.helper('$extends')),
+        [this.recordRef(rec), this.recordRef(base)])));
+    }
   }
   rec.members.forEach(function (m) {
     switch (m.kind) {
@@ -308,6 +324,13 @@ Lowering.prototype._addMethod = function (decl, params, body) {
   var target = decl.isStatic ? this.recordRef(rec) :
     J.member(this.recordRef(rec), 'prototype');
   var fn = J.functionExpr(null, params, body);
+  var classNode = this.target === 'es6' ? this._classNodeOf(rec) : null;
+  var hidden = this.names.isHidden(decl) && decl.methodKind !== 'constructor' &&
+    decl.methodKind !== 'destructor';
+  if (classNode && !hidden) {
+    classNode.members.push(J.method(name, params, body, decl.isStatic));
+    return;
+  }
   if (this.names.isHidden(decl) && decl.methodKind !== 'constructor' &&
       decl.methodKind !== 'destructor') {
     this.methods.push(J.exprStmt(J.call(J.id(this.helper('$def')), [target, J.literal(name),
@@ -315,6 +338,17 @@ Lowering.prototype._addMethod = function (decl, params, body) {
   } else {
     this.methods.push(J.exprStmt(J.assign(J.member(target, name), fn)));
   }
+};
+
+/** The ES6 class node generated for `rec` in this pass, if any. */
+Lowering.prototype._classNodeOf = function (rec) {
+  var i;
+  for (i = 0; i < this.classNodes.length; i++) {
+    if (this.classNodes[i].rec === rec) {
+      return this.classNodes[i].node;
+    }
+  }
+  return null;
 };
 
 // ---------------------------------------------------------------------------

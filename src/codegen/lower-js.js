@@ -89,7 +89,7 @@ Lowering.prototype.fromJs = function (js, type) {
     return js;
   }
   if (this.isWide(t)) {
-    return this.wideFromNumber(js);
+    return this.wideFromNumber(js, t);
   }
   if (T.isPointer(t)) {
     if (T.isFunction(unqual(t.pointee))) {

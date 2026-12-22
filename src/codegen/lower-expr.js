@@ -146,7 +146,7 @@ Lowering.prototype.expr = function (e) {
       return this.expr(e.expr);
     case 'IntegerLiteral':
       if (this.isWide(e.type)) {
-        return this.wideLiteral(e.value);
+        return this.wideLiteral(e.value, e.type);
       }
       return J.literal(I.toNumber(e.value, !T.isUnsigned(e.type)));
     case 'CharLiteral':
@@ -322,7 +322,7 @@ Lowering.prototype._cast = function (e) {
     case 'FloatingToIntegral':
       operand = this.expr(e.operand);
       if (this.isWide(to)) {
-        return this.wideFromNumber(operand);
+        return this.wideFromNumber(operand, to);
       }
       if (intInfo(to).bool) {
         return J.binary('!==', operand, J.literal(0));
@@ -479,7 +479,7 @@ Lowering.prototype._compoundAssign = function (e) {
   if (intInfo(lhsType) && intInfo(compType)) {
     value = this.convertInt(value, compType, lhsType);
   } else if (this.isWide(lhsType)) {
-    value = this.wideFromNumber(value);
+    value = this.wideFromNumber(value, lhsType);
   } else if (intInfo(lhsType)) {
     // Floating computation stored into an integer: truncation.
     value = intInfo(lhsType).bool ? J.binary('!==', value, J.literal(0)) :
@@ -526,13 +526,13 @@ Lowering.prototype._unaryExpr = function (e) {
         return J.unary('-', operand);
       }
       if (info.bits === 64) {
-        return this.wideCall('neg', [operand]);
+        return this.wideCall('neg', [operand], info.signed);
       }
       return this.wrapInt(J.unary('-', operand), info);
     case '~':
       info = intInfo(e.type);
       if (info && info.bits === 64) {
-        return this.wideCall('not', [this.expr(e.operand)]);
+        return this.wideCall('not', [this.expr(e.operand)], info.signed);
       }
       operand = J.unary('~', this.expr(e.operand));
       return info && !info.signed ? J.binary('>>>', operand, J.literal(0)) : operand;
@@ -586,14 +586,14 @@ Lowering.prototype._incDec = function (e, discard) {
   }
   if (this.isWide(type)) {
     store = this.setPlace(pl, this.wideCall(delta === '+' ? 'add' : 'sub',
-      [target, this.wideConst('ONE')]));
+      [target, this.wideConst('ONE')], intInfo(type).signed));
     if (discard || !e.isPostfix) {
       return this.afterPlace(pl, store);
     }
     temp = this.newTemp();
     return this.afterPlace(pl, J.sequence([J.assign(J.id(temp), target),
       this.setPlace(pl, this.wideCall(delta === '+' ? 'add' : 'sub',
-        [J.id(temp), this.wideConst('ONE')])), J.id(temp)]));
+        [J.id(temp), this.wideConst('ONE')], intInfo(type).signed)), J.id(temp)]));
   }
   if (info && info.bool) {
     // `++b` sets true (deprecated); `--b` is ill-formed.

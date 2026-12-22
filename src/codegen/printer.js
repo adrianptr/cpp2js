@@ -35,6 +35,8 @@ function precedenceOf(expr) {
       return PREC.SEQUENCE;
     case 'AssignmentExpression':
     case 'FunctionExpression':
+    case 'ArrowFunctionExpression':
+    case 'ClassExpression':
       return PREC.ASSIGN;
     case 'ConditionalExpression':
       return PREC.CONDITIONAL;
@@ -218,6 +220,15 @@ Printer.prototype._expr = function (e) {
       }).join(', ') + ' }';
     case 'FunctionExpression':
       return this._functionText('function ' + (e.id ? e.id.name : ''), e.params, e.body);
+    case 'ArrowFunctionExpression':
+      return this._functionText('', e.params, e.body, true);
+    case 'ClassExpression':
+    case 'ClassDeclaration':
+      return this._classText(e);
+    case 'BigIntLiteral':
+      return e.digits + 'n';
+    case 'Super':
+      return 'super';
     default:
       throw new Error('Cannot print expression ' + e.type);
   }
@@ -244,7 +255,7 @@ Printer.prototype._unaryOperand = function (operator, argument) {
 };
 
 /** A function with a body printed on the following lines. */
-Printer.prototype._functionText = function (head, params, body) {
+Printer.prototype._functionText = function (head, params, body, arrow) {
   var inner = new Printer({ indent: this.indentUnit });
   var lines;
   var pad = '';
@@ -256,9 +267,25 @@ Printer.prototype._functionText = function (head, params, body) {
   }
   lines = inner.out;
   // `function (a)` for anonymous functions, `function f(a)` otherwise.
-  return head + (/ $/.test(head) || /^function$/.test(head) ? '' : '') + '(' +
-    params.map(function (p) { return p.name; }).join(', ') + ') {' +
+  return head + '(' + params.map(function (p) { return p.name; }).join(', ') +
+    (arrow ? ') => {' : ') {') +
     (lines.length ? '\n' + lines.join('\n') + '\n' + pad : '') + '}';
+};
+
+/** An ES6 class: `class C extends B {` members `}`. */
+Printer.prototype._classText = function (e) {
+  var inner = new Printer({ indent: this.indentUnit });
+  var pad = '';
+  var i;
+  inner.level = this.level + 1;
+  e.members.forEach(function (m) {
+    inner.line(inner._functionText((m.isStatic ? 'static ' : '') + m.key, m.params, m.body));
+  });
+  for (i = 0; i < this.level; i++) {
+    pad += this.indentUnit;
+  }
+  return 'class ' + e.id.name + (e.superClass ? ' extends ' + this.expr(e.superClass, PREC.POSTFIX) :
+    '') + ' {' + (inner.out.length ? '\n' + inner.out.join('\n') + '\n' + pad : '') + '}';
 };
 
 // ---------------------------------------------------------------------------
@@ -267,7 +294,7 @@ Printer.prototype._functionText = function (head, params, body) {
 /** An expression statement must not start with `{` or `function`. */
 Printer.prototype._exprStatementText = function (e) {
   var text = this.expr(e, 0);
-  if (/^(\{|function\b)/.test(text)) {
+  if (/^(\{|function\b|class\b)/.test(text)) {
     return '(' + text + ')';
   }
   return text;
@@ -290,6 +317,9 @@ Printer.prototype.stmt = function (s) {
       return;
     case 'VariableDeclaration':
       this.line(this._varText(s) + ';');
+      return;
+    case 'ClassDeclaration':
+      this.line(this._classText(s));
       return;
     case 'FunctionDeclaration':
       this.line(this._functionText('function ' + s.id.name, s.params, s.body));
