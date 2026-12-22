@@ -119,10 +119,10 @@ Lowering.prototype.lowerUnits = function (units) {
   units.forEach(function (unit) {
     self._declarations(unit.decls);
     (unit.instantiations || []).forEach(function (decl) {
-      if (decl.kind === 'FunctionDecl' && !decl.isMethod) {
+      if (decl.kind === 'FunctionDecl') {
         self._functionDefinition(decl);
-      } else if (decl.kind === 'RecordDecl' || decl.kind === 'FunctionDecl') {
-        self.unsupported('class template instantiations', decl.range);
+      } else if (decl.kind === 'RecordDecl') {
+        self._record(decl);
       }
     });
   });

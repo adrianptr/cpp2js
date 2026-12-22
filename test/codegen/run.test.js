@@ -605,3 +605,50 @@ test('goto into a switch is reported', function () {
     return /goto into a statement of kind SwitchStmt/.test(d.message);
   }));
 });
+
+test('class templates: instantiations, members, statics, inheritance, specializations (as g++)', function () {
+  both('namespace util {\n' +
+    '  template <typename T> struct Pair {\n' +
+    '    T a, b;\n' +
+    '    Pair(T x, T y) : a(x), b(y) {}\n' +
+    '    T sum() const { return a + b; }\n' +
+    '    template <typename U> U conv() const { return (U)a * 2; }\n' +
+    '    static T zero() { return T(); }\n' +
+    '  };\n' +
+    '}\n' +
+    'template <typename T> struct Stack {\n' +
+    '  T data[8]; int n;\n' +
+    '  Stack() : n(0) {}\n' +
+    '  void push(const T &v) { data[n++] = v; }\n' +
+    '  T pop() { return data[--n]; }\n' +
+    '  bool empty() const { return n == 0; }\n' +
+    '};\n' +
+    'template <typename T> struct Base { virtual int id() const { return sizeof(T) * 10; } virtual ~Base() {} };\n' +
+    'struct Derived : Base<int> { int id() const override { return 77; } };\n' +
+    'template <typename T> struct Traits { static const int kind = 0; static int f() { return 1; } };\n' +
+    'template <> struct Traits<int> { static int f() { return 2; } };\n' +
+    'template <typename T> struct Traits<T *> { static int f() { return 3; } };\n' +
+    'int dtors = 0;\n' +
+    'template <typename T> struct Guard { T v; Guard(T x) : v(x) {} ~Guard() { dtors += v; } };\n' +
+    'template <typename T, int N = 3> struct Buf { T d[N]; int cap() const { return N; } };\n' +
+    'int main() {\n' +
+    '  util::Pair<int> p(3, 4);\n' +
+    '  util::Pair<double> q(1.5, 2.5);\n' +
+    '  Stack<int> s; s.push(5); s.push(6);\n' +
+    '  Stack<Stack<int> > ss; ss.push(s);\n' +
+    '  Base<char> bc; Derived d; Base<int> *bp = &d;\n' +
+    '  int r = p.sum() + (int)q.sum() * 10 + p.conv<int>() * 100 + s.pop() * 1000 + ss.pop().pop() * 10000;\n' +
+    '  r += bc.id() + bp->id() + util::Pair<int>::zero();\n' +
+    '  r += Traits<double>::f() * 3 + Traits<int>::f() * 5 + Traits<char *>::f() * 7 + Traits<long>::kind;\n' +
+    '  { Guard<int> g(20); Guard<int> h(30); }\n' +
+    '  Buf<char> b; Buf<int, 9> c;\n' +
+    '  return r + dtors + b.cap() + c.cap();\n' +
+    '}', 66830);
+});
+
+test('class templates: static data of an instantiation and distinct classes per argument', function () {
+  both('template <typename T> struct Box { T v; static int count; };\n' +
+    'template <typename T> int Box<T>::count = 3;\n' +
+    'int main() { Box<int> a; Box<double> b; a.v = 4; b.v = 1.5; Box<int>::count += 10;\n' +
+    ' return a.v + (int)b.v + Box<int>::count + Box<double>::count; }', 21);
+});

@@ -169,7 +169,7 @@ Lowering.prototype._record = function (rec) {
   var base;
   var es6 = this.target === 'es6';
   var node;
-  if (!rec.complete || this.seen(rec, 'lowered')) {
+  if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered')) {
     return;
   }
   if (rec.tag === 'union') {
@@ -193,10 +193,6 @@ Lowering.prototype._record = function (rec) {
     } else if (hasFields(base)) {
       stmts.push(J.exprStmt(J.call(J.member(this.recordRef(base), 'call'), [J.thisExpr()])));
     }
-  }
-  if (rec.templateOf || rec.templateArgs) {
-    this.unsupported('class templates', rec.range);
-    return;
   }
   name = this.names.recordName(rec);
   fields = fieldsOf(rec);
@@ -238,15 +234,17 @@ Lowering.prototype._record = function (rec) {
         }
         return;
       case 'VarDecl':
-        if (m.init) {
-          self._staticMember(m);
+        // A member of a class template instantiation is defined by a copy of the
+        // out-of-line definition (`template <class T> int C<T>::x = 3;`).
+        if (m.init || (m.definition && m.definition.init)) {
+          self._staticMember(m.init ? m : m.definition);
         }
         return;
       case 'RecordDecl':
         self._record(m);
         return;
       case 'TemplateDecl':
-        self.unsupported('member templates', m.range);
+        // Its instantiations are generated from the list of the translation unit.
         return;
       default:
     }

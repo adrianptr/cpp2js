@@ -1776,6 +1776,26 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Discarded**: a state machine for every function with `goto` (unreadable output); loop labels
   on all loops always (noise when no goto region exists).
 
+### D-086 — Code generation: class templates
+
+- **Status**: Accepted (agent, 2026-12-22; the owner chose class-feature gaps as the next step).
+- **Decision**: the instantiations the semantic phase lists in `TranslationUnit.instantiations` (D-059,
+  D-061, D-064, D-065) are lowered like ordinary classes (`Lowering._record`), so ES5 and ES6 output,
+  inheritance, virtual functions and destructors work unchanged:
+  - a class instantiation is named after its arguments, as function templates are (D-073):
+    `Box$$int`, `Pair$$double`, `Arr$$int$5`; dependent patterns are skipped;
+  - member functions of an instantiation come from the class itself (lazily instantiated bodies);
+    instantiations of member function templates come from the unit list and are lowered as methods
+    (`conv$$int`);
+  - a static data member defined out of line (`template <class T> int C<T>::x = 3;`) is initialized
+    from `member.definition` of each instantiation;
+  - explicit and partial specializations are ordinary instantiations of their own.
+- **Verified** against g++ on a program with namespaces, member templates, static members, nested
+  instantiations (`Stack<Stack<int>>`), a template base class with virtual functions, explicit and
+  partial specializations, a destructor and defaulted non-type arguments: same result on both targets.
+- **Discarded**: one shared JavaScript class for all instantiations (different zero values, `sizeof` and
+  static members per argument).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).
