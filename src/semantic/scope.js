@@ -263,11 +263,76 @@ function lookupMember(record, name) {
     }
     if (!found) {
       found = result;
-    } else if (!sameDeclarations(found.decls, result.decls) || needsObject(result.decls)) {
+    } else if (hides(result, found, record)) {
+      found = result;
+    } else if (hides(found, result, record)) {
+      continue;
+    } else if (!sameDeclarations(found.decls, result.decls) || (needsObject(result.decls) &&
+        countSubobjects(record, result.owner) > 1)) {
       return { decls: found.decls.concat(result.decls), ambiguous: true, owner: null };
     }
   }
   return found || { decls: [], ambiguous: false, owner: null };
+}
+
+/**
+ * Number of distinct subobjects of class `base` in a complete object of class `derived`: a virtual
+ * base is shared by every path that reaches it, so the paths are told apart from the last virtual base on.
+ */
+function countSubobjects(derived, base) {
+  var seen = [];
+  var plain = 0;
+  function id(decl) {
+    var i = seen.indexOf(decl);
+    if (i === -1) {
+      seen.push(decl);
+      i = seen.length - 1;
+    }
+    return i;
+  }
+  var keys = {};
+  var count = 0;
+  // `inner` is the chain of classes below the last virtual base on the path (null before one).
+  function walk(cls, inner) {
+    (cls.bases || []).forEach(function (b) {
+      var decl = b.type && b.type.decl;
+      var next;
+      var key;
+      if (!decl) {
+        return;
+      }
+      next = b.isVirtual ? 'v' + id(decl) : (inner === null ? null : inner + '>' + id(decl));
+      if (decl === base) {
+        if (next === null) {
+          plain++;
+        } else {
+          key = next;
+          if (!keys[key]) {
+            keys[key] = true;
+            count++;
+          }
+        }
+      }
+      walk(decl, next);
+    });
+  }
+  walk(derived, null);
+  return plain + count;
+}
+
+/** Whether some path from `derived` to `base` goes through a virtual base. */
+function hasVirtualPath(derived, base) {
+  return (derived.bases || []).some(function (b) {
+    var decl = b.type && b.type.decl;
+    return !!decl && ((b.isVirtual && (decl === base || isBaseOf(decl, base))) ||
+      (decl !== base && hasVirtualPath(decl, base)));
+  });
+}
+
+function isBaseOf(derived, base) {
+  return (derived.bases || []).some(function (b) {
+    return b.type && b.type.decl && (b.type.decl === base || isBaseOf(b.type.decl, base));
+  });
 }
 
 /** Whether the declarations are non-static members, one per subobject of the class. */
@@ -275,6 +340,11 @@ function needsObject(decls) {
   return decls.some(function (d) {
     return d.kind === 'FieldDecl' || (d.kind === 'FunctionDecl' && d.isMethod && !d.isStatic);
   });
+}
+
+/** A member of a class hides the one of a virtual base of it (C++11 10.2/10, dominance). */
+function hides(a, b, record) {
+  return !!a.owner && !!b.owner && a.owner !== b.owner && hasVirtualPath(a.owner, b.owner);
 }
 
 function sameDeclarations(a, b) {
@@ -425,6 +495,8 @@ module.exports = {
   isTag: isTag,
   applyTagHiding: applyTagHiding,
   lookupMember: lookupMember,
+  countSubobjects: countSubobjects,
+  hasVirtualPath: hasVirtualPath,
   lookupInNamespace: lookupInNamespace,
   lookupQualified: lookupQualified,
   lookupUnqualified: lookupUnqualified

@@ -1274,7 +1274,8 @@ Sema.prototype._castConversion = function (kind, type, operand, ignoreConst) {
           this.isDerivedFrom(target.decl, operand.type.decl) &&
           operand.valueCategory === 'lvalue' && (ignoreConst || target.isConst ||
             !operand.type.isConst)) {
-        return { kind: 'BaseToDerived', operand: operand };
+        return scopes.hasVirtualPath(target.decl, operand.type.decl) ? null :
+          { kind: 'BaseToDerived', operand: operand };
       }
       if (operand.type.unqualified === target.unqualified &&
           (ignoreConst || (target.isConst || !operand.type.isConst))) {
@@ -1313,6 +1314,7 @@ Sema.prototype._castConversion = function (kind, type, operand, ignoreConst) {
     // Downcast from a base to a derived class (5.2.9/11).
     if (T.isPointer(from) && T.isPointer(to) && T.isRecord(from.pointee) &&
         T.isRecord(to.pointee) && this.isDerivedFrom(to.pointee.decl, from.pointee.decl) &&
+        !scopes.hasVirtualPath(to.pointee.decl, from.pointee.decl) &&
         (ignoreConst || !this._castsAwayConst(from, to))) {
       return { kind: 'BaseToDerived', operand: o };
     }

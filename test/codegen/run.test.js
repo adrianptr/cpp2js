@@ -870,3 +870,44 @@ test('multiple inheritance: pointers and references to the bases (as g++)', func
   assert.equal(runLogged(body, 'es5').log, '131071 1 1 15730 7');
   assert.equal(runLogged(body, 'es6').log, '131071 1 1 15730 7');
 });
+
+test('virtual bases: one shared subobject, construction order, copies and destruction (as g++)', function () {
+  var expected = '10 2 3 4 19 910 20 1 99 1099 1108 10 2 3 4 910 -4 -3 -2 -10 -1 2 199 8 2 8 -2 -8 -2 1 -4 -3 -2 -1099 -4 -3 -2 -99';
+  var body = 'struct A { int a; A(int v) : a(v) { out(v); } A(const A &o) : a(o.a + 1000) { out(a); } virtual ~A() { out(-a); } virtual int who() const { return 1; } int geta() const { return a; } };\n' +
+    'struct B : virtual A { int b; B() : A(-1), b(2) { out(2); } ~B() { out(-2); } int who() const { return 2; } };\n' +
+    'struct C : virtual A { int c; C() : A(-2), c(3) { out(3); } ~C() { out(-3); } };\n' +
+    'struct D : B, C {\n' +
+    '  int d;\n' +
+    '  D() : A(10), d(4) { out(4); }\n' +
+    '  ~D() { out(-4); }\n' +
+    '  int total() const { return a + b + c + d; }\n' +
+    '  int who() const { return 9; }\n' +
+    '};\n' +
+    'struct E : virtual A { E() : A(7) {} int who() const { return 5; } };\n' +
+    'struct F : E, virtual B { F() : A(8) {} int who() const { return 6; } };\n' +
+    'int viaA(A *p) { return p->who() * 100 + p->geta(); }\n' +
+    'int main() {\n' +
+    '  D d;\n' +
+    '  out(d.total());\n' +
+    '  A *pa = &d;\n' +
+    '  out(viaA(pa));\n' +
+    '  B *pb = &d;\n' +
+    '  C *pc = &d;\n' +
+    '  out(pb->geta() + pc->geta());\n' +
+    '  out((int)(static_cast<A *>(pb) == static_cast<A *>(pc)));\n' +
+    '  d.a = 99;\n' +
+    '  out(pc->geta());\n' +
+    '  D d2 = d;\n' +
+    '  out(d2.total());\n' +
+    '  A *heap = new D;\n' +
+    '  out(viaA(heap));\n' +
+    '  delete heap;\n' +
+    '  B b;\n' +
+    '  out(viaA(&b));\n' +
+    '  F f;\n' +
+    '  out(f.geta());\n' +
+    '  return 0;\n' +
+    '}\n';
+  assert.equal(runLogged(body, 'es5').log, expected);
+  assert.equal(runLogged(body, 'es6').log, expected);
+});

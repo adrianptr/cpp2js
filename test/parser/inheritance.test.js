@@ -163,8 +163,10 @@ test('rejects unsupported and invalid bases', function () {
   assert.deepEqual(errorsOf('struct A { int x; }; struct B { int x; }; struct C : A, B {};\n' +
     'int f(C c) { return c.x; }'),
     ['member \'x\' found in multiple base classes of different types']);
-  assert.deepEqual(errorsOf('struct A {};\nstruct C : virtual A {};'),
-    ['virtual base classes are not supported yet']);
+  assert.deepEqual(errorsOf('struct A { int x; }; struct B : virtual A {}; struct C : virtual A {};\n' +
+    'struct D : B, C {}; int f(D d) { A *p = &d; return d.x + p->x; }'), []);
+  assert.deepEqual(errorsOf('struct A {}; struct B : virtual A {};\nB *f(A *p) { return static_cast<B *>(p); }'),
+    ['static_cast from \'A *\' to \'B *\' is not allowed']);
   assert.deepEqual(errorsOf('struct F;\nstruct C : F {};'), ['base class has incomplete type']);
   assert.deepEqual(errorsOf('struct C : Missing {};'), ['unknown class name \'Missing\'']);
   assert.deepEqual(errorsOf('union U {};\nstruct C : U {};'), ['unions cannot be base classes']);

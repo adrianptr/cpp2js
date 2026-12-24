@@ -55,10 +55,6 @@ Sema.prototype.actOnBaseSpecifier = function (record, baseType, access, isVirtua
     this.note(diag, this.quote(baseType) + ' declared here', baseType.decl.range);
     return null;
   }
-  if (isVirtual) {
-    this.error('virtual base classes are not supported yet', range);
-    return null;
-  }
   for (i = 0; i < record.bases.length; i++) {
     if (record.bases[i].type.decl === baseType.decl) {
       this.error('base class ' + this.quote(baseType.unqualified) + ' specified more than once ' +
@@ -69,25 +65,34 @@ Sema.prototype.actOnBaseSpecifier = function (record, baseType, access, isVirtua
   base = ast.createNode('BaseSpecifier', range, {
     type: baseType.unqualified,
     access: access || (record.tag === 'class' ? 'private' : 'public'),
-    isVirtual: false
+    isVirtual: !!isVirtual
   });
   record.bases.push(base);
   record.isPolymorphic = !!record.isPolymorphic || !!baseType.decl.isPolymorphic;
   return base;
 };
 
-/** Number of distinct paths (subobjects) leading from `derived` to `base`. */
+/** Number of distinct subobjects of `base` in a `derived` object (a virtual base is shared). */
 Sema.prototype.countBasePaths = function (derived, base) {
-  var count = 0;
-  var self = this;
-  (derived.bases || []).forEach(function (b) {
-    if (b.type.decl === base) {
-      count++;
-    } else {
-      count += self.countBasePaths(b.type.decl, base);
-    }
-  });
-  return count;
+  return scopes.countSubobjects(derived, base);
+};
+
+/** The virtual base classes of a class, direct and indirect, in the order they are constructed. */
+Sema.prototype.virtualBases = function (record) {
+  var out = [];
+  function walk(cls) {
+    (cls.bases || []).forEach(function (b) {
+      var decl = b.type.decl;
+      walk(decl);
+      if (b.isVirtual && out.indexOf(b) === -1 && !out.some(function (o) {
+        return o.type.decl === decl;
+      })) {
+        out.push(b);
+      }
+    });
+  }
+  walk(record);
+  return out;
 };
 
 /** Chain of base specifiers from `derived` down to `base`, or null. */
@@ -454,6 +459,12 @@ Sema.prototype.baseInitializer = function (ctor, name, args, style, range) {
     }
   }
   if (!base) {
+    // A constructor may also initialize an indirect virtual base (C++11 12.6.2/4).
+    base = this.virtualBases(record).filter(function (b) {
+      return b.type.decl === info.type.decl;
+    })[0] || null;
+  }
+  if (!base) {
     return null;
   }
   for (i = 0; i < ctor.ctorInits.length; i++) {
@@ -478,7 +489,9 @@ Sema.prototype.baseInitializer = function (ctor, name, args, style, range) {
 Sema.prototype.checkBaseInitializers = function (ctor) {
   var record = ctor.parent;
   var self = this;
-  (record.bases || []).forEach(function (b) {
+  (record.bases || []).concat(this.virtualBases(record).filter(function (v) {
+    return (record.bases || []).indexOf(v) === -1;
+  })).forEach(function (b) {
     var initialized = ctor.ctorInits.some(function (i) { return i.base === b; });
     if (!initialized && !self._hasUsableDefaultConstructor(b.type.decl)) {
       self.error('constructor for ' + self.quote(self.types.record(record)) + ' must ' +

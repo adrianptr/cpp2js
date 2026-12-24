@@ -36,8 +36,43 @@ function recordOf(type) {
 
 /** Whether instances of the class (or of its bases) have data members. */
 function hasFields(rec) {
-  return fieldsOf(rec).length > 0 || names.baseRecords(rec).length > 1 ||
+  return fieldsOf(rec).length > 0 || names.baseRecords(rec).length > 1 || hasVirtual(rec) ||
     names.baseRecords(rec).some(hasFields);
+}
+
+/** Index of the base that is the prototype chain of the class: the first one that is not virtual. */
+function primaryIndex(rec) {
+  var bases = names.canonical(rec).bases || [];
+  var i;
+  for (i = 0; i < bases.length; i++) {
+    if (!bases[i].isVirtual) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/** Whether the class has a virtual base, directly or through a base. */
+function hasVirtual(rec) {
+  var root = names.canonical(rec);
+  return (root.bases || []).some(function (b) { return b.isVirtual; }) ||
+    names.baseRecords(root).some(hasVirtual);
+}
+
+/** The virtual bases of a class (direct and indirect) in construction order: `[{rec, spec}]`. */
+function virtualBasesOf(rec) {
+  var out = [];
+  function walk(cls) {
+    (names.canonical(cls).bases || []).forEach(function (b) {
+      var decl = names.canonical((b.type.unqualified || b.type).decl);
+      walk(decl);
+      if (b.isVirtual && !out.some(function (o) { return o.rec === decl; })) {
+        out.push({ rec: decl, spec: b });
+      }
+    });
+  }
+  walk(rec);
+  return out;
 }
 
 function fieldsOf(rec) {
@@ -173,25 +208,31 @@ Lowering.prototype._record = function (rec) {
   var base;
   var es6 = this.target === 'es6';
   var node;
+  var virt;
   var union = null;
   if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered')) {
     return;
   }
-  if (rec.bases && rec.bases.some(function (b) { return b.isVirtual; })) {
-    this.unsupported('virtual base classes', rec.range);
-    return;
-  }
-  base = rec.bases && rec.bases.length ? recordOf(rec.bases[0].type) : null;
+  base = primaryIndex(rec) >= 0 ? recordOf(rec.bases[primaryIndex(rec)].type) : null;
   if (rec.bases) {
     rec.bases.forEach(function (b) { self._record(recordOf(b.type)); });
+  }
+  // The classes with virtual bases pass the complete object (`$t`) down to the constructors of the bases.
+  virt = hasVirtual(rec);
+  if (virt && !es6) {
+    stmts.push(J.exprStmt(J.assign(J.id('$t'), J.binary('||', J.id('$t'), J.thisExpr()))));
   }
   if (base) {
     if (es6) {
       // A derived ES6 constructor must call `super()` before using `this`.
-      stmts.push(J.exprStmt(J.superCall([])));
+      stmts.push(J.exprStmt(J.superCall(virt ? [J.id('$t')] : [])));
     } else if (hasFields(base)) {
-      stmts.push(J.exprStmt(J.call(J.member(this.recordRef(base), 'call'), [J.thisExpr()])));
+      stmts.push(J.exprStmt(J.call(J.member(this.recordRef(base), 'call'),
+        [J.thisExpr()].concat(virt ? [J.id('$t')] : []))));
     }
+  }
+  if (virt && es6) {
+    stmts.push(J.exprStmt(J.assign(J.id('$t'), J.binary('||', J.id('$t'), J.thisExpr()))));
   }
   name = this.names.recordName(rec);
   fields = fieldsOf(rec);
@@ -219,16 +260,16 @@ Lowering.prototype._record = function (rec) {
   if (es6) {
     // The methods are added to the class body as they are lowered (`_addMethod`).
     node = J.classNode(name, base ? this.recordRef(base) : null,
-      [J.method('constructor', [], J.block(stmts))], nested);
+      [J.method('constructor', virt ? ['$t'] : [], J.block(stmts))], nested);
     this.classNodes.push({ rec: rec, node: node });
     this.classes.push(nested ? J.exprStmt(J.assign(this.recordRef(rec), node)) : node);
     node = null;
   } else {
-    ctor = J.functionExpr(name, [], J.block(stmts));
+    ctor = J.functionExpr(name, virt ? ['$t'] : [], J.block(stmts));
     if (nested) {
       this.classes.push(J.exprStmt(J.assign(this.recordRef(rec), ctor)));
     } else {
-      this.classes.push(J.functionDecl(name, [], J.block(stmts)));
+      this.classes.push(J.functionDecl(name, virt ? ['$t'] : [], J.block(stmts)));
     }
     if (base) {
       this.classes.push(J.exprStmt(J.call(J.id(this.helper('$extends')),
@@ -387,6 +428,9 @@ Lowering.prototype._method = function (decl) {
     extra = { epilogueFinally: function () { return self._fieldDestructors(decl.parent); } };
   }
   fn = this._functionBody(decl, extra);
+  if (decl.methodKind === 'destructor' && hasVirtual(decl.parent)) {
+    fn.params = fn.params.concat(['$b']);
+  }
   this._addMethod(decl, fn.params, fn.body);
 };
 
@@ -449,12 +493,31 @@ Lowering.prototype._constructorPrologue = function (decl) {
       call.args.map(function (a) { return self.expr(a); }))));
     return out;
   }
+  virtualBasesOf(decl.parent).forEach(function (v) {
+    var init = inits.filter(function (i) {
+      return i.base && names.canonical((i.base.type.unqualified || i.base.type).decl) === v.rec;
+    })[0];
+    var target = self.adjustObject(J.thisExpr(), self.classAdjustment(decl.parent, v.rec));
+    var call;
+    if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
+      call = self._baseCall(v.rec, init.args[0].constructorDecl, init.args[0].args.map(
+        function (a) { return self.expr(a); }), target);
+    } else {
+      call = self._baseDefault(v.rec, decl.range, target);
+    }
+    if (call) {
+      out.push(self._onceOnly(target, call));
+    }
+  });
   names.baseRecords(decl.parent).forEach(function (base, index) {
     var init = inits.filter(function (i) {
       return i.base && names.canonical((i.base.type.unqualified || i.base.type).decl) === base;
     })[0];
     var target = self.baseTarget(decl.parent, index);
     var call;
+    if (decl.parent.bases[index].isVirtual) {
+      return;
+    }
     if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
       call = self._baseCall(base, init.args[0].constructorDecl, init.args[0].args.map(
         function (a) { return self.expr(a); }), target);
@@ -473,6 +536,12 @@ Lowering.prototype._constructorPrologue = function (decl) {
     }
   });
   return out;
+};
+
+/** `if (!t.$vi) { t.$vi = true; call; }`: a virtual base is built by the first constructor that reaches it. */
+Lowering.prototype._onceOnly = function (target, call) {
+  return J.ifStmt(J.unary('!', J.member(target, '$vi')), J.block([
+    J.exprStmt(J.assign(J.member(target, '$vi'), J.literal(true))), J.exprStmt(call)]));
 };
 
 /** `Base.prototype.name.call(this, args)`: a base member function, not the overriding one. */
@@ -565,14 +634,23 @@ Lowering.prototype._fieldDestructors = function (rec) {
         self.names.dataMemberName(f)), self.methodName(r.destructor)), [])));
     }
   });
+  var virt = hasVirtual(rec);
   names.baseRecords(rec).map(function (base, index) {
     return { base: base, index: index };
   }).reverse().forEach(function (b) {
-    if (needsDestructor(b.base)) {
-      out.push(J.exprStmt(self._baseCall(b.base, b.base.destructor, [],
+    if (needsDestructor(b.base) && !rec.bases[b.index].isVirtual) {
+      out.push(J.exprStmt(self._baseCall(b.base, b.base.destructor, virt ? [J.literal(true)] : [],
         self.baseTarget(rec, b.index))));
     }
   });
+  if (virt) {
+    // Only the destructor of the complete object (no argument) destroys the virtual bases, last.
+    out.push(J.ifStmt(J.unary('!', J.id('$b')), J.block(virtualBasesOf(rec).reverse().filter(
+      function (v) { return needsDestructor(v.rec); }).map(function (v) {
+      return J.exprStmt(self._baseCall(v.rec, v.rec.destructor, [J.literal(true)],
+        self.adjustObject(J.thisExpr(), self.classAdjustment(rec, v.rec))));
+    }))));
+  }
   return out;
 };
 
@@ -591,8 +669,16 @@ Lowering.prototype.subobjectName = function (rec, base) {
 Lowering.prototype.baseTarget = function (rec, index, o) {
   var root = names.canonical(rec);
   var obj = o || J.thisExpr();
-  return index === 0 ? obj : J.member(obj, this.subobjectName(root,
-    names.baseRecords(root)[index]));
+  var base = names.baseRecords(root)[index];
+  if (root.bases[index].isVirtual) {
+    return J.member(obj, this.virtualName(base));
+  }
+  return index === primaryIndex(root) ? obj : J.member(obj, this.subobjectName(root, base));
+};
+
+/** Property that holds the shared subobject of a virtual base. */
+Lowering.prototype.virtualName = function (base) {
+  return '$vb$' + this.names.recordName(names.canonical(base));
 };
 
 /** Steps `[{owner, base, index}]` from `derived` down to `base`, or null. */
@@ -602,11 +688,13 @@ function basePathOf(derived, base) {
   var rest;
   for (i = 0; i < bases.length; i++) {
     if (bases[i] === base) {
-      return [{ owner: derived, base: base, index: i }];
+      return [{ owner: derived, base: base, index: i, virtual: !!derived.bases[i].isVirtual,
+        primary: i === primaryIndex(derived) }];
     }
     rest = basePathOf(bases[i], base);
     if (rest) {
-      return [{ owner: derived, base: bases[i], index: i }].concat(rest);
+      return [{ owner: derived, base: bases[i], index: i, virtual: !!derived.bases[i].isVirtual,
+        primary: i === primaryIndex(derived) }].concat(rest);
     }
   }
   return null;
@@ -629,14 +717,16 @@ Lowering.prototype.classAdjustment = function (from, to) {
   path = basePathOf(a, b);
   if (path) {
     path.forEach(function (s) {
-      if (s.index > 0) {
+      if (s.virtual) {
+        down.push(self.virtualName(s.base));
+      } else if (!s.primary) {
         down.push(self.subobjectName(s.owner, s.base));
       }
     });
   } else {
     path = basePathOf(b, a);
     (path || []).forEach(function (s) {
-      if (s.index > 0) {
+      if (!s.primary && !s.virtual) {
         up++;
       }
     });
@@ -752,7 +842,8 @@ Lowering.prototype._subobjectStatements = function (rec) {
 
   function walk(cls, props) {
     names.baseRecords(cls).forEach(function (b, i) {
-      var p = i === 0 ? props : props.concat([self.subobjectName(cls, b)]);
+      var p = cls.bases[i].isVirtual ? props.concat([self.virtualName(b)]) :
+        i === primaryIndex(cls) ? props : props.concat([self.subobjectName(cls, b)]);
       if (p.length) {
         visit(b, p);
       }
@@ -760,10 +851,22 @@ Lowering.prototype._subobjectStatements = function (rec) {
     });
   }
 
+  var virt = hasVirtual(rec);
+
+  function create(b) {
+    return J.newExpr(self.recordRef(b), virt ? [J.id('$t')] : []);
+  }
+
   bases.forEach(function (b, i) {
-    if (i > 0) {
+    var holder;
+    if (rec.bases[i].isVirtual) {
+      // One instance for the whole object, made by the first constructor that needs it.
+      holder = J.member(J.id('$t'), self.virtualName(b));
+      out.push(J.exprStmt(J.assign(J.member(J.thisExpr(), self.virtualName(b)),
+        J.binary('||', holder, J.assign(holder, create(b))))));
+    } else if (i !== primaryIndex(rec)) {
       out.push(J.exprStmt(J.assign(J.member(J.thisExpr(), self.subobjectName(rec, b)),
-        self.helperCall('$sub', [self.newObject(b), J.thisExpr()]))));
+        self.helperCall('$sub', [create(b), J.thisExpr()]))));
     }
   });
   walk(rec, []);
@@ -813,9 +916,23 @@ Lowering.prototype._implicitMember = function (decl) {
       return;
     }
     stmts = this._fieldDestructors(rec);
+    if (hasVirtual(rec)) {
+      params = ['$b'];
+    }
   } else if (kind === 'default') {
+    virtualBasesOf(rec).forEach(function (v) {
+      var target = self.adjustObject(J.thisExpr(), self.classAdjustment(rec, v.rec));
+      var call = self._baseDefault(v.rec, rec.range, target);
+      if (call) {
+        stmts.push(self._onceOnly(target, call));
+      }
+    });
     names.baseRecords(rec).forEach(function (base, index) {
-      var call = self._baseDefault(base, rec.range, self.baseTarget(rec, index));
+      var call;
+      if (rec.bases[index].isVirtual) {
+        return;
+      }
+      call = self._baseDefault(base, rec.range, self.baseTarget(rec, index));
       if (call) {
         stmts.push(J.exprStmt(call));
       }
@@ -827,8 +944,20 @@ Lowering.prototype._implicitMember = function (decl) {
       }
     });
   } else {
+    if (kind === 'copy' || kind === 'move') {
+      virtualBasesOf(rec).forEach(function (v) {
+        var target = self.adjustObject(J.thisExpr(), self.classAdjustment(rec, v.rec));
+        var special = (kind === 'move' && findSpecial(v.rec, 'move')) || findSpecial(v.rec, 'copy');
+        stmts.push(self._onceOnly(target, self._baseCall(v.rec, special,
+          [self.adjustObject(o, self.classAdjustment(rec, v.rec))], target)));
+      });
+    }
     names.baseRecords(rec).forEach(function (base, index) {
-      var special = kind === 'copy' || kind === 'move' ?
+      var special;
+      if (rec.bases[index].isVirtual && (kind === 'copy' || kind === 'move')) {
+        return;
+      }
+      special = kind === 'copy' || kind === 'move' ?
         (kind === 'move' && findSpecial(base, 'move')) || findSpecial(base, 'copy') :
         (kind === 'move-assign' && findSpecial(base, 'move-assign')) ||
         findSpecial(base, 'copy-assign');

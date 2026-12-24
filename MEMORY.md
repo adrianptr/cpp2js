@@ -1521,7 +1521,7 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
     would merge the two properties;
   - `DerivedToBase`, `BaseToDerived` and `MaterializeTemporary` conversions are no-ops;
     destructors of bases count in `needsDestructor`.
-- **Not yet**: multiple inheritance (done in D-090) and virtual inheritance (errors), inherited constructors (rejected by
+- **Not yet**: multiple and virtual inheritance (done in D-090, D-091), inherited constructors (rejected by
   semantic analysis). **Known limits**: a virtual call made inside a constructor or
   destructor dispatches to the most derived class, not the class under construction
   (C++11 12.7/4); a non-virtual `operator=` called through a base reference runs the
@@ -1892,11 +1892,43 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Verified** against g++ on programs with three levels, secondary virtual functions and destructors,
   copies, `delete` through a secondary base, `static_cast` back to the derived class, a non-virtual
   diamond (two subobjects of the base) and same-named members in two bases.
-- **Known limits**: virtual bases are still an error; pointers into arrays of derived objects lose their
+- **Known limits**: virtual bases are D-091; pointers into arrays of derived objects lose their
   array position when converted to a secondary base; the parser does not accept `obj.Base::member`
   (a qualified member name after `.`).
 - **Discarded**: flattening the secondary bases into the derived class (no subobject identity; non-virtual
   diamonds and same-named members would not behave as in C++).
+
+### D-091 — Code generation: virtual base classes
+
+- **Status**: Accepted (owner chose the separate step in the poll of D-090). Extends D-090.
+- **Decision**:
+  - the **primary base** is the first base that is *not* virtual; a virtual base is one instance per complete
+    object, in the property `$vb$<Base>` of every object whose class has it in its hierarchy (also the
+    subobjects of D-090 and the virtual bases themselves);
+  - the JavaScript constructor of a class with a virtual base anywhere in its hierarchy takes the complete
+    object (`$t`, defaulting to `this`) and passes it to the constructors of the bases and subobjects; the
+    first constructor that needs a virtual base creates it (`this.$vb$A = $t.$vb$A || ($t.$vb$A = new A($t))`);
+  - **constructors**: every constructor initializes all the virtual bases of the hierarchy first, in
+    depth-first order, each once (`if (!v.$vi) { v.$vi = true; A.prototype.$init.call(v, ...) }`), with its own
+    initializer or the default one; so the most derived class wins and a base class built alone initializes
+    its own. A constructor may name an indirect virtual base in its initializer list. Implicit
+    default and copy constructors do the same; assignment treats a virtual base like any base;
+  - **destructors** get the hidden parameter `$b`: a base destructor is called with `true` and does not touch
+    the virtual bases; the destructor of the complete object (no argument) destroys them last, in reverse order;
+  - conversions to a virtual base are `obj.$vb$A`; `static_cast` from a virtual base to a derived class
+    is an error, as in C++. Virtual functions of a virtual base are forwarded with thunks
+    like those of D-090;
+  - front end: virtual bases accepted; the subobjects of a class are counted by virtual sharing (so
+    `A *` from a diamond with virtual `A` is not ambiguous and a member found twice is one); a member of a derived
+    class hides that of its virtual base (dominance).
+- **Verified** against g++ on a diamond with initializers of the most derived class, virtual calls
+  through the shared base, copy, `delete` through the base, a standalone intermediate class, a virtual base
+  that is not the first base: same sequence of constructions and destructions on both targets.
+- **Known limits**: a virtual function with several final overriders is not diagnosed; layout and
+  `sizeof` count the virtual base as an ordinary one; no `dynamic_cast`.
+- **Discarded**: a pointer to the shared base in every object kept by a table (more indirection);
+  constructor variants for "complete object" and "base subobject" (the `$vi` flag is enough, since
+  constructors already have overloaded names).
 
 ### D-022 — In-house test runner
 

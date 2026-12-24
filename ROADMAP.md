@@ -150,7 +150,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Deterministic name mangling (overloads, namespaces, reserved words) (D-073).
 - [x] Free functions and global variables (D-074).
 - [x] Classes -> ES5 constructor functions (D-075) and ES6 classes (D-084).
-- [x] Single inheritance and virtual dispatch (D-076); multiple bases (D-090); virtual bases later.
+- [x] Single inheritance and virtual dispatch (D-076); multiple bases (D-090) and virtual bases (D-091).
 - [x] Private/protected members as obfuscated non-enumerable properties (D-012, D-075).
 - [x] Lambdas -> JavaScript closures (by-value / by-reference captures) (D-081).
 - [x] Pointers, references to scalars, arrays, `new[]`/`delete[]`, strings (D-018, D-077, D-078).
@@ -169,7 +169,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   and of objects in member initializers; the front end parses a statement such as `D(2);` as a
   declaration (D-089).
 - [x] Multiple (non-virtual) inheritance: subobjects for the secondary bases (D-090).
-- [ ] Virtual base classes (diamond with one shared base), reported as an error today.
+- [x] Virtual base classes: one shared subobject per complete object (D-091).
 - [ ] Class-feature gaps reported as errors today: pointers to members, objects declared in
   `for`/condition/`case` without destructors.
 
@@ -322,3 +322,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-24** — Anonymous unions and structs as class members (D-088).
 - **2026-12-24** — Destructors of temporaries and of objects of static storage duration (D-089).
 - **2026-12-24** — Multiple inheritance with subobjects for secondary bases (D-090); comparison of pointers to a class and its base.
+- **2026-12-24** — Virtual base classes (D-091).
