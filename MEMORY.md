@@ -1837,6 +1837,32 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   (`only supported as class members`); aggregate initialization does not see through the hidden field.
 - **Discarded**: copying the inner members into the enclosing class (breaks the sharing of bytes in unions).
 
+### D-089 — Code generation: destructors of temporaries and of static objects
+
+- **Status**: Accepted (agent, 2026-12-24; the owner chose this gap among the open class features).
+- **Decision**:
+  - **temporaries**: a class prvalue with a destructor that is the object of a member call or operator, bound
+    to a reference parameter (also through `MaterializeTemporary`), or discarded as an expression statement is kept
+    in a function variable (`($t1 = make(1)).get()`). Every statement lowers its expression as a
+    *full-expression* (`fullExpression`): the destructors of its temporaries run in reverse order of creation,
+    after the value has been saved when it is used (`($t = expr, $t1.$dtor(), $t)`). Temporaries in the
+    branches of `?:`, `&&` and `||` are destroyed only if they exist (`$t1 && ($t1.$dtor(), $t1 = null)`);
+  - **static storage**: after the initialization of a global, a static local (inside its first-time guard) or a
+    static data member, `$atexit(function () { x.$dtor(); })` registers its destruction; the entry point calls
+    `$runExit()` after `main()` returns, which runs the registrations last first. The helper is emitted only by
+    programs that need it;
+  - lowering outside a function body (initializers of globals, constructor prologues) tracks no temporaries.
+- **Verified** against g++ on a program with globals, an array, a static member and a static local, and on
+  one with temporaries in calls, operators, conditions, `?:` and loops (same sequence of constructions and
+  destructions on both targets).
+- **Known limits**: references bound to temporaries (`const T &r = T();`) and range-`for` ranges are not
+  destroyed (lifetime extension); the order in which the operands of an operator are created follows the
+  lowering, not g++'s right-to-left; by-value parameters are destroyed by the callee, before the caller's
+  full-expression ends (unspecified in C++11); `D(2);` as a statement is parsed as a declaration
+  (front end, see ROADMAP).
+- **Discarded**: `try`/`finally` around every full-expression (no exceptions yet, and slower); destroying
+  temporaries at the end of the enclosing block (wrong order of side effects).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

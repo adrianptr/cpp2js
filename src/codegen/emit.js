@@ -18,20 +18,26 @@ var helpers = require('./helpers');
  * Statements that run `main()`: on Node.js its result becomes the exit
  * code of the process.
  */
-function entryPoint(main, platform) {
+function entryPoint(main, platform, runExit) {
   var call = J.call(J.id('main'), []);
   var exitCode = J.member(J.id('process'), 'exitCode');
+  var exits = runExit ? [J.exprStmt(J.call(J.id('$runExit'), []))] : [];
   if (platform === 'node') {
+    if (runExit) {
+      return [J.varDecl('var', [{ name: '$status', init: call }])].concat(exits,
+        [J.exprStmt(J.assign(exitCode, J.id('$status')))]);
+    }
     return [J.exprStmt(J.assign(exitCode, call))];
   }
   if (platform === 'mixed') {
     return [
-      J.varDecl('var', [{ name: '$status', init: call }]),
+      J.varDecl('var', [{ name: '$status', init: call }])
+    ].concat(exits, [
       J.ifStmt(J.binary('!==', J.unary('typeof', J.id('process')), J.literal('undefined')),
         J.block([J.exprStmt(J.assign(exitCode, J.id('$status')))]))
-    ];
+    ]);
   }
-  return [J.exprStmt(call)];
+  return [J.exprStmt(call)].concat(exits);
 }
 
 /**
@@ -74,7 +80,7 @@ function generate(units, options, diagnostics) {
   Object.keys(lowering.helpers).sort().forEach(function (name) {
     inner.push(J.rawStmt(helpers.helperLines(name)));
   });
-  inner = inner.concat(body, entryPoint(lowering.main, options.platform));
+  inner = inner.concat(body, entryPoint(lowering.main, options.platform, !!lowering.helpers.$atexit));
   return printer.print(J.program([J.exprStmt(J.call(J.functionExpr(null, [],
     J.block(inner)), []))]));
 }

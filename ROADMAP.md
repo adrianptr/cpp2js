@@ -163,9 +163,13 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Class templates: instantiations, member templates, static members, specializations (D-086).
 - [x] Local classes and unions (D-087).
 - [x] Anonymous unions and structs as class members (D-088); at namespace/block scope they are reported.
+- [x] Destructors of temporaries (end of the full-expression) and of global, static local and static
+  member objects (at program exit) (D-089).
+- [ ] Destructors of temporaries whose lifetime is extended (`const T &r = T();`, range-`for` ranges)
+  and of objects in member initializers; the front end parses a statement such as `D(2);` as a
+  declaration (D-089).
 - [ ] Class-feature gaps reported as errors today: multiple and virtual inheritance,
-  pointers to members, destructors of temporaries and of global/static objects,
-  objects declared in `for`/condition/`case` without destructors.
+  pointers to members, objects declared in `for`/condition/`case` without destructors.
 
 ## Phase 8 — Printer, minifier, source maps
 
@@ -314,3 +318,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-22** — Class templates (D-086).
 - **2026-12-22** — Local classes and unions (D-087); anonymous unions added as an open front-end item.
 - **2026-12-24** — Anonymous unions and structs as class members (D-088).
+- **2026-12-24** — Destructors of temporaries and of objects of static storage duration (D-089).

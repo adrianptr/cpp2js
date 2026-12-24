@@ -130,7 +130,82 @@ Lowering.prototype.exprForEffect = function (e) {
   if (core && core.kind === 'BinaryExpr' && core.operator === ',') {
     return J.sequence([this.exprForEffect(core.left), this.exprForEffect(core.right)]);
   }
-  return this.expr(e);
+  return this.temporaryObject(e, this.expr(e));
+};
+
+/**
+ * Lowers a full-expression (C++11 1.9/10). The class temporaries created inside it are
+ * destroyed, in reverse order, when its evaluation ends: `(t = expr, t1.$dtor(), t)`.
+ *
+ * @param {function(): Object} produce Lowers the expression.
+ * @param {boolean} hasValue Whether the value is used.
+ */
+Lowering.prototype.fullExpression = function (produce, hasValue) {
+  var saved = this.pending;
+  var savedConditional = this.conditional;
+  var list = [];
+  var js;
+  var self = this;
+  var steps;
+  var holder;
+  if (!this.fn) {
+    return produce();
+  }
+  this.pending = list;
+  this.conditional = 0;
+  try {
+    js = produce();
+  } finally {
+    this.pending = saved;
+    this.conditional = savedConditional;
+  }
+  if (!list.length) {
+    return js;
+  }
+  steps = list.slice().reverse().map(function (t) {
+    var call = J.call(J.member(J.id(t.name), self.methodName(t.rec.destructor)), []);
+    return t.guarded ? J.binary('&&', J.id(t.name), J.sequence([call,
+      J.assign(J.id(t.name), J.literal(null))])) : call;
+  });
+  if (!hasValue) {
+    return J.sequence([js].concat(steps));
+  }
+  holder = this.fn.temp();
+  return J.sequence([J.assign(J.id(holder), js)].concat(steps, [J.id(holder)]));
+};
+
+/** A condition: a full-expression whose value is used. */
+Lowering.prototype.condition = function (e) {
+  var self = this;
+  return this.fullExpression(function () { return self.expr(e); }, true);
+};
+
+/**
+ * An expression yielding a class temporary that must outlive its use (the object of
+ * a member call, a bound reference): it is kept in a variable of the function and destroyed
+ * at the end of the full-expression.
+ */
+Lowering.prototype.temporaryObject = function (e, js) {
+  var core = unparen(e);
+  var rec;
+  var name;
+  // Binding a reference to a class prvalue goes through a no-op cast.
+  while (core && core.kind === 'CastExpr' && core.conversion === 'NoOp' &&
+      core.valueCategory !== 'lvalue') {
+    core = unparen(core.operand);
+  }
+  if (!this.pending || !this.fn || !core || core.valueCategory !== 'prvalue' ||
+      (core.kind !== 'CallExpr' && core.kind !== 'ConstructExpr')) {
+    return js;
+  }
+  rec = recordOfType(core.type);
+  if (!rec || !cls.needsDestructor(rec)) {
+    return js;
+  }
+  name = this.fn.temp();
+  this.useMember(rec.destructor);
+  this.pending.push({ name: name, rec: rec, guarded: this.conditional > 0 });
+  return J.assign(J.id(name), js);
 };
 
 /**
@@ -138,6 +213,21 @@ Lowering.prototype.exprForEffect = function (e) {
  * (identifier or member); prvalues give their value.
  */
 Lowering.prototype.expr = function (e) {
+  var conditional = !!e && (e.kind === 'ConditionalExpr' || (e.kind === 'BinaryExpr' &&
+    (e.operator === '&&' || e.operator === '||')));
+  if (!conditional) {
+    return this._expr(e);
+  }
+  // Temporaries created in a branch that may not run are destroyed only if they exist.
+  this.conditional++;
+  try {
+    return this._expr(e);
+  } finally {
+    this.conditional--;
+  }
+};
+
+Lowering.prototype._expr = function (e) {
   if (!e) {
     return J.literal(null);
   }
@@ -274,11 +364,12 @@ Lowering.prototype._cast = function (e) {
   var to = e.type;
   var operand;
   switch (e.conversion) {
+    case 'MaterializeTemporary':
+      return this.temporaryObject(e.operand, this.expr(e.operand));
     case 'LValueToRValue':
     case 'NoOp':
     case 'DerivedToBase':
     case 'BaseToDerived':
-    case 'MaterializeTemporary':
       return this.expr(e.operand);
     case 'FunctionToPointerDecay':
       return this.ptrObject(this.expr(e.operand));
@@ -673,7 +764,8 @@ Lowering.prototype._operatorCall = function (fn, operands, postfix) {
   }
   var offset = fn.isMethod && !fn.isStatic ? 1 : 0;
   var args = operands.map(function (o, i) {
-    return i >= offset ? self.argument(o, fn.type.params[i - offset]) : self.expr(o);
+    return i >= offset ? self.argument(o, fn.type.params[i - offset]) :
+      (i === 0 ? self.temporaryObject(o, self.expr(o)) : self.expr(o));
   });
   if (postfix) {
     args.push(J.literal(0));

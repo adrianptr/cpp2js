@@ -161,7 +161,7 @@ Lowering.prototype.isBoxed = function (decl) {
 Lowering.prototype.objectOf = function (node, isPointer) {
   var raw;
   if (!isPointer) {
-    return this.expr(node);
+    return this.temporaryObject(node, this.expr(node));
   }
   raw = this._rawObject(node);
   return raw || this.ptrCall(this.expr(node), 'get');
@@ -453,6 +453,10 @@ Lowering.prototype.bindReference = function (e) {
 Lowering.prototype.argument = function (arg, paramType) {
   if (paramType && T.isReference(paramType) && isScalarType(referent(paramType))) {
     return this.bindReference(arg);
+  }
+  if (paramType && T.isReference(paramType)) {
+    // A class temporary bound to a reference parameter lives until the end of the full-expression.
+    return this.temporaryObject(arg, this.expr(arg));
   }
   return this.expr(arg);
 };

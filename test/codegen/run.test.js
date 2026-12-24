@@ -721,3 +721,70 @@ test('unions of members that cannot be stored in bytes are reported', function (
     return /unions with members of this type/.test(d.message);
   }));
 });
+
+/** Runs a program whose `out(int)` function logs its arguments; returns the log and the exit code. */
+function runLogged(body, target) {
+  var logs = [];
+  var result = compile({ inputs: ['main.cpp'], target: target, platform: 'node', readFile: function () {
+    return 'extern "JS" { namespace console { void log(int m); } }\nvoid out(int v) { console::log(v); }\n' + body;
+  } });
+  var sandbox = { console: { log: function (m) { logs.push(m); } }, process: { exitCode: undefined } };
+  assert.ok(result.files.length === 1, result.diagnostics.format ? result.diagnostics.format() : 'no output');
+  vm.runInNewContext(result.files[0].contents, sandbox);
+  return { log: logs.join(' '), code: sandbox.process.exitCode };
+}
+
+test('destructors of global, static local and static member objects run at exit (as g++)', function () {
+  var body = 'struct D {\n' +
+    '  int id;\n' +
+    '  D(int i) : id(i) { out(i); }\n' +
+    '  D(const D &o) : id(o.id + 100) { out(id); }\n' +
+    '  ~D() { out(-id); }\n' +
+    '  int get() const { return id; }\n' +
+    '};\n' +
+    'struct S { static D sd; };\n' +
+    'D S::sd(3);\n' +
+    'D g1(1);\n' +
+    'D arr[2] = { D(7), D(8) };\n' +
+    'void f() { static D s(4); }\n' +
+    'int main() {\n' +
+    '  f(); f();\n' +
+    '  out(0);\n' +
+    '  return 0;\n' +
+    '}\n';
+  assert.equal(runLogged(body, 'es5').log, '3 1 7 8 4 0 -4 -8 -7 -1 -3');
+  assert.equal(runLogged(body, 'es6').log, '3 1 7 8 4 0 -4 -8 -7 -1 -3');
+});
+
+test('destructors of temporaries run at the end of the full-expression (as g++)', function () {
+  var body = 'struct D {\n' +
+    '  int id;\n' +
+    '  D(int i) : id(i) { out(i); }\n' +
+    '  D(const D &o) : id(o.id + 100) { out(id); }\n' +
+    '  ~D() { out(-id); }\n' +
+    '  int get() const { return id; }\n' +
+    '  D twice() const { return D(id * 2); }\n' +
+    '  bool operator<(const D &o) const { return id < o.id; }\n' +
+    '};\n' +
+    'D make(int x) { return D(x); }\n' +
+    'int take(const D &d) { return d.get(); }\n' +
+    'int byval(D d) { return d.get(); }\n' +
+    'int main() {\n' +
+    '  out(make(1).get());            // temp destroyed after the statement\n' +
+    '  (void)D(2);\n' +
+    '  int r = take(D(3)) + take(make(4));\n' +
+    '  out(r);\n' +
+    '  if (make(5).get() > 4) out(50);\n' +
+    '  out(make(7).twice().get());\n' +
+    '  int c = r > 0 && make(10).get() == 10 ? make(11).get() : make(12).get();\n' +
+    '  out(c);\n' +
+    '  for (int i = 0; i < 2; i++) out(make(20 + i).get());\n' +
+    '  D k = make(30);\n' +
+    '  out(31);\n' +
+    '  return take(D(40));\n' +
+    '}\n';
+  var expected = '1 1 -1 2 -2 3 4 -4 -3 7 5 -5 50 7 14 14 -14 -7 10 11 -11 -10 11 20 20 -20 21 21 -21 30 31 40 -40 -30';
+  assert.equal(runLogged(body, 'es5').log, expected);
+  assert.equal(runLogged(body, 'es6').log, expected);
+  assert.equal(runLogged(body, 'es5').code, 40);
+});

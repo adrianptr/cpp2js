@@ -325,6 +325,7 @@ Lowering.prototype._unionConstructor = function (rec, layout) {
 Lowering.prototype._staticMember = function (decl) {
   var name = this.names.dataMemberName(decl);
   var target = this.recordRef(decl.parent);
+  var exit;
   if (this.seen(decl, 'emitted')) {
     return;
   }
@@ -332,6 +333,10 @@ Lowering.prototype._staticMember = function (decl) {
     return;
   }
   this.variables.push(this._defineStatic(decl, target, name, this._staticValue(decl)));
+  exit = this.exitRegistration(decl, this.staticMemberRef(decl));
+  if (exit) {
+    this.variables.push(exit);
+  }
 };
 
 /** Initial value of a static data member (a box when its address is taken). */
@@ -677,6 +682,32 @@ Lowering.prototype.localDestructors = function (stmt) {
     }
   });
   return out;
+};
+
+/**
+ * Statement registering the destruction of an object of static storage
+ * duration (a global, a static local or a static member) at program exit; null
+ * when the type needs no destructor. `ref` names the object.
+ */
+Lowering.prototype.exitRegistration = function (decl, ref) {
+  var dt;
+  var isArray;
+  var rec;
+  var call;
+  if (T.isReference(decl.type)) {
+    return null;
+  }
+  dt = decl.type.unqualified || decl.type;
+  isArray = T.isArray(dt);
+  rec = recordOf(isArray ? require('./lower-ptr').elementOf(dt) : decl.type);
+  if (!rec || !needsDestructor(rec)) {
+    return null;
+  }
+  this.useMember(rec.destructor);
+  call = isArray ? this.helperCall('$dtorArray', [ref]) :
+    J.call(J.member(ref, this.methodName(rec.destructor)), []);
+  return J.exprStmt(this.helperCall('$atexit', [J.functionExpr(null, [], J.block([
+    J.exprStmt(call)]))]));
 };
 
 /** Destructor statements for the by-value parameters of a function. */

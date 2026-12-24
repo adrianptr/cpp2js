@@ -53,6 +53,9 @@ function Lowering(options) {
   this.functions = [];
   this.variables = [];
   this.fn = null;
+  // Class temporaries of the full-expression being lowered (null outside statements).
+  this.pending = null;
+  this.conditional = 0;
   this.main = null;
   // Static local variables: their hoisted names, in the order of declaration (D-080).
   this.staticLocals = [];
@@ -352,7 +355,11 @@ Lowering.prototype._functionBody = function (decl, extra) {
   var tail;
   var boxes = [];
   var self = this;
+  var savedPending = this.pending;
+  var savedConditional = this.conditional;
   this.fn = ctx;
+  this.pending = null;
+  this.conditional = 0;
   try {
     ctx.isConstructor = !!(extra && extra.isConstructor);
     params = decl.params.map(function (p) {
@@ -378,6 +385,8 @@ Lowering.prototype._functionBody = function (decl, extra) {
     }
   } finally {
     this.fn = saved;
+    this.pending = savedPending;
+    this.conditional = savedConditional;
   }
   return { params: params, body: J.block(body) };
 };
@@ -454,6 +463,7 @@ Lowering.prototype.isSupportedObjectType = function (type) {
 Lowering.prototype._globalVariable = function (decl) {
   var name;
   var value;
+  var exit;
   if (decl.storage === 'extern' && !decl.init) {
     return;
   }
@@ -469,6 +479,10 @@ Lowering.prototype._globalVariable = function (decl) {
     this.variables.push(J.varDecl('var', [{ name: name, init: value }]));
   } else {
     this.variables.push(J.exprStmt(J.assign(this.qualifiedRef(decl.parent, name), value)));
+  }
+  exit = this.exitRegistration(decl, this.variableRef(decl));
+  if (exit) {
+    this.variables.push(exit);
   }
 };
 
@@ -542,14 +556,17 @@ Lowering.prototype.plainStmt = function (s, out) {
     case 'NullStmt':
       return;
     case 'ExprStmt':
-      out.push(J.exprStmt(this.exprForEffect(s.expr)));
+      out.push(J.exprStmt(this.fullExpression(function () {
+        return self.exprForEffect(s.expr);
+      }, false)));
       return;
     case 'DeclStmt':
       s.decls.forEach(function (d) { self._localDeclaration(d, out); });
       return;
     case 'ReturnStmt':
-      out.push(J.returnStmt(s.value ? this._returnValue(s.value) : (this.fn && this.fn.isConstructor ?
-        J.thisExpr() : null)));
+      out.push(J.returnStmt(s.value ? this.fullExpression(function () {
+        return self._returnValue(s.value);
+      }, true) : (this.fn && this.fn.isConstructor ? J.thisExpr() : null)));
       return;
     case 'IfStmt':
       this._if(s, out);
@@ -558,7 +575,7 @@ Lowering.prototype.plainStmt = function (s, out) {
       this._while(s, out);
       return;
     case 'DoStmt':
-      out.push(J.doWhile(J.block(this._loopBody(s.body)), this.expr(s.condition)));
+      out.push(J.doWhile(J.block(this._loopBody(s.body)), this.condition(s.condition)));
       return;
     case 'ForStmt':
       this._for(s, out);
@@ -617,6 +634,7 @@ Lowering.prototype._loopBody = function (body) {
 };
 
 Lowering.prototype._localDeclaration = function (d, out) {
+  var self = this;
   var name;
   var value;
   if (d.kind !== 'VarDecl') {
@@ -634,7 +652,9 @@ Lowering.prototype._localDeclaration = function (d, out) {
     return;
   }
   name = this.fn.declare(d);
-  value = this.initialValue(d);
+  // A reference bound to a temporary extends its lifetime to the scope (not tracked yet).
+  value = T.isReference(d.type) ? this.initialValue(d) :
+    this.fullExpression(function () { return self.initialValue(d); }, true);
   out.push(J.varDecl(this.declKind(), [{ name: name, init: this.isBoxed(d) ?
     J.array([value]) : value }]));
 };
@@ -703,6 +723,8 @@ Lowering.prototype._staticLocal = function (d, out) {
   var target;
   var value;
   var constant;
+  var guarded;
+  var exit;
   if (this.seen(d, 'static')) {
     return;
   }
@@ -718,9 +740,14 @@ Lowering.prototype._staticLocal = function (d, out) {
   flag = name + '$done';
   this.staticStorage.push(J.varDecl('var', [{ name: flag, init: J.literal(false) }]));
   target = boxed ? J.member(J.id(name), J.literal(0), true) : J.id(name);
-  out.push(J.ifStmt(J.unary('!', J.id(flag)), J.block([
+  guarded = [
     J.exprStmt(J.assign(J.id(flag), J.literal(true))),
-    J.exprStmt(J.assign(target, this.initialValue(d)))])));
+    J.exprStmt(J.assign(target, this.initialValue(d)))];
+  exit = this.exitRegistration(d, J.id(name));
+  if (exit) {
+    guarded.push(exit);
+  }
+  out.push(J.ifStmt(J.unary('!', J.id(flag)), J.block(guarded)));
 };
 
 /** A variable declared in a condition, as a declaration statement. */
@@ -734,7 +761,7 @@ Lowering.prototype._if = function (s, out) {
   var test;
   var stmt;
   var pre = s.conditionVar ? this._conditionVariable(s.conditionVar) : [];
-  test = this.expr(s.condition);
+  test = this.condition(s.condition);
   stmt = J.ifStmt(test, J.block(this._loopBody(s.then)),
     s.otherwise ? this._else(s.otherwise) : null);
   if (pre.length) {
@@ -759,11 +786,11 @@ Lowering.prototype._else = function (otherwise) {
 Lowering.prototype._while = function (s, out) {
   var body;
   if (!s.conditionVar) {
-    out.push(J.whileStmt(this.expr(s.condition), J.block(this._loopBody(s.body))));
+    out.push(J.whileStmt(this.condition(s.condition), J.block(this._loopBody(s.body))));
     return;
   }
   body = this._conditionVariable(s.conditionVar);
-  body.push(J.ifStmt(this.not(this.expr(s.condition)), J.breakStmt()));
+  body.push(J.ifStmt(this.not(this.condition(s.condition)), J.breakStmt()));
   out.push(J.forStmt(null, null, null, J.block(body.concat(this._loopBody(s.body)))));
 };
 

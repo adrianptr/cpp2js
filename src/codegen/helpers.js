@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
+  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
 };
 
 /** The source of the 64-bit integer library, without comments (D-083). */
@@ -159,6 +159,18 @@ var HELPERS = {
     '    } else {',
     '      a[i].$dtor();',
     '    }',
+    '  }',
+    '}'
+  ],
+  // Destructors of objects of static storage duration, run in reverse order after `main` returns.
+  $atexit: [
+    'var $exits = [];',
+    'function $atexit(f) {',
+    '  $exits.push(f);',
+    '}',
+    'function $runExit() {',
+    '  while ($exits.length) {',
+    '    $exits.pop()();',
     '  }',
     '}'
   ],
