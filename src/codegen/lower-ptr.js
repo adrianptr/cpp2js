@@ -171,8 +171,8 @@ Lowering.prototype.objectOf = function (node, isPointer) {
 Lowering.prototype._rawObject = function (node) {
   var core = unparen(node);
   while (core && core.kind === 'CastExpr' && (core.conversion === 'NoOp' ||
-      core.conversion === 'DerivedToBase' || core.conversion === 'BaseToDerived' ||
-      core.conversion === 'BitCast')) {
+      ((core.conversion === 'DerivedToBase' || core.conversion === 'BaseToDerived') &&
+      this.castIsTrivial(core)) || core.conversion === 'BitCast')) {
     core = unparen(core.operand);
   }
   if (!core) {
@@ -209,7 +209,8 @@ Lowering.prototype.place = function (e) {
       }
       break;
     case 'CastExpr':
-      if (core.conversion === 'NoOp' || core.conversion === 'DerivedToBase') {
+      if (core.conversion === 'NoOp' || (core.conversion === 'DerivedToBase' &&
+          this.castIsTrivial(core))) {
         return this.place(core.operand);
       }
       break;
@@ -282,7 +283,7 @@ Lowering.prototype._placeMember = function (e, pl) {
     pl.js = this._memberExpr(e);
     return pl;
   }
-  obj = this.objectOf(e.object, e.isArrow);
+  obj = this.memberObject(e);
   if (T.isReference(m.type) && isScalarType(referent(m.type))) {
     pl.kind = 'cell';
     pl.ptr = J.member(obj, this.names.dataMemberName(m));

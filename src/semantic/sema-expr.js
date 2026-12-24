@@ -753,6 +753,7 @@ Sema.prototype._compositePointerType = function (left, right) {
   var rnull = conv.isNullPointerConstant(this, right);
   var a;
   var b;
+  var c;
   if (lnull && rnull) {
     return T.isPointer(lt) ? lt : T.isPointer(rt) ? rt : this.types.builtin('std::nullptr_t');
   }
@@ -782,6 +783,13 @@ Sema.prototype._compositePointerType = function (left, right) {
   }
   if (a.unqualified === b.unqualified) {
     return this.types.pointer(this.types.qualified(a.unqualified, a.isConst || b.isConst,
+      a.isVolatile || b.isVolatile));
+  }
+  // Pointers to a class and to one of its bases: the pointer to the base (C++11 5.9/2).
+  if (T.isRecord(a) && T.isRecord(b) && (a.decl === b.decl || this.isDerivedFrom(a.decl, b.decl) ||
+      this.isDerivedFrom(b.decl, a.decl))) {
+    c = this.isDerivedFrom(a.decl, b.decl) ? b : a;
+    return this.types.pointer(this.types.qualified(c.unqualified, a.isConst || b.isConst,
       a.isVolatile || b.isVolatile));
   }
   return null;

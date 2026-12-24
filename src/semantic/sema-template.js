@@ -635,6 +635,25 @@ Sema.prototype._match = function (P, A, deduced) {
   return null;
 };
 
+/** The class `record` or one of its bases that is an instantiation of `template`. */
+Sema.prototype._findTemplateBase = function (record, template) {
+  var i;
+  var found;
+  if (!record) {
+    return null;
+  }
+  if (record.templateOf === template) {
+    return record;
+  }
+  for (i = 0; i < (record.bases || []).length; i++) {
+    found = this._findTemplateBase(record.bases[i].type.decl, template);
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+};
+
 /** `X<T, N>` against `X<int, 3>` (or a class derived from it, 14.8.2.1/4). */
 Sema.prototype._matchSpecialization = function (P, A, deduced) {
   var record = T.isRecord(A) ? A.decl : null;
@@ -643,9 +662,7 @@ Sema.prototype._matchSpecialization = function (P, A, deduced) {
   var pArg;
   var aArg;
   var self = this;
-  while (record && record.templateOf !== P.decl.templateOf) {
-    record = record.bases && record.bases.length ? record.bases[0].type.decl : null;
-  }
+  record = this._findTemplateBase(record, P.decl.templateOf);
   if (!record) {
     return 'could not match ' + this.quote(P) + ' against ' + this.quote(A);
   }

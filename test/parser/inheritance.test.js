@@ -154,8 +154,15 @@ test('initializes base classes', function () {
 });
 
 test('rejects unsupported and invalid bases', function () {
-  assert.deepEqual(errorsOf('struct A {}; struct B {};\nstruct C : A, B {};'),
-    ['multiple inheritance is not supported yet']);
+  assert.deepEqual(errorsOf('struct A {}; struct B {};\nstruct C : A, B {};'), []);
+  assert.deepEqual(errorsOf('struct A {};\nstruct C : A, A {};'),
+    ['base class \'A\' specified more than once as a direct base class']);
+  assert.deepEqual(errorsOf('struct N {}; struct A : N {}; struct B : N {}; struct C : A, B {};\n' +
+    'N *f(C *p) { return p; }'),
+    ['ambiguous conversion from derived class \'C\' to base class \'N\'']);
+  assert.deepEqual(errorsOf('struct A { int x; }; struct B { int x; }; struct C : A, B {};\n' +
+    'int f(C c) { return c.x; }'),
+    ['member \'x\' found in multiple base classes of different types']);
   assert.deepEqual(errorsOf('struct A {};\nstruct C : virtual A {};'),
     ['virtual base classes are not supported yet']);
   assert.deepEqual(errorsOf('struct F;\nstruct C : F {};'), ['base class has incomplete type']);

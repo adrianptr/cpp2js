@@ -788,3 +788,85 @@ test('destructors of temporaries run at the end of the full-expression (as g++)'
   assert.equal(runLogged(body, 'es6').log, expected);
   assert.equal(runLogged(body, 'es5').code, 40);
 });
+
+test('multiple inheritance: subobjects, conversions, virtual dispatch and destructors (as g++)', function () {
+  var expected = '1 2 18 1177 9 1001 1018 220 10 20 1010 -500 -20 -10 4 77 3 11 5 -3 -500 -50 -1001 -500 -60 -1';
+  var body = 'struct X { int x; X(int v) : x(v) { out(v); } X(const X &o) : x(o.x + 1000) { out(x); } virtual ~X() { out(-x); } virtual int f() const { return x; } };\n' +
+    'struct Y { int y; Y(int v) : y(v) { out(v); } virtual ~Y() { out(-y); } virtual int g() const { return y; } int h() const { return y * 2; } };\n' +
+    'struct Z { int z; Z() : z(5) {} virtual int k() const { return z; } };\n' +
+    'struct W : Y, Z { int w; W(int a) : Y(a), w(a + 1) {} int k() const { return 99; } int g() const { return 77; } };\n' +
+    'struct M : X, W {\n' +
+    '  int m;\n' +
+    '  M(int a, int b) : X(a), W(b), m(a + b) { }\n' +
+    '  ~M() { out(-500); }\n' +
+    '  int f() const { return 1000 + x; }\n' +
+    '  int total() const { return x + y + z + w + m + h(); }\n' +
+    '};\n' +
+    'struct Q { int x; Q() : x(8) {} };\n' +
+    'struct R : Q, Y { R() : Y(3) {} int both() const { return Q::x + Y::y; } };\n' +
+    'int callG(Y *p) { return p->g(); }\n' +
+    'int callK(Z *p) { return p->k(); }\n' +
+    'int callF(X *p) { return p->f(); }\n' +
+    'struct N1 { int n; N1() : n(1) {} };\n' +
+    'struct N2 : N1 {};\n' +
+    'struct N3 : N1 {};\n' +
+    'struct Dia : N2, N3 { int get2() const { return N3::n; } };\n' +
+    'int main() {\n' +
+    '  M m(1, 2);\n' +
+    '  out(m.total());\n' +
+    '  out(callG(&m) + callK(&m) + callF(&m));\n' +
+    '  Y *py = &m;\n' +
+    '  Z *pz = &m;\n' +
+    '  out(py->h() + pz->z);\n' +
+    '  M m2 = m;\n' +
+    '  out(m2.total());\n' +
+    '  m2.y = 50; static_cast<W&>(m).y = 60; \n' +
+    '  out(m2.h() + m.h());\n' +
+    '  X *px = new M(10, 20);\n' +
+    '  out(px->f());\n' +
+    '  delete px;\n' +
+    '  W *pw = &m;\n' +
+    '  out(pw->w + (pw == &m ? 1 : 0));\n' +
+    '  Y *py2 = pw;\n' +
+    '  out(callG(py2));\n' +
+    '  R r; out(r.both());\n' +
+    '  Dia d; static_cast<N2&>(d).n = 4; out(static_cast<N2&>(d).n + d.get2());\n' +
+    '  return 0;\n' +
+    '}\n';
+  assert.equal(runLogged(body, 'es5').log, expected);
+  assert.equal(runLogged(body, 'es6').log, expected);
+});
+
+test('multiple inheritance: pointers and references to the bases (as g++)', function () {
+  var body = 'struct A { int a; A() : a(1) {} int geta() const { return a; } virtual int who() const { return 10; } };\n' +
+    'struct B { int b; B() : b(2) {} int getb() const { return b; } virtual int who() const { return 20; } virtual int twice(int x) { return x * 2; } virtual ~B() {} };\n' +
+    'struct C : A, B {\n' +
+    '  int c;\n' +
+    '  C() : c(3) {}\n' +
+    '  int who() const { return 30; }\n' +
+    '  int twice(int x) { return x * 3; }\n' +
+    '  int sum() const { return a + b + c + geta() + getb(); }\n' +
+    '};\n' +
+    'int viaA(const A *p) { return p->who() + p->geta(); }\n' +
+    'int viaB(B *p) { return p->who() + p->getb() * 100 + p->twice(5) * 1000; }\n' +
+    'int viaBref(B &r) { return r.b; }\n' +
+    'struct D : C { int who() const { return 40; } };\n' +
+    'int main() {\n' +
+    '  C c;\n' +
+    '  c.b = 7;\n' +
+    '  A *pa = &c;\n' +
+    '  B *pb = &c;\n' +
+    '  int r = viaA(pa) + viaB(pb) + viaBref(c) + c.sum();\n' +
+    '  C *back = static_cast<C *>(pb);\n' +
+    '  r += back == &c ? 100000 : 0;\n' +
+    '  r += back->c;\n' +
+    '  D d;\n' +
+    '  r += viaA(&d) + viaB(&d);\n' +
+    '  B *heap = new C;\n' +
+    '  delete heap;\n' +
+    '  out(r); out(pb == (B*)&c); out((int)(pa == &c)); out(viaB(&c)); out(back->getb());\n' +
+    '  return 0;\n' +
+    '}\n';
+  assert.equal(runLogged(body, 'es5').log, '131071 1 1 15730 7');
+  assert.equal(runLogged(body, 'es6').log, '131071 1 1 15730 7');
+});

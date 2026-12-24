@@ -1521,7 +1521,7 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
     would merge the two properties;
   - `DerivedToBase`, `BaseToDerived` and `MaterializeTemporary` conversions are no-ops;
     destructors of bases count in `needsDestructor`.
-- **Not yet**: multiple and virtual inheritance (errors), inherited constructors (rejected by
+- **Not yet**: multiple inheritance (done in D-090) and virtual inheritance (errors), inherited constructors (rejected by
   semantic analysis). **Known limits**: a virtual call made inside a constructor or
   destructor dispatches to the most derived class, not the class under construction
   (C++11 12.7/4); a non-virtual `operator=` called through a base reference runs the
@@ -1862,6 +1862,41 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   (front end, see ROADMAP).
 - **Discarded**: `try`/`finally` around every full-expression (no exceptions yet, and slower); destroying
   temporaries at the end of the enclosing block (wrong order of side effects).
+
+### D-090 — Code generation: multiple inheritance
+
+- **Status**: Accepted (owner, 2026-12-24, poll: subobjects for the secondary bases; virtual bases in a
+  separate step). Extends D-076.
+- **Decision**:
+  - the **first base** stays the prototype chain (`$extends`); every **further base** is a subobject: an
+    instance of the base created by the JavaScript constructor of the derived class and stored in the
+    property `$sb$<Derived>$<Base>`; `$sub(obj, outer)` gives it `$outer`, the object that contains it;
+  - **conversions** that change the object are explicit: derived-to-base is `obj.$sb$...` (steps along the
+    path), base-to-derived is `obj.$outer`; pointers use `$pcast(p, f)` (null stays null). The same
+    adjustment is applied to the object of a member access (`memberObject`: a field or function of a
+    secondary base is reached through its subobject, also for `Base::member` and operators), and
+    `_rawObject` no longer looks through casts that change the object;
+  - **virtual functions of a secondary base**: for every virtual function of a subobject's class that a
+    class overrides, its constructor installs `$thunk(sub, name, this, target)`, which forwards the call to the
+    JavaScript object of the enclosing class (dynamic dispatch by name, so classes derived further down
+    override in turn); the same for `$dtor` when the destructors are virtual, so `delete` through a secondary
+    base destroys the whole object;
+  - constructors, destructors (reverse order), copy and assignment call the base functions on
+    the right subobject (`B.prototype.$init.call(this.$sb..., args)`), and a base initializer is matched to its
+    own base (before, the first initializer was used for any base);
+  - front end: several direct bases, error for a repeated direct base, ambiguous derived-to-base
+    conversions and ambiguous non-static members found in several bases (non-virtual diamond has two
+    subobjects), layout with one subobject per base, template matching through any base, and the
+    composite type of `A *` and `C *` (C derived from A) in comparisons, which failed even with single
+    inheritance.
+- **Verified** against g++ on programs with three levels, secondary virtual functions and destructors,
+  copies, `delete` through a secondary base, `static_cast` back to the derived class, a non-virtual
+  diamond (two subobjects of the base) and same-named members in two bases.
+- **Known limits**: virtual bases are still an error; pointers into arrays of derived objects lose their
+  array position when converted to a secondary base; the parser does not accept `obj.Base::member`
+  (a qualified member name after `.`).
+- **Discarded**: flattening the secondary bases into the derived class (no subobject identity; non-virtual
+  diamonds and same-named members would not behave as in C++).
 
 ### D-022 — In-house test runner
 

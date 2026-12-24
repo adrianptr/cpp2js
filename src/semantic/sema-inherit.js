@@ -31,6 +31,7 @@ var ACCESS_RANK = { 'private': 0, 'protected': 1, 'public': 2 };
 Sema.prototype.actOnBaseSpecifier = function (record, baseType, access, isVirtual, range) {
   var diag;
   var base;
+  var i;
   if (!T.isRecord(baseType) || baseType.decl.tag === 'union') {
     this.error(T.isRecord(baseType) ? 'unions cannot be base classes' :
       'expected class name', range);
@@ -58,9 +59,12 @@ Sema.prototype.actOnBaseSpecifier = function (record, baseType, access, isVirtua
     this.error('virtual base classes are not supported yet', range);
     return null;
   }
-  if (record.bases.length) {
-    this.error('multiple inheritance is not supported yet', range);
-    return null;
+  for (i = 0; i < record.bases.length; i++) {
+    if (record.bases[i].type.decl === baseType.decl) {
+      this.error('base class ' + this.quote(baseType.unqualified) + ' specified more than once ' +
+        'as a direct base class', range);
+      return null;
+    }
   }
   base = ast.createNode('BaseSpecifier', range, {
     type: baseType.unqualified,
@@ -68,8 +72,22 @@ Sema.prototype.actOnBaseSpecifier = function (record, baseType, access, isVirtua
     isVirtual: false
   });
   record.bases.push(base);
-  record.isPolymorphic = !!baseType.decl.isPolymorphic;
+  record.isPolymorphic = !!record.isPolymorphic || !!baseType.decl.isPolymorphic;
   return base;
+};
+
+/** Number of distinct paths (subobjects) leading from `derived` to `base`. */
+Sema.prototype.countBasePaths = function (derived, base) {
+  var count = 0;
+  var self = this;
+  (derived.bases || []).forEach(function (b) {
+    if (b.type.decl === base) {
+      count++;
+    } else {
+      count += self.countBasePaths(b.type.decl, base);
+    }
+  });
+  return count;
 };
 
 /** Chain of base specifiers from `derived` down to `base`, or null. */
@@ -218,6 +236,11 @@ Sema.prototype.checkBaseConversion = function (fromType, toType, range) {
   var to = T.isPointer(toType) ? toType.pointee : T.removeReference(toType);
   if (!T.isRecord(from) || !T.isRecord(to) || from.decl === to.decl) {
     return true;
+  }
+  if (this.countBasePaths(from.decl, to.decl) > 1) {
+    this.error('ambiguous conversion from derived class ' + this.quote(from.unqualified) +
+      ' to base class ' + this.quote(to.unqualified), range);
+    return false;
   }
   if (!this.isAccessibleBase(from.decl, to.decl)) {
     this.error('cannot cast ' + this.quote(from.unqualified) + ' to its ' +
@@ -476,6 +499,8 @@ Sema.prototype.layoutPrefix = function (record) {
   var base = record.bases && record.bases.length ? record.bases[0].type.decl : null;
   var offset = 0;
   var align = 1;
+  var i;
+  var other;
   if (base) {
     if (!isEmptyClass(base)) {
       offset = base.size;
@@ -487,6 +512,14 @@ Sema.prototype.layoutPrefix = function (record) {
       // The vptr goes before the base subobject.
       offset = Math.ceil((4 + offset) / Math.max(align, 4)) * Math.max(align, 4);
       align = Math.max(align, 4);
+    }
+    // Further bases follow, each at its alignment (a separate subobject with its own vptr).
+    for (i = 1; i < record.bases.length; i++) {
+      other = record.bases[i].type.decl;
+      if (!isEmptyClass(other)) {
+        offset = Math.ceil(offset / other.align) * other.align + other.size;
+        align = Math.max(align, other.align);
+      }
     }
   } else if (record.isPolymorphic) {
     record.hasVtablePointer = true;

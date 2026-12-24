@@ -263,11 +263,18 @@ function lookupMember(record, name) {
     }
     if (!found) {
       found = result;
-    } else if (!sameDeclarations(found.decls, result.decls)) {
+    } else if (!sameDeclarations(found.decls, result.decls) || needsObject(result.decls)) {
       return { decls: found.decls.concat(result.decls), ambiguous: true, owner: null };
     }
   }
   return found || { decls: [], ambiguous: false, owner: null };
+}
+
+/** Whether the declarations are non-static members, one per subobject of the class. */
+function needsObject(decls) {
+  return decls.some(function (d) {
+    return d.kind === 'FieldDecl' || (d.kind === 'FunctionDecl' && d.isMethod && !d.isStatic);
+  });
 }
 
 function sameDeclarations(a, b) {

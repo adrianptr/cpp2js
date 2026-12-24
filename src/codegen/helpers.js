@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
+  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
 };
 
 /** The source of the 64-bit integer library, without comments (D-083). */
@@ -172,6 +172,27 @@ var HELPERS = {
     '  while ($exits.length) {',
     '    $exits.pop()();',
     '  }',
+    '}'
+  ],
+  // The subobject of a secondary base class: an instance of the base that knows its enclosing object.
+  $sub: [
+    'function $sub(s, outer) {',
+    '  s.$outer = outer;',
+    '  return s;',
+    '}'
+  ],
+  // A virtual function of a secondary base forwarded to the function of the enclosing object that overrides it.
+  $thunk: [
+    'function $thunk(s, name, outer, target) {',
+    '  s[name] = function () {',
+    '    return outer[target].apply(outer, arguments);',
+    '  };',
+    '}'
+  ],
+  // A pointer to a class converted to a base or derived class that is a different JavaScript object.
+  $pcast: [
+    'function $pcast(p, f) {',
+    '  return p.a === null ? p : new $Ptr(f(p.get()));',
     '}'
   ],
   // `delete[] p` for objects with destructors, last element first.

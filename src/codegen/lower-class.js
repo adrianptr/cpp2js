@@ -36,7 +36,8 @@ function recordOf(type) {
 
 /** Whether instances of the class (or of its bases) have data members. */
 function hasFields(rec) {
-  return fieldsOf(rec).length > 0 || names.baseRecords(rec).some(hasFields);
+  return fieldsOf(rec).length > 0 || names.baseRecords(rec).length > 1 ||
+    names.baseRecords(rec).some(hasFields);
 }
 
 function fieldsOf(rec) {
@@ -176,17 +177,15 @@ Lowering.prototype._record = function (rec) {
   if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered')) {
     return;
   }
-  if (rec.bases && rec.bases.length > 1) {
-    this.unsupported('multiple inheritance', rec.range);
-    return;
-  }
-  if (rec.bases && rec.bases.length && rec.bases[0].isVirtual) {
+  if (rec.bases && rec.bases.some(function (b) { return b.isVirtual; })) {
     this.unsupported('virtual base classes', rec.range);
     return;
   }
   base = rec.bases && rec.bases.length ? recordOf(rec.bases[0].type) : null;
+  if (rec.bases) {
+    rec.bases.forEach(function (b) { self._record(recordOf(b.type)); });
+  }
   if (base) {
-    this._record(base);
     if (es6) {
       // A derived ES6 constructor must call `super()` before using `this`.
       stmts.push(J.exprStmt(J.superCall([])));
@@ -214,6 +213,7 @@ Lowering.prototype._record = function (rec) {
         value)));
     }
   });
+  stmts = stmts.concat(this._subobjectStatements(rec));
   nested = !!(rec.parent && rec.parent.kind === 'RecordDecl') || (!this.names.isGlobal(rec.parent) &&
     !(rec.parent && rec.parent.kind === 'FunctionDecl'));
   if (es6) {
@@ -449,14 +449,17 @@ Lowering.prototype._constructorPrologue = function (decl) {
       call.args.map(function (a) { return self.expr(a); }))));
     return out;
   }
-  names.baseRecords(decl.parent).forEach(function (base) {
-    var init = inits.filter(function (i) { return i.base; })[0];
+  names.baseRecords(decl.parent).forEach(function (base, index) {
+    var init = inits.filter(function (i) {
+      return i.base && names.canonical((i.base.type.unqualified || i.base.type).decl) === base;
+    })[0];
+    var target = self.baseTarget(decl.parent, index);
     var call;
     if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
       call = self._baseCall(base, init.args[0].constructorDecl, init.args[0].args.map(
-        function (a) { return self.expr(a); }));
+        function (a) { return self.expr(a); }), target);
     } else {
-      call = self._baseDefault(base, decl.range);
+      call = self._baseDefault(base, decl.range, target);
     }
     if (call) {
       out.push(J.exprStmt(call));
@@ -473,19 +476,19 @@ Lowering.prototype._constructorPrologue = function (decl) {
 };
 
 /** `Base.prototype.name.call(this, args)`: a base member function, not the overriding one. */
-Lowering.prototype._baseCall = function (base, fn, args) {
+Lowering.prototype._baseCall = function (base, fn, args, target) {
   return J.call(J.member(J.member(J.member(this.recordRef(base), 'prototype'),
-    this.methodName(fn)), 'call'), [J.thisExpr()].concat(args));
+    this.methodName(fn)), 'call'), [target || J.thisExpr()].concat(args));
 };
 
 /** Default initialization of a base class subobject. */
-Lowering.prototype._baseDefault = function (base, range) {
+Lowering.prototype._baseDefault = function (base, range, target) {
   var ctor = this._defaultConstructor(base);
   if (!ctor) {
     this.unsupported('base classes without a default constructor', range);
     return null;
   }
-  return this._baseCall(base, ctor, []);
+  return this._baseCall(base, ctor, [], target);
 };
 
 /** Value a constructor gives a field, or null when it keeps its zero. */
@@ -562,13 +565,217 @@ Lowering.prototype._fieldDestructors = function (rec) {
         self.names.dataMemberName(f)), self.methodName(r.destructor)), [])));
     }
   });
-  names.baseRecords(rec).forEach(function (base) {
-    if (needsDestructor(base)) {
-      out.push(J.exprStmt(self._baseCall(base, base.destructor, [])));
+  names.baseRecords(rec).map(function (base, index) {
+    return { base: base, index: index };
+  }).reverse().forEach(function (b) {
+    if (needsDestructor(b.base)) {
+      out.push(J.exprStmt(self._baseCall(b.base, b.base.destructor, [],
+        self.baseTarget(rec, b.index))));
     }
   });
   return out;
 };
+
+// ---------------------------------------------------------------------------
+// Multiple inheritance (D-090): the first base is the prototype chain; every further
+// base is a subobject, an instance of the base stored in a property of the object that
+// knows its enclosing object (`$outer`).
+
+/** Property holding the subobject of the secondary base `base` of `rec`. */
+Lowering.prototype.subobjectName = function (rec, base) {
+  return '$sb$' + this.names.recordName(names.canonical(rec)) + '$' +
+    this.names.recordName(names.canonical(base));
+};
+
+/** `this`, or `o` for the base number `index` of `rec`: the object that is that base. */
+Lowering.prototype.baseTarget = function (rec, index, o) {
+  var root = names.canonical(rec);
+  var obj = o || J.thisExpr();
+  return index === 0 ? obj : J.member(obj, this.subobjectName(root,
+    names.baseRecords(root)[index]));
+};
+
+/** Steps `[{owner, base, index}]` from `derived` down to `base`, or null. */
+function basePathOf(derived, base) {
+  var bases = names.baseRecords(derived);
+  var i;
+  var rest;
+  for (i = 0; i < bases.length; i++) {
+    if (bases[i] === base) {
+      return [{ owner: derived, base: base, index: i }];
+    }
+    rest = basePathOf(bases[i], base);
+    if (rest) {
+      return [{ owner: derived, base: bases[i], index: i }].concat(rest);
+    }
+  }
+  return null;
+}
+
+/**
+ * How a pointer or reference to `from` becomes one to `to` when one is a base of the other:
+ * `{down: [property names], up: n}`, or null if it is the same JavaScript object.
+ */
+Lowering.prototype.classAdjustment = function (from, to) {
+  var self = this;
+  var a = from && names.canonical(from);
+  var b = to && names.canonical(to);
+  var path;
+  var down = [];
+  var up = 0;
+  if (!a || !b || a === b) {
+    return null;
+  }
+  path = basePathOf(a, b);
+  if (path) {
+    path.forEach(function (s) {
+      if (s.index > 0) {
+        down.push(self.subobjectName(s.owner, s.base));
+      }
+    });
+  } else {
+    path = basePathOf(b, a);
+    (path || []).forEach(function (s) {
+      if (s.index > 0) {
+        up++;
+      }
+    });
+  }
+  return down.length || up ? { down: down, up: up } : null;
+};
+
+/** Applies an adjustment to a JavaScript expression designating an object. */
+Lowering.prototype.adjustObject = function (js, adj) {
+  var out = js;
+  var i;
+  for (i = 0; i < adj.down.length; i++) {
+    out = J.member(out, adj.down[i]);
+  }
+  for (i = 0; i < adj.up; i++) {
+    out = J.member(out, '$outer');
+  }
+  return out;
+};
+
+/** The object of a member access, converted to the class that declares the member. */
+Lowering.prototype.memberObject = function (e) {
+  var js = this.objectOf(e.object, e.isArrow);
+  var m = e.member;
+  var objType = e.isArrow ? unqualType(e.object.type).pointee : T.removeReference(e.object.type);
+  var adj;
+  var nc;
+  if (!m.parent || m.parent.kind !== 'RecordDecl' || m.isStatic) {
+    return js;
+  }
+  nc = e.namingClass && e.namingClass.kind === 'RecordDecl' ? e.namingClass : null;
+  if (nc && names.canonical(nc) !== names.canonical(recordOf(objType)) &&
+      this.classAdjustment(recordOf(objType), nc)) {
+    // `Base::member` names the member through that base.
+    js = this.adjustObject(js, this.classAdjustment(recordOf(objType), nc));
+    adj = this.classAdjustment(nc, m.parent);
+    return adj ? this.adjustObject(js, adj) : js;
+  }
+  adj = this.classAdjustment(recordOf(objType), m.parent);
+  return adj ? this.adjustObject(js, adj) : js;
+};
+
+function unqualType(type) {
+  return type.unqualified || type;
+}
+
+/** Whether a derived/base conversion changes the JavaScript object. */
+Lowering.prototype.castIsTrivial = function (e) {
+  var from = unqualType(e.operand.type);
+  var to = unqualType(e.type);
+  var isPtr = T.isPointer(from) && T.isPointer(to);
+  return !this.classAdjustment(recordOf(isPtr ? from.pointee : from),
+    recordOf(isPtr ? to.pointee : to));
+};
+
+/** A derived-to-base or base-to-derived conversion of a pointer, reference or object. */
+Lowering.prototype.classCast = function (e) {
+  var from = unqualType(e.operand.type);
+  var to = unqualType(e.type);
+  var isPtr = T.isPointer(from) && T.isPointer(to);
+  var adj = this.classAdjustment(recordOf(isPtr ? from.pointee : from),
+    recordOf(isPtr ? to.pointee : to));
+  var js = this.expr(e.operand);
+  if (!adj) {
+    return js;
+  }
+  if (!isPtr) {
+    return this.adjustObject(js, adj);
+  }
+  return this.helperCall('$pcast', [js, J.functionExpr(null, ['o'],
+    J.block([J.returnStmt(this.adjustObject(J.id('o'), adj))]))]);
+};
+
+/** Creates the subobjects of the secondary bases and the forwarding of their virtual functions. */
+Lowering.prototype._subobjectStatements = function (rec) {
+  var self = this;
+  var out = [];
+  var seen = {};
+  var own = rec.members.filter(function (m) {
+    return m.kind === 'FunctionDecl' && m.isVirtual && !m.methodKind;
+  });
+  var bases = names.baseRecords(rec);
+  var ownDtor = needsDestructor(rec);
+
+  function path(props) {
+    return props.reduce(function (acc, p) { return J.member(acc, p); }, J.thisExpr());
+  }
+
+  function thunk(props, from, to) {
+    var key = props.join('.') + ':' + from;
+    if (!seen[key]) {
+      seen[key] = true;
+      out.push(J.exprStmt(self.helperCall('$thunk', [path(props), J.literal(from), J.thisExpr(),
+        J.literal(to)])));
+    }
+  }
+
+  function visit(cls, props) {
+    cls.members.forEach(function (v) {
+      if (v.kind !== 'FunctionDecl' || !v.isVirtual || v.methodKind) {
+        return;
+      }
+      own.forEach(function (m) {
+        if (overridesFunction(m, v)) {
+          thunk(props, self.names.methodName(v), self.names.methodName(m));
+        }
+      });
+    });
+    if (ownDtor && cls.destructor && cls.destructor.isVirtual && needsDestructor(cls)) {
+      thunk(props, '$dtor', '$dtor');
+    }
+  }
+
+  function walk(cls, props) {
+    names.baseRecords(cls).forEach(function (b, i) {
+      var p = i === 0 ? props : props.concat([self.subobjectName(cls, b)]);
+      if (p.length) {
+        visit(b, p);
+      }
+      walk(b, p);
+    });
+  }
+
+  bases.forEach(function (b, i) {
+    if (i > 0) {
+      out.push(J.exprStmt(J.assign(J.member(J.thisExpr(), self.subobjectName(rec, b)),
+        self.helperCall('$sub', [self.newObject(b), J.thisExpr()]))));
+    }
+  });
+  walk(rec, []);
+  return out;
+};
+
+/** Whether `fn` overrides `target`, directly or through intermediate functions. */
+function overridesFunction(fn, target) {
+  return (fn.overrides || []).some(function (o) {
+    return names.canonical(o) === names.canonical(target) || overridesFunction(o, target);
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Implicit special members.
@@ -607,8 +814,8 @@ Lowering.prototype._implicitMember = function (decl) {
     }
     stmts = this._fieldDestructors(rec);
   } else if (kind === 'default') {
-    names.baseRecords(rec).forEach(function (base) {
-      var call = self._baseDefault(base, rec.range);
+    names.baseRecords(rec).forEach(function (base, index) {
+      var call = self._baseDefault(base, rec.range, self.baseTarget(rec, index));
       if (call) {
         stmts.push(J.exprStmt(call));
       }
@@ -620,12 +827,13 @@ Lowering.prototype._implicitMember = function (decl) {
       }
     });
   } else {
-    names.baseRecords(rec).forEach(function (base) {
+    names.baseRecords(rec).forEach(function (base, index) {
       var special = kind === 'copy' || kind === 'move' ?
         (kind === 'move' && findSpecial(base, 'move')) || findSpecial(base, 'copy') :
         (kind === 'move-assign' && findSpecial(base, 'move-assign')) ||
         findSpecial(base, 'copy-assign');
-      stmts.push(J.exprStmt(self._baseCall(base, special, [o])));
+      stmts.push(J.exprStmt(self._baseCall(base, special, [self.baseTarget(rec, index, o)],
+        self.baseTarget(rec, index))));
     });
     fieldsOf(rec).forEach(function (f) {
       var src = J.member(o, self.names.dataMemberName(f));

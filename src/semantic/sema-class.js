@@ -581,8 +581,10 @@ Sema.prototype._buildMemberExpr = function (object, objType, isArrow, decls, ran
         member.type.isVolatile || objType.isVolatile) :
         this.types.addQualifiers(member.type, objType.isConst, objType.isVolatile);
     }
-    return this._expr('MemberExpr', range, { object: object, member: member,
+    node = this._expr('MemberExpr', range, { object: object, member: member,
       isArrow: isArrow }, type, objectCategory === 'lvalue' ? 'lvalue' : 'xvalue');
+    node.namingClass = namingClass;
+    return node;
   }
   if (member.kind === 'FunctionDecl' || (member.kind === 'TemplateDecl' &&
       member.templateKind === 'function')) {

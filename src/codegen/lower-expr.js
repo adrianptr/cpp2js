@@ -366,10 +366,11 @@ Lowering.prototype._cast = function (e) {
   switch (e.conversion) {
     case 'MaterializeTemporary':
       return this.temporaryObject(e.operand, this.expr(e.operand));
-    case 'LValueToRValue':
-    case 'NoOp':
     case 'DerivedToBase':
     case 'BaseToDerived':
+      return this.classCast(e);
+    case 'LValueToRValue':
+    case 'NoOp':
       return this.expr(e.operand);
     case 'FunctionToPointerDecay':
       return this.ptrObject(this.expr(e.operand));
@@ -742,8 +743,7 @@ Lowering.prototype._call = function (e) {
       !callee.member.isStatic) {
     // `Base::f()` is not a virtual call: it names the function of that class.
     return J.call(J.member(J.member(J.member(this.recordRef(callee.member.parent), 'prototype'),
-      this.methodName(callee.member)), 'call'), [this.objectOf(callee.object,
-      callee.isArrow)].concat(args));
+      this.methodName(callee.member)), 'call'), [this.memberObject(callee)].concat(args));
   }
   if (e['function'] && e['function'].linkage === 'JS') {
     return this.jsCall(e['function'], this.expr(callee), e);
@@ -763,6 +763,7 @@ Lowering.prototype._operatorCall = function (fn, operands, postfix) {
     return this.closureCall(fn, this.expr(operands[0]), operands.slice(1));
   }
   var offset = fn.isMethod && !fn.isStatic ? 1 : 0;
+  var adj;
   var args = operands.map(function (o, i) {
     return i >= offset ? self.argument(o, fn.type.params[i - offset]) :
       (i === 0 ? self.temporaryObject(o, self.expr(o)) : self.expr(o));
@@ -771,7 +772,9 @@ Lowering.prototype._operatorCall = function (fn, operands, postfix) {
     args.push(J.literal(0));
   }
   if (fn.isMethod && !fn.isStatic) {
-    return J.call(J.member(args[0], this.methodName(fn)), args.slice(1));
+    adj = this.classAdjustment(recordOfType(operands[0].type), fn.parent);
+    return J.call(J.member(adj ? this.adjustObject(args[0], adj) : args[0], this.methodName(fn)),
+      args.slice(1));
   }
   return J.call(fn.isMethod ? this.staticMemberRef(fn) : this.functionRef(fn), args);
 };
@@ -786,12 +789,12 @@ Lowering.prototype._memberExpr = function (e) {
       if (T.isReference(m.type) && ptr.isScalarType(ptr.referent(m.type))) {
         return this.getValue(e);
       }
-      return J.member(this.objectOf(e.object, e.isArrow), this.names.dataMemberName(m));
+      return J.member(this.memberObject(e), this.names.dataMemberName(m));
     case 'VarDecl':
       return ptr.isScalarType(m.type) ? this.getValue(e) : this.staticMemberRef(m);
     case 'FunctionDecl':
       return m.isStatic ? this.staticMemberRef(m) :
-        J.member(this.objectOf(e.object, e.isArrow), this.methodName(m));
+        J.member(this.memberObject(e), this.methodName(m));
     case 'EnumeratorDecl':
       return J.literal(I.toNumber(m.value, true));
     default:
