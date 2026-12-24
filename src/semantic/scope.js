@@ -239,8 +239,16 @@ function lookupMember(record, name) {
   var result;
   var i;
   var bases = record.bases || [];
+  var holders = record.anonHolders || [];
   if (local.length) {
     return { decls: local, ambiguous: false, owner: record };
+  }
+  // Members of anonymous unions and structs belong to the enclosing class.
+  for (i = 0; i < holders.length; i++) {
+    result = lookupMember(holders[i].type.decl, name);
+    if (result.decls.length) {
+      return result;
+    }
   }
   for (i = 0; i < bases.length; i++) {
     if (!bases[i].type || !bases[i].type.decl) {

@@ -78,9 +78,6 @@ Parser.prototype.parseClassSpecifier = function (spec) {
   } else {
     form = 'reference';
   }
-  if (form === 'definition' && !nameTok) {
-    this.fail('anonymous ' + keyword.value + 's are not supported yet');
-  }
   decl = this.sema.actOnClassHead(keyword.value, nameTok ? nameTok.value : null, form,
     this.rangeOf(nameTok || keyword));
   if (!decl) {
@@ -260,6 +257,10 @@ Parser.prototype.parseMemberDeclaration = function (record) {
     return;
   }
   if (spec.missingSemi || this.acceptPunct(';')) {
+    if (spec.tagDecl && !spec.tagDecl.name && spec.tagDecl.kind === 'RecordDecl') {
+      this.sema.actOnAnonymousMember(record, spec.tagDecl);
+      return;
+    }
     if (spec.tagDecl) {
       this._memberAccess(spec.tagDecl, record);
       return;

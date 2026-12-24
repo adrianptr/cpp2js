@@ -691,6 +691,29 @@ test('unions: shared bytes, copies, arrays, pointers to members (as g++)', funct
     '}', 103732);
 });
 
+test('anonymous unions and structs as class members (as g++)', function () {
+  both('struct V {\n' +
+    '  int tag;\n' +
+    '  union { int i; float f; unsigned char b[4]; };\n' +
+    '  struct { int x, y; };\n' +
+    '  V() : tag(0) { i = 0; }\n' +
+    '};\n' +
+    'int main() {\n' +
+    '  V v; v.i = 0x3f800000; v.x = 3; v.y = 4;\n' +
+    '  V w = v; w.f = 2.0f;\n' +
+    '  V *p = &v; p->b[0] = 0;\n' +
+    '  return (v.f > 0.9f && v.f < 1.1f) + (w.i == 0x40000000) * 10 + (v.x + v.y) * 14;\n' +
+    '}', 109);
+});
+
+test('anonymous unions outside classes are reported', function () {
+  var result = compile({ inputs: ['main.cpp'], platform: 'node', readFile: function () {
+    return 'union { int a; float b; }; int main() { return 0; }'; } });
+  assert.ok(result.diagnostics._items.some(function (d) {
+    return /only supported as class members/.test(d.message);
+  }));
+});
+
 test('unions of members that cannot be stored in bytes are reported', function () {
   var result = compile({ inputs: ['main.cpp'], platform: 'node', readFile: function () {
     return 'union U { int i; int *p; }; int main() { U u; return 0; }'; } });

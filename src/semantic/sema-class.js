@@ -91,6 +91,54 @@ Sema.prototype._newRecord = function (tag, name, range, declareIn) {
   return decl;
 };
 
+/**
+ * `union { ... };` or `struct { ... };` inside a class: the members of the
+ * anonymous class are members of the enclosing class. The class is stored
+ * in a hidden field (`$anonN`); name lookup finds the inner members through
+ * `anonHolders` and `_buildMemberExpr` reaches them through the hidden field.
+ *
+ * @param {Object} record The enclosing RecordDecl.
+ * @param {Object} anon The anonymous RecordDecl.
+ */
+Sema.prototype.actOnAnonymousMember = function (record, anon) {
+  var holder;
+  var i;
+  var prev;
+  var diag;
+  if (!anon.isDefined) {
+    return;
+  }
+  for (i = 0; i < anon.members.length; i++) {
+    if (anon.members[i].kind !== 'FieldDecl') {
+      this.error('anonymous ' + anon.tag + 's can only have non-static data members',
+        anon.members[i].range || anon.range);
+      return;
+    }
+    prev = scopes.lookupMember(record, anon.members[i].name).decls;
+    if (prev.length) {
+      diag = this.error('duplicate member \'' + anon.members[i].name + '\'',
+        anon.members[i].range);
+      this.note(diag, 'previous declaration is here', prev[0].range);
+      return;
+    }
+  }
+  record.anonHolders = record.anonHolders || [];
+  holder = this.createDecl('FieldDecl', anon.range, {
+    name: '$anon' + record.anonHolders.length,
+    type: this.types.record(anon),
+    access: 'public',
+    isMutable: false,
+    parent: record,
+    index: null
+  });
+  holder.bitWidth = null;
+  holder.width = null;
+  anon.anonHolder = holder;
+  record.anonHolders.push(holder);
+  record.members.push(anon);
+  record.members.push(holder);
+};
+
 /** Opens a class body. */
 Sema.prototype.actOnStartClassBody = function (decl) {
   decl.isDefined = true;
@@ -501,10 +549,22 @@ Sema.prototype._isBeingDefined = function (record) {
 Sema.prototype._buildMemberExpr = function (object, objType, isArrow, decls, range,
     nameRange, namingClass) {
   var member = decls[0];
-  var objectCategory = isArrow || !object ? 'lvalue' : object.valueCategory;
+  var objectCategory;
   var type;
   var node;
   var methods;
+  if (member.kind === 'FieldDecl' && member.parent.anonHolder && object) {
+    // A member of an anonymous union or struct: `o.m` is `o.$anonN.m`.
+    object = this._buildMemberExpr(object, objType, isArrow, [member.parent.anonHolder], range,
+      nameRange, namingClass);
+    if (!object) {
+      return null;
+    }
+    objType = object.type;
+    isArrow = false;
+    namingClass = member.parent;
+  }
+  objectCategory = isArrow || !object ? 'lvalue' : object.valueCategory;
   if (member.kind === 'FieldDecl') {
     if (!this.checkAccess(member, namingClass, nameRange, null, objType.decl)) {
       return null;

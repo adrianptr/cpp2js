@@ -1818,10 +1818,24 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   arrays of unions in structs, a union in a class, brace initialization, a pointer to a member and
   a union with a constructor and member function: same result on both targets (103732); a local class
   program with inheritance and a function template gives 1419.
-- **Known limit**: anonymous unions (`struct S { union { int a; float b; }; };`) are rejected by the front end
-  (`anonymous unions are not supported yet`), not by code generation; see ROADMAP.
+- **Known limit**: anonymous unions (`struct S { union { int a; float b; }; };`) were rejected by the front end;
+  *superseded* by D-088, which adds them as class members.
 - **Discarded**: one JavaScript property per member with the last write winning (breaks type punning);
   `DataView` accessors on every access (slower than views created once).
+
+### D-088 — Anonymous unions and structs as class members
+
+- **Status**: Accepted (agent, 2026-12-24; follows the open item left by D-087).
+- **Decision**: `union { ... };` and `struct { ... };` inside a class define an unnamed class, stored in a
+  hidden public field `$anonN` of the enclosing class (also a member of its `members`, so that code
+  generation lowers the nested class and layout, copy and construction treat it as any field). Name lookup
+  (`lookupMember`) searches the `anonHolders` of a class after its own scope, so `o.i` and an implicit
+  `this->i` find the inner member; `_buildMemberExpr` rewrites it to `o.$anonN.i`. Duplicate names with
+  the enclosing class are reported; only data members are allowed in the anonymous class.
+- **Verified** against g++ on both targets (type punning through the union, copy, pointer access: 109).
+- **Known limits**: anonymous unions at namespace or block scope are reported
+  (`only supported as class members`); aggregate initialization does not see through the hidden field.
+- **Discarded**: copying the inner members into the enclosing class (breaks the sharing of bytes in unions).
 
 ### D-022 — In-house test runner
 

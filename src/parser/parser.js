@@ -796,6 +796,11 @@ Parser.prototype.parseSimpleDeclaration = function () {
   var decl;
   var saved;
   if (spec.missingSemi || this.acceptPunct(';')) {
+    if (spec.tagDecl && spec.tagDecl.kind === 'RecordDecl' && !spec.tagDecl.name) {
+      this.diagnostics.error('anonymous ' + spec.tagDecl.tag + 's are only supported as ' +
+        'class members', spec.range);
+      return [];
+    }
     if (spec.tagDecl) {
       return [spec.tagDecl];
     }

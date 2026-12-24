@@ -162,7 +162,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Emission of `extern "JS"` access: `require()` of modules, global objects (D-031, D-082).
 - [x] Class templates: instantiations, member templates, static members, specializations (D-086).
 - [x] Local classes and unions (D-087).
-- [ ] Anonymous unions and structs in the parser/semantic phases (`anonymous unions are not supported yet`).
+- [x] Anonymous unions and structs as class members (D-088); at namespace/block scope they are reported.
 - [ ] Class-feature gaps reported as errors today: multiple and virtual inheritance,
   pointers to members, destructors of temporaries and of global/static objects,
   objects declared in `for`/condition/`case` without destructors.
@@ -313,3 +313,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-22** — `goto` (D-085): labeled blocks and loops for local jumps, a state machine for jumps into blocks; one Phase 7 item added for the class-feature gaps.
 - **2026-12-22** — Class templates (D-086).
 - **2026-12-22** — Local classes and unions (D-087); anonymous unions added as an open front-end item.
+- **2026-12-24** — Anonymous unions and structs as class members (D-088).
