@@ -251,7 +251,15 @@ Sema.prototype.typeFromDeclarator = function (base, declarator) {
         this._quoted(type), op.range);
       type = type.referee;
     }
-    if (op.kind === 'pointer') {
+    if (op.kind === 'member-pointer') {
+      if (T.isReference(type) || T.isVoid(type)) {
+        this.error(label + ' declared as a pointer to member of type ' + this._quoted(type),
+          op.range);
+        type = this.types.builtin('int');
+      }
+      type = this.types.qualified(this.types.memberPointer(op.classType, type), op.isConst,
+        op.isVolatile);
+    } else if (op.kind === 'pointer') {
       type = this.types.qualified(this.types.pointer(type), op.isConst, op.isVolatile);
     } else {
       // A reference to a reference comes from a typedef or a template
@@ -1149,6 +1157,7 @@ require('./sema-special');
 require('./sema-inherit');
 require('./sema-operator');
 require('./sema-friend');
+require('./sema-memptr');
 require('./sema-cxx11');
 require('./sema-lambda');
 require('./sema-js');

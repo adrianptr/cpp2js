@@ -134,7 +134,7 @@ function standardStep(sema, from, to, isNull) {
       return { rank: RANK_CONVERSION, castKind: T.isFloating(from) ? 'FloatingToBoolean' :
         'IntegralToBoolean', isBoolean: true };
     }
-    if (T.isPointer(from)) {
+    if (T.isPointer(from) || T.isMemberPointer(from)) {
       return { rank: RANK_CONVERSION, castKind: 'PointerToBoolean', isBoolean: true };
     }
     return null;
@@ -169,6 +169,17 @@ function standardStep(sema, from, to, isNull) {
         return { rank: RANK_CONVERSION, castKind: 'DerivedToBase', isBoolean: false,
           baseDistance: sema.basePath(from.pointee.decl, to.pointee.decl).length };
       }
+    }
+    return null;
+  }
+  if (T.isMemberPointer(to)) {
+    if (isNull) {
+      return { rank: RANK_CONVERSION, castKind: 'NullToPointer', isBoolean: false };
+    }
+    // `T B::*` to `T D::*`, D derived from B (C++11 4.11/2).
+    if (T.isMemberPointer(from) && from.pointee === to.pointee &&
+        to.cls.decl !== from.cls.decl && sema.isDerivedFrom(to.cls.decl, from.cls.decl)) {
+      return { rank: RANK_CONVERSION, castKind: 'MemberPointerBaseToDerived', isBoolean: false };
     }
     return null;
   }

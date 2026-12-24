@@ -203,6 +203,8 @@ Lowering.prototype.place = function (e) {
       return this._placeMember(core, pl);
     case 'SubscriptExpr':
       return this._placeSubscript(core, pl);
+    case 'MemberPtrAccessExpr':
+      return this._placeMemberPtr(core, pl);
     case 'UnaryExpr':
       if (core.operator === '*' && !core.function) {
         return this._placeDeref(core, pl);
@@ -293,6 +295,15 @@ Lowering.prototype._placeMember = function (e, pl) {
   pl.base = obj;
   pl.key = J.literal(this.names.dataMemberName(m));
   pl.computed = false;
+  return pl;
+};
+
+Lowering.prototype._placeMemberPtr = function (e, pl) {
+  var parts = this._memberPtrParts(e);
+  pl.kind = 'elem';
+  pl.base = this.helperCall('$mobj', [parts.object, parts.pointer]);
+  pl.key = J.member(parts.key, 'k');
+  pl.computed = true;
   return pl;
 };
 

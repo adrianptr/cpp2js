@@ -1930,6 +1930,33 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   constructor variants for "complete object" and "base subobject" (the `$vi` flag is enough, since
   constructors already have overloaded names).
 
+### D-092 — Pointers to members
+
+- **Status**: Accepted (agent, 2026-12-24; the owner chose the open item).
+- **Decision**:
+  - **types**: a new type kind `member-pointer` (`T C::*`, `cls` and `pointee`; `pointee` is a function type for
+    member functions), printed as in Clang, with the declarator `C::*` in the parser (also nested, as in
+    `int (C::*f)(int)`, and in abstract declarators and casts); `&C::m` is a `MemberPointerExpr`, `o.*p` and
+    `p->*q` a `MemberPtrAccessExpr` (a member function pointer can only be called). The type of
+    `&D::m` is the one of the class that declares `m`, as in C++;
+  - **conversions**: null constants, `bool`, `T B::*` to `T D::*` (D derived from B, `MemberPointerBaseToDerived`),
+    equality; the semantic checks of D-054 (access, complete class, derived-to-base access/ambiguity) apply;
+  - **representation**: a pointer to a data member or function is the object `{k: 'property', s: [path]}`
+    (`k` the JavaScript name of the member, with the obfuscated names of D-012 for private members); `null` is the
+    null pointer. `s` lists the subobject properties (D-090) added when the pointer is converted to a derived
+    class. `o.*p` is `$mobj(o, p)[p.k]` (an ordinary place: assignable, `&` allowed, compound operators),
+    `(o.*f)(args)` is `$mcall(o, f, [args])`; virtual functions dispatch by name, so no extra work.
+    The object is first converted to the class of the pointer (`classAdjustment`, D-090/D-091);
+    comparison is `$meq`, conversion `$mcast`, `bool` is `p !== null`;
+  - the pointer is evaluated once (a temporary when it is not an identifier).
+- **Verified** against g++ on both targets with pointers to members of a base, of a secondary base, virtual and
+  const functions, typedefs, arrays and fields of pointers, a private member and `->*` (27 values).
+- **Known limits**: taking the address of an overloaded member function (rejected), members of anonymous
+  unions (rejected), `X<args>::*` in declarators, deduction in templates; a null pointer to member function
+  called is a JavaScript `TypeError`.
+- **Discarded**: encoding a data member pointer as a number (offset) as C++ does (JavaScript objects have no
+  layout); a closure per pointer (cannot be compared or converted).
+
 ### D-022 — In-house test runner
 
 - **Status**: Accepted (agent, 2026-11-19; owner approved proceeding).

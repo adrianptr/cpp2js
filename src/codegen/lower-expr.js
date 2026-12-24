@@ -273,6 +273,10 @@ Lowering.prototype._expr = function (e) {
       return this.ptrObject(J.thisExpr());
     case 'MemberExpr':
       return this._memberExpr(e);
+    case 'MemberPointerExpr':
+      return this._memberPointerConstant(e);
+    case 'MemberPtrAccessExpr':
+      return this._memberPtrAccess(e);
     case 'ConstructExpr':
       return this._constructExpr(e);
     case 'NewExpr':
@@ -400,7 +404,14 @@ Lowering.prototype._cast = function (e) {
       }
       return intInfo(from) && intInfo(from).bool ? operand :
         J.binary('!==', operand, J.literal(0));
+    case 'MemberPointerBaseToDerived':
+      operand = this.classAdjustment(to.cls.decl, from.cls.decl);
+      return operand ? this.helperCall('$mcast', [this.expr(e.operand), J.array(
+        operand.down.map(function (n) { return J.literal(n); }))]) : this.expr(e.operand);
     case 'PointerToBoolean':
+      if (T.isMemberPointer(unqual(from))) {
+        return J.binary('!==', this.expr(e.operand), J.literal(null));
+      }
       return J.binary('!==', this.isDataPointer(from) ? J.member(this.expr(e.operand), 'a') :
         this.expr(e.operand), J.literal(null));
     case 'IntegralToFloating':
@@ -476,6 +487,10 @@ Lowering.prototype._binaryExpr = function (e) {
   }
   if (COMPARE[op] && this.isWide(e.left.type)) {
     return this.wideCompare(op, this.expr(e.left), this.expr(e.right), e.left.type);
+  }
+  if (COMPARE[op] && T.isMemberPointer(unqual(e.left.type))) {
+    return op === '==' ? this.helperCall('$meq', [this.expr(e.left), this.expr(e.right)]) :
+      J.unary('!', this.helperCall('$meq', [this.expr(e.left), this.expr(e.right)]));
   }
   if (COMPARE[op]) {
     if (T.isPointer(unqual(e.left.type)) || T.isPointer(unqual(e.right.type))) {
@@ -739,6 +754,9 @@ Lowering.prototype._call = function (e) {
   args = e.args.map(function (a, i) {
     return self.argument(a, fnType && fnType.params && fnType.params[i]);
   });
+  if (callee.kind === 'MemberPtrAccessExpr') {
+    return this._memberPtrCall(callee, args);
+  }
   if (callee.kind === 'MemberExpr' && callee.isQualified && callee.member.kind === 'FunctionDecl' &&
       !callee.member.isStatic) {
     // `Base::f()` is not a virtual call: it names the function of that class.
@@ -801,6 +819,51 @@ Lowering.prototype._memberExpr = function (e) {
       this.unsupported('members of kind ' + m.kind, e.range);
       return J.literal(null);
   }
+};
+
+/** `&C::member`: `{k: 'property', s: []}`; `s` is the path to the subobject added by conversions. */
+Lowering.prototype._memberPointerConstant = function (e) {
+  var m = e.member;
+  var name = m.kind === 'FieldDecl' ? this.names.dataMemberName(m) : this.methodName(m);
+  return J.object([J.property('k', J.literal(name)), J.property('s', J.array([]))]);
+};
+
+/**
+ * The object an `.*` or `->*` expression applies the pointer to, converted to the class of the
+ * pointer, and the pointer evaluated once: `[object, pointer, pointerHolder]`.
+ */
+Lowering.prototype._memberPtrParts = function (e) {
+  var js = this.objectOf(e.object, e.isArrow);
+  var objType = e.isArrow ? unqual(e.object.type).pointee : T.removeReference(e.object.type);
+  var adj = this.classAdjustment(recordOfType(objType), unqual(e.pointer.type).cls.decl);
+  var ptr = this.expr(e.pointer);
+  var temp;
+  if (adj) {
+    js = this.adjustObject(js, adj);
+  }
+  if (ptr.type === 'Identifier') {
+    return { object: js, pointer: ptr, key: ptr };
+  }
+  temp = this.fn ? J.id(this.fn.temp()) : J.id(this.newTemp());
+  return { object: js, pointer: J.assign(temp, ptr), key: temp };
+};
+
+/** `o.*p` for a data member: `$mobj(o, p)[p.k]`. */
+Lowering.prototype._memberPtrAccess = function (e) {
+  var parts;
+  if (T.isFunction(e.type)) {
+    this.unsupported('a pointer to a member function that is not called', e.range);
+    return J.literal(null);
+  }
+  parts = this._memberPtrParts(e);
+  return J.member(this.helperCall('$mobj', [parts.object, parts.pointer]),
+    J.member(parts.key, 'k'), true);
+};
+
+/** `(o.*f)(args)`. */
+Lowering.prototype._memberPtrCall = function (callee, args) {
+  var parts = this._memberPtrParts(callee);
+  return this.helperCall('$mcall', [parts.object, parts.pointer, J.array(args)]);
 };
 
 /** `new C().$init(args)`. */

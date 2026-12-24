@@ -16,7 +16,7 @@ var T = require('../semantic/types');
 /** Binary operators by precedence, lowest first (C++11 5.6-5.15). */
 var BINARY_LEVELS = [
   ['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'],
-  ['+', '-'], ['*', '/', '%']
+  ['+', '-'], ['*', '/', '%'], ['.*', '->*']
 ];
 
 var ASSIGNMENT_OPS = { '=': true, '*=': true, '/=': true, '%=': true, '+=': true, '-=': true,
@@ -183,6 +183,9 @@ Parser.prototype.parseUnaryExpression = function () {
       case '-':
       case '!':
       case '~':
+        if (tok.value === '&' && (operand = this._parseMemberPointerConstant())) {
+          return operand;
+        }
         this.next();
         operand = this.parseCastExpression();
         return this.sema.actOnUnaryOperator(tok.value, operand, this.rangeFrom(tok));
@@ -208,6 +211,27 @@ Parser.prototype.parseUnaryExpression = function () {
     }
   }
   return this.parsePostfixExpression();
+};
+
+/** `& Class :: member`: a pointer to a non-static member, or null if this is another expression. */
+Parser.prototype._parseMemberPointerConstant = function () {
+  var scan = this._scanQualifiedName(1);
+  var amp = this.peek();
+  var i;
+  var result;
+  if (!scan || scan.error || !scan.qualifier || scan.qualifier.kind !== 'RecordDecl' ||
+      scan.info.kind === 'type' || scan.info.kind === 'namespace' ||
+      this.isPunct('::', scan.length + 1)) {
+    return null;
+  }
+  result = this.sema.actOnMemberPointer(scan.qualifier, scan.name, this.rangeOf(amp));
+  if (result === undefined) {
+    return null;
+  }
+  for (i = 0; i <= scan.length; i++) {
+    this.next();
+  }
+  return result;
 };
 
 /** `sizeof unary-expression`, `sizeof ( type-id )`, `alignof ( type-id )`. */

@@ -237,7 +237,7 @@ Sema.prototype.contextualBool = function (expr) {
     return this.implicitCast(operand, T.isFloating(t) ? 'FloatingToBoolean' :
       'IntegralToBoolean', this.types.builtin('bool'), 'prvalue');
   }
-  if (T.isPointer(t) || T.isNullPointer(t)) {
+  if (T.isPointer(t) || T.isNullPointer(t) || T.isMemberPointer(t)) {
     return this.implicitCast(operand, 'PointerToBoolean', this.types.builtin('bool'),
       'prvalue');
   }
@@ -634,6 +634,9 @@ Sema.prototype.actOnBinaryOperator = function (op, left, right, range) {
   if (!left || !right) {
     return null;
   }
+  if (op === '.*' || op === '->*') {
+    return this.actOnMemberPointerAccess(op, left, right, range);
+  }
   // `=` on classes goes through assignObject; `,` is never overloaded here.
   if (op !== '=' && op !== ',') {
     overloaded = this.tryOverloadedOperator(op, [left, right], range);
@@ -812,6 +815,15 @@ Sema.prototype._comparison = function (op, left, right, range) {
   }
   if (T.isScopedEnum(lt) && lt === rt) {
     return this._binary(op, left, right, bool, 'prvalue', range);
+  }
+  if (EQUALITY_OPS[op] && (T.isMemberPointer(lt) || T.isMemberPointer(rt))) {
+    composite = T.isMemberPointer(lt) ? lt : rt;
+    if (lt.unqualified !== rt.unqualified && !conv.isNullPointerConstant(this, left) &&
+        !conv.isNullPointerConstant(this, right)) {
+      return this._invalidOperands(left, right, range);
+    }
+    return this._binary(op, this._toComposite(left, composite.unqualified),
+      this._toComposite(right, composite.unqualified), bool, 'prvalue', range);
   }
   if ((T.isPointer(lt) || T.isNullPointer(lt) || T.isPointer(rt) || T.isNullPointer(rt))) {
     if (RELATIONAL_OPS[op] && (T.isNullPointer(lt) || T.isNullPointer(rt))) {

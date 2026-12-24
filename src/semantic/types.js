@@ -22,6 +22,7 @@
 var TypeKind = {
   BUILTIN: 'builtin',
   POINTER: 'pointer',
+  MEMBER_POINTER: 'member-pointer',
   LVALUE_REF: 'lvalue-ref',
   RVALUE_REF: 'rvalue-ref',
   ARRAY: 'array',
@@ -182,6 +183,16 @@ TypeContext.prototype.removeQualifiers = function (type) {
 TypeContext.prototype.pointer = function (pointee) {
   return this._intern('p:' + pointee.id, function () {
     return { kind: TypeKind.POINTER, pointee: pointee };
+  });
+};
+
+/**
+ * Pointer to a non-static member (`T C::*`): `cls` is the class type, `pointee` the type of a data
+ * member or the function type of a member function.
+ */
+TypeContext.prototype.memberPointer = function (cls, pointee) {
+  return this._intern('m:' + cls.id + ':' + pointee.id, function () {
+    return { kind: TypeKind.MEMBER_POINTER, cls: cls, pointee: pointee };
   });
 };
 
@@ -352,6 +363,10 @@ function isPointer(type) {
   return type.kind === TypeKind.POINTER;
 }
 
+function isMemberPointer(type) {
+  return type.kind === TypeKind.MEMBER_POINTER;
+}
+
 function isReference(type) {
   return type.kind === TypeKind.LVALUE_REF || type.kind === TypeKind.RVALUE_REF;
 }
@@ -370,7 +385,8 @@ function isRecord(type) {
 
 /** Scalar types (C++11 3.9/9). */
 function isScalar(type) {
-  return isArithmetic(type) || isEnum(type) || isPointer(type) || isNullPointer(type);
+  return isArithmetic(type) || isEnum(type) || isPointer(type) || isNullPointer(type) ||
+    isMemberPointer(type);
 }
 
 /** Object types: not function, reference or void (C++11 3.9/8). */
@@ -416,6 +432,8 @@ function sizeOf(type) {
       return BUILTINS[type.name].size;
     case TypeKind.POINTER:
       return POINTER_SIZE;
+    case TypeKind.MEMBER_POINTER:
+      return type.pointee.kind === TypeKind.FUNCTION ? 8 : 4;
     case TypeKind.LVALUE_REF:
     case TypeKind.RVALUE_REF:
       return sizeOf(type.referee);
@@ -530,7 +548,7 @@ function cvText(type) {
 }
 
 function needsParens(inner) {
-  return inner.charAt(0) === '*' || inner.charAt(0) === '&';
+  return inner.charAt(0) === '*' || inner.charAt(0) === '&' || /^[\w:]+::\*/.test(inner);
 }
 
 function print(type, inner) {
@@ -546,6 +564,9 @@ function print(type, inner) {
         (inner ? ' ' + inner : '');
     case TypeKind.POINTER:
       return print(type.pointee, '*' + cv + (cv && inner ? ' ' : '') + inner);
+    case TypeKind.MEMBER_POINTER:
+      return print(type.pointee, (type.cls.decl.qualifiedName || type.cls.decl.name) + '::*' + cv +
+        (cv && inner ? ' ' : '') + inner);
     case TypeKind.LVALUE_REF:
       return print(type.referee, '&' + inner);
     case TypeKind.RVALUE_REF:
@@ -592,6 +613,7 @@ module.exports = {
   isEnum: isEnum,
   isScopedEnum: isScopedEnum,
   isPointer: isPointer,
+  isMemberPointer: isMemberPointer,
   isReference: isReference,
   isArray: isArray,
   isFunction: isFunction,

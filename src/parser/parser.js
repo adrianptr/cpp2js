@@ -722,6 +722,42 @@ Parser.prototype._scanQualifiedName = function (offset) {
   }
 };
 
+/**
+ * Scans `::opt (name ::)* Class :: *` (the start of a pointer to member) from `offset`.
+ *
+ * @returns {?{type: Object, length: number}} The class type and the number of tokens.
+ */
+Parser.prototype._scanMemberPointer = function (offset) {
+  var i = offset;
+  var qualifier = null;
+  var tok;
+  var info;
+  if (this.isPunct('::', i)) {
+    qualifier = this.sema.globalNamespace;
+    i++;
+  }
+  for (;;) {
+    tok = this.peek(i);
+    if (tok.kind !== TokenKind.IDENTIFIER || !this.isPunct('::', i + 1)) {
+      return null;
+    }
+    info = qualifier ? this.sema.classifyQualifiedName(qualifier, tok.value) :
+      this.sema.classifyName(tok.value);
+    if (this.isPunct('*', i + 2)) {
+      return info.kind === 'type' && info.type && info.type.decl ?
+        { type: info.type.unqualified || info.type, length: i + 3 - offset } : null;
+    }
+    if (info.kind === 'namespace') {
+      qualifier = this.sema.resolveNamespace(info.decls[0]);
+    } else if (info.kind === 'type' && info.type && info.type.decl) {
+      qualifier = info.type.decl;
+    } else {
+      return null;
+    }
+    i += 2;
+  }
+};
+
 /** Whether a qualified (or global-qualified) name starts at `offset`. */
 Parser.prototype._startsQualifiedName = function (offset) {
   var scan;
@@ -1338,6 +1374,8 @@ Parser.prototype.parseDeclarator = function (abstract) {
   var qualified;
   var savedScope;
   var info;
+  var memberPointer;
+  var i;
   for (;;) {
     tok = this.peek();
     if (this.isPunct('*')) {
@@ -1357,6 +1395,23 @@ Parser.prototype.parseDeclarator = function (abstract) {
       this.next();
       declarator.ptrOps.push({ kind: tok.value === '&' ? 'lvalue-ref' : 'rvalue-ref',
         range: this.rangeOf(tok) });
+    } else if ((memberPointer = this._scanMemberPointer(0))) {
+      // `C::*`: a pointer to a member of C (C++11 8.3.3).
+      for (i = 0; i < memberPointer.length; i++) {
+        this.next();
+      }
+      op = { kind: 'member-pointer', classType: memberPointer.type, isConst: false,
+        isVolatile: false, range: this.rangeOf(tok) };
+      for (;;) {
+        if (this.acceptKeyword('const')) {
+          op.isConst = true;
+        } else if (this.acceptKeyword('volatile')) {
+          op.isVolatile = true;
+        } else {
+          break;
+        }
+      }
+      declarator.ptrOps.push(op);
     } else {
       break;
     }
@@ -1429,6 +1484,9 @@ Parser.prototype.parseDeclarator = function (abstract) {
 Parser.prototype._isNestedDeclarator = function (abstract) {
   var next = this.peek(1);
   if (!abstract) {
+    return true;
+  }
+  if (this._scanMemberPointer(1)) {
     return true;
   }
   if (next.kind === TokenKind.PUNCT && (next.value === ')' || next.value === '...')) {

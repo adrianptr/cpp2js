@@ -911,3 +911,80 @@ test('virtual bases: one shared subobject, construction order, copies and destru
   assert.equal(runLogged(body, 'es5').log, expected);
   assert.equal(runLogged(body, 'es6').log, expected);
 });
+
+test('pointers to members: data, functions, conversions to derived classes, null and comparison (as g++)', function () {
+  var expected = '1 2 3 12 29 20 7 30 30 60 33 6 0 1 0 1 1 6 40 20 3 42 27';
+  var body = 'struct A { int a; A() : a(1) {} int geta() const { return a; } virtual int who() { return 10; } };\n' +
+    'struct B { int b; double d; B() : b(2), d(1.5) {} int getb(int k) { return b * k; } virtual int who() { return 20; } };\n' +
+    'struct C : A, B { int c; C() : c(3) {} int who() { return 30; } int sum() { return a + b + c; } };\n' +
+    'typedef int (C::*CFn)();\n' +
+    'typedef int A::*AInt;\n' +
+    'struct Holder {\n' +
+    '  int A::*pm;\n' +
+    '  int (B::*pf)(int);\n' +
+    '  Holder() : pm(0), pf(0) {}\n' +
+    '};\n' +
+    'class Priv {\n' +
+    '  int secret;\n' +
+    'public:\n' +
+    '  Priv() : secret(42) {}\n' +
+    '  static int Priv::*key() { return &Priv::secret; }\n' +
+    '};\n' +
+    'int apply(C &c, int C::*m) { return c.*m; }\n' +
+    'int callIt(C *c, CFn f) { return (c->*f)(); }\n' +
+    'int main() {\n' +
+    '  C c;\n' +
+    '  AInt pa = &A::a;\n' +
+    '  int B::*pb = &B::b;\n' +
+    '  int C::*pc = &C::c;\n' +
+    '  out(c.*pa); out(c.*pb); out(c.*pc);\n' +
+    '  int C::*pcb = pb;               // B::*  ->  C::*  (secondary base)\n' +
+    '  int C::*pca = pa;\n' +
+    '  out(c.*pcb + c.*pca * 10);\n' +
+    '  c.*pcb = 20; c.*pca += 5;\n' +
+    '  out(c.sum());\n' +
+    '  out(apply(c, pcb));\n' +
+    '  int *addr = &(c.*pc);\n' +
+    '  *addr = 7;\n' +
+    '  out(c.c);\n' +
+    '  CFn f = &C::who;\n' +
+    '  out(callIt(&c, f));\n' +
+    '  int (A::*fa)() = &A::who;       // virtual: dispatches to C::who\n' +
+    '  out((c.*fa)());\n' +
+    '  int (B::*fb)(int) = &B::getb;\n' +
+    '  out((c.*fb)(3));\n' +
+    '  CFn g = &C::sum;\n' +
+    '  out((c.*g)());\n' +
+    '  int (A::*cf)() const = &A::geta;\n' +
+    '  out((c.*cf)());\n' +
+    '  CFn none = 0;\n' +
+    '  out(none ? 1 : 0); out(f ? 1 : 0); out(f == g); out(f == &C::who); out(none == 0);\n' +
+    '  Holder h; h.pm = &A::a; h.pf = &B::getb;\n' +
+    '  out(c.*h.pm); out((c.*h.pf)(2));\n' +
+    '  C *pcc = &c;\n' +
+    '  out(pcc->*pcb);\n' +
+    '  double B::*pd = &B::d;\n' +
+    '  out((int)(c.*pd * 2));\n' +
+    '  Priv pr;\n' +
+    '  out(pr.*Priv::key());\n' +
+    '  int C::*arr[2] = { &C::c, pcb };\n' +
+    '  out(c.*arr[0] + c.*arr[1]);\n' +
+    '  return 0;\n' +
+    '}\n';
+  assert.equal(runLogged(body, 'es5').log, expected);
+  assert.equal(runLogged(body, 'es6').log, expected);
+});
+
+test('pointers to members: diagnostics', function () {
+  function errors(text) {
+    var result = compile({ inputs: ['main.cpp'], platform: 'node', readFile: function () { return text; } });
+    return result.diagnostics._items.filter(function (d) { return d.severity === 'error'; })
+      .map(function (d) { return d.message; });
+  }
+  assert.deepEqual(errors('struct A { int a; }; struct Z { int z; };\nint main() { A a; int Z::*p = &Z::z; return a.*p; }'),
+    ['pointer to member of type \'int Z::*\' cannot be applied to an object of type \'A\'']);
+  assert.deepEqual(errors('struct A { int a; };\nint main() { A a; int x = 0; return a.*x; }'),
+    ['right hand operand to \'.*\' has non-pointer-to-member type \'int\'']);
+  assert.deepEqual(errors('struct A { int a; }; struct B : A {};\nint main() { int A::*p = &A::a; int B::*q = p; int A::*r = q; return 0; }'),
+    ['cannot initialize a variable of type \'int A::*\' with an lvalue of type \'int B::*\'']);
+});

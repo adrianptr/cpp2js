@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
+  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
 };
 
 /** The source of the 64-bit integer library, without comments (D-083). */
@@ -193,6 +193,32 @@ var HELPERS = {
   $pcast: [
     'function $pcast(p, f) {',
     '  return p.a === null ? p : new $Ptr(f(p.get()));',
+    '}'
+  ],
+  // Pointers to members are `{k: property, s: [subobject properties]}` (or null).
+  $mobj: [
+    'function $mobj(o, p) {',
+    '  var i;',
+    '  for (i = 0; i < p.s.length; i++) {',
+    '    o = o[p.s[i]];',
+    '  }',
+    '  return o;',
+    '}'
+  ],
+  $mcall: [
+    'function $mcall(o, p, args) {',
+    '  var t = $mobj(o, p);',
+    '  return t[p.k].apply(t, args);',
+    '}'
+  ],
+  $mcast: [
+    'function $mcast(p, s) {',
+    '  return p === null ? null : { k: p.k, s: s.concat(p.s) };',
+    '}'
+  ],
+  $meq: [
+    'function $meq(a, b) {',
+    '  return a === b || (a !== null && b !== null && a.k === b.k && a.s.join() === b.s.join());',
     '}'
   ],
   // `delete[] p` for objects with destructors, last element first.

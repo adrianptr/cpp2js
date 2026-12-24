@@ -170,8 +170,10 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   declaration (D-089).
 - [x] Multiple (non-virtual) inheritance: subobjects for the secondary bases (D-090).
 - [x] Virtual base classes: one shared subobject per complete object (D-091).
-- [ ] Class-feature gaps reported as errors today: pointers to members, objects declared in
-  `for`/condition/`case` without destructors.
+- [x] Pointers to members: data and functions, `.*` and `->*`, conversions to derived classes (D-092).
+- [ ] Pointers to overloaded member functions, to members of anonymous unions, and to members of
+  template-ids (`X<int>::*`); deduction of member pointer types in templates.
+- [ ] Objects declared in `for`/condition/`case` without destructors.
 
 ## Phase 8 — Printer, minifier, source maps
 
@@ -323,3 +325,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-24** — Destructors of temporaries and of objects of static storage duration (D-089).
 - **2026-12-24** — Multiple inheritance with subobjects for secondary bases (D-090); comparison of pointers to a class and its base.
 - **2026-12-24** — Virtual base classes (D-091).
+- **2026-12-24** — Pointers to members (D-092).

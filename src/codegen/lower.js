@@ -409,7 +409,7 @@ Lowering.prototype.zeroValue = function (type, range) {
   if (this.isDataPointer(t)) {
     return this.nil();
   }
-  if (T.isPointer(t) || T.isReference(type)) {
+  if (T.isPointer(t) || T.isReference(type) || T.isMemberPointer(t)) {
     return J.literal(null);
   }
   if (recordOfType(t)) {
@@ -457,7 +457,7 @@ Lowering.prototype.isSupportedObjectType = function (type) {
   if (T.isIntegral(t) || T.isEnum(t)) {
     return true;
   }
-  return T.isFloating(t) || T.isPointer(t);
+  return T.isFloating(t) || T.isPointer(t) || T.isMemberPointer(t);
 };
 
 Lowering.prototype._globalVariable = function (decl) {
