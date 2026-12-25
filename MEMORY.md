@@ -2620,3 +2620,16 @@ Discarded: keeping all bindings in `include/` (hard to move); a manifest file pe
 enough); a package manager in cpp2js (the `--isystem` flag is enough, npm can ship the directories).
 Open: more Node modules (`http`, `crypto`, `events`, `stream`), more DOM (canvas, forms, `fetch` options), Electron
 `Menu`/`Tray`/`contextBridge`; callbacks are limited to three arguments.
+
+### D-119 — Binding packages as external libraries: `-L` and `-l` (owner request)
+Owner request: the binding packages will live outside the project one day; they must join the compilation the way
+external libraries do for a compiler, and `bindings/README.md` must explain this and the installation (nothing about it
+in the main README while they are internal).
+Decision: new options `-L <dir>` (library search path, repeatable, attachable `-Ldir`) and `-l <name>` (use a library,
+repeatable, `-lname`). `src/libraries.js` resolves each name to an `include` directory looking for `name`,
+`cpp2js-name` (and `@cpp2js/name` in `node_modules`) in: the `-L` directories, `CPP2JS_LIBRARY_PATH` (PATH-style),
+`./node_modules`, then the shipped `bindings/`. Not found: error `cannot find library 'name'`. The directories join the
+system include paths (like `--isystem`, D-118). The shipped packages stay automatic (no option needed) while they are
+internal, and also work with `-l`. API: `options.libraries`, `options.libraryPaths`.
+Discarded: requiring `-l` for the shipped packages (breaks existing programs and tests); a manifest or registry file;
+loading library code at run time (the packages are headers only, so there is nothing to link).

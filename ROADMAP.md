@@ -230,6 +230,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Binding header `<es6>`: includes `<es5>`, adds ES2015+ APIs (D-025, D-118): promises in `<js>`, `fetch`, `classList`.
 - [x] Node.js binding headers `<node/fs>`, `<node/path>`, `<node/os>`, `<node/process>`, `<node/child_process>` (D-025, D-118). Open: more modules (`http`, `crypto`, `stream`, `events`, ...).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.
+- [x] `-L <dir>` / `-l <name>`: external binding packages found like linker libraries; `bindings/README.md` explains the external future and the installation (D-119).
 - [x] Binding packages are self-contained under `bindings/<name>/` (include, test, README), movable to their own repositories; `--isystem` (D-118).
 - [x] Diagnostics for binding headers used with an incompatible target or platform (D-025): `#error` in each header.
 

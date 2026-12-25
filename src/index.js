@@ -21,6 +21,7 @@ var linker = require('./bundler/link');
 var SourceMapBuilder = require('./sourcemap/source-map').SourceMapBuilder;
 var path = require('path');
 var SYSTEM_INCLUDE_DIR = require('./preprocessor/preprocessor').SYSTEM_INCLUDE_DIR;
+var resolveLibraries = require('./libraries').resolveLibraries;
 var defaultSystemIncludePaths = require('./preprocessor/preprocessor').defaultSystemIncludePaths;
 
 /**
@@ -58,6 +59,7 @@ function compile(options) {
     errorLimit: typeof options.errorLimit === 'number' ? options.errorLimit : 0
   });
   var readFile = options.readFile || readFileUtf8;
+  var libraryDirs = resolveLibraries(options, diagnostics);
   var sources = [];
   var units = [];
   var files = [];
@@ -66,6 +68,11 @@ function compile(options) {
   var program;
   var stdOptions;
 
+  if (libraryDirs.length) {
+    // `-l <name>`: the include directories of the libraries become system include paths.
+    options = Object.create(options);
+    options.isystem = (options.isystem || []).concat(libraryDirs);
+  }
   try {
     compileUnits(options, diagnostics, readFile, sources, units);
   } catch (err) {

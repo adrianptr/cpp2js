@@ -35,6 +35,8 @@ var OPTIONS = {
   '--embed-std': { key: 'embedStd', kind: 'flag' },
   '--std-out': { key: 'stdOut', kind: 'value' },
   '-I': { key: 'includePaths', kind: 'value', list: true },
+  '-L': { key: 'libraryPaths', kind: 'value', list: true },
+  '-l': { key: 'libraries', kind: 'value', list: true },
   '--isystem': { key: 'isystem', kind: 'value', list: true },
   '-D': { key: 'macros', kind: 'value', list: true, macro: 'define' },
   '-U': { key: 'macros', kind: 'value', list: true, macro: 'undefine' },
@@ -51,7 +53,7 @@ var OPTIONS = {
 };
 
 // Short options whose value may be attached (`-Idir`).
-var ATTACHABLE = ['-o', '-I', '-D', '-U'];
+var ATTACHABLE = ['-o', '-I', '-D', '-U', '-L', '-l'];
 
 var IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -75,6 +77,8 @@ function createDefaultOptions() {
     stdOut: null,
     includePaths: [],
     isystem: [],
+    libraryPaths: [],
+    libraries: [],
     macros: [],
     check: false,
     warningsAsErrors: false,
