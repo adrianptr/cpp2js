@@ -201,6 +201,10 @@ Sema.prototype._isSpecialMember = function (decl) {
   }
   if (decl.name === 'operator=' && params.length === 1) {
     selfRef = params[0];
+    // By value, as in copy-and-swap, it is a copy assignment operator too (C++11 12.8/17).
+    if (!T.isReference(selfRef) && selfRef.unqualified === this.types.record(record)) {
+      return 'copy-assign';
+    }
     if (T.isReference(selfRef) && selfRef.referee.unqualified === this.types.record(record)) {
       return selfRef.kind === T.TypeKind.LVALUE_REF ? 'copy-assign' : 'move-assign';
     }

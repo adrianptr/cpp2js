@@ -1373,3 +1373,32 @@ test('dynamic_cast on pointers and references (output of g++)', function () {
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('a by-value operator= is the copy assignment operator', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <algorithm>\n' +
+    'struct Buf{int*d; Buf():d(new int(1)){} Buf(const Buf&o):d(new int(*o.d)){puts("copy");} Buf(Buf&&o):d(o.d){o.d=new int(0);puts("move");} ~Buf(){delete d;} Buf&operator=(Buf o){std::swap(d,o.d);puts("assign");return *this;}};\n' +
+    'struct W{Buf b; int n;}; struct D:Buf{int k;};\n' +
+    'struct V{int x; V&operator=(V o){x=o.x+100;return *this;}};\n' +
+    'struct H{V v;};\n' +
+    'int main(){ W a,b; *a.b.d=5; b=a; *a.b.d=6; printf("%d %d\\n",*b.b.d,*a.b.d); b=std::move(a); printf("%d %d\\n",*b.b.d,*a.b.d);\n' +
+    'D x,y; *x.d=9; y=x; printf("%d\\n",*y.d); y=std::move(x); printf("%d %d\\n",*y.d,*x.d);\n' +
+    'H h,i; h.v.x=1; i=h; printf("%d %d\\n",i.v.x,h.v.x); }\n';
+  var expected = 'copy\nassign\n5 6\nmove\nassign\n6 0\ncopy\nassign\n9\nmove\nassign\n9 0\n101 1\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});
+
+test('non-variadic templates are more specialized than variadic ones', function () {
+  var text = '#include <cstdio>\n' +
+    'template<class T> void f(T){puts("one");}\n' +
+    'template<class...T> void f(T...){puts("pack");}\n' +
+    'template<class T,class...R> void g(T,R...){puts("head");}\n' +
+    'template<class...R> void g(R...){puts("all");}\n' +
+    'template<class T> void h(T*){puts("ptr");}\n' +
+    'template<class...T> void h(T...){puts("hpack");}\n' +
+    'int main(){int x=0; f(1); f(1,2); f(); g(1); g(1,2); g(); h(&x); h(x); h(&x,&x);}\n';
+  var expected = 'one\npack\npack\nhead\nhead\nall\nptr\nhpack\nhpack\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

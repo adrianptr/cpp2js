@@ -101,10 +101,12 @@ function specialKind(decl) {
   } else if (decl.name !== 'operator=') {
     return null;
   }
-  if (!p || decl.params.length !== 1 || !T.isReference(p.type)) {
+  if (!p || decl.params.length !== 1 || (decl.methodKind === 'constructor' && !T.isReference(p.type))) {
     return null;
   }
-  t = p.type.referee.unqualified || p.type.referee;
+  // `operator=(T)`, by value, is a copy assignment operator too.
+  t = T.isReference(p.type) ? p.type.referee : p.type;
+  t = t.unqualified || t;
   if (!T.isRecord(t) || names.canonical(t.decl) !== names.canonical(rec)) {
     return null;
   }
@@ -588,6 +590,17 @@ Lowering.prototype._baseCall = function (base, fn, args, target) {
     this.methodName(fn)), 'call'), [target || J.thisExpr()].concat(args));
 };
 
+/** The argument an implicit assignment passes on: a copy when `operator=` takes it by value. */
+Lowering.prototype._assignSource = function (rec, kind, special, src) {
+  var param = special.params && special.params[0];
+  var ctor;
+  if (kind !== 'copy-assign' && kind !== 'move-assign' || !param || T.isReference(param.type)) {
+    return src;
+  }
+  ctor = (kind === 'move-assign' && findSpecial(rec, 'move')) || findSpecial(rec, 'copy');
+  return ctor ? J.call(J.member(this.newObject(rec), this.methodName(ctor)), [src]) : src;
+};
+
 /** Default initialization of a base class subobject. */
 Lowering.prototype._baseDefault = function (base, range, target) {
   var ctor = this._defaultConstructor(base);
@@ -999,7 +1012,8 @@ Lowering.prototype._implicitMember = function (decl) {
         (kind === 'move' && findSpecial(base, 'move')) || findSpecial(base, 'copy') :
         (kind === 'move-assign' && findSpecial(base, 'move-assign')) ||
         findSpecial(base, 'copy-assign');
-      stmts.push(J.exprStmt(self._baseCall(base, special, [self.baseTarget(rec, index, o)],
+      stmts.push(J.exprStmt(self._baseCall(base, special,
+        [self._assignSource(base, kind, special, self.baseTarget(rec, index, o))],
         self.baseTarget(rec, index))));
     });
     fieldsOf(rec).forEach(function (f) {
@@ -1020,7 +1034,8 @@ Lowering.prototype._implicitMember = function (decl) {
       } else {
         special = (kind === 'move-assign' && findSpecial(fr, 'move-assign')) ||
           findSpecial(fr, 'copy-assign');
-        stmts.push(J.exprStmt(J.call(J.member(field, self.methodName(special)), [src])));
+        stmts.push(J.exprStmt(J.call(J.member(field, self.methodName(special)),
+          [self._assignSource(fr, kind, special, src)])));
       }
     });
   }

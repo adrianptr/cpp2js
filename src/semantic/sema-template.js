@@ -774,18 +774,41 @@ Sema.prototype._deducibleFrom = function (target, source) {
   var self = this;
   var tp = target.pattern;
   var sp = source.pattern;
+  var tn;
+  var sn;
+  var targetPack;
+  var sourcePack;
+  var t;
+  var rest;
   var i;
-  if (!tp || !sp || tp.type.params.length !== sp.type.params.length) {
+  if (!tp || !sp) {
     return false;
   }
-  for (i = 0; i < tp.type.params.length; i++) {
-    // A parameter without template parameters cannot be deduced from a dependent one: `(optional<T>, nullopt_t)`
-    // is more specialized than `(optional<T>, const U &)`.
-    if (!self.isDependentType(tp.type.params[i]) && self.isDependentType(sp.type.params[i])) {
+  tn = tp.type.params.length;
+  sn = sp.type.params.length;
+  function isPack(type) {
+    return !!type && self._isPackPlaceholder(T.removeReference(type).unqualified);
+  }
+  targetPack = isPack(tp.type.params[tn - 1]);
+  sourcePack = isPack(sp.type.params[sn - 1]);
+  // A trailing pack accepts any number of parameters, but cannot be deduced into a single one, so a template
+  // without it is the more specialized (14.8.2.4/8, /11).
+  if (targetPack ? sn < tn - 1 : sourcePack || tn !== sn) {
+    return false;
+  }
+  for (i = 0; i < sn; i++) {
+    rest = targetPack && i >= tn - 1;
+    t = tp.type.params[rest ? tn - 1 : i];
+    if (sourcePack && i === sn - 1 && !rest) {
       return false;
     }
-    if (self._match(T.removeReference(tp.type.params[i]).unqualified,
-        T.removeReference(sp.type.params[i]).unqualified, deduced, true)) {
+    // A parameter without template parameters cannot be deduced from a dependent one: `(optional<T>, nullopt_t)`
+    // is more specialized than `(optional<T>, const U &)`.
+    if (!self.isDependentType(t) && self.isDependentType(sp.type.params[i])) {
+      return false;
+    }
+    if (self._match(T.removeReference(t).unqualified, T.removeReference(sp.type.params[i]).unqualified,
+        rest ? deduced.slice() : deduced, true)) {
       return false;
     }
   }
