@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 25 / 28  |
+| 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
 | 10  | Runtime, standard library, JS bindings  | In progress  | 17 / 20  |
-| 11  | Quality, documentation, release         | In progress  | 5 / 12   |
+| 11  | Quality, documentation, release         | In progress  | 9 / 14   |
 
-**Overall: 135 / 149 items done.**
+**Overall: 141 / 151 items done.**
 
 ---
 
@@ -213,7 +213,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `<ostream>`, `<iostream>`, `<iomanip>`, `<initializer_list>`, `<iterator>`, `<vector>`, `<functional>` (function
   objects), `<algorithm>`, `<numeric>`, `<istream>` (`cin`), `<sstream>`, `<map>`, `<set>`, `<array>`, `<deque>`, `<list>`, `<stack>`,
   `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. `<exception>`, `<stdexcept>`, `<string_view>`, `<fstream>` (D-123), `<cassert>`, `<optional>`, `<bitset>` (D-124), `<variant>`, `<ctime>`, `<regex>` (D-125). Next: `<thread>`/`<mutex>` ... (D-017 order).
-  Open: `for (x : {1, 2})` does not use `initializer_list` yet. Braced lists as function arguments work (D-129).
+  `auto x = {a, b}` and `for (x : {a, b})` deduce `initializer_list` (D-134); braced function arguments work (D-129).
 - [x] Exceptions: `throw`, `try`/`catch` (by type, base class, `...`, rethrow), unwinding through the destructor
   `finally` blocks, uncaught exceptions end the program like `std::terminate`; `<exception>`, `<stdexcept>`;
   `at()` of the containers throws `out_of_range` (D-112). Open: function-try-blocks, `noexcept` checks,
@@ -245,6 +245,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   the differences.
 - [x] End-to-end tests over the `examples/` programs (D-128).
 - [x] `dynamic_cast` (D-010, D-133).
+- [x] First test campaign against g++ (D-134).
+- [ ] Further campaign batches against g++ in areas not covered yet.
 - [x] Usage guide for every CLI flag in `README.md`.
 - [x] Documentation of the supported C++ subset and its limits (`docs/cpp-support.md`, D-130).
 - [x] Truncate bit-fields to their width; `main(int argc, char **argv)`; 64-bit `va_arg` (D-131).
@@ -371,3 +373,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — Bit-field truncation, `main(argc, argv)`, 64-bit `va_arg` (D-131).
 - **2026-12-25** — `v...` functions of `<cstdio>`; fixed lost declarations in `extern "C"` functions and classes defined with a declarator (D-132).
 - **2026-12-25** — Core gaps closed: friend definitions, rounding, braced `new`, `std::tie`/`bind`, qualified members, inherited constructors, C memory and input functions, `constexpr` calls, `dynamic_cast` (D-133).
+- **2026-12-25** — First test campaign against g++: variadic ordering, by-value `operator=`, `initializer_list` deduction and temporaries, `char` containers, formatting and library fixes (D-134).

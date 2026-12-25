@@ -63,7 +63,6 @@ The compiler stops with an error on these.
 | Feature | Note or workaround |
 | ------- | ------------------ |
 | `typeid`, `std::type_info` | Use virtual functions. |
-| `auto x = {1, 2};`, `for (int v : {1, 2})` | Name the type: `std::vector<int>` or an array. |
 | Ref-qualified overloads (`f() &` and `f() &&`) | Reported as ambiguous. |
 | `reinterpret_cast` that changes the layout behind a pointer, pointer to integer | |
 | Pointer to an overloaded member function | Give the functions different names. |
@@ -73,6 +72,9 @@ The compiler stops with an error on these.
 | Function-try-blocks, user-defined literals | |
 | Out-of-class definition of a nested class (`struct O::I {}`) | Define it inside the outer class. |
 | C++14 and later (generic lambdas, ...) | Only the library additions listed below. |
+
+When `auto x = {a, b}` or `for (x : {a, b})` holds objects with destructors, the array behind the list is never
+destroyed.
 
 Some of these are only detected while JavaScript is generated, so `--check`, which stops after the type checks,
 can accept a program that a normal run rejects.

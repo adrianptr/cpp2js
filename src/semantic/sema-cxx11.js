@@ -39,6 +39,44 @@ Sema.prototype.containsAuto = function (type) {
 };
 
 /**
+ * The `std::initializer_list<T>` a braced list stands for when its type is deduced: every element
+ * has to give the same `T`.
+ *
+ * @returns {?Object} A stand-in expression of that type, or null after an error.
+ */
+Sema.prototype._bracedListValue = function (list) {
+  var std = this.globalNamespace.scope.lookupLocal('std')[0];
+  var tmpl = std && std.scope && std.scope.lookupLocal('initializer_list')[0];
+  var element = null;
+  var type;
+  var i;
+  if (!tmpl || !tmpl.templateKind) {
+    this.error('deducing a type from a braced initializer list requires <initializer_list>',
+      list.range);
+    return null;
+  }
+  for (i = 0; i < list.inits.length; i++) {
+    type = list.inits[i].type && T.removeReference(list.inits[i].type);
+    if (!type) {
+      break;
+    }
+    type = T.isArray(type) ? this.types.pointer(type.element) : T.isFunction(type) ?
+      this.types.pointer(type) : type.unqualified;
+    if (element && element !== type) {
+      break;
+    }
+    element = type;
+  }
+  if (!element || i < list.inits.length) {
+    this.error('cannot deduce one element type for \'std::initializer_list\' from this braced list',
+      list.range);
+    return null;
+  }
+  return this._expr('ConstructExpr', list.range, {}, this.parser.instantiateClassTemplate(tmpl,
+    [{ kind: 'type', type: element }], list.range), 'prvalue');
+};
+
+/**
  * Deduces the type of a variable declared with `auto` from its
  * initializer (C++11 7.1.6.4, as template argument deduction): `auto`
  * drops references and top-level cv and decays arrays and functions;
@@ -54,18 +92,23 @@ Sema.prototype.deduceAuto = function (declared, init, name, range) {
   var deduced;
   var binding;
   if (init.kind === 'InitListExpr') {
+    // `auto x = {a, b}` is a std::initializer_list (C++11 7.1.6.4/6): deduction goes on as if
+    // the initializer were a value of that type.
     if (init.isBracedCopy) {
-      this.error('deducing \'auto\' from a braced initializer list requires ' +
-        'std::initializer_list, which is not supported yet', init.range);
-      return null;
+      init = this._bracedListValue(init);
+      if (!init) {
+        return null;
+      }
     }
     // N3922 (applied by GCC and Clang in C++11 mode): auto x{e} is e's type.
-    if (init.inits.length !== 1) {
-      this.error('initializer for variable \'' + name + '\' with type \'auto\' contains ' +
-        'multiple expressions', init.range);
-      return null;
+    if (init.kind === 'InitListExpr') {
+      if (init.inits.length !== 1) {
+        this.error('initializer for variable \'' + name + '\' with type \'auto\' contains ' +
+          'multiple expressions', init.range);
+        return null;
+      }
+      init = init.inits[0];
     }
-    init = init.inits[0];
   }
   if (!init.type || T.isVoid(init.type)) {
     this.error('variable \'' + name + '\' has incomplete type \'void\'', range);
@@ -277,11 +320,11 @@ Sema.prototype.actOnRangeForHeader = function (node, spec, declarator, rangeExpr
     return false;
   }
   if (rangeExpr.kind === 'InitListExpr') {
-    this.error('iterating over a braced initializer list requires std::initializer_list, ' +
-      'which is not supported yet', rangeExpr.range);
-    return false;
+    rangeExpr.isBracedCopy = true;
   }
-  node.rangeVar = this._hiddenVariable('__range', autoRef, rangeExpr, range);
+  // A braced list is kept by value: the initializer_list is the range variable itself.
+  node.rangeVar = this._hiddenVariable('__range', rangeExpr.kind === 'InitListExpr' ? autoValue : autoRef,
+    rangeExpr, range);
   if (!node.rangeVar) {
     return false;
   }

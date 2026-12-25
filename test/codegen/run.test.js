@@ -1431,3 +1431,30 @@ test('the array behind an initializer_list is destroyed', function () {
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('auto and range-for deduce std::initializer_list from a braced list', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <string>\n' +
+    '#include <vector>\n' +
+    'int main(){ auto a={1,2,3}; auto b={2.5}; auto c{7}; int s=0; for(int x:a)s+=x; for(auto x:{4,5})s+=x; for(const auto&n:{std::string("a"),std::string("bc")}) s+=(int)n.size()*100; for(const char*p:{"x","y"}) printf("%s",p); std::vector<int> v(a); printf(" %d %d %.1f %d %d\\n",s,(int)a.size(),*b.begin(),c,(int)v.size()); }\n';
+  var expected = 'xy 315 3 2.5 7 3\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});
+
+test('containers of char keep their elements as characters', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <vector>\n' +
+    '#include <stack>\n' +
+    '#include <deque>\n' +
+    '#include <queue>\n' +
+    '#include <cstdlib>\n' +
+    '#include <algorithm>\n' +
+    'int cmp(const void*a,const void*b){return *(const char*)a-*(const char*)b;}\n' +
+    'int main(){ std::vector<char> v; char c=\'b\'; v.push_back(c); v.push_back(\'a\'); v.insert(v.begin(),\'z\'); v.resize(5); v[3]=\'d\'; v[4]=\'c\'; std::vector<char> w(2); std::sort(v.begin(),v.end()); for(char x:v) printf("%c",x); printf(" %d %d",(int)w.size(),w[1]);\n' +
+    'std::stack<char> s; s.push(c); s.push(\'q\'); printf(" %c",s.top()); std::deque<char> d; d.push_back(\'1\'); d.push_front(\'0\'); printf(" %c%c",d[0],d[1]); std::queue<char> q; q.push(c); printf(" %c",q.front());\n' +
+    'std::vector<const char*> p; p.push_back("hi"); printf(" %s",p[0]); char raw[]="dcab"; qsort(raw,4,1,cmp); printf(" %s\\n",raw); }\n';
+  var expected = 'abcdz 2 0 q 01 b hi abcd\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

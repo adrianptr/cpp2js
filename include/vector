@@ -19,8 +19,9 @@ template<class T> class vector {
     __js__("$destroyRange(%0, %1, %2);" : : (a), (from), (to));
   }
   // A new element is built on the heap (`new`) so that no destructor runs for it when the function returns.
-  void __push(const T &v) { T *e = new T(v); __js__("%0.push(%1.get());" : : (a), (e)); }
-  void __insert_at(size_t pos, const T &v) { T *e = new T(v); __js__("%0.splice(%1, 0, %2.get());" : : (a), (pos), (e)); }
+  // `e` is passed as `void *`: a `char *` operand would arrive as a JavaScript string.
+  void __push(const T &v) { T *e = new T(v); __js__("%0.push(%1.get());" : : (a), ((const void *)e)); }
+  void __insert_at(size_t pos, const T &v) { T *e = new T(v); __js__("%0.splice(%1, 0, %2.get());" : : (a), (pos), ((const void *)e)); }
 
 public:
   typedef T value_type;
@@ -45,7 +46,7 @@ public:
   vector() { __js__("%0 = [];" : "=" (a)); }
   explicit vector(size_t n) {
     __js__("%0 = [];" : "=" (a));
-    for (size_t i = 0; i < n; ++i) { T *e = new T(); __js__("%0.push(%1.get());" : : (a), (e)); }
+    for (size_t i = 0; i < n; ++i) { T *e = new T(); __js__("%0.push(%1.get());" : : (a), ((const void *)e)); }
   }
   vector(size_t n, const T &v) {
     __js__("%0 = [];" : "=" (a));
@@ -108,7 +109,7 @@ public:
   void resize(size_t n) {
     size_t s = size();
     if (n < s) { __destroy(n, s); __js__("%0.length = %1;" : : (a), (n)); }
-    else { for (; s < n; ++s) { T *e = new T(); __js__("%0.push(%1.get());" : : (a), (e)); } }
+    else { for (; s < n; ++s) { T *e = new T(); __js__("%0.push(%1.get());" : : (a), ((const void *)e)); } }
   }
   void resize(size_t n, const T &v) {
     size_t s = size();
@@ -135,10 +136,10 @@ public:
 
   // --- modifiers ----------------------------------------------------
   void push_back(const T &v) { __push(v); }
-  void push_back(T &&v) { T *e = new T(static_cast<T &&>(v)); __js__("%0.push(%1.get());" : : (a), (e)); }
+  void push_back(T &&v) { T *e = new T(static_cast<T &&>(v)); __js__("%0.push(%1.get());" : : (a), ((const void *)e)); }
   template<class... Args> void emplace_back(Args &&... args) {
     T *e = new T(static_cast<Args &&>(args)...);
-    __js__("%0.push(%1.get());" : : (a), (e));
+    __js__("%0.push(%1.get());" : : (a), ((const void *)e));
   }
   void pop_back() { size_t n = size(); __destroy(n - 1, n); __js__("%0.pop();" : : (a)); }
   void clear() { __destroy(0, size()); __js__("%0.length = 0;" : : (a)); }
@@ -163,7 +164,7 @@ public:
   template<class... Args> iterator emplace(const_iterator pos, Args &&... args) {
     size_t i = (size_t)(pos - begin());
     T *e = new T(static_cast<Args &&>(args)...);
-    __js__("%0.splice(%1, 0, %2.get());" : : (a), (i), (e));
+    __js__("%0.splice(%1, 0, %2.get());" : : (a), (i), ((const void *)e));
     return __at(i);
   }
   iterator erase(const_iterator pos) {

@@ -1017,7 +1017,7 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
     deduce the same `auto`;
   - **`auto x{e}` deduces e's type** (N3922, applied by GCC and Clang
     also in C++11 mode); `auto x = {e}` would need
-    `std::initializer_list` and is rejected for now;
+    `std::initializer_list` and is rejected for now (*superseded* by D-134);
   - `auto` is rejected in parameters, non-static members and typedefs;
     `auto f()` without a trailing return type is an error (deduced
     return types are C++14); parameters are visible in trailing return
@@ -1041,7 +1041,8 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   `__range` and `__range + N` for arrays (`rangeKind: 'array'`), member
   functions `begin()`/`end()` when the class has both (`'member'`), or
   free functions found by argument-dependent lookup only (`'adl'`).
-  Braced lists as ranges need `std::initializer_list` and are rejected.
+  Braced lists as ranges need `std::initializer_list` and are rejected
+  (*superseded* by D-134: they are deduced as `initializer_list` now).
 - **Reason**: code generation gets every operation already resolved
   (overloaded `!=`, `++`, `*` included).
 
@@ -2816,3 +2817,17 @@ a compile error. Workers may later be offered as a message-passing binding.
 - Compiler faults found on the way: member overload resolution ignored the non-template and more-specialized
   rules; partial specializations on `T C::*` never matched; a program whose only pointer was null missed `$nil`.
 
+### D-134 — First test campaign against g++
+
+- **Status**: Accepted (part of the plan the owner chose for D-133).
+- **Method**: small programs compiled with `g++ -std=c++11` and with cpp2js (es5 and es6, Node); their outputs
+  must be equal. Each fault found gets a test in `test/codegen/run.test.js`.
+- **Braced lists with a deduced type** (`auto x = {a, b}`, `for (x : {a, b})`): the list becomes a
+  `std::initializer_list<T>`, instantiated by the semantic analysis; range-for keeps it by value. **Discarded**:
+  treating a braced range as a plain array (`auto l = {...}` would still need the class). Known limit: the backing
+  array of such a list is never destroyed.
+- **`__js__` operands**: a `char *` arrives as a JavaScript string, so templates that need the pointer itself
+  (container insertion) pass it as `const void *`.
+- **Other faults fixed**: partial ordering between variadic and non-variadic templates; `operator=(T)` by value
+  is a copy assignment operator; arrays behind `initializer_list` arguments are destroyed; `%f` from 1e21 on;
+  `std::make_tuple` decay; `numeric_limits::digits10`.

@@ -38,8 +38,8 @@ test('reports invalid uses of auto', function () {
   assert.deepEqual(errorsOf('auto x = 1, y = 2.0;'),
     ['\'auto\' deduced as \'int\' in declaration of \'x\' and deduced as \'double\' in ' +
       'declaration of \'y\'']);
-  assert.deepEqual(errorsOf('auto il = {1, 2};'), ['deducing \'auto\' from a braced initializer ' +
-    'list requires std::initializer_list, which is not supported yet']);
+  assert.deepEqual(errorsOf('auto il = {1, 2};'),
+    ['deducing a type from a braced initializer list requires <initializer_list>']);
   assert.deepEqual(errorsOf('auto *bad = 3;'),
     ['variable \'bad\' with type \'auto *\' has incompatible initializer of type \'int\'']);
   assert.deepEqual(errorsOf('void f(auto x);'), ['\'auto\' not allowed in function prototype']);
@@ -103,8 +103,7 @@ test('reports invalid ranges', function () {
   assert.deepEqual(errorsOf('void f(int n) { for (int z : n) {} }'),
     ['invalid range expression of type \'int\'; no viable \'begin\' function available']);
   assert.deepEqual(errorsOf('void f() { for (int w : {1, 2}) {} }'),
-    ['iterating over a braced initializer list requires std::initializer_list, which is not ' +
-      'supported yet']);
+    ['deducing a type from a braced initializer list requires <initializer_list>']);
   assert.deepEqual(errorsOf('extern int a[];\nvoid f() { for (int x : a) {} }'),
     ['cannot use incomplete type \'int []\' as a range']);
   assert.deepEqual(errorsOf('void f() { int a[2]; for (int *x : a) {} }'),
