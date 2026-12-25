@@ -1097,3 +1097,20 @@ test('a program whose only pointer is null includes its definition', function ()
   assert.equal(run(text, 'es5'), 3);
   assert.equal(run(text, 'es6'), 3);
 });
+
+test('the v... functions of <cstdio> print the arguments that are left, as g++ does', function () {
+  var text = '#include <cstdio>\n#include <cstdarg>\n#include <cstring>\n' +
+    'int f(const char *expected, const char *fmt, ...) { va_list a; va_start(a, fmt);\n' +
+    ' char b[32]; int skipped = va_arg(a, int); va_list c; va_copy(c, a);\n' +
+    ' int n = std::vsnprintf(b, sizeof b, fmt, a); char d[32]; std::vsprintf(d, fmt, c);\n' +
+    ' va_end(a); va_end(c);\n' +
+    ' return skipped == 9 && n == (int)std::strlen(expected) && !std::strcmp(b, expected) && !std::strcmp(d, b); }\n' +
+    'int main() { return f("1-x-5000000000", "%d-%s-%lld", 9, 1, "x", 5000000000LL); }';
+  ['es5', 'es6'].forEach(function (target) {
+    var result = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (file) { return file === 'main.cpp' ? text : fs.readFileSync(file, 'utf8'); } });
+    var sandbox = { process: { exitCode: undefined } };
+    vm.runInNewContext(result.files[0].contents, sandbox);
+    assert.equal(sandbox.process.exitCode, 1);
+  });
+});

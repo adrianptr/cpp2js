@@ -247,7 +247,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Documentation of the supported C++ subset and its limits (`docs/cpp-support.md`, D-130).
 - [x] Truncate bit-fields to their width; `main(int argc, char **argv)`; 64-bit `va_arg` (D-131).
 - [ ] Rounding of ties in `printf` and streams (D-130).
-- [ ] Close the gaps found while documenting (D-130): the `v...` functions of `<cstdio>`, assignment through `std::tie`,
+- [ ] Close the gaps found while documenting (D-130): assignment through `std::tie`,
   `std::bind` with member functions, inheriting constructors, `obj.Base::member`, `malloc`/`free`/`qsort` and
   `scanf`, calls of `constexpr` functions in constant expressions.
 - [ ] Contribution guide (`CONTRIBUTING.md`).

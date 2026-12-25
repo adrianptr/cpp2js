@@ -88,21 +88,15 @@ inline FILE *__stdout() { static FILE f = {1}; return &f; }
 inline FILE *__stderr() { static FILE f = {2}; return &f; }
 inline FILE *__stdin() { static FILE f = {0}; return &f; }
 
-inline int printf(const char *fmt, ...) {
-  va_list ap; va_start(ap, fmt);
-  void *s = __io::format(fmt, ap.__args, 0);
-  __io::write(1, s);
-  return __io::length(s);
-}
-inline int fprintf(FILE *f, const char *fmt, ...) {
-  va_list ap; va_start(ap, fmt);
-  void *s = __io::format(fmt, ap.__args, 0);
+// The `v...` functions take the arguments not read yet from a `va_list`.
+inline int vfprintf(FILE *f, const char *fmt, va_list ap) {
+  void *s = __io::format(fmt, ap.__args, ap.__pos);
   __io::write(f->fd, s);
   return __io::length(s);
 }
-inline int snprintf(char *buf, size_t n, const char *fmt, ...) {
-  va_list ap; va_start(ap, fmt);
-  void *s = __io::format(fmt, ap.__args, 0);
+inline int vprintf(const char *fmt, va_list ap) { return vfprintf(__stdout(), fmt, ap); }
+inline int vsnprintf(char *buf, size_t n, const char *fmt, va_list ap) {
+  void *s = __io::format(fmt, ap.__args, ap.__pos);
   int len = __io::length(s);
   if (n > 0) {
     size_t i = 0;
@@ -111,13 +105,28 @@ inline int snprintf(char *buf, size_t n, const char *fmt, ...) {
   }
   return len;
 }
-inline int sprintf(char *buf, const char *fmt, ...) {
-  va_list ap; va_start(ap, fmt);
-  void *s = __io::format(fmt, ap.__args, 0);
+inline int vsprintf(char *buf, const char *fmt, va_list ap) {
+  void *s = __io::format(fmt, ap.__args, ap.__pos);
   int len = __io::length(s);
   for (int i = 0; i < len; ++i) { buf[i] = (char)__io::charAt(s, i); }
   buf[len] = 0;
   return len;
+}
+inline int printf(const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  return vprintf(fmt, ap);
+}
+inline int fprintf(FILE *f, const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  return vfprintf(f, fmt, ap);
+}
+inline int snprintf(char *buf, size_t n, const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  return vsnprintf(buf, n, fmt, ap);
+}
+inline int sprintf(char *buf, const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  return vsprintf(buf, fmt, ap);
 }
 inline int puts(const char *s) {
   __io::write(1, __js__<void *>("%0 + '\\n'" : (s)));
@@ -133,4 +142,5 @@ inline int fflush(FILE *) { return 0; }
 #define stderr (std::__stderr())
 #define stdin (std::__stdin())
 using std::FILE; using std::printf; using std::fprintf; using std::snprintf; using std::sprintf;
+using std::vprintf; using std::vfprintf; using std::vsnprintf; using std::vsprintf;
 using std::puts; using std::fputs; using std::putchar; using std::fputc; using std::putc; using std::fflush;

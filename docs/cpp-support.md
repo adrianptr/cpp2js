@@ -103,7 +103,6 @@ Known gaps:
 - No `<atomic>`, `<complex>`, `<forward_list>`, `<future>`, `<new>`, `<typeinfo>`.
 - `<cstdlib>` has no `malloc`, `calloc`, `free`, `qsort`, `bsearch`, `atexit` or `getenv`: use `new`/`delete` and
   `std::sort`.
-- `<cstdio>` has no `vprintf`, `vsnprintf` or the other `v...` functions.
 - `<cstdio>` is for output: no `scanf`, `getchar`, `fgets` or `fopen`. Read with `std::cin`; use `<fstream>` for
   files.
 - `std::bind` takes up to three bound arguments and is called with up to three; it does not accept member function
