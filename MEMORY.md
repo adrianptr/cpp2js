@@ -2474,3 +2474,12 @@ Tests compare against output recorded from g++ (`test/stdlib/cases/`).
 `sort` is a stable insertion sort, O(n^2)); `<deque>` wraps a `vector` (`push_front` is O(n)) — alternative discarded:
 a ring buffer, because element pointers of `vector` are `$Ptr` into one JS array and the wrapper reuses them for free;
 `<stack>`, `<queue>`, `priority_queue` are adapters; `make/push/pop/sort_heap`, `is_heap` are in `<algorithm>`.
+
+### D-108 — Library: hash containers and smart pointers
+
+`<__hashtable>`: separate chaining plus a doubly linked list of nodes in insertion order, so iteration is
+insertion-ordered (the standard leaves the order unspecified; tests therefore only compare order-independent
+results). `std::hash` is in `<functional>` (integers, pointers, floating point) and, for `string`, in `<string>`
+(djb2 over char codes). `<memory>` has `unique_ptr` (move only), `shared_ptr`/`weak_ptr` with a virtual control
+block (`__ctrl`), `make_unique`, `make_shared`; no custom deleter for `shared_ptr`, no `enable_shared_from_this`,
+no array forms. `shared_ptr` exposes `p`/`c` publicly because `friend class weak_ptr<T>;` is not parsed yet.

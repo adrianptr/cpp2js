@@ -219,3 +219,11 @@ test('implicit conversion through a constructor template (pair<A,B> to pair<cons
 test('<array>, <deque>, <list>, <stack>, <queue>, heap algorithms (as g++)', function () {
   sameAsGpp('sequences');
 });
+
+test('<unordered_map>, <unordered_set>, std::hash (as g++)', function () {
+  sameAsGpp('unordered');
+});
+
+test('<memory>: unique_ptr, shared_ptr, weak_ptr, make_unique, make_shared (as g++)', function () {
+  sameAsGpp('memory');
+});

@@ -210,7 +210,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,
   `<ostream>`, `<iostream>`, `<iomanip>`, `<initializer_list>`, `<iterator>`, `<vector>`, `<functional>` (function
   objects), `<algorithm>`, `<numeric>`, `<istream>` (`cin`), `<sstream>`, `<map>`, `<set>`, `<array>`, `<deque>`, `<list>`, `<stack>`,
-  `<queue>`. Next: `<unordered_map>`, `<unordered_set>`, `<memory>`, `std::function`/`bind`, `<tuple>`, `<chrono>`, `<random>`, `<stdexcept>` (needs exceptions) ... (D-017 order).
+  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`. Next: `std::function`/`bind`, `<tuple>`, `<chrono>`, `<random>`, `<stdexcept>` (needs exceptions) ... (D-017 order).
   Open: a braced list as a function argument (`f({1, 2})`) and `for (x : {1, 2})` do not use
   `initializer_list` yet.
 - [ ] Template features left for the standard library (D-066): template template
@@ -341,3 +341,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — `<vector>`, `<algorithm>`, `<numeric>`, `<iterator>`, `<initializer_list>` (D-105); fixes in template caching, ADL, implicit special members.
 - **2026-12-25** — `<istream>`/`cin`, `<sstream>`, `<map>`, `<set>` over an AVL tree (D-106); fixes: nested classes were never lowered, nested classes of different templates collided, template constructors in implicit conversions.
 - **2026-12-25** — `<array>`, `<deque>`, `<list>`, `<stack>`, `<queue>`/`priority_queue`, heap algorithms (D-107).
+- **2026-12-25** — `<unordered_map>`, `<unordered_set>`, `std::hash`, `<memory>` (D-108). Open front-end gap: `friend class X<T>;` (a friend template-id) is not parsed.

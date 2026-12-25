@@ -8,6 +8,7 @@
 #include <cstring>
 #include <type_traits>
 #include <utility>
+#include <functional>
 
 namespace std {
 
@@ -309,4 +310,12 @@ inline double stod(const string &s, size_t *pos = 0) {
   return r;
 }
 inline float stof(const string &s, size_t *pos = 0) { return (float)stod(s, pos); }
+
+template<> struct hash<basic_string<char> > {
+  size_t operator()(const basic_string<char> &s) const {
+    unsigned int h;
+    __js__("var h = 5381, i, t = %1; for (i = 0; i < t.length; i++) { h = (((h << 5) + h) ^ t.charCodeAt(i)) >>> 0; } %0 = h;" : "=" (h) : (s.__js()));
+    return h;
+  }
+};
 }

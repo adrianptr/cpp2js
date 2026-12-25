@@ -29,4 +29,23 @@ template<> struct less<void> {
 template<> struct greater<void> {
   template<class A, class B> bool operator()(const A &a, const B &b) const { return a > b; }
 };
+
+template<class T> struct hash;
+#define CPP2JS_HASH_INT(T) template<> struct hash<T> { size_t operator()(T v) const { return (size_t)v; } };
+CPP2JS_HASH_INT(bool)
+CPP2JS_HASH_INT(char)
+CPP2JS_HASH_INT(signed char)
+CPP2JS_HASH_INT(unsigned char)
+CPP2JS_HASH_INT(short)
+CPP2JS_HASH_INT(unsigned short)
+CPP2JS_HASH_INT(int)
+CPP2JS_HASH_INT(unsigned int)
+CPP2JS_HASH_INT(long)
+CPP2JS_HASH_INT(unsigned long)
+CPP2JS_HASH_INT(long long)
+CPP2JS_HASH_INT(unsigned long long)
+#undef CPP2JS_HASH_INT
+template<class T> struct hash<T *> { size_t operator()(T *p) const { return (size_t)(p ? 1 : 0); } };
+template<> struct hash<double> { size_t operator()(double v) const { return (size_t)(int)(v * 1000003.0); } };
+template<> struct hash<float> { size_t operator()(float v) const { return (size_t)(int)(v * 1000003.0f); } };
 }

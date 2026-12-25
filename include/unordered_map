@@ -1,0 +1,78 @@
+// <unordered_map> for cpp2js: unordered_map and unordered_multimap over <__hashtable>.
+// Iteration follows insertion order (the order is unspecified by the standard).
+#pragma once
+#include <__hashtable>
+#include <initializer_list>
+namespace std {
+
+template<class K, class V, class H = hash<K>, class E = equal_to<K> > class unordered_map {
+public:
+  typedef K key_type;
+  typedef V mapped_type;
+  typedef pair<const K, V> value_type;
+  typedef size_t size_type;
+private:
+  struct KeyOf { const K &operator()(const value_type &v) const { return v.first; } };
+  typedef __hashtable<K, value_type, KeyOf, H, E> table;
+  table t;
+  typedef typename table::node node;
+public:
+  typedef __hash_iterator<value_type, value_type &, value_type *> iterator;
+  typedef __hash_iterator<value_type, const value_type &, const value_type *> const_iterator;
+  unordered_map() {}
+  unordered_map(initializer_list<value_type> l) { for (const value_type *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }
+  template<class It> unordered_map(It a, It b) { for (; a != b; ++a) { t.insert_unique(*a); } }
+  iterator begin() { return iterator(t.head); }
+  iterator end() { return iterator(0); }
+  const_iterator begin() const { return const_iterator(t.head); }
+  const_iterator end() const { return const_iterator(0); }
+  bool empty() const { return t.count == 0; }
+  size_t size() const { return t.count; }
+  V &operator[](const K &k) {
+    node *n = t.find(k);
+    if (!n) { n = t.insert_unique(value_type(k, V())).first; }
+    return n->value.second;
+  }
+  V &at(const K &k) { return t.find(k)->value.second; }
+  const V &at(const K &k) const { return t.find(k)->value.second; }
+  pair<iterator, bool> insert(const value_type &v) {
+    pair<node *, bool> r = t.insert_unique(v);
+    return pair<iterator, bool>(iterator(r.first), r.second);
+  }
+  template<class It> void insert(It a, It b) { for (; a != b; ++a) { t.insert_unique(*a); } }
+  void insert(initializer_list<value_type> l) { for (const value_type *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }
+  template<class... Args> pair<iterator, bool> emplace(Args &&... args) { return insert(value_type(static_cast<Args &&>(args)...)); }
+  iterator erase(iterator it) { node *n = it.n->next; t.erase_node(it.n); return iterator(n); }
+  size_t erase(const K &k) { return t.erase_key(k); }
+  void clear() { t.clear(); }
+  void swap(unordered_map &o) { t.swap(o.t); }
+  iterator find(const K &k) { return iterator(t.find(k)); }
+  const_iterator find(const K &k) const { return const_iterator(t.find(k)); }
+  size_t count(const K &k) const { return t.count_of(k); }
+  size_t bucket_count() const { return t.nb; }
+  void reserve(size_t n) { if (n > t.nb) { t.rehash(n); } }
+};
+
+template<class K, class V, class H = hash<K>, class E = equal_to<K> > class unordered_multimap {
+public:
+  typedef K key_type;
+  typedef V mapped_type;
+  typedef pair<const K, V> value_type;
+private:
+  struct KeyOf { const K &operator()(const value_type &v) const { return v.first; } };
+  typedef __hashtable<K, value_type, KeyOf, H, E> table;
+  table t;
+  typedef typename table::node node;
+public:
+  typedef __hash_iterator<value_type, value_type &, value_type *> iterator;
+  iterator begin() { return iterator(t.head); }
+  iterator end() { return iterator(0); }
+  bool empty() const { return t.count == 0; }
+  size_t size() const { return t.count; }
+  iterator insert(const value_type &v) { return iterator(t.insert_equal(v)); }
+  size_t erase(const K &k) { return t.erase_key(k); }
+  void clear() { t.clear(); }
+  iterator find(const K &k) { return iterator(t.find(k)); }
+  size_t count(const K &k) const { return t.count_of(k); }
+};
+}

@@ -1,0 +1,123 @@
+// The hash table under unordered_map, unordered_set and their multi variants (cpp2js internal header).
+// Separate chaining: buckets are singly linked lists; a node keeps insertion links so iteration is simple.
+#pragma once
+#include <cstddef>
+#include <functional>
+#include <iterator>
+#include <utility>
+namespace std {
+
+template<class V> struct __hnode {
+  V value;
+  size_t h;
+  __hnode *chain;   // next in bucket
+  __hnode *next;    // next in iteration order
+  __hnode *prev;
+  __hnode(const V &v) : value(v), h(0), chain(0), next(0), prev(0) {}
+};
+
+template<class V, class Ref, class Ptr> class __hash_iterator {
+public:
+  typedef V value_type;
+  typedef int difference_type;
+  typedef Ptr pointer;
+  typedef Ref reference;
+  typedef forward_iterator_tag iterator_category;
+  __hnode<typename remove_const<V>::type> *n;
+  __hash_iterator() : n(0) {}
+  __hash_iterator(__hnode<typename remove_const<V>::type> *x) : n(x) {}
+  template<class R, class P> __hash_iterator(const __hash_iterator<V, R, P> &o) : n(o.n) {}
+  Ref operator*() const { return n->value; }
+  Ptr operator->() const { return &n->value; }
+  __hash_iterator &operator++() { n = n->next; return *this; }
+  __hash_iterator operator++(int) { __hash_iterator c = *this; n = n->next; return c; }
+  bool operator==(const __hash_iterator &o) const { return n == o.n; }
+  bool operator!=(const __hash_iterator &o) const { return n != o.n; }
+};
+
+template<class K, class V, class KeyOf, class Hash, class Eq> class __hashtable {
+public:
+  typedef __hnode<V> node;
+  node **buckets;
+  size_t nb;
+  node *head;
+  node *tail;
+  size_t count;
+  Hash hasher;
+  Eq eq;
+
+  __hashtable() : buckets(0), nb(0), head(0), tail(0), count(0), hasher(), eq() { rehash(8); }
+  __hashtable(const __hashtable &o) : buckets(0), nb(0), head(0), tail(0), count(0), hasher(o.hasher), eq(o.eq) {
+    rehash(o.nb);
+    for (node *p = o.head; p; p = p->next) { insert_node(new node(p->value), true); }
+  }
+  ~__hashtable() { clear(); delete[] buckets; }
+  __hashtable &operator=(const __hashtable &o) {
+    if (this != &o) { clear(); for (node *p = o.head; p; p = p->next) { insert_node(new node(p->value), true); } }
+    return *this;
+  }
+  void rehash(size_t n) {
+    node **nbk = new node *[n];
+    for (size_t i = 0; i < n; ++i) { nbk[i] = 0; }
+    for (node *p = head; p; p = p->next) { size_t b = p->h % n; p->chain = nbk[b]; nbk[b] = p; }
+    delete[] buckets;
+    buckets = nbk; nb = n;
+  }
+  node *find_node(const K &k, size_t h) const {
+    for (node *p = buckets[h % nb]; p; p = p->chain) {
+      if (p->h == h && eq(KeyOf()(p->value), k)) { return p; }
+    }
+    return 0;
+  }
+  node *find(const K &k) const { return find_node(k, hasher(k)); }
+  // Links a new node; `multi` allows an equal key to exist.
+  node *insert_node(node *n, bool multi) {
+    n->h = hasher(KeyOf()(n->value));
+    if (count + 1 > nb) { rehash(nb * 2); }
+    size_t b = n->h % nb;
+    n->chain = buckets[b]; buckets[b] = n;
+    n->prev = tail; n->next = 0;
+    if (tail) { tail->next = n; } else { head = n; }
+    tail = n; ++count;
+    return n;
+  }
+  pair<node *, bool> insert_unique(const V &v) {
+    node *e = find(KeyOf()(v));
+    if (e) { return pair<node *, bool>(e, false); }
+    return pair<node *, bool>(insert_node(new node(v), false), true);
+  }
+  node *insert_equal(const V &v) { return insert_node(new node(v), true); }
+  void erase_node(node *n) {
+    node **pp = &buckets[n->h % nb];
+    while (*pp != n) { pp = &(*pp)->chain; }
+    *pp = n->chain;
+    if (n->prev) { n->prev->next = n->next; } else { head = n->next; }
+    if (n->next) { n->next->prev = n->prev; } else { tail = n->prev; }
+    --count;
+    delete n;
+  }
+  size_t erase_key(const K &k) {
+    size_t c = 0;
+    node *p = find(k);
+    while (p) { erase_node(p); ++c; p = find(k); }
+    return c;
+  }
+  size_t count_of(const K &k) const {
+    size_t c = 0, h = hasher(k);
+    for (node *p = buckets[h % nb]; p; p = p->chain) { if (p->h == h && eq(KeyOf()(p->value), k)) { ++c; } }
+    return c;
+  }
+  void clear() {
+    while (head) { node *n = head; head = head->next; delete n; }
+    tail = 0; count = 0;
+    for (size_t i = 0; i < nb; ++i) { buckets[i] = 0; }
+  }
+  void swap(__hashtable &o) {
+    node **b = buckets; buckets = o.buckets; o.buckets = b;
+    size_t t = nb; nb = o.nb; o.nb = t;
+    node *x = head; head = o.head; o.head = x;
+    x = tail; tail = o.tail; o.tail = x;
+    t = count; count = o.count; o.count = t;
+  }
+};
+}
