@@ -1858,8 +1858,8 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 - **Known limits**: references bound to temporaries (`const T &r = T();`) and range-`for` ranges are not
   destroyed (lifetime extension); the order in which the operands of an operator are created follows the
   lowering, not g++'s right-to-left; by-value parameters are destroyed by the callee, before the caller's
-  full-expression ends (unspecified in C++11); `D(2);` as a statement is parsed as a declaration
-  (front end, see ROADMAP).
+  full-expression ends (unspecified in C++11); `D(2);` as a statement was parsed as a declaration
+  (fixed, see D-093).
 - **Discarded**: `try`/`finally` around every full-expression (no exceptions yet, and slower); destroying
   temporaries at the end of the enclosing block (wrong order of side effects).
 
@@ -2251,3 +2251,13 @@ To be asked through interactive polls (D-027).
   JavaScript strings map onto each other in bindings; lifetime of C++
   lambdas passed as `js::function` callbacks; which Node.js core modules get
   a header first.
+
+### D-093 — `T(literal);` is an expression statement
+
+- **Decision**: in a block, a statement that starts with a type name followed by `(` and then a token that
+  cannot begin a declarator (anything but an identifier, keyword, `*`, `&`, `&&`, `(`, `::`, `)`) is parsed
+  as an expression (`Parser._isFunctionalCastStatement`). `D(2);` builds a temporary; `D(x);` is still a
+  declaration of `x`, as C++11 6.8 requires.
+- **Reason**: the old rule always chose the declaration, so `D(2);` failed or produced wrong code.
+- **Discarded**: full tentative parsing with backtracking (heavier, and the lookahead rule is enough for
+  the cases that cannot be declarations).

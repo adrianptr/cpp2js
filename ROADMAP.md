@@ -166,8 +166,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Destructors of temporaries (end of the full-expression) and of global, static local and static
   member objects (at program exit) (D-089).
 - [ ] Destructors of temporaries whose lifetime is extended (`const T &r = T();`, range-`for` ranges)
-  and of objects in member initializers; the front end parses a statement such as `D(2);` as a
-  declaration (D-089).
+  and of objects in member initializers (D-089).
+- [x] A statement such as `D(2);` is an expression, not a declaration (D-093).
 - [x] Multiple (non-virtual) inheritance: subobjects for the secondary bases (D-090).
 - [x] Virtual base classes: one shared subobject per complete object (D-091).
 - [x] Pointers to members: data and functions, `.*` and `->*`, conversions to derived classes (D-092).

@@ -771,7 +771,7 @@ test('destructors of temporaries run at the end of the full-expression (as g++)'
     'int byval(D d) { return d.get(); }\n' +
     'int main() {\n' +
     '  out(make(1).get());            // temp destroyed after the statement\n' +
-    '  (void)D(2);\n' +
+    '  D(2);\n' +
     '  int r = take(D(3)) + take(make(4));\n' +
     '  out(r);\n' +
     '  if (make(5).get() > 4) out(50);\n' +

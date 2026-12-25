@@ -122,7 +122,8 @@ Parser.prototype.parseStatement = function () {
         break;
     }
   }
-  if (this.startsDeclSpecifier(0) || this.isKeyword('using') || this.isKeyword('namespace') ||
+  if ((this.startsDeclSpecifier(0) && !this._isFunctionalCastStatement()) ||
+      this.isKeyword('using') || this.isKeyword('namespace') ||
       this.isKeyword('static_assert') || this.isKeyword('template') ||
       (this.isPunct('[') && this.isPunct('[', 1))) {
     return ast.createNode('DeclStmt', this.rangeOf(tok), { decls: this.parseDeclaration() });
@@ -486,3 +487,29 @@ Parser.prototype.parseJsStatement = function () {
   }), this.rangeFrom(keyword));
 };
 
+
+/**
+ * Tells whether the statement starts with `T(` followed by something that
+ * cannot begin a declarator (a literal, for instance): `D(2);` is then an
+ * expression (C++11 6.8), not a declaration.
+ *
+ * @returns {boolean} True for a functional cast or a constructor call.
+ */
+Parser.prototype._isFunctionalCastStatement = function () {
+  var tok = this.peek();
+  var scan;
+  var next;
+  if (tok.kind !== TokenKind.IDENTIFIER && !this.isPunct('::')) {
+    return false;
+  }
+  scan = this._scanQualifiedName(0);
+  if (!scan || scan.error || scan.info.kind !== 'type' || !this.isPunct('(', scan.length)) {
+    return false;
+  }
+  next = this.peek(scan.length + 1);
+  if (next.kind === TokenKind.IDENTIFIER || next.kind === TokenKind.KEYWORD) {
+    return false;
+  }
+  return !(next.kind === TokenKind.PUNCT && (next.value === '*' || next.value === '&' ||
+    next.value === '&&' || next.value === '(' || next.value === '::' || next.value === ')'));
+};
