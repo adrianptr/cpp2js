@@ -197,7 +197,8 @@ Lowering.prototype.fullExpression = function (produce, hasValue) {
     return js;
   }
   steps = list.slice().reverse().map(function (t) {
-    var call = J.call(J.member(J.id(t.name), self.methodName(t.rec.destructor)), []);
+    var call = t.array ? self.helperCall('$dtorArray', [J.id(t.name)]) :
+      J.call(J.member(J.id(t.name), self.methodName(t.rec.destructor)), []);
     return t.guarded ? J.binary('&&', J.id(t.name), J.sequence([call,
       J.assign(J.id(t.name), J.literal(null))])) : call;
   });

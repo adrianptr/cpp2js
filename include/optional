@@ -47,7 +47,7 @@ public:
   void swap(optional &o) { T *t = p; p = o.p; o.p = t; }
 };
 
-template<class T> inline optional<T> make_optional(const T &v) { return optional<T>(v); }
+template<class T> inline optional<T> make_optional(T v) { return optional<T>(v); }
 
 template<class T, class U> inline bool operator==(const optional<T> &a, const optional<U> &b) {
   return a.has_value() == b.has_value() && (!a.has_value() || *a == *b);

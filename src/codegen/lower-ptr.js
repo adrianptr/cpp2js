@@ -673,12 +673,26 @@ Lowering.prototype.initListValue = function (e) {
   var t = unqual(e.type);
   var rec = recordOfType(t);
   if (T.isArray(t)) {
-    return this.arrayValue(t, e, null, e.range);
+    return e.isListBacking ? this.backingArray(t, this.arrayValue(t, e, null, e.range)) :
+      this.arrayValue(t, e, null, e.range);
   }
   if (rec) {
     return this.aggregateValue(rec, e);
   }
   return e.inits.length ? this.expr(e.inits[0]) : this.zeroValue(e.type, e.range);
+};
+
+/** The array behind an initializer_list, registered for destruction with the full-expression. */
+Lowering.prototype.backingArray = function (type, js) {
+  var rec = recordOfType(elementOf(type));
+  var name;
+  if (!this.pending || !this.fn || !rec || !require('./lower-class').needsDestructor(rec)) {
+    return js;
+  }
+  name = this.fn.temp();
+  this.useMember(rec.destructor);
+  this.pending.push({ name: name, rec: rec, array: true, guarded: this.conditional > 0 });
+  return J.assign(J.id(name), js);
 };
 
 /** `src` copied into a new array (implicit copy of an array member). */

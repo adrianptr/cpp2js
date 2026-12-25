@@ -1402,3 +1402,32 @@ test('non-variadic templates are more specialized than variadic ones', function 
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('large fixed values, make_tuple decay and numeric_limits digits10', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <string>\n' +
+    '#include <tuple>\n' +
+    '\n' +
+    '#include <limits>\n' +
+    '#include <iostream>\n' +
+    '#include <iomanip>\n' +
+    'int main(){ printf("%.3f %.0f %f\\n",1e21,-1.2345678901234567e25,9.9999999999999999e22);\n' +
+    'std::cout<<std::fixed<<std::setprecision(2)<<3e30<<std::endl; std::cout<<std::to_string(-4e22)<<std::endl;\n' +
+    'auto t=std::make_tuple(1,"s",2.5); std::cout<<std::get<0>(t)<<std::get<1>(t)<<std::get<2>(t)<<std::endl;\n' +
+    'printf("%d %d %d %d %d\\n",std::numeric_limits<int>::digits10,std::numeric_limits<double>::digits10,std::numeric_limits<float>::max_digits10,std::numeric_limits<long long>::digits10,std::numeric_limits<char>::digits10);}\n';
+  var expected = '1000000000000000000000.000 -12345678901234566097272832 99999999999999991611392.000000\n2999999999999999778178897805312.00\n-40000000000000000000000.000000\n1s2.50\n9 15 9 18 2\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});
+
+test('the array behind an initializer_list is destroyed', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <vector>\n' +
+    '#include <memory>\n' +
+    'int main(){ auto p=std::make_shared<int>(1); std::vector<std::shared_ptr<int>> v={p,p}; printf("%d ",(int)p.use_count());\n' +
+    ' std::vector<std::shared_ptr<int>> w={std::make_shared<int>(2)}; printf("%d ",(int)w[0].use_count());\n' +
+    ' { std::vector<std::shared_ptr<int>> u{p,p,p}; printf("%d ",(int)p.use_count()); } printf("%d\\n",(int)p.use_count()); }\n';
+  var expected = '3 1 6 3\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

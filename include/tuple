@@ -51,7 +51,8 @@ template<size_t I, class... T> inline typename tuple_element<I, tuple<T...> >::t
   return __tget<I>::get(t);
 }
 
-template<class... T> inline tuple<T...> make_tuple(const T &... v) { return tuple<T...>(v...); }
+// By value, so that arrays and functions decay to pointers.
+template<class... T> inline tuple<T...> make_tuple(T... v) { return tuple<T...>(v...); }
 template<class... T> inline tuple<T &...> tie(T &... v) { return tuple<T &...>(v...); }
 
 inline bool operator==(const tuple<> &, const tuple<> &) { return true; }

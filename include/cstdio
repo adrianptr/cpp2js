@@ -44,7 +44,16 @@ inline void *format(const char *fmt, void *args, int from) {
     "  var tie = d >= 0 ? (n * Math.pow(2, d + 1)) % 2 === 1 : n % Math.pow(10, -d) === Math.pow(10, -d) / 2;"
     "  return tie && last % 2 === 1 ? r.slice(0, end) + (last - 1) + r.slice(end + 1) : r;"
     "};"
-    "var fixed = function (n, p) { return even(n.toFixed(p), n, p); };"
+    // toFixed switches to the exponential notation from 1e21 on: the digits of such an integer are
+    // obtained by doubling the decimal form of its mantissa.
+    "var whole = function (n, p) {"
+    "  var e = 0, i, c, d;"
+    "  while (n >= 9007199254740992) { n /= 2; e++; }"
+    "  d = String(n).split('').reverse();"
+    "  while (e--) { for (i = 0, c = 0; i < d.length; i++) { c += d[i] * 2; d[i] = c %% 10; c = c >= 10 ? 1 : 0; } if (c) { d.push(c); } }"
+    "  return d.reverse().join('') + (p ? '.' + new Array(p + 1).join('0') : '');"
+    "};"
+    "var fixed = function (n, p) { return n < 1e21 ? even(n.toFixed(p), n, p) : whole(n, p); };"
     "var exp = function (n, p) { var r = n.toExponential(p); return even(r, n, p - +r.split('e')[1]); };"
     "%0 = f.replace(/%([-+ 0#]*)(\\*|\\d+)?(?:\\.(\\*|\\d+))?(hh|h|ll|l|z|j|t|L)?([diouxXeEfFgGcsp%])/g, function (m, flags, w, p, len, c) {"
     "  var a, s, sign = '', n, pad, neg;"

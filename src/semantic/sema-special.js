@@ -648,6 +648,8 @@ Sema.prototype._initializerListConstruct = function (type, args, style, range) {
   }
   arrayExpr = this._expr('InitListExpr', range, { inits: elements },
     this.types.array(element, elements.length), 'lvalue');
+  // The array is a temporary: its elements are destroyed with the full-expression.
+  arrayExpr.isListBacking = true;
   pointer = this.convertTo(arrayExpr, this.types.pointer(this.types.qualified(element, true,
     false)), 'parameter');
   count = this._expr('IntegerLiteral', range, { value: I.fromNumber(elements.length) },
