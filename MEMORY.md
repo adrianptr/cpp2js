@@ -2322,3 +2322,20 @@ To be asked through interactive polls (D-027).
   that match the pretty text failed, as expected).
 - **Discarded**: regex-based whitespace stripping of the final text (unsafe inside strings); dropping the
   braces of one-statement bodies (small gain, risk with `else`).
+
+### D-099 — Renaming of local identifiers (`--minify`)
+
+- **Decision**: `src/codegen/minify-names.js` renames, on the JavaScript IR just before printing, the
+  parameters, `var`/`let`/`const` variables, function and class declarations and the names of function and
+  class expressions. Scopes are per function (block-scoped `let`/`const` are treated as function-wide, which
+  keeps every reference consistent). A binding gets the shortest name that is not reserved, not a global
+  the subtree refers to, and not the (new) name of an outer binding that the subtree uses; the most used
+  bindings get the shortest names. Property names, object keys, method names and labels are never renamed.
+  Program-level (global) declarations are not renamed, so the future bundler can export by name (D-014).
+- **Inline JavaScript and helpers (D-026)**: `Raw` and `RawStatement` text is scanned for identifier-like
+  words; each word counts as a reference, and a binding it names is frozen. `__js__` operands are the
+  parameters `$0…` of an isolated function, so they stay, as the decision of D-026 anticipated.
+- **Reason**: needs no knowledge of the C++ program and is verified by running the whole runtime test suite
+  with renaming forced on (all behaviour tests passed; only tests matching pretty-printed text failed).
+- **Discarded**: renaming properties (unsafe with `__js__` and extern "JS" objects); per-block scopes
+  (more bookkeeping, little gain).

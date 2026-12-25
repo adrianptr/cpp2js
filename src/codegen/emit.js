@@ -13,6 +13,7 @@ var J = require('./js-ast');
 var Lowering = require('./lower').Lowering;
 var printer = require('./printer');
 var helpers = require('./helpers');
+var renameLocals = require('./minify-names').renameLocals;
 
 /**
  * Statements that run `main()`: on Node.js its result becomes the exit
@@ -83,6 +84,9 @@ function generate(units, options, diagnostics) {
   });
   inner = inner.concat(body, entryPoint(lowering.main, options.platform, !!lowering.helpers.$atexit));
   inner = J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]);
+  if (options.minify) {
+    renameLocals(inner);
+  }
   return options.sourceMap ? printer.printWithMap(inner, options.sourceMap, options) :
     printer.print(inner, options);
 }

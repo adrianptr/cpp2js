@@ -22,12 +22,12 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | In progress  | 16 / 18  |
 | 7   | Lowering and code generation            | Done         | 14 / 14  |
-| 8   | Printer, minifier, source maps          | In progress  | 6 / 9    |
+| 8   | Printer, minifier, source maps          | In progress  | 8 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 96 / 131 items done.**
+**Overall: 98 / 131 items done.**
 
 ---
 
@@ -180,12 +180,12 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 
 - [x] Pretty printer (default output) (D-074).
 - [x] Minifier: whitespace removal (D-098).
-- [ ] Minifier: safe renaming of local identifiers.
+- [x] Minifier: safe renaming of local identifiers (D-099).
 - [x] Source Map v3 generation (VLQ encoding).
 - [x] External `.map` file output.
 - [x] Inline source map output.
 - [x] Source maps tested against known mappings.
-- [ ] Minifier keeps `__js__` code and the names it refers to working (D-026).
+- [x] Minifier keeps `__js__` code and the names it refers to working (D-026) (D-099).
 - [ ] Optional syntax check of `__js__` code with an in-house JS parser (later, D-026).
 
 ## Phase 9 — Bundler

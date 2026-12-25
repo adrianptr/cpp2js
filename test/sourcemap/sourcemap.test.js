@@ -170,7 +170,7 @@ test('minified output is one line without optional spaces and runs the same', fu
     var code = built.result.files[0].contents;
     assert.equal(built.exitCode, 7);
     assert.equal(code.replace(/\n$/, '').indexOf('\n'), -1);
-    assert.ok(/function f\(a\)\{(var|let|const) b=(\$imul|Math\.imul)\(a,2\);return b\+1\|0;\}/.test(code));
+    assert.ok(/function \w+\(\w\)\{(var|let|const) \w=(\$imul|Math\.imul)\(\w,2\);return \w\+1\|0;\}/.test(code));
     assert.ok(!/  |\/\//.test(code));
   });
 });
@@ -181,17 +181,17 @@ test('minified code keeps the spaces that separate tokens', function () {
   var built = buildMin(text);
   var code = built.result.files[0].contents;
   assert.equal(built.exitCode, 3);
-  assert.ok(code.indexOf('return c===5&&d===2?pick(a):0;') >= 0);
+  assert.ok(/return \w===5&&\w===2\?\w\(\w\):0;/.test(code));
 });
 
 test('source map of minified output maps statements by column', function () {
   var built = buildMin(PROGRAM, { sourceMap: 'external' });
   var code = built.result.files[0].contents;
   var mappings = decodeMappings(JSON.parse(built.result.files[1].contents).mappings);
-  var column = code.indexOf('var x=f(3);');
+  var column = code.search(/var \w=\w\(3\);/);
   var m = mappings.filter(function (x) { return x.column === column; })[0];
   assert.ok(m && m.line === 0 && m.sourceLine === 5);
-  column = code.indexOf('return x;');
+  column = code.search(/return \w;\}/);
   m = mappings.filter(function (x) { return x.column === column; })[0];
   assert.ok(m && m.sourceLine === 6);
 });
