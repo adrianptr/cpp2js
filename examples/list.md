@@ -73,22 +73,22 @@ cpp2js list.cpp --platform node -o list.js
   std.strtok = function (s, delim) {
     var $t1;
     if (s.a === null) {
-      s = $s4$next[0];
+      s = $s7$next[0];
     }
     if (s.a === null) {
       return $nil;
     }
     s = s.add(std.strspn(s, delim));
     if (s.get() === 0) {
-      $s4$next[0] = $nil;
+      $s7$next[0] = $nil;
       return $nil;
     }
     var end = s.add(std.strcspn(s, delim));
     if (end.get() !== 0) {
       ($t1 = end, end = $t1.add(1), $t1).set(0 << 24 >> 24);
-      $s4$next[0] = end;
+      $s7$next[0] = end;
     } else {
-      $s4$next[0] = $nil;
+      $s7$next[0] = $nil;
     }
     return s;
   };
@@ -124,8 +124,8 @@ cpp2js list.cpp --platform node -o list.js
       head[0] = next;
     }
   }
-  var $s4$next = [$nil];
-  var $s5$s = [1 >>> 0];
+  var $s7$next = [$nil];
+  var $s8$s = [1 >>> 0];
   var $status = main();
   $runExit();
   process.exitCode = $status;
