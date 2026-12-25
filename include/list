@@ -1,0 +1,133 @@
+// <list> for cpp2js: a doubly linked list.
+#pragma once
+#include <cstddef>
+#include <initializer_list>
+#include <iterator>
+#include <algorithm>
+namespace std {
+
+template<class T> struct __lnode {
+  T value;
+  __lnode *prev;
+  __lnode *next;
+  __lnode(const T &v) : value(v), prev(0), next(0) {}
+};
+
+template<class T, class Ref, class Ptr> class __list_iterator {
+public:
+  typedef T value_type;
+  typedef int difference_type;
+  typedef Ptr pointer;
+  typedef Ref reference;
+  typedef bidirectional_iterator_tag iterator_category;
+  __lnode<T> *n;
+  __lnode<T> *tail;
+  __list_iterator() : n(0), tail(0) {}
+  __list_iterator(__lnode<T> *x, __lnode<T> *t) : n(x), tail(t) {}
+  template<class R, class P> __list_iterator(const __list_iterator<T, R, P> &o) : n(o.n), tail(o.tail) {}
+  Ref operator*() const { return n->value; }
+  Ptr operator->() const { return &n->value; }
+  __list_iterator &operator++() { n = n->next; return *this; }
+  __list_iterator operator++(int) { __list_iterator c = *this; n = n->next; return c; }
+  __list_iterator &operator--() { n = n ? n->prev : tail; return *this; }
+  __list_iterator operator--(int) { __list_iterator c = *this; --*this; return c; }
+  bool operator==(const __list_iterator &o) const { return n == o.n; }
+  bool operator!=(const __list_iterator &o) const { return n != o.n; }
+};
+
+template<class T> class list {
+  typedef __lnode<T> node;
+  node *head;
+  node *tail;
+  size_t count;
+public:
+  typedef T value_type;
+  typedef size_t size_type;
+  typedef T &reference;
+  typedef const T &const_reference;
+  typedef __list_iterator<T, T &, T *> iterator;
+  typedef __list_iterator<T, const T &, const T *> const_iterator;
+  typedef std::reverse_iterator<iterator> reverse_iterator;
+
+  list() : head(0), tail(0), count(0) {}
+  explicit list(size_t n) : head(0), tail(0), count(0) { for (size_t i = 0; i < n; ++i) { push_back(T()); } }
+  list(size_t n, const T &v) : head(0), tail(0), count(0) { for (size_t i = 0; i < n; ++i) { push_back(v); } }
+  list(const list &o) : head(0), tail(0), count(0) { for (node *p = o.head; p; p = p->next) { push_back(p->value); } }
+  list(initializer_list<T> l) : head(0), tail(0), count(0) { for (const T *p = l.begin(); p != l.end(); ++p) { push_back(*p); } }
+  template<class It> list(It a, It b) : head(0), tail(0), count(0) { for (; a != b; ++a) { push_back(*a); } }
+  ~list() { clear(); }
+  list &operator=(const list &o) {
+    if (this != &o) { clear(); for (node *p = o.head; p; p = p->next) { push_back(p->value); } }
+    return *this;
+  }
+  iterator begin() { return iterator(head, tail); }
+  iterator end() { return iterator(0, tail); }
+  const_iterator begin() const { return const_iterator(head, tail); }
+  const_iterator end() const { return const_iterator(0, tail); }
+  reverse_iterator rbegin() { return reverse_iterator(end()); }
+  reverse_iterator rend() { return reverse_iterator(begin()); }
+  bool empty() const { return count == 0; }
+  size_t size() const { return count; }
+  T &front() { return head->value; }
+  T &back() { return tail->value; }
+  const T &front() const { return head->value; }
+  const T &back() const { return tail->value; }
+  void push_back(const T &v) {
+    node *n = new node(v);
+    n->prev = tail;
+    if (tail) { tail->next = n; } else { head = n; }
+    tail = n; ++count;
+  }
+  void push_front(const T &v) {
+    node *n = new node(v);
+    n->next = head;
+    if (head) { head->prev = n; } else { tail = n; }
+    head = n; ++count;
+  }
+  void pop_back() { erase(iterator(tail, tail)); }
+  void pop_front() { erase(iterator(head, tail)); }
+  iterator insert(iterator pos, const T &v) {
+    if (!pos.n) { push_back(v); return iterator(tail, tail); }
+    node *n = new node(v), *at = pos.n;
+    n->next = at; n->prev = at->prev;
+    if (at->prev) { at->prev->next = n; } else { head = n; }
+    at->prev = n; ++count;
+    return iterator(n, tail);
+  }
+  iterator erase(iterator pos) {
+    node *n = pos.n, *nx = n->next;
+    if (n->prev) { n->prev->next = n->next; } else { head = n->next; }
+    if (n->next) { n->next->prev = n->prev; } else { tail = n->prev; }
+    delete n; --count;
+    return iterator(nx, tail);
+  }
+  iterator erase(iterator a, iterator b) { while (a != b) { a = erase(a); } return a; }
+  void clear() { while (head) { node *n = head; head = head->next; delete n; } tail = 0; count = 0; }
+  void remove(const T &v) { for (iterator i = begin(); i != end();) { if (*i == v) { i = erase(i); } else { ++i; } } }
+  template<class P> void remove_if(P p) { for (iterator i = begin(); i != end();) { if (p(*i)) { i = erase(i); } else { ++i; } } }
+  void reverse() {
+    node *p = head;
+    while (p) { node *nx = p->next; p->next = p->prev; p->prev = nx; p = nx; }
+    node *t = head; head = tail; tail = t;
+  }
+  void unique() { for (iterator i = begin(); i != end();) { iterator j = i; ++j; if (j != end() && *i == *j) { erase(j); } else { ++i; } } }
+  template<class C> void sort(C comp) {
+    // insertion into a sorted copy keeps the sort stable
+    list r;
+    for (node *p = head; p; p = p->next) {
+      iterator at = r.begin();
+      while (at != r.end() && !comp(p->value, *at)) { ++at; }
+      r.insert(at, p->value);
+    }
+    swap(r);
+  }
+  void sort() { sort(less<T>()); }
+  void swap(list &o) {
+    node *h = head; head = o.head; o.head = h;
+    node *t = tail; tail = o.tail; o.tail = t;
+    size_t c = count; count = o.count; o.count = c;
+  }
+  void splice(iterator pos, list &o) { for (node *p = o.head; p; p = p->next) { insert(pos, p->value); } o.clear(); }
+  void resize(size_t n) { while (count > n) { pop_back(); } while (count < n) { push_back(T()); } }
+};
+}

@@ -1,0 +1,46 @@
+// <deque> for cpp2js: a vector with insertion at the front (O(n) there).
+#pragma once
+#include <vector>
+namespace std {
+template<class T> class deque {
+  vector<T> v;
+public:
+  typedef T value_type;
+  typedef size_t size_type;
+  typedef T &reference;
+  typedef const T &const_reference;
+  typedef typename vector<T>::iterator iterator;
+  typedef typename vector<T>::const_iterator const_iterator;
+  typedef typename vector<T>::reverse_iterator reverse_iterator;
+  deque() {}
+  explicit deque(size_t n) : v(n) {}
+  deque(size_t n, const T &x) : v(n, x) {}
+  deque(initializer_list<T> l) : v(l) {}
+  template<class It> deque(It a, It b) : v(a, b) {}
+  iterator begin() { return v.begin(); }
+  iterator end() { return v.end(); }
+  const_iterator begin() const { return v.begin(); }
+  const_iterator end() const { return v.end(); }
+  reverse_iterator rbegin() { return v.rbegin(); }
+  reverse_iterator rend() { return v.rend(); }
+  bool empty() const { return v.empty(); }
+  size_t size() const { return v.size(); }
+  T &operator[](size_t i) { return v[i]; }
+  const T &operator[](size_t i) const { return v[i]; }
+  T &at(size_t i) { return v[i]; }
+  T &front() { return v.front(); }
+  T &back() { return v.back(); }
+  const T &front() const { return v.front(); }
+  const T &back() const { return v.back(); }
+  void push_back(const T &x) { v.push_back(x); }
+  void push_front(const T &x) { v.insert(v.begin(), x); }
+  void pop_back() { v.pop_back(); }
+  void pop_front() { v.erase(v.begin()); }
+  iterator insert(iterator p, const T &x) { return v.insert(p, x); }
+  iterator erase(iterator p) { return v.erase(p); }
+  iterator erase(iterator a, iterator b) { return v.erase(a, b); }
+  void clear() { v.clear(); }
+  void resize(size_t n) { v.resize(n); }
+  void swap(deque &o) { v.swap(o.v); }
+};
+}

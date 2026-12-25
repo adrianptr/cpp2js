@@ -1,0 +1,53 @@
+// <array> for cpp2js: a fixed-size array as an aggregate.
+#pragma once
+#include <cstddef>
+#include <iterator>
+#include <algorithm>
+namespace std {
+template<class T, size_t N> struct array {
+  typedef T value_type;
+  typedef size_t size_type;
+  typedef T &reference;
+  typedef const T &const_reference;
+  typedef T *iterator;
+  typedef const T *const_iterator;
+  typedef std::reverse_iterator<iterator> reverse_iterator;
+  typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
+  T __e[N ? N : 1];
+  T &operator[](size_t i) { return __e[i]; }
+  const T &operator[](size_t i) const { return __e[i]; }
+  T &at(size_t i) { return __e[i]; }
+  const T &at(size_t i) const { return __e[i]; }
+  T &front() { return __e[0]; }
+  const T &front() const { return __e[0]; }
+  T &back() { return __e[N - 1]; }
+  const T &back() const { return __e[N - 1]; }
+  T *data() { return __e; }
+  const T *data() const { return __e; }
+  iterator begin() { return __e; }
+  iterator end() { return __e + N; }
+  const_iterator begin() const { return __e; }
+  const_iterator end() const { return __e + N; }
+  const_iterator cbegin() const { return __e; }
+  const_iterator cend() const { return __e + N; }
+  reverse_iterator rbegin() { return reverse_iterator(end()); }
+  reverse_iterator rend() { return reverse_iterator(begin()); }
+  bool empty() const { return N == 0; }
+  size_t size() const { return N; }
+  size_t max_size() const { return N; }
+  void fill(const T &v) { for (size_t i = 0; i < N; ++i) { __e[i] = v; } }
+  void swap(array &o) { for (size_t i = 0; i < N; ++i) { std::swap(__e[i], o.__e[i]); } }
+};
+template<class T, size_t N> inline bool operator==(const array<T, N> &a, const array<T, N> &b) {
+  for (size_t i = 0; i < N; ++i) { if (!(a.__e[i] == b.__e[i])) { return false; } }
+  return true;
+}
+template<class T, size_t N> inline bool operator!=(const array<T, N> &a, const array<T, N> &b) { return !(a == b); }
+template<class T, size_t N> inline bool operator<(const array<T, N> &a, const array<T, N> &b) {
+  for (size_t i = 0; i < N; ++i) {
+    if (a.__e[i] < b.__e[i]) { return true; }
+    if (b.__e[i] < a.__e[i]) { return false; }
+  }
+  return false;
+}
+}

@@ -365,4 +365,47 @@ template<class A, class B> inline bool lexicographical_compare(A f1, A l1, B f2,
   }
   return f1 == l1 && f2 != l2;
 }
+
+// --- heaps ---------------------------------------------------------------
+template<class It, class C> inline void __sift_down(It first, int n, int i, C comp) {
+  for (;;) {
+    int l = 2 * i + 1, r = l + 1, m = i;
+    if (l < n && comp(*(first + m), *(first + l))) { m = l; }
+    if (r < n && comp(*(first + m), *(first + r))) { m = r; }
+    if (m == i) { return; }
+    swap(*(first + i), *(first + m));
+    i = m;
+  }
+}
+template<class It, class C> inline void make_heap(It first, It last, C comp) {
+  int n = (int)(last - first);
+  for (int i = n / 2 - 1; i >= 0; --i) { __sift_down(first, n, i, comp); }
+}
+template<class It> inline void make_heap(It first, It last) { make_heap(first, last, less<void>()); }
+template<class It, class C> inline void push_heap(It first, It last, C comp) {
+  int i = (int)(last - first) - 1;
+  while (i > 0) {
+    int p = (i - 1) / 2;
+    if (!comp(*(first + p), *(first + i))) { break; }
+    swap(*(first + p), *(first + i));
+    i = p;
+  }
+}
+template<class It> inline void push_heap(It first, It last) { push_heap(first, last, less<void>()); }
+template<class It, class C> inline void pop_heap(It first, It last, C comp) {
+  int n = (int)(last - first) - 1;
+  swap(*first, *(first + n));
+  __sift_down(first, n, 0, comp);
+}
+template<class It> inline void pop_heap(It first, It last) { pop_heap(first, last, less<void>()); }
+template<class It, class C> inline void sort_heap(It first, It last, C comp) {
+  while (last - first > 1) { pop_heap(first, last, comp); --last; }
+}
+template<class It> inline void sort_heap(It first, It last) { sort_heap(first, last, less<void>()); }
+template<class It, class C> inline bool is_heap(It first, It last, C comp) {
+  int n = (int)(last - first);
+  for (int i = 1; i < n; ++i) { if (comp(*(first + (i - 1) / 2), *(first + i))) { return false; } }
+  return true;
+}
+template<class It> inline bool is_heap(It first, It last) { return is_heap(first, last, less<void>()); }
 }

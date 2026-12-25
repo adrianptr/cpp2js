@@ -2467,3 +2467,10 @@ with parent links (`erase` and iterators stay valid as in the standard); alterna
 classes, methods and statics used only the nested class name, so `set<int>::KeyOf` and `multiset<int>::KeyOf` collided
 (`_recordPath`); (3) user-defined conversions also consider constructor templates (`pair<A,B>` to `pair<const A,B>`).
 Tests compare against output recorded from g++ (`test/stdlib/cases/`).
+
+### D-107 — Library: sequence containers and adapters
+
+`<array>` is an aggregate over `T __e[N]`; `<list>` a doubly linked list (iterators keep the tail to support `--end()`;
+`sort` is a stable insertion sort, O(n^2)); `<deque>` wraps a `vector` (`push_front` is O(n)) — alternative discarded:
+a ring buffer, because element pointers of `vector` are `$Ptr` into one JS array and the wrapper reuses them for free;
+`<stack>`, `<queue>`, `priority_queue` are adapters; `make/push/pop/sort_heap`, `is_heap` are in `<algorithm>`.

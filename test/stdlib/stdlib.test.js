@@ -215,3 +215,7 @@ test('nested classes of class templates are lowered once per instantiation', fun
 test('implicit conversion through a constructor template (pair<A,B> to pair<const A,B>)', function () {
   assert.equal(code('#include <utility>\nint f(const std::pair<const int, int> &p) { return p.first + p.second; }\nint main() { std::pair<int, int> a(3, 4); return f(a) + f(std::make_pair(1, 1)); }'), 9);
 });
+
+test('<array>, <deque>, <list>, <stack>, <queue>, heap algorithms (as g++)', function () {
+  sameAsGpp('sequences');
+});

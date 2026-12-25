@@ -1,0 +1,21 @@
+// <stack> for cpp2js.
+#pragma once
+#include <deque>
+namespace std {
+template<class T, class C = deque<T> > class stack {
+protected:
+  C c;
+public:
+  typedef T value_type;
+  typedef size_t size_type;
+  stack() {}
+  explicit stack(const C &x) : c(x) {}
+  bool empty() const { return c.empty(); }
+  size_t size() const { return c.size(); }
+  T &top() { return c.back(); }
+  const T &top() const { return c.back(); }
+  void push(const T &x) { c.push_back(x); }
+  void pop() { c.pop_back(); }
+  void swap(stack &o) { c.swap(o.c); }
+};
+}
