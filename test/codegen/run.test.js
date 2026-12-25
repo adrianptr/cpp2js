@@ -1114,3 +1114,25 @@ test('the v... functions of <cstdio> print the arguments that are left, as g++ d
     assert.equal(sandbox.process.exitCode, 1);
   });
 });
+
+test('local variables of extern "C" functions are ordinary locals', function () {
+  var text = 'struct A { int s; A() : s(7) {} };\n' +
+    'extern "C" int f() { A a; int x = 1; static int n = 2; int v[2] = { 3, 4 }; return a.s + x + n + v[1]; }\n' +
+    'extern "C" { int g() { int y = 5; { struct L { int m(int k) { return k; } int m() { return 1; } } l;\n' +
+    ' y += l.m(2) + l.m(); } auto h = [y]() { int z = 1; return y + z; }; return h(); } }\n' +
+    'int main() { return f() * 100 + g(); }';
+  assert.equal(run(text, 'es5'), 1409);
+  assert.equal(run(text, 'es6'), 1409);
+});
+
+test('a class defined together with a declarator is generated', function () {
+  var text = 'struct S { int m() { return 4; } } s;\n' +
+    'typedef struct { int x; } P;\n' +
+    'typedef struct Q { int y; } Q2;\n' +
+    'struct { int k; } v;\n' +
+    'struct C { struct { int k; } a; typedef struct { int z; } T; T t; int f() { a.k = 1; t.z = 3; return a.k + t.z; } };\n' +
+    'int f() { struct L { int m() { return 5; } } l; struct { int z; } w = { 6 }; return l.m() + w.z; }\n' +
+    'int main() { P p = { 1 }; Q2 q = { 2 }; v.k = 3; C c; return s.m() * 1000 + (p.x + q.y + v.k + c.f()) * 100 + f(); }';
+  assert.equal(run(text, 'es5'), 5011);
+  assert.equal(run(text, 'es6'), 5011);
+});

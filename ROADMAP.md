@@ -369,3 +369,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — Usage guide for the CLI flags and documentation of the C++ subset and its limits (D-130); gaps
   found by probing added to Phase 11; write errors reported without a stack trace.
 - **2026-12-25** — Bit-field truncation, `main(argc, argv)`, 64-bit `va_arg` (D-131).
+- **2026-12-25** — `v...` functions of `<cstdio>`; fixed lost declarations in `extern "C"` functions and classes defined with a declarator (D-132).

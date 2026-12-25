@@ -2786,3 +2786,15 @@ a compile error. Workers may later be offered as a message-passing binding.
 - `va_arg` of a 64-bit integer printed 0 (ES5) or threw (ES6): `$tolong` and `$tobig` now hand over a value that
   is already 64-bit.
 
+### D-132 — `v...` functions of `<cstdio>`; declarations lost by `extern "C"` and by class definitions with declarators
+
+- **Status**: Accepted (owner request for `vprintf`, 2026-12-25; the two fixes are defects found the same day).
+- `vprintf`, `vfprintf`, `vsprintf`, `vsnprintf` print the arguments the `va_list` has not read yet; the variadic
+  functions are written over them.
+- The single-declaration form `extern "C" int f() {...}` marked the declarations of the body `extern`, and their
+  definitions vanished from the output. The implied `extern` no longer reaches function bodies.
+- `struct S {...} s;` and `typedef struct {...} P;` generated no class: the parser now keeps the class in the
+  declaration list.
+- **Lesson**: these are basic constructs that no test covered; the examples and unit tests do not show that the
+  language core is complete.
+

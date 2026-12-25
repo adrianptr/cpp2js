@@ -897,6 +897,10 @@ Parser.prototype.parseSimpleDeclaration = function () {
   }
   this.expectSemi(this.sema.scope.kind === 'namespace' || this.sema.scope.kind === 'template' ?
     'after top level declarator' : 'at end of declaration');
+  if (spec.definedRecord) {
+    // `struct S {...} s;` declares the class too.
+    decls.unshift(spec.definedRecord);
+  }
   return decls;
 };
 
@@ -1901,6 +1905,17 @@ Parser.prototype._skipDefinitionRest = function () {
 
 /** Function body: compound statement (step 1: minimal statements). */
 Parser.prototype.parseFunctionBody = function (decl) {
+  // `extern "C" int f() {...}` implies `extern` for `f`, not for the declarations in its body.
+  var unbraced = this._linkageUnbraced;
+  this._linkageUnbraced = false;
+  try {
+    this._parseBody(decl);
+  } finally {
+    this._linkageUnbraced = unbraced;
+  }
+};
+
+Parser.prototype._parseBody = function (decl) {
   var body;
   var self = this;
   this.sema.actOnStartFunctionBody(decl);

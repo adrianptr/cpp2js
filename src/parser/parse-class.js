@@ -89,6 +89,7 @@ Parser.prototype.parseClassSpecifier = function (spec) {
   }
   if (form !== 'reference') {
     spec.tagDecl = decl;
+    spec.definedRecord = form === 'definition' ? decl : null;
   }
   if (form === 'definition') {
     decl.isFinal = isFinal;
@@ -262,7 +263,8 @@ Parser.prototype.parseMemberDeclaration = function (record) {
     this._parseFriend(record, spec);
     return;
   }
-  if (spec.tagDecl && spec.tagDecl.kind === 'RecordDecl' && spec.tagDecl.name &&
+  if (spec.tagDecl && spec.tagDecl.kind === 'RecordDecl' &&
+      (spec.tagDecl.name || (!spec.missingSemi && !this.isPunct(';'))) &&
       spec.tagDecl.parent === record && record.members.indexOf(spec.tagDecl) === -1) {
     // A nested class is lowered with its enclosing class.
     record.members.push(spec.tagDecl);

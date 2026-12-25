@@ -470,7 +470,9 @@ Sema.prototype.declareVariable = function (spec, declarator, type) {
     isConstexpr: !!spec.isConstexpr,
     isThreadLocal: !!spec.isThreadLocal,
     parent: this.currentContext(),
-    linkage: spec.linkage || null
+    // A linkage specification around a function does not reach the variables of its body.
+    linkage: this.scope.kind === ScopeKind.NAMESPACE || this.scope.kind === ScopeKind.CLASS ||
+      spec.storage === 'extern' ? spec.linkage || null : null
   });
   decl.autoSpec = this.containsAuto(type) ? spec : null;
   if (this.scope.kind !== ScopeKind.NAMESPACE && this.scope.kind !== ScopeKind.CLASS &&
