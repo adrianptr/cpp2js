@@ -24,10 +24,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 7   | Lowering and code generation            | Done         | 14 / 14  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
-| 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 1 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 104 / 130 items done.**
+**Overall: 105 / 130 items done.**
 
 ---
 
@@ -205,11 +205,15 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [ ] Memory model helpers (pointers / references).
 - [ ] Per-build generator of obfuscated member names (D-012).
 - [ ] Platform layer: browser, Node.js, mixed contexts such as Electron (D-013).
-- [ ] Standard library headers in JavaScript, most used first (D-017).
+- [~] Standard library headers, written in C++ and transpiled with the program (D-102), most used first
+  (D-017). Done: `<cstddef>`, `<type_traits>`, `<cmath>`/`<math.h>`, `<cstdlib>`, `<climits>`, `<cfloat>`,
+  `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`. Next: `<cstdio>`, `<iostream>`, `<string>`, `<vector>`,
+  `<algorithm>`, `<map>`, `<set>`, ... (see D-017 for the order).
 - [ ] Template features left for the standard library (D-066): template template
-  parameters, non-type parameters of pointer type, conversion function templates,
+  parameters, non-type parameters of pointer type (`template<class T, T v>` done, D-103),
+  conversion function templates,
   explicit specializations of members, out-of-line members of partial specializations.
-- [ ] Usage analysis and dead-code elimination of the standard library.
+- [x] Usage analysis and dead-code elimination of the standard library (D-102).
 - [ ] Separate standard library bundle output.
 - [ ] Flag to embed the standard library bundle in the main output.
 - [ ] Runtime and standard library tests on ES5 and ES6, per platform.
@@ -328,3 +332,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-24** — Multiple inheritance with subobjects for secondary bases (D-090); comparison of pointers to a class and its base.
 - **2026-12-24** — Virtual base classes (D-091).
 - **2026-12-24** — Pointers to members (D-092).
+- **2026-12-25** — Phase 10 started: first standard library headers, dead-code elimination of library code (D-102); argument-dependent lookup for calls and function templates, `template<class T, T v>`, `extern "JS"` inside C++ namespaces (D-103).

@@ -41,6 +41,7 @@ function Lowering(options) {
   this.names = new names.NameTable(options.globalNamespace, options.nameSeed);
   this.names.link = options.link || null;
   this.emitted = {};
+  this.systemDirs = options.systemIncludePaths || [require('../preprocessor/preprocessor').SYSTEM_INCLUDE_DIR];
   this.exportList = [];
   this.globalNamespace = options.globalNamespace;
   // Runtime helpers used by the generated code (emitted once, D-074).
@@ -1019,4 +1020,5 @@ require('./lower-ptr');
 require('./lower-lambda');
 require('./lower-js');
 require('./lower-wide');
+require('./lower-shake');
 require('./lower-expr');

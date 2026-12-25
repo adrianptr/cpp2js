@@ -2375,3 +2375,36 @@ To be asked through interactive polls (D-027).
   the units, not the bodies of template instantiations.
 - **Discarded**: merging the units' ASTs (rewrites `previous` chains, high risk for the existing lowering);
   a dedicated linker output format (the bundle is one IIFE, D-005).
+
+### D-102 — Standard library: transpiled C++ headers and dead-code elimination
+
+- **Decision (owner, 2026-12-25)**: the standard library is written in **C++** under `include/` (the system
+  include directory of the preprocessor) and transpiled together with the program, like any other source;
+  only primitives go through `extern "JS"` (`Math`) and `__js__` (`%`, `parseInt`, ...). `std::string` is a
+  C++ class that holds a JavaScript string (D-044), not a bare JS string.
+  - *Naming*: the JavaScript globals used are declared inside `namespace std { namespace __js { extern "JS" ...` so
+    that they do not pollute the user's namespaces; the integral overloads of `<cmath>` are templates guarded by
+    `enable_if<is_integral<T>>`.
+  - *Dead-code elimination* (`src/codegen/shake.js`, `lower-shake.js`): lowering marks (`std: true`) the
+    statements generated for declarations that come from the system include directory. After lowering,
+    `emit.js` keeps the user's code, statements with side effects, the exports and the entry point as roots and
+    drops every other marked statement that nothing kept refers to. References are found by name: dotted
+    paths (`std.sqrt$double`), property names (members and virtual functions may be called through any object)
+    and the words of inline JavaScript. Members of ES5 prototypes and of ES6 class bodies of library classes are
+    kept only when their name is used. The runtime helpers are decided after the analysis, from the names that
+    the kept code and the helpers themselves use (so `$fround` is absent when no `float` function is kept).
+  - The user's own code is never dropped (the output of a program still contains all its functions).
+- **Reason**: C++ headers exercise the transpiler on real template code and need no special support in the code
+  generator; DCE keeps `#include <cmath>` from costing more than the functions used.
+- **Discarded**: header-only declarations with hand-written JavaScript (typed templates would need special
+  treatment); a bare JS string for `std::string` (no writable `operator[]`, no references to characters; owner's
+  choice of the class over a JS string); dropping unused user code too (surprising in pretty output).
+
+### D-103 — Front-end additions needed by the library
+
+- `template<class T, T v>`: the type of a non-type template parameter may be an earlier type parameter
+  (`Parser._valueParameter` converts the argument to the type given for `T`).
+- *Argument-dependent lookup* for unqualified calls (`f(x)` finds `n::f` when `x` has a type from `n`; an
+  undeclared name is an error only when ADL finds nothing) and for operators; function templates take part
+  (with deduction). Associated namespaces include those of the base classes and of the template arguments.
+- `extern "JS"` names declared inside a C++ namespace use the foreign name only (`std.__js.Math` is `Math`).

@@ -41,6 +41,11 @@ Lowering.prototype.jsRef = function (decl) {
     chain.unshift(p);
     p = p.parent;
   }
+  // C++ namespaces around the foreign declarations (`namespace std { extern "JS" ... }`)
+  // are not part of the JavaScript name.
+  while (chain.length && !chain[0].isJs) {
+    chain.shift();
+  }
   chain.forEach(function (ns) {
     if (ns.jsModule) {
       self.useModule(ns);

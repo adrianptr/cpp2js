@@ -14,6 +14,7 @@ var Lowering = require('./lower').Lowering;
 var printer = require('./printer');
 var helpers = require('./helpers');
 var renameLocals = require('./minify-names').renameLocals;
+var shaker = require('./shake');
 
 /** Where the `extern "C"` symbols go by default, per platform (D-014, D-015). */
 var DEFAULT_EXPORTS = { node: 'exports', browser: 'global', mixed: 'both' };
@@ -42,6 +43,54 @@ function entryPoint(main, platform, runExit) {
     ]);
   }
   return [J.exprStmt(call)].concat(exits);
+}
+
+/** The runtime helpers (and their dependencies) that the words name. */
+function helpersNamed(paths, available) {
+  var found = {};
+  Object.keys(paths).forEach(function (name) {
+    if (available[name] && !found[name]) {
+      found[name] = true;
+      helpers.dependencies(name).forEach(function (dep) {
+        found[dep] = true;
+      });
+    }
+  });
+  return found;
+}
+
+/**
+ * The statements of the program after the unused standard library code was
+ * dropped (D-102): the helpers it needs, the code and the entry point.
+ */
+function program(lowering, body, exportStmts, options) {
+  var runExit = !!lowering.helpers.$atexit;
+  var result;
+  var needed;
+  var entry;
+  var out = [];
+  var settled = function (paths) {
+    var words = [];
+    Object.keys(helpersNamed(paths, helpers.HELPERS)).forEach(function (name) {
+      words = words.concat(shaker.wordsOf(helpers.helperLines(name).join('\n')));
+    });
+    return words;
+  };
+  for (;;) {
+    entry = entryPoint(lowering.main, options.platform, runExit);
+    result = shaker.shake(body, exportStmts.concat(entry), settled);
+    needed = helpersNamed(result.paths, helpers.HELPERS);
+    if (runExit && !needed.$atexit) {
+      runExit = false;
+    } else {
+      break;
+    }
+  }
+  result.commit();
+  Object.keys(needed).sort().forEach(function (name) {
+    out.push(J.rawStmt(helpers.helperLines(name)));
+  });
+  return out.concat(result.body, exportStmts, entry);
 }
 
 /**
@@ -87,10 +136,7 @@ function generate(units, options, diagnostics) {
   }
   exportStmts = lowering.exportStatements(options.exports || DEFAULT_EXPORTS[options.platform] ||
     'global');
-  Object.keys(lowering.helpers).sort().forEach(function (name) {
-    inner.push(J.rawStmt(helpers.helperLines(name)));
-  });
-  inner = inner.concat(body, exportStmts, entryPoint(lowering.main, options.platform, !!lowering.helpers.$atexit));
+  inner = inner.concat(program(lowering, body, exportStmts, options));
   inner = J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]);
   if (options.minify) {
     renameLocals(inner);

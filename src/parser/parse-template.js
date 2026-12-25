@@ -244,7 +244,12 @@ Parser.prototype.parseTemplateParameters = function (open) {
         param.name = declarator.name;
         param.type = this.sema.typeFromDeclarator(this.sema.typeFromSpecifiers(spec),
           declarator);
-        if (!T.isIntegral(param.type) && !T.isEnum(param.type)) {
+        if (T.isRecord(param.type) && param.type.decl.isDependent) {
+          // `template<class T, T v>`: the type is that of an earlier type parameter.
+          param.typeParamIndex = this._typeParameterIndex(params, param.type);
+        }
+        if (param.typeParamIndex === undefined && !T.isIntegral(param.type) &&
+            !T.isEnum(param.type)) {
           this.diagnostics.error('non-type template parameters of type ' +
             this.sema.quote(param.type) + ' are not supported yet', this.rangeFrom(start));
           param.type = this.sema.types.builtin('int');
@@ -269,6 +274,41 @@ Parser.prototype.parseTemplateParameters = function (open) {
   }
   this._checkTemplateParameters(params);
   return params;
+};
+
+/** Index of the type parameter that a dependent parameter type names, or undefined. */
+Parser.prototype._typeParameterIndex = function (params, type) {
+  var i;
+  for (i = 0; i < params.length; i++) {
+    if (params[i].kind === 'type' && params[i].name === type.decl.name) {
+      return i;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * The parameter a non-type argument is converted to: for `template<class T, T v>` the
+ * type is that of the argument given for `T`.
+ */
+Parser.prototype._valueParameter = function (param, args) {
+  var given;
+  var copy;
+  var key;
+  if (param.typeParamIndex === undefined) {
+    return param;
+  }
+  given = args[param.typeParamIndex];
+  copy = {};
+  for (key in param) {
+    if (param.hasOwnProperty(key)) {
+      copy[key] = param[key];
+    }
+  }
+  if (given && given.kind === 'type' && !this.sema.isDependentType(given.type)) {
+    copy.type = given.type;
+  }
+  return copy;
 };
 
 Parser.prototype._checkTemplateParameters = function (params) {
@@ -678,7 +718,8 @@ Parser.prototype.parseTemplateArguments = function (tmpl) {
       param = params[Math.min(args.length, params.length - 1)];
       if (param && param.kind === 'value') {
         expr = this.parseConditionalExpression();
-        arg = expr ? this.sema.nonTypeArgument(param, expr, this.rangeFrom(start)) : null;
+        arg = expr ? this.sema.nonTypeArgument(this._valueParameter(param, args), expr,
+          this.rangeFrom(start)) : null;
       } else if (this.startsTypeId(0)) {
         arg = { kind: 'type', type: this.parseTypeId(), range: this.rangeFrom(start) };
       } else {
@@ -750,8 +791,8 @@ Parser.prototype.completeTemplateArguments = function (tmpl, args, range, deduce
       if (params[i].kind === 'type') {
         arg = { kind: 'type', type: this.parseTypeId() };
       } else {
-        arg = this.sema.nonTypeArgument(params[i], this.parseConditionalExpression(),
-          this.rangeFrom(start));
+        arg = this.sema.nonTypeArgument(this._valueParameter(params[i], out),
+          this.parseConditionalExpression(), this.rangeFrom(start));
       }
     } finally {
       this._restoreState(state);

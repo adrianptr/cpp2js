@@ -569,7 +569,8 @@ Parser.prototype.parsePrimaryExpression = function () {
         return this.parseQualifiedIdExpression();
       }
       this.next();
-      return this.sema.actOnIdExpression(tok.value, this.rangeOf(tok));
+      return this.sema.actOnIdExpression(tok.value, this.rangeOf(tok), undefined,
+        this.isPunct('('));
     case TokenKind.KEYWORD:
       if (tok.value === 'true' || tok.value === 'false') {
         this.next();

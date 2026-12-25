@@ -1,0 +1,39 @@
+// <utility> for cpp2js.
+#pragma once
+#include <type_traits>
+namespace std {
+template<class T> inline typename remove_reference<T>::type &&move(T &&t) {
+  return static_cast<typename remove_reference<T>::type &&>(t);
+}
+template<class T> inline T &&forward(typename remove_reference<T>::type &t) { return static_cast<T &&>(t); }
+template<class T> inline void swap(T &a, T &b) { T t = move(a); a = move(b); b = move(t); }
+
+template<class A, class B> struct pair {
+  typedef A first_type;
+  typedef B second_type;
+  A first;
+  B second;
+  pair() : first(), second() {}
+  pair(const A &a, const B &b) : first(a), second(b) {}
+  template<class U, class V> pair(const pair<U, V> &p) : first(p.first), second(p.second) {}
+  void swap(pair &o) { std::swap(first, o.first); std::swap(second, o.second); }
+};
+template<class A, class B> inline bool operator==(const pair<A, B> &x, const pair<A, B> &y) {
+  return x.first == y.first && x.second == y.second;
+}
+template<class A, class B> inline bool operator!=(const pair<A, B> &x, const pair<A, B> &y) { return !(x == y); }
+template<class A, class B> inline bool operator<(const pair<A, B> &x, const pair<A, B> &y) {
+  return x.first < y.first || (!(y.first < x.first) && x.second < y.second);
+}
+template<class A, class B> inline bool operator>(const pair<A, B> &x, const pair<A, B> &y) { return y < x; }
+template<class A, class B> inline bool operator<=(const pair<A, B> &x, const pair<A, B> &y) { return !(y < x); }
+template<class A, class B> inline bool operator>=(const pair<A, B> &x, const pair<A, B> &y) { return !(x < y); }
+template<class A, class B> inline pair<A, B> make_pair(A a, B b) { return pair<A, B>(a, b); }
+
+namespace rel_ops {
+template<class T> inline bool operator!=(const T &a, const T &b) { return !(a == b); }
+template<class T> inline bool operator>(const T &a, const T &b) { return b < a; }
+template<class T> inline bool operator<=(const T &a, const T &b) { return !(b < a); }
+template<class T> inline bool operator>=(const T &a, const T &b) { return !(a < b); }
+}
+}

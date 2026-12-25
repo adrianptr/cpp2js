@@ -335,7 +335,7 @@ Sema.prototype.evaluateConstantInt64 = function (expr) {
 // ---------------------------------------------------------------------------
 // Names.
 
-Sema.prototype.actOnIdExpression = function (name, range, qualifier) {
+Sema.prototype.actOnIdExpression = function (name, range, qualifier, callFollows) {
   var result;
   if (qualifier && qualifier.isDependent) {
     // `X<T>::value` in a signature pattern: known only at instantiation.
@@ -348,6 +348,16 @@ Sema.prototype.actOnIdExpression = function (name, range, qualifier) {
   var node;
   var functions;
   var templates;
+  if (!result.decls.length && !qualifier && callFollows) {
+    // `f(x)`: argument-dependent lookup may still find `f` (3.4.2).
+    node = this._expr('DeclRefExpr', range, { decl: { kind: 'UnresolvedDecl', name: name,
+      range: range } }, this.types.builtin('void'), 'lvalue');
+    node.candidates = [];
+    node.templateCandidates = [];
+    node.adlName = name;
+    node.qualifier = null;
+    return node;
+  }
   if (!result.decls.length) {
     this.error(qualifier ? 'no member named \'' + name + '\' in ' +
       this.describeQualifier(qualifier) : 'use of undeclared identifier \'' + name + '\'',
@@ -407,6 +417,9 @@ Sema.prototype.actOnIdExpression = function (name, range, qualifier) {
           'lvalue');
       node.candidates = functions;
       node.templateCandidates = templates;
+      if (!qualifier && callFollows) {
+        node.adlName = name;
+      }
       break;
     case 'EnumeratorDecl':
       node = this._expr('DeclRefExpr', range, { decl: decl }, decl.type, 'prvalue');
@@ -1036,6 +1049,7 @@ Sema.prototype.actOnCall = function (callee, args, range) {
   var converted;
   var calleeExpr;
   var failures = [];
+  var adlName;
   var i;
   if (!callee || args.indexOf(null) !== -1) {
     return null;
@@ -1052,6 +1066,17 @@ Sema.prototype.actOnCall = function (callee, args, range) {
       return null;
     }
     return target;
+  }
+  if (callee.kind === 'DeclRefExpr' && callee.adlName) {
+    adlName = callee.adlName;
+    this._addAdlCandidates(callee, args);
+    if (!callee.candidates.length && !callee.templateCandidates.length) {
+      this.error('use of undeclared identifier \'' + adlName + '\'', callee.range);
+      return null;
+    }
+    if (callee.decl.kind === 'UnresolvedDecl') {
+      callee.decl = callee.candidates.length ? callee.candidates[0] : callee.templateCandidates[0];
+    }
   }
   if (callee.kind === 'DeclRefExpr' && callee.candidates) {
     target = this.resolveOverload(this._withTemplateCandidates(callee, args, failures), args,
@@ -1086,6 +1111,18 @@ Sema.prototype.actOnCall = function (callee, args, range) {
   return this._expr('CallExpr', range, { callee: calleeExpr, args: converted,
     'function': target ? target.decl : null }, resultType(fnType.returnType),
     callCategory(fnType.returnType));
+};
+
+/** Adds the functions and templates that argument-dependent lookup finds to a callee. */
+Sema.prototype._addAdlCandidates = function (callee, args) {
+  var adl = this.adlLookup(callee.adlName, args);
+  callee.adlName = null;
+  callee.candidates = uniqueFunctions(callee.candidates.concat(adl.functions));
+  adl.templates.forEach(function (t) {
+    if (callee.templateCandidates.indexOf(t) === -1) {
+      callee.templateCandidates.push(t);
+    }
+  });
 };
 
 /**

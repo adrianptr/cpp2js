@@ -111,46 +111,92 @@ function needsOverload(expr) {
   return !!t && (T.isRecord(t) || T.isEnum(t));
 }
 
-/** Associated namespaces of a class (simplified ADL, 3.4.2). */
+/** Adds the namespace enclosing a class, and those of its bases and template arguments. */
+Sema.prototype._addAssociated = function (type, out, depth) {
+  var self = this;
+  var decl;
+  type = type ? T.removeReference(type) : null;
+  while (type && (T.isPointer(type) || T.isArray(type))) {
+    type = T.isPointer(type) ? type.pointee : type.element;
+  }
+  if (!type || !(T.isRecord(type) || T.isEnum(type)) || depth > 4) {
+    return;
+  }
+  decl = type.decl.parent;
+  while (decl && decl.kind !== 'NamespaceDecl') {
+    decl = decl.parent;
+  }
+  if (decl && out.indexOf(decl) === -1) {
+    out.push(decl);
+  }
+  if (T.isRecord(type)) {
+    (type.decl.bases || []).forEach(function (b) {
+      self._addAssociated(b.type, out, depth + 1);
+    });
+    (type.decl.templateArgs || []).forEach(function (a) {
+      if (a.kind === 'type') {
+        self._addAssociated(a.type, out, depth + 1);
+      }
+    });
+  }
+};
+
+/** Associated namespaces of the argument types (3.4.2). */
 Sema.prototype._associatedNamespaces = function (types) {
   var out = [];
-  types.forEach(function (t) {
-    var decl;
-    t = t ? T.removeReference(t) : null;
-    if (t && T.isPointer(t)) {
-      t = t.pointee;
-    }
-    if (!t || !(T.isRecord(t) || T.isEnum(t))) {
-      return;
-    }
-    decl = t.decl.parent;
-    while (decl && decl.kind !== 'NamespaceDecl') {
-      decl = decl.parent;
-    }
-    if (decl && out.indexOf(decl) === -1) {
-      out.push(decl);
-    }
-  });
+  var self = this;
+  types.forEach(function (t) { self._addAssociated(t, out, 0); });
   return out;
 };
 
 /**
- * Candidate functions named `name` for a call or operator: ordinary
- * unqualified lookup plus the associated namespaces of the argument types.
+ * The functions and function templates named `name` in the namespaces
+ * associated with the arguments (argument-dependent lookup).
+ *
+ * @returns {{functions: Array.<Object>, templates: Array.<Object>}}
  */
-Sema.prototype.adlCandidates = function (name, args) {
-  var found = scopes.lookupUnqualified(this.scope, name).decls.filter(function (d) {
-    return d.kind === 'FunctionDecl' && !d.isMethod;
-  });
+Sema.prototype.adlLookup = function (name, args) {
+  var functions = [];
+  var templates = [];
   var namespaces = this._associatedNamespaces(args.map(function (a) { return a.type; }));
   namespaces.forEach(function (ns) {
     scopes.lookupInNamespace(ns, name).decls.forEach(function (d) {
-      if (d.kind === 'FunctionDecl' && found.indexOf(d) === -1) {
-        found.push(d);
+      if (d.kind === 'FunctionDecl' && !d.isMethod) {
+        functions.push(d);
+      } else if (d.kind === 'TemplateDecl' && d.templateKind === 'function' && !d.isMember &&
+          templates.indexOf(d) === -1) {
+        templates.push(d);
       }
     });
   });
-  return require('./sema-expr').uniqueFunctions(found);
+  return { functions: functions, templates: templates };
+};
+
+/**
+ * Candidate functions named `name` for an operator: ordinary unqualified
+ * lookup plus the associated namespaces of the argument types, with the
+ * function templates that deduce.
+ */
+Sema.prototype.adlCandidates = function (name, args) {
+  var found = scopes.lookupUnqualified(this.scope, name);
+  var functions = found.decls.filter(function (d) {
+    return d.kind === 'FunctionDecl' && !d.isMethod;
+  });
+  var templates = found.decls.filter(function (d) {
+    return d.kind === 'TemplateDecl' && d.templateKind === 'function' && !d.isMember;
+  });
+  var adl = this.adlLookup(name, args);
+  adl.templates.forEach(function (t) {
+    if (templates.indexOf(t) === -1) {
+      templates.push(t);
+    }
+  });
+  functions = require('./sema-expr').uniqueFunctions(functions.concat(adl.functions));
+  if (!templates.length) {
+    return functions;
+  }
+  return this._withTemplateCandidates({ candidates: functions, templateCandidates: templates },
+    args, []);
 };
 
 /**
