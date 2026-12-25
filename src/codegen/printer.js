@@ -114,6 +114,58 @@ function formatNumber(value) {
   return String(value);
 }
 
+var WORD_CHAR = /[A-Za-z0-9_$]/;
+
+/**
+ * Removes the comments and the spaces that are not needed from JavaScript
+ * text written with explicit semicolons and without regular expression
+ * literals (the runtime helpers); string literals are copied as they are.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function compactJs(text) {
+  var out = '';
+  var i = 0;
+  var c;
+  var j;
+  var space;
+  var prev;
+  while (i < text.length) {
+    c = text.charAt(i);
+    if (c === '\'' || c === '"') {
+      j = i + 1;
+      while (j < text.length && text.charAt(j) !== c) {
+        j += text.charAt(j) === '\\' ? 2 : 1;
+      }
+      out += text.slice(i, j + 1);
+      i = j + 1;
+    } else if (c === '/' && text.charAt(i + 1) === '/') {
+      j = text.indexOf('\n', i);
+      i = j < 0 ? text.length : j;
+    } else if (c === '/' && text.charAt(i + 1) === '*') {
+      j = text.indexOf('*/', i + 2);
+      i = j < 0 ? text.length : j + 2;
+      space = true;
+    } else if (/\s/.test(c)) {
+      while (i < text.length && /\s/.test(text.charAt(i))) {
+        i++;
+      }
+      space = true;
+    } else {
+      prev = out.charAt(out.length - 1);
+      if (space && prev && ((WORD_CHAR.test(prev) && WORD_CHAR.test(c)) ||
+          ((c === '+' || c === '-') && prev === c))) {
+        out += ' ';
+      }
+      space = false;
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
 /**
  * @constructor
  * @param {Object} [options] `indent` (default two spaces).
@@ -126,11 +178,16 @@ function Printer(options) {
   // printers; a marker in the text refers to an entry (see `printWithMap`).
   this.locs = (options && options.locs) || null;
   this.mark = null;
+  // Minified output: no indentation, no optional spaces, no line breaks.
+  this.min = !!(options && options.minify);
+  this.sp = this.min ? '' : ' ';
+  this.comma = this.min ? ',' : ', ';
+  this.nl = this.min ? '' : '\n';
 }
 
 /** A printer for a nested body: same settings, one level deeper. */
 Printer.prototype._inner = function () {
-  var inner = new Printer({ indent: this.indentUnit, locs: this.locs });
+  var inner = new Printer({ indent: this.indentUnit, locs: this.locs, minify: this.min });
   inner.level = this.level + 1;
   return inner;
 };
@@ -138,7 +195,7 @@ Printer.prototype._inner = function () {
 Printer.prototype.line = function (text) {
   var pad = '';
   var i;
-  for (i = 0; i < this.level; i++) {
+  for (i = 0; !this.min && i < this.level; i++) {
     pad += this.indentUnit;
   }
   if (this.mark !== null && text !== '') {
@@ -187,8 +244,7 @@ Printer.prototype._expr = function (e) {
       // Left-associative: the right operand needs a strictly higher
       // precedence. Arithmetic under a bitwise or shift operator is
       // parenthesized for clarity: `(a + b) | 0`.
-      return this._operand(e.left, p, e.operator) + ' ' + e.operator + ' ' +
-        this._operand(e.right, p + 1, e.operator);
+      return this._binaryText(e, p);
     case 'UnaryExpression':
       return e.operator + (/^[a-z]/.test(e.operator) ? ' ' : '') +
         this._unaryOperand(e.operator, e.argument);
@@ -196,19 +252,20 @@ Printer.prototype._expr = function (e) {
       return e.prefix ? e.operator + this.expr(e.argument, PREC.UNARY) :
         this.expr(e.argument, PREC.POSTFIX) + e.operator;
     case 'AssignmentExpression':
-      return this.expr(e.left, PREC.POSTFIX) + ' ' + e.operator + ' ' +
+      return this.expr(e.left, PREC.POSTFIX) + this.sp + e.operator + this.sp +
         this.expr(e.right, PREC.ASSIGN);
     case 'ConditionalExpression':
-      return this.expr(e.test, PREC.CONDITIONAL + 1) + ' ? ' +
-        this.expr(e.consequent, PREC.ASSIGN) + ' : ' + this.expr(e.alternate, PREC.ASSIGN);
+      return this.expr(e.test, PREC.CONDITIONAL + 1) + this.sp + '?' + this.sp +
+        this.expr(e.consequent, PREC.ASSIGN) + this.sp + ':' + this.sp +
+        this.expr(e.alternate, PREC.ASSIGN);
     case 'CallExpression':
       return this.expr(e.callee, PREC.CALL) + '(' + e.arguments.map(function (a) {
         return self.expr(a, PREC.ASSIGN);
-      }).join(', ') + ')';
+      }).join(this.comma) + ')';
     case 'NewExpression':
       return 'new ' + this.expr(e.callee, PREC.MEMBER) + '(' + e.arguments.map(function (a) {
         return self.expr(a, PREC.ASSIGN);
-      }).join(', ') + ')';
+      }).join(this.comma) + ')';
     case 'MemberExpression':
       if (e.computed) {
         return this.expr(e.object, PREC.CALL) + '[' + this.expr(e.property, 0) + ']';
@@ -220,21 +277,22 @@ Printer.prototype._expr = function (e) {
     case 'SequenceExpression':
       return e.expressions.map(function (x) {
         return self.expr(x, PREC.ASSIGN);
-      }).join(', ');
+      }).join(this.comma);
     case 'ArrayExpression':
       return '[' + e.elements.map(function (x) {
         return self.expr(x, PREC.ASSIGN);
-      }).join(', ') + ']';
+      }).join(this.comma) + ']';
     case 'ObjectExpression':
       if (!e.properties.length) {
         return '{}';
       }
-      return '{ ' + e.properties.map(function (prop) {
+      return '{' + this.sp + e.properties.map(function (prop) {
         return (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(prop.key) ? prop.key :
-          quoteString(prop.key)) + ': ' + self.expr(prop.value, PREC.ASSIGN);
-      }).join(', ') + ' }';
+          quoteString(prop.key)) + ':' + self.sp + self.expr(prop.value, PREC.ASSIGN);
+      }).join(this.comma) + this.sp + '}';
     case 'FunctionExpression':
-      return this._functionText('function ' + (e.id ? e.id.name : ''), e.params, e.body);
+      return this._functionText(e.id ? 'function ' + e.id.name : (this.min ? 'function' :
+        'function '), e.params, e.body);
     case 'ArrowFunctionExpression':
       return this._functionText('', e.params, e.body, true);
     case 'ClassExpression':
@@ -252,8 +310,26 @@ Printer.prototype._expr = function (e) {
 var BIT_OPERATORS = { '|': true, '&': true, '^': true, '<<': true, '>>': true, '>>>': true };
 var ARITH_OPERATORS = { '+': true, '-': true, '*': true, '/': true, '%': true };
 
+/** `left op right`; the spaces are kept where the tokens would merge. */
+Printer.prototype._binaryText = function (e, p) {
+  var left = this._operand(e.left, p, e.operator);
+  var right = this._operand(e.right, p + 1, e.operator);
+  var op = e.operator;
+  if (!this.min) {
+    return left + ' ' + op + ' ' + right;
+  }
+  if (/^[a-z]/.test(op)) {
+    return left + ' ' + op + ' ' + right;
+  }
+  // `a + +b`, `a - -b` and `a - --b` must not become `++`, `--`.
+  if ((op === '+' || op === '-') && right.charAt(0) === op) {
+    right = ' ' + right;
+  }
+  return left + op + right;
+};
+
 Printer.prototype._operand = function (operand, min, operator) {
-  if (BIT_OPERATORS[operator] && operand.type === 'BinaryExpression' &&
+  if (!this.min && BIT_OPERATORS[operator] && operand.type === 'BinaryExpression' &&
       ARITH_OPERATORS[operand.operator]) {
     return '(' + this._expr(operand) + ')';
   }
@@ -276,14 +352,14 @@ Printer.prototype._functionText = function (head, params, body, arrow) {
   var pad = '';
   var i;
   body.body.forEach(function (s) { inner.stmt(s); });
-  for (i = 0; i < this.level; i++) {
+  for (i = 0; !this.min && i < this.level; i++) {
     pad += this.indentUnit;
   }
   lines = inner.out;
   // `function (a)` for anonymous functions, `function f(a)` otherwise.
-  return head + '(' + params.map(function (p) { return p.name; }).join(', ') +
-    (arrow ? ') => {' : ') {') +
-    (lines.length ? '\n' + lines.join('\n') + '\n' + pad : '') + '}';
+  return head + '(' + params.map(function (p) { return p.name; }).join(this.comma) +
+    (arrow ? ')' + this.sp + '=>' + this.sp + '{' : ')' + this.sp + '{') +
+    (lines.length ? this.nl + lines.join(this.nl) + this.nl + pad : '') + '}';
 };
 
 /** An ES6 class: `class C extends B {` members `}`. */
@@ -295,11 +371,11 @@ Printer.prototype._classText = function (e) {
     inner.markLoc(m);
     inner.line(inner._functionText((m.isStatic ? 'static ' : '') + m.key, m.params, m.body));
   });
-  for (i = 0; i < this.level; i++) {
+  for (i = 0; !this.min && i < this.level; i++) {
     pad += this.indentUnit;
   }
   return 'class ' + e.id.name + (e.superClass ? ' extends ' + this.expr(e.superClass, PREC.POSTFIX) :
-    '') + ' {' + (inner.out.length ? '\n' + inner.out.join('\n') + '\n' + pad : '') + '}';
+    '') + this.sp + '{' + (inner.out.length ? this.nl + inner.out.join(this.nl) + this.nl + pad : '') + '}';
 };
 
 // ---------------------------------------------------------------------------
@@ -332,9 +408,15 @@ Printer.prototype._stmt = function (s) {
   var self = this;
   switch (s.type) {
     case 'Comment':
-      this.line('// ' + s.text);
+      if (!this.min) {
+        this.line('// ' + s.text);
+      }
       return;
     case 'RawStatement':
+      if (this.min) {
+        this.line(compactJs(s.lines.join('\n')));
+        return;
+      }
       s.lines.forEach(function (l) { self.line(l); });
       return;
     case 'EmptyStatement':
@@ -370,39 +452,39 @@ Printer.prototype._stmt = function (s) {
       this._if(s, 'if');
       return;
     case 'TryStatement':
-      this.line('try {');
+      this.line('try' + this.sp + '{');
       this._body(s.block.body);
-      this.line('} finally {');
+      this.line('}' + this.sp + 'finally' + this.sp + '{');
       this._body(s.finalizer.body);
       this.line('}');
       return;
     case 'WhileStatement':
-      this._withBody('while (' + this.expr(s.test, 0) + ')', s.body);
+      this._withBody('while' + this.sp + '(' + this.expr(s.test, 0) + ')', s.body);
       return;
     case 'DoWhileStatement':
-      this.line('do {');
+      this.line('do' + this.sp + '{');
       this._body(blockBody(s.body));
-      this.line('} while (' + this.expr(s.test, 0) + ');');
+      this.line('}' + this.sp + 'while' + this.sp + '(' + this.expr(s.test, 0) + ');');
       return;
     case 'ForStatement':
-      this._withBody('for (' + (s.init ? (s.init.type === 'VariableDeclaration' ?
+      this._withBody('for' + this.sp + '(' + (s.init ? (s.init.type === 'VariableDeclaration' ?
         this._varText(s.init) : this.expr(s.init, 0)) : '') + ';' +
-        (s.test ? ' ' + this.expr(s.test, 0) : '') + ';' +
-        (s.update ? ' ' + this.expr(s.update, 0) : '') + ')', s.body);
+        (s.test ? this.sp + this.expr(s.test, 0) : '') + ';' +
+        (s.update ? this.sp + this.expr(s.update, 0) : '') + ')', s.body);
       return;
     case 'LabeledStatement':
       if (s.body.type === 'BlockStatement') {
-        this.line(s.label.name + ': {');
+        this.line(s.label.name + ':' + this.sp + '{');
         this._body(s.body.body);
         this.line('}');
       } else {
         this.out.push(null);
         this.stmt(s.body);
-        this._prefixLast(s.label.name + ': ');
+        this._prefixLast(s.label.name + ':' + this.sp);
       }
       return;
     case 'SwitchStatement':
-      this.line('switch (' + this.expr(s.discriminant, 0) + ') {');
+      this.line('switch' + this.sp + '(' + this.expr(s.discriminant, 0) + ')' + this.sp + '{');
       this.level++;
       s.cases.forEach(function (c) {
         self.line(c.test ? 'case ' + self.expr(c.test, 0) + ':' : 'default:');
@@ -428,8 +510,8 @@ Printer.prototype._prefixLast = function (prefix) {
 Printer.prototype._varText = function (s) {
   var self = this;
   return s.kind + ' ' + s.declarations.map(function (d) {
-    return d.id.name + (d.init ? ' = ' + self.expr(d.init, PREC.ASSIGN) : '');
-  }).join(', ');
+    return d.id.name + (d.init ? self.sp + '=' + self.sp + self.expr(d.init, PREC.ASSIGN) : '');
+  }).join(this.comma);
 };
 
 function blockBody(s) {
@@ -445,22 +527,22 @@ Printer.prototype._body = function (stmts) {
 
 /** `head {` body `}` — bodies are always braced. */
 Printer.prototype._withBody = function (head, body) {
-  this.line(head + ' {');
+  this.line(head + this.sp + '{');
   this._body(blockBody(body));
   this.line('}');
 };
 
 Printer.prototype._if = function (s, head) {
-  this.line(head + ' (' + this.expr(s.test, 0) + ') {');
+  this.line(head + this.sp + '(' + this.expr(s.test, 0) + ')' + this.sp + '{');
   this._body(blockBody(s.consequent));
   if (!s.alternate) {
     this.line('}');
   } else if (s.alternate.type === 'IfStatement') {
     this.out.push(null);
     this._if(s.alternate, 'if');
-    this._prefixLast('} else ');
+    this._prefixLast('}' + this.sp + 'else ');
   } else {
-    this.line('} else {');
+    this.line('}' + this.sp + 'else' + this.sp + '{');
     this._body(blockBody(s.alternate));
     this.line('}');
   }
@@ -470,12 +552,13 @@ Printer.prototype._if = function (s, head) {
  * Prints a Program.
  *
  * @param {Object} program
+ * @param {Object} [options] `minify`.
  * @returns {string} Source text ending with a newline.
  */
-function print(program) {
-  var printer = new Printer();
+function print(program, options) {
+  var printer = new Printer(options);
   program.body.forEach(function (s) { printer.stmt(s); });
-  return printer.out.join('\n') + '\n';
+  return printer.out.join(printer.nl) + '\n';
 }
 
 /**
@@ -484,11 +567,12 @@ function print(program) {
  *
  * @param {Object} program
  * @param {SourceMapBuilder} builder Receives the mappings.
+ * @param {Object} [options] `minify`.
  * @returns {string} Source text ending with a newline.
  */
-function printWithMap(program, builder) {
+function printWithMap(program, builder, options) {
   var locs = [];
-  var printer = new Printer({ locs: locs });
+  var printer = new Printer({ locs: locs, minify: !!(options && options.minify) });
   var text;
   var out = '';
   var line = 0;
@@ -499,7 +583,7 @@ function printWithMap(program, builder) {
   var loc;
   var pos;
   program.body.forEach(function (st) { printer.stmt(st); });
-  text = printer.out.join('\n') + '\n';
+  text = printer.out.join(printer.nl) + '\n';
   while (i < text.length) {
     c = text.charAt(i);
     if (c === '\u0001') {
@@ -532,5 +616,6 @@ module.exports = {
   print: print,
   printWithMap: printWithMap,
   printExpression: printExpression,
-  quoteString: quoteString
+  quoteString: quoteString,
+  compactJs: compactJs
 };

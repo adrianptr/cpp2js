@@ -22,12 +22,12 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | In progress  | 16 / 18  |
 | 7   | Lowering and code generation            | Done         | 14 / 14  |
-| 8   | Printer, minifier, source maps          | In progress  | 5 / 9    |
+| 8   | Printer, minifier, source maps          | In progress  | 6 / 9    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 95 / 131 items done.**
+**Overall: 96 / 131 items done.**
 
 ---
 
@@ -179,7 +179,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 ## Phase 8 — Printer, minifier, source maps
 
 - [x] Pretty printer (default output) (D-074).
-- [ ] Minifier: whitespace removal.
+- [x] Minifier: whitespace removal (D-098).
 - [ ] Minifier: safe renaming of local identifiers.
 - [x] Source Map v3 generation (VLQ encoding).
 - [x] External `.map` file output.

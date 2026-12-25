@@ -2308,3 +2308,17 @@ To be asked through interactive polls (D-027).
 - **Discarded**: per-expression mappings (larger maps, much more bookkeeping, little gain for stepping
   through C++ statements); a full rewrite of the printer around a position-aware writer.
 - **Limits**: no `names`; the closing `}` of a function is not mapped.
+
+### D-098 — Minified output: a printer mode, runtime helpers compacted by a small scanner
+
+- **Decision**: `--minify` is a mode of the same printer (`minify` option): no indentation or line
+  breaks, no optional spaces, no comments, no clarity parentheses around arithmetic under bitwise
+  operators (`a+b|0`), a space kept only where two tokens would merge (`a- -b`, `typeof a`, `a instanceof B`).
+  The runtime helpers are raw text lines: `compactJs` drops their comments and spaces (it copies strings
+  untouched and assumes explicit semicolons and no regular expression literals, which holds for
+  `helpers.js`). Source maps work in this mode (one generated line, mappings by column).
+- **Reason**: the output is built from the same IR, so both modes share the correctness of the layout code;
+  the whole runtime test suite was also run once with minification forced on and passed (only the tests
+  that match the pretty text failed, as expected).
+- **Discarded**: regex-based whitespace stripping of the final text (unsafe inside strings); dropping the
+  braces of one-statement bodies (small gain, risk with `else`).

@@ -113,6 +113,7 @@ function generateSafely(units, options, diagnostics, map) {
       target: options.target || 'es5',
       platform: options.platform || 'browser',
       nameSeed: options.nameSeed,
+      minify: !!options.minify,
       sourceMap: map
     }, diagnostics);
   } catch (err) {

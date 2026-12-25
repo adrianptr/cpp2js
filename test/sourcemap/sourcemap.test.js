@@ -153,3 +153,63 @@ test('no source map option: no mapping comment and a single file', function () {
   assert.equal(result.files.length, 1);
   assert.ok(result.files[0].contents.indexOf('sourceMappingURL') < 0);
 });
+
+function buildMin(text, extra) {
+  var vm = require('vm');
+  var result = compile({ inputs: ['prog.cpp'], target: (extra && extra.target) || 'es5', platform: 'node',
+    output: 'out.js', minify: true, sourceMap: extra && extra.sourceMap, readFile: function () { return text; } });
+  var sandbox = { process: { exitCode: undefined }, console: { log: function () {} } };
+  assert.ok(result.success);
+  vm.runInNewContext(result.files[0].contents, sandbox);
+  return { result: result, exitCode: sandbox.process.exitCode };
+}
+
+test('minified output is one line without optional spaces and runs the same', function () {
+  ['es5', 'es6'].forEach(function (target) {
+    var built = buildMin(PROGRAM, { target: target });
+    var code = built.result.files[0].contents;
+    assert.equal(built.exitCode, 7);
+    assert.equal(code.replace(/\n$/, '').indexOf('\n'), -1);
+    assert.ok(/function f\(a\)\{(var|let|const) b=(\$imul|Math\.imul)\(a,2\);return b\+1\|0;\}/.test(code));
+    assert.ok(!/  |\/\//.test(code));
+  });
+});
+
+test('minified code keeps the spaces that separate tokens', function () {
+  var text = 'int pick(int x) { return x; }\n' +
+    'int main() { int a = 3, b = 2; int c = a - -b; int d = a - --b; return c == 5 && d == 2 ? pick(a) : 0; }\n';
+  var built = buildMin(text);
+  var code = built.result.files[0].contents;
+  assert.equal(built.exitCode, 3);
+  assert.ok(code.indexOf('return c===5&&d===2?pick(a):0;') >= 0);
+});
+
+test('source map of minified output maps statements by column', function () {
+  var built = buildMin(PROGRAM, { sourceMap: 'external' });
+  var code = built.result.files[0].contents;
+  var mappings = decodeMappings(JSON.parse(built.result.files[1].contents).mappings);
+  var column = code.indexOf('var x=f(3);');
+  var m = mappings.filter(function (x) { return x.column === column; })[0];
+  assert.ok(m && m.line === 0 && m.sourceLine === 5);
+  column = code.indexOf('return x;');
+  m = mappings.filter(function (x) { return x.column === column; })[0];
+  assert.ok(m && m.sourceLine === 6);
+});
+
+test('the printer keeps a space between sign operators and words in minified text', function () {
+  var J = require('../../src/codegen/js-ast');
+  var printer = require('../../src/codegen/printer');
+  function min(program) { return printer.print(program, { minify: true }).replace(/\n$/, ''); }
+  function stmt(e) { return J.program([J.exprStmt(e)]); }
+  assert.equal(min(stmt(J.binary('-', J.id('a'), J.unary('-', J.id('b'))))), 'a- -b;');
+  assert.equal(min(stmt(J.binary('+', J.id('a'), J.unary('+', J.id('b'))))), 'a+ +b;');
+  assert.equal(min(stmt(J.binary('instanceof', J.id('a'), J.id('B')))), 'a instanceof B;');
+  assert.equal(min(stmt(J.unary('typeof', J.id('a')))), 'typeof a;');
+  assert.equal(min(J.program([J.returnStmt(J.id('a'))])), 'return a;');
+});
+
+test('compactJs removes comments and spaces and keeps strings', function () {
+  var printer = require('../../src/codegen/printer');
+  assert.equal(printer.compactJs('var a = 1; // note\n/* x */ var  b = "a  b" + \'c//d\';\nreturn a + +b;'),
+    'var a=1;var b="a  b"+\'c//d\';return a+ +b;');
+});
