@@ -1,0 +1,24 @@
+// <initializer_list> for cpp2js. The compiler builds `initializer_list<E>(array, n)` for a braced list
+// that initializes an object whose class has a constructor taking it.
+#pragma once
+#include <cstddef>
+namespace std {
+template<class E> class initializer_list {
+  const E *__a;
+  size_t __n;
+public:
+  typedef E value_type;
+  typedef const E &reference;
+  typedef const E &const_reference;
+  typedef size_t size_type;
+  typedef const E *iterator;
+  typedef const E *const_iterator;
+  initializer_list() : __a(0), __n(0) {}
+  initializer_list(const E *a, size_t n) : __a(a), __n(n) {}
+  size_t size() const { return __n; }
+  const E *begin() const { return __a; }
+  const E *end() const { return __a + __n; }
+};
+template<class E> inline const E *begin(initializer_list<E> l) { return l.begin(); }
+template<class E> inline const E *end(initializer_list<E> l) { return l.end(); }
+}

@@ -880,7 +880,7 @@ Parser.prototype._emptySpec = function () {
  */
 Parser.prototype.parseTemplateIdAt = function (index, tmpl) {
   var cache = this._templateIdCache = this._templateIdCache || Object.create(null);
-  var key = index + ':' + (this.sema.scope.templateArgs ? this._instantiationKeyOf() : '');
+  var key = index + ':' + this._instantiationKeyOf();
   var state;
   var result;
   var nameTok;

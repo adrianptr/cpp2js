@@ -1,0 +1,197 @@
+// <vector> for cpp2js: a class over a JavaScript array of the elements.
+// Elements are reached through pointers whose container is the array (`new $Ptr(a, i)`), so
+// references and iterators (`T *`) are real. Element destructors run when elements are removed.
+#pragma once
+#include <cstddef>
+#include <initializer_list>
+#include <utility>
+#include <iterator>
+#include <type_traits>
+
+namespace std {
+
+template<class T> class vector {
+  void *a;       // the JavaScript array
+
+  // Destroys the elements [from, to).
+  void __destroy(size_t from, size_t to) {
+    __js__("var a = %0, i; for (i = %1; i < %2; i++) { if (a[i] && a[i].$dtor) { a[i].$dtor(); } }" : : (a), (from), (to));
+  }
+  // A new element is built on the heap (`new`) so that no destructor runs for it when the function returns.
+  void __push(const T &v) { T *e = new T(v); __js__("%0.push(%1.get());" : : (a), (e)); }
+  void __insert_at(size_t pos, const T &v) { T *e = new T(v); __js__("%0.splice(%1, 0, %2.get());" : : (a), (pos), (e)); }
+
+public:
+  typedef T value_type;
+  typedef size_t size_type;
+  typedef int difference_type;
+  typedef T &reference;
+  typedef const T &const_reference;
+  typedef T *pointer;
+  typedef const T *const_pointer;
+  typedef T *iterator;
+  typedef const T *const_iterator;
+  typedef std::reverse_iterator<iterator> reverse_iterator;
+  typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
+
+  T *__at(size_t i) const {
+    void *v;
+    __js__("%0 = new $Ptr(%1, %2);" : "=" (v) : (a), (i));
+    return (T *)v;
+  }
+
+  // --- construction -------------------------------------------------
+  vector() { __js__("%0 = [];" : "=" (a)); }
+  explicit vector(size_t n) {
+    __js__("%0 = [];" : "=" (a));
+    for (size_t i = 0; i < n; ++i) { T *e = new T(); __js__("%0.push(%1.get());" : : (a), (e)); }
+  }
+  vector(size_t n, const T &v) {
+    __js__("%0 = [];" : "=" (a));
+    for (size_t i = 0; i < n; ++i) { __push(v); }
+  }
+  vector(const vector &o) {
+    __js__("%0 = [];" : "=" (a));
+    for (size_t i = 0, n = o.size(); i < n; ++i) { __push(*o.__at(i)); }
+  }
+  vector(vector &&o) { a = o.a; __js__("%0 = [];" : "=" (o.a)); }
+  vector(initializer_list<T> l) {
+    __js__("%0 = [];" : "=" (a));
+    for (const T *p = l.begin(); p != l.end(); ++p) { __push(*p); }
+  }
+  template<class It> vector(It first, It last, typename enable_if<!is_integral<It>::value, int>::type = 0) {
+    __js__("%0 = [];" : "=" (a));
+    for (; first != last; ++first) { __push(*first); }
+  }
+  ~vector() { __destroy(0, size()); }
+
+  vector &operator=(const vector &o) {
+    if (this != &o) {
+      clear();
+      for (size_t i = 0, n = o.size(); i < n; ++i) { __push(*o.__at(i)); }
+    }
+    return *this;
+  }
+  vector &operator=(vector &&o) {
+    if (this != &o) { clear(); a = o.a; __js__("%0 = [];" : "=" (o.a)); }
+    return *this;
+  }
+  vector &operator=(initializer_list<T> l) {
+    clear();
+    for (const T *p = l.begin(); p != l.end(); ++p) { __push(*p); }
+    return *this;
+  }
+  void assign(size_t n, const T &v) { clear(); for (size_t i = 0; i < n; ++i) { __push(v); } }
+  template<class It> void assign(It first, It last) { clear(); for (; first != last; ++first) { __push(*first); } }
+  void assign(initializer_list<T> l) { *this = l; }
+
+  // --- iterators ----------------------------------------------------
+  iterator begin() { return __at(0); }
+  iterator end() { return __at(size()); }
+  const_iterator begin() const { return __at(0); }
+  const_iterator end() const { return __at(size()); }
+  const_iterator cbegin() const { return __at(0); }
+  const_iterator cend() const { return __at(size()); }
+  reverse_iterator rbegin() { return reverse_iterator(end()); }
+  reverse_iterator rend() { return reverse_iterator(begin()); }
+  const_reverse_iterator rbegin() const { return const_reverse_iterator(end()); }
+  const_reverse_iterator rend() const { return const_reverse_iterator(begin()); }
+
+  // --- capacity -----------------------------------------------------
+  size_t size() const { return __js__<size_t>("%0.length" : (a)); }
+  bool empty() const { return size() == 0; }
+  size_t capacity() const { return size(); }
+  size_t max_size() const { return 536870911; }
+  void reserve(size_t) {}
+  void shrink_to_fit() {}
+  void resize(size_t n) {
+    size_t s = size();
+    if (n < s) { __destroy(n, s); __js__("%0.length = %1;" : : (a), (n)); }
+    else { for (; s < n; ++s) { T *e = new T(); __js__("%0.push(%1.get());" : : (a), (e)); } }
+  }
+  void resize(size_t n, const T &v) {
+    size_t s = size();
+    if (n < s) { __destroy(n, s); __js__("%0.length = %1;" : : (a), (n)); }
+    else { for (; s < n; ++s) { __push(v); } }
+  }
+
+  // --- element access -----------------------------------------------
+  T &operator[](size_t i) { return *__at(i); }
+  const T &operator[](size_t i) const { return *__at(i); }
+  T &at(size_t i) { return *__at(i); }
+  const T &at(size_t i) const { return *__at(i); }
+  T &front() { return *__at(0); }
+  const T &front() const { return *__at(0); }
+  T &back() { return *__at(size() - 1); }
+  const T &back() const { return *__at(size() - 1); }
+  T *data() { return __at(0); }
+  const T *data() const { return __at(0); }
+
+  // --- modifiers ----------------------------------------------------
+  void push_back(const T &v) { __push(v); }
+  void push_back(T &&v) { T *e = new T(static_cast<T &&>(v)); __js__("%0.push(%1.get());" : : (a), (e)); }
+  template<class... Args> void emplace_back(Args &&... args) {
+    T *e = new T(static_cast<Args &&>(args)...);
+    __js__("%0.push(%1.get());" : : (a), (e));
+  }
+  void pop_back() { size_t n = size(); __destroy(n - 1, n); __js__("%0.pop();" : : (a)); }
+  void clear() { __destroy(0, size()); __js__("%0.length = 0;" : : (a)); }
+  iterator insert(const_iterator pos, const T &v) {
+    size_t i = (size_t)(pos - begin());
+    __insert_at(i, v);
+    return __at(i);
+  }
+  iterator insert(const_iterator pos, size_t n, const T &v) {
+    size_t i = (size_t)(pos - begin());
+    for (size_t k = 0; k < n; ++k) { __insert_at(i + k, v); }
+    return __at(i);
+  }
+  template<class It> iterator insert(const_iterator pos, It first, It last,
+      typename enable_if<!is_integral<It>::value, int>::type = 0) {
+    size_t i = (size_t)(pos - begin());
+    size_t k = i;
+    for (; first != last; ++first, ++k) { __insert_at(k, *first); }
+    return __at(i);
+  }
+  iterator insert(const_iterator pos, initializer_list<T> l) { return insert(pos, l.begin(), l.end()); }
+  template<class... Args> iterator emplace(const_iterator pos, Args &&... args) {
+    size_t i = (size_t)(pos - begin());
+    T *e = new T(static_cast<Args &&>(args)...);
+    __js__("%0.splice(%1, 0, %2.get());" : : (a), (i), (e));
+    return __at(i);
+  }
+  iterator erase(const_iterator pos) {
+    size_t i = (size_t)(pos - begin());
+    __destroy(i, i + 1);
+    __js__("%0.splice(%1, 1);" : : (a), (i));
+    return __at(i);
+  }
+  iterator erase(const_iterator first, const_iterator last) {
+    size_t i = (size_t)(first - begin());
+    size_t n = (size_t)(last - first);
+    __destroy(i, i + n);
+    __js__("%0.splice(%1, %2);" : : (a), (i), (n));
+    return __at(i);
+  }
+  void swap(vector &o) { __js__("var t = %0; %0 = %1; %1 = t;" : "+" (a), "+" (o.a)); }
+};
+
+template<class T> inline bool operator==(const vector<T> &x, const vector<T> &y) {
+  if (x.size() != y.size()) { return false; }
+  for (size_t i = 0; i < x.size(); ++i) { if (!(x[i] == y[i])) { return false; } }
+  return true;
+}
+template<class T> inline bool operator!=(const vector<T> &x, const vector<T> &y) { return !(x == y); }
+template<class T> inline bool operator<(const vector<T> &x, const vector<T> &y) {
+  size_t n = x.size() < y.size() ? x.size() : y.size();
+  for (size_t i = 0; i < n; ++i) {
+    if (x[i] < y[i]) { return true; }
+    if (y[i] < x[i]) { return false; }
+  }
+  return x.size() < y.size();
+}
+template<class T> inline bool operator>(const vector<T> &x, const vector<T> &y) { return y < x; }
+template<class T> inline bool operator<=(const vector<T> &x, const vector<T> &y) { return !(y < x); }
+template<class T> inline bool operator>=(const vector<T> &x, const vector<T> &y) { return !(x < y); }
+template<class T> inline void swap(vector<T> &x, vector<T> &y) { x.swap(y); }
+}

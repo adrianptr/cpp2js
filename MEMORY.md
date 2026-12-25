@@ -2433,3 +2433,24 @@ To be asked through interactive polls (D-027).
 - Front-end fixes: `extern int c; int c = 5;` no longer makes `c` ambiguous; in operator overload resolution a
   non-template function beats a template specialization with equal conversions; static `const` members with an
   in-class initializer need no definition at link time.
+
+### D-105 — Library: vector, algorithms, initializer lists; template fixes
+
+- **`std::vector<T>`** holds a JavaScript array `a` in a `void *` field. Elements are built on the heap with `new T(...)`
+  and the object is stored (so the element's own destructor, not a temporary's, runs when it is removed); scalars are
+  stored by value. `T *` is the iterator and the pointer type: `begin()` is `new $Ptr(a, 0)`, element access
+  returns `*new $Ptr(a, i)`, so references and iterators are real. Removing elements calls `$dtor` of each
+  (`__destroy`). Insert/erase use `Array.prototype.splice`.
+- **`std::initializer_list<E>`** is an ordinary class (`const E *` and a count). Sema (`_initializerListConstruct`,
+  `sema-special.js`) implements C++11 13.3.1.7: list-initialization of a class that has a constructor taking
+  `initializer_list<X>` first builds `initializer_list<X>(array, n)` over a temporary array (elements converted and
+  checked for narrowing) and picks among those constructors; otherwise the normal rules apply.
+- **`<algorithm>`**: generic C++ over iterators; `sort` is a stable merge sort with insertion sort below 17 elements (the
+  order of equal elements is unspecified in C++); `nth_element`/`partial_sort` sort everything.
+- **Fixes found on the way**: (1) the template-id cache was keyed without the instantiation inside class scopes,
+  so `typename A<T>::type` of a second instantiation reused the first (this also broke SFINAE with
+  `enable_if<!is_integral<T>::value>` and member templates overloaded by return type); (2) member operator templates
+  (`template<class A> bool operator()(A)`) are candidates; (3) a user-declared `operator=` is recognized as a copy
+  assignment when an enclosing class gets its implicit assignment (`methodKind` was missing); (4) the constructors,
+  assignment operators and destructors of subobject classes that come from templates are generated when the
+  enclosing class gets implicit special members and when a user-defined conversion uses them.

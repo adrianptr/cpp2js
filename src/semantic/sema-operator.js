@@ -214,6 +214,8 @@ Sema.prototype.tryOverloadedOperator = function (op, operands, range) {
   var left = operands[0];
   var leftType = left && left.type ? T.removeReference(left.type) : null;
   var members = [];
+  var found;
+  var memberTemplates;
   var nonMembers;
   var all = [];
   var checked = [];
@@ -226,10 +228,18 @@ Sema.prototype.tryOverloadedOperator = function (op, operands, range) {
     return undefined;
   }
   if (leftType && T.isRecord(leftType) && leftType.decl.complete) {
-    members = scopes.lookupMember(leftType.decl, name).decls.filter(function (d) {
+    found = scopes.lookupMember(leftType.decl, name).decls;
+    members = require('./sema-expr').uniqueFunctions(found.filter(function (d) {
       return d.kind === 'FunctionDecl';
+    }));
+    memberTemplates = found.filter(function (d) {
+      return d.kind === 'TemplateDecl' && d.templateKind === 'function';
     });
-    members = require('./sema-expr').uniqueFunctions(members);
+    if (memberTemplates.length) {
+      // Member operator templates (`template<class A> bool operator()(A)`): the deduced ones.
+      members = this._withTemplateCandidates({ candidates: members,
+        templateCandidates: memberTemplates }, operands.slice(1), []);
+    }
   }
   nonMembers = MEMBER_ONLY[op] ? [] : this.adlCandidates(name, operands);
   for (i = 0; i < members.length; i++) {
@@ -469,6 +479,8 @@ Sema.prototype.applyUserConversion = function (expr, step) {
   var user = step.user;
   var result;
   var first;
+  // The constructor or conversion function (of a template instantiation) is generated lazily.
+  this.requireDefinition(user.via);
   if (user.kind === 'constructor') {
     first = conv.applyConversion(this, expr, user.first);
     if (!first) {

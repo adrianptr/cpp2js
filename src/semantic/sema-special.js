@@ -14,6 +14,8 @@
 
 var ast = require('../ast/nodes');
 var T = require('./types');
+var I = require('../util/int64');
+var conv = require('./conversions');
 var Sema = require('./sema').Sema;
 
 // ---------------------------------------------------------------------------
@@ -269,6 +271,26 @@ Sema.prototype.declareImplicitMembers = function (record) {
       this.types.builtin('void'), []);
     this.checkOverrides(decl, record, {});
   }
+  // The implicit members call the special members of the subobjects: those that come from a
+  // template instantiation get their bodies generated.
+  fields.forEach(function (f) {
+    var t = f.type;
+    var sub;
+    while (t && T.isArray(t)) {
+      t = t.element;
+    }
+    if (!t || !T.isRecord(t.unqualified || t) || !(t.unqualified || t).decl.complete) {
+      return;
+    }
+    sub = (t.unqualified || t).decl;
+    (sub.constructors || []).concat(sub.scope.lookupLocal('operator=').filter(function (d) {
+      return d.kind === 'FunctionDecl';
+    }), sub.destructor ? [sub.destructor] : []).forEach(function (d) {
+      if (!d.isImplicit && self._isSpecialMember(d)) {
+        self.requireDefinition(d);
+      }
+    });
+  });
 };
 
 Sema.prototype._implicitMember = function (record, methodKind, special, returnType, params) {
@@ -523,6 +545,12 @@ Sema.prototype.construct = function (type, args, style, range) {
     list = this._expr('InitListExpr', range, { inits: args }, null, 'prvalue');
     return this.aggregateInit(type, list);
   }
+  if (style === 'list' || style === 'copy-list') {
+    list = this._initializerListConstruct(type, args, style, range);
+    if (list !== undefined) {
+      return list;
+    }
+  }
   if (style === 'copy' && args.length === 1 && args[0].type &&
       args[0].type.unqualified === type && args[0].valueCategory === 'prvalue') {
     // A prvalue of the same class initializes the object directly.
@@ -546,6 +574,84 @@ Sema.prototype.construct = function (type, args, style, range) {
   }
   return this._expr('ConstructExpr', range, { constructorDecl: chosen.decl, args: chosen.args,
     isListInit: style === 'list' || style === 'copy-list' }, type, 'prvalue');
+};
+
+/** The element type X when `type` is (a reference to) `std::initializer_list<X>`, else null. */
+function initializerListElement(type) {
+  var t = type ? T.removeReference(type).unqualified : null;
+  var args;
+  if (!t || !T.isRecord(t) || !t.decl.templateOf || t.decl.templateOf.name !== 'initializer_list') {
+    return null;
+  }
+  args = t.decl.templateArgs || [];
+  return args[0] && args[0].kind === 'type' ? args[0].type : null;
+}
+
+/**
+ * List-initialization with an initializer-list constructor (C++11 13.3.1.7): a class with a
+ * constructor taking `std::initializer_list<X>` is first tried with the whole braced list as that
+ * argument. The list becomes `initializer_list<X>(array, n)` over a temporary array.
+ *
+ * @returns {Object|null|undefined} The construction, null after an error, undefined when the class has
+ *   no initializer-list constructor that the elements fit.
+ */
+Sema.prototype._initializerListConstruct = function (type, args, style, range) {
+  var self = this;
+  var ctors = (type.decl.constructors || []).filter(function (c) {
+    return c.type.params.length >= 1 && initializerListElement(c.type.params[0]) !== null;
+  });
+  var element;
+  var listType;
+  var elements = [];
+  var arrayExpr;
+  var pointer;
+  var count;
+  var listObject;
+  var chosen;
+  var i;
+  var item;
+  if (!ctors.length) {
+    return undefined;
+  }
+  element = initializerListElement(ctors[0].type.params[0]);
+  for (i = 0; i < args.length; i++) {
+    if (args[i].kind !== 'InitListExpr' && !conv.computeConversion(this, args[i], element)) {
+      return undefined;
+    }
+  }
+  listType = T.removeReference(ctors[0].type.params[0]).unqualified;
+  for (i = 0; i < args.length; i++) {
+    item = this.initialize(element, args[i], args[i].kind === 'InitListExpr' ? 'list' : 'copy',
+      'variable');
+    if (!item) {
+      return null;
+    }
+    if (args[i].kind !== 'InitListExpr' && !T.isRecord(element) && !T.isReference(element)) {
+      this._checkNarrowing(args[i], element);
+    }
+    elements.push(item.init);
+  }
+  arrayExpr = this._expr('InitListExpr', range, { inits: elements },
+    this.types.array(element, elements.length), 'lvalue');
+  pointer = this.convertTo(arrayExpr, this.types.pointer(this.types.qualified(element, true,
+    false)), 'parameter');
+  count = this._expr('IntegerLiteral', range, { value: I.fromNumber(elements.length) },
+    this.types.builtin('unsigned int'), 'prvalue');
+  listObject = pointer ? this.construct(listType, [pointer, count], 'direct', range) : null;
+  if (!listObject) {
+    return null;
+  }
+  chosen = this.resolveConstructor(ctors, [listObject], range, type, null);
+  if (!chosen) {
+    return null;
+  }
+  if (style === 'copy-list' && chosen.decl.isExplicit) {
+    this.note(this.error('chosen constructor is explicit in copy-initialization', range),
+      'explicit constructor declared here', chosen.decl.range);
+    return null;
+  }
+  return self._expr('ConstructExpr', range, { constructorDecl: chosen.decl, args: chosen.args,
+    isListInit: true }, type, 'prvalue');
 };
 
 /**

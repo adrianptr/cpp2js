@@ -98,7 +98,7 @@ function specialKind(decl) {
     if (!decl.params.length) {
       return 'default';
     }
-  } else if (!(decl.methodKind === 'operator' && decl.name === 'operator=')) {
+  } else if (decl.name !== 'operator=') {
     return null;
   }
   if (!p || decl.params.length !== 1 || !T.isReference(p.type)) {

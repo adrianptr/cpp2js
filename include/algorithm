@@ -1,0 +1,368 @@
+// <algorithm> for cpp2js. `sort` is a stable merge sort (the order of equal elements is unspecified in C++).
+#pragma once
+#include <cstddef>
+#include <functional>
+#include <iterator>
+#include <utility>
+#include <vector>
+#include <initializer_list>
+namespace std {
+
+// --- non-modifying ------------------------------------------------------
+template<class It, class F> inline F for_each(It first, It last, F f) { for (; first != last; ++first) { f(*first); } return f; }
+template<class It, class T> inline It find(It first, It last, const T &v) {
+  for (; first != last; ++first) { if (*first == v) { return first; } }
+  return last;
+}
+template<class It, class P> inline It find_if(It first, It last, P p) {
+  for (; first != last; ++first) { if (p(*first)) { return first; } }
+  return last;
+}
+template<class It, class P> inline It find_if_not(It first, It last, P p) {
+  for (; first != last; ++first) { if (!p(*first)) { return first; } }
+  return last;
+}
+template<class It, class T> inline int count(It first, It last, const T &v) {
+  int n = 0;
+  for (; first != last; ++first) { if (*first == v) { ++n; } }
+  return n;
+}
+template<class It, class P> inline int count_if(It first, It last, P p) {
+  int n = 0;
+  for (; first != last; ++first) { if (p(*first)) { ++n; } }
+  return n;
+}
+template<class It, class P> inline bool all_of(It first, It last, P p) {
+  for (; first != last; ++first) { if (!p(*first)) { return false; } }
+  return true;
+}
+template<class It, class P> inline bool any_of(It first, It last, P p) {
+  for (; first != last; ++first) { if (p(*first)) { return true; } }
+  return false;
+}
+template<class It, class P> inline bool none_of(It first, It last, P p) { return !any_of(first, last, p); }
+template<class A, class B> inline bool equal(A f1, A l1, B f2) {
+  for (; f1 != l1; ++f1, ++f2) { if (!(*f1 == *f2)) { return false; } }
+  return true;
+}
+template<class A, class B, class P> inline bool equal(A f1, A l1, B f2, P p) {
+  for (; f1 != l1; ++f1, ++f2) { if (!p(*f1, *f2)) { return false; } }
+  return true;
+}
+template<class A, class B> inline pair<A, B> mismatch(A f1, A l1, B f2) {
+  while (f1 != l1 && *f1 == *f2) { ++f1; ++f2; }
+  return pair<A, B>(f1, f2);
+}
+template<class It> inline It adjacent_find(It first, It last) {
+  if (first == last) { return last; }
+  It next = first;
+  for (++next; next != last; ++first, ++next) { if (*first == *next) { return first; } }
+  return last;
+}
+template<class A, class B> inline A search(A first, A last, B f2, B l2) {
+  for (;; ++first) {
+    A it = first;
+    for (B s = f2;; ++it, ++s) {
+      if (s == l2) { return first; }
+      if (it == last) { return last; }
+      if (!(*it == *s)) { break; }
+    }
+  }
+}
+template<class A, class B> inline A find_first_of(A first, A last, B f2, B l2) {
+  for (; first != last; ++first) {
+    for (B s = f2; s != l2; ++s) { if (*first == *s) { return first; } }
+  }
+  return last;
+}
+
+// --- min / max ----------------------------------------------------------
+template<class T> inline const T &min(const T &a, const T &b) { return b < a ? b : a; }
+template<class T, class C> inline const T &min(const T &a, const T &b, C c) { return c(b, a) ? b : a; }
+template<class T> inline const T &max(const T &a, const T &b) { return a < b ? b : a; }
+template<class T, class C> inline const T &max(const T &a, const T &b, C c) { return c(a, b) ? b : a; }
+template<class T> inline T min(initializer_list<T> l) {
+  const T *p = l.begin(); T r = *p;
+  for (++p; p != l.end(); ++p) { if (*p < r) { r = *p; } }
+  return r;
+}
+template<class T> inline T max(initializer_list<T> l) {
+  const T *p = l.begin(); T r = *p;
+  for (++p; p != l.end(); ++p) { if (r < *p) { r = *p; } }
+  return r;
+}
+template<class T> inline pair<const T &, const T &> minmax(const T &a, const T &b) {
+  return b < a ? pair<const T &, const T &>(b, a) : pair<const T &, const T &>(a, b);
+}
+template<class T> inline const T &clamp(const T &v, const T &lo, const T &hi) { return v < lo ? lo : (hi < v ? hi : v); }
+template<class It> inline It min_element(It first, It last) {
+  if (first == last) { return last; }
+  It best = first;
+  for (++first; first != last; ++first) { if (*first < *best) { best = first; } }
+  return best;
+}
+template<class It, class C> inline It min_element(It first, It last, C c) {
+  if (first == last) { return last; }
+  It best = first;
+  for (++first; first != last; ++first) { if (c(*first, *best)) { best = first; } }
+  return best;
+}
+template<class It> inline It max_element(It first, It last) {
+  if (first == last) { return last; }
+  It best = first;
+  for (++first; first != last; ++first) { if (*best < *first) { best = first; } }
+  return best;
+}
+template<class It, class C> inline It max_element(It first, It last, C c) {
+  if (first == last) { return last; }
+  It best = first;
+  for (++first; first != last; ++first) { if (c(*best, *first)) { best = first; } }
+  return best;
+}
+
+// --- modifying ----------------------------------------------------------
+template<class It1, class It2> inline void iter_swap(It1 a, It2 b) { swap(*a, *b); }
+template<class It1, class It2> inline It2 swap_ranges(It1 f1, It1 l1, It2 f2) {
+  for (; f1 != l1; ++f1, ++f2) { swap(*f1, *f2); }
+  return f2;
+}
+template<class In, class Out> inline Out copy(In first, In last, Out out) {
+  for (; first != last; ++first, ++out) { *out = *first; }
+  return out;
+}
+template<class In, class Out, class P> inline Out copy_if(In first, In last, Out out, P p) {
+  for (; first != last; ++first) { if (p(*first)) { *out = *first; ++out; } }
+  return out;
+}
+template<class In, class Out> inline Out copy_backward(In first, In last, Out out) {
+  while (first != last) { *--out = *--last; }
+  return out;
+}
+template<class It, class T> inline void fill(It first, It last, const T &v) { for (; first != last; ++first) { *first = v; } }
+template<class It, class N, class T> inline It fill_n(It first, N n, const T &v) {
+  for (; n > 0; --n, ++first) { *first = v; }
+  return first;
+}
+template<class It, class G> inline void generate(It first, It last, G g) { for (; first != last; ++first) { *first = g(); } }
+template<class In, class Out, class F> inline Out transform(In first, In last, Out out, F f) {
+  for (; first != last; ++first, ++out) { *out = f(*first); }
+  return out;
+}
+template<class A, class B, class Out, class F> inline Out transform(A f1, A l1, B f2, Out out, F f) {
+  for (; f1 != l1; ++f1, ++f2, ++out) { *out = f(*f1, *f2); }
+  return out;
+}
+template<class It, class T> inline void replace(It first, It last, const T &from, const T &to) {
+  for (; first != last; ++first) { if (*first == from) { *first = to; } }
+}
+template<class It, class P, class T> inline void replace_if(It first, It last, P p, const T &to) {
+  for (; first != last; ++first) { if (p(*first)) { *first = to; } }
+}
+template<class It, class T> inline It remove(It first, It last, const T &v) {
+  It out = first;
+  for (; first != last; ++first) { if (!(*first == v)) { if (out != first) { *out = *first; } ++out; } }
+  return out;
+}
+template<class It, class P> inline It remove_if(It first, It last, P p) {
+  It out = first;
+  for (; first != last; ++first) { if (!p(*first)) { if (out != first) { *out = *first; } ++out; } }
+  return out;
+}
+template<class It> inline It unique(It first, It last) {
+  if (first == last) { return last; }
+  It out = first;
+  while (++first != last) { if (!(*out == *first)) { ++out; if (out != first) { *out = *first; } } }
+  return ++out;
+}
+template<class It, class P> inline It unique(It first, It last, P p) {
+  if (first == last) { return last; }
+  It out = first;
+  while (++first != last) { if (!p(*out, *first)) { ++out; if (out != first) { *out = *first; } } }
+  return ++out;
+}
+template<class It> inline void reverse(It first, It last) {
+  while (first != last && first != --last) { swap(*first, *last); ++first; }
+}
+template<class In, class Out> inline Out reverse_copy(In first, In last, Out out) {
+  while (first != last) { *out = *--last; ++out; }
+  return out;
+}
+template<class It> inline It rotate(It first, It mid, It last) {
+  if (first == mid) { return last; }
+  if (mid == last) { return first; }
+  reverse(first, mid); reverse(mid, last); reverse(first, last);
+  It r = first;
+  advance(r, distance(mid, last));
+  return r;
+}
+template<class It, class P> inline It partition(It first, It last, P p) {
+  first = find_if_not(first, last, p);
+  if (first == last) { return first; }
+  for (It it = first; ++it != last;) {
+    if (p(*it)) { swap(*first, *it); ++first; }
+  }
+  return first;
+}
+template<class It, class P> inline bool is_partitioned(It first, It last, P p) {
+  for (; first != last && p(*first); ++first) {}
+  for (; first != last; ++first) { if (p(*first)) { return false; } }
+  return true;
+}
+
+// --- sorting ------------------------------------------------------------
+template<class It, class C> inline void __merge_sort(It first, int n, C comp) {
+  typedef typename iterator_traits<It>::value_type V;
+  if (n < 2) { return; }
+  if (n <= 16) {
+    for (int i = 1; i < n; ++i) {
+      V v = *(first + i);
+      int j = i;
+      for (; j > 0 && comp(v, *(first + (j - 1))); --j) { *(first + j) = *(first + (j - 1)); }
+      *(first + j) = v;
+    }
+    return;
+  }
+  int h = n / 2;
+  __merge_sort(first, h, comp);
+  __merge_sort(first + h, n - h, comp);
+  vector<V> tmp;
+  tmp.reserve(n);
+  int i = 0, j = h;
+  while (i < h && j < n) {
+    if (comp(*(first + j), *(first + i))) { tmp.push_back(*(first + j)); ++j; }
+    else { tmp.push_back(*(first + i)); ++i; }
+  }
+  while (i < h) { tmp.push_back(*(first + i)); ++i; }
+  while (j < n) { tmp.push_back(*(first + j)); ++j; }
+  for (int k = 0; k < n; ++k) { *(first + k) = tmp[k]; }
+}
+template<class It, class C> inline void sort(It first, It last, C comp) { __merge_sort(first, (int)(last - first), comp); }
+template<class It> inline void sort(It first, It last) { sort(first, last, less<void>()); }
+template<class It, class C> inline void stable_sort(It first, It last, C comp) { sort(first, last, comp); }
+template<class It> inline void stable_sort(It first, It last) { sort(first, last); }
+template<class It, class C> inline void partial_sort(It first, It mid, It last, C comp) { sort(first, last, comp); }
+template<class It> inline void partial_sort(It first, It mid, It last) { sort(first, last); }
+template<class It, class C> inline void nth_element(It first, It nth, It last, C comp) { sort(first, last, comp); }
+template<class It> inline void nth_element(It first, It nth, It last) { sort(first, last); }
+template<class It, class C> inline bool is_sorted(It first, It last, C comp) {
+  if (first == last) { return true; }
+  It next = first;
+  while (++next != last) { if (comp(*next, *first)) { return false; } first = next; }
+  return true;
+}
+template<class It> inline bool is_sorted(It first, It last) { return is_sorted(first, last, less<void>()); }
+
+// --- binary search ------------------------------------------------------
+template<class It, class T, class C> inline It lower_bound(It first, It last, const T &v, C comp) {
+  int n = (int)(last - first);
+  while (n > 0) {
+    int h = n / 2;
+    It mid = first + h;
+    if (comp(*mid, v)) { first = mid + 1; n -= h + 1; } else { n = h; }
+  }
+  return first;
+}
+template<class It, class T> inline It lower_bound(It first, It last, const T &v) { return lower_bound(first, last, v, less<void>()); }
+template<class It, class T, class C> inline It upper_bound(It first, It last, const T &v, C comp) {
+  int n = (int)(last - first);
+  while (n > 0) {
+    int h = n / 2;
+    It mid = first + h;
+    if (!comp(v, *mid)) { first = mid + 1; n -= h + 1; } else { n = h; }
+  }
+  return first;
+}
+template<class It, class T> inline It upper_bound(It first, It last, const T &v) { return upper_bound(first, last, v, less<void>()); }
+template<class It, class T, class C> inline bool binary_search(It first, It last, const T &v, C comp) {
+  It it = lower_bound(first, last, v, comp);
+  return it != last && !comp(v, *it);
+}
+template<class It, class T> inline bool binary_search(It first, It last, const T &v) { return binary_search(first, last, v, less<void>()); }
+template<class It, class T> inline pair<It, It> equal_range(It first, It last, const T &v) {
+  return pair<It, It>(lower_bound(first, last, v), upper_bound(first, last, v));
+}
+
+// --- merging and sets ---------------------------------------------------
+template<class A, class B, class Out> inline Out merge(A f1, A l1, B f2, B l2, Out out) {
+  while (f1 != l1 && f2 != l2) {
+    if (*f2 < *f1) { *out = *f2; ++f2; } else { *out = *f1; ++f1; }
+    ++out;
+  }
+  out = copy(f1, l1, out);
+  return copy(f2, l2, out);
+}
+template<class A, class B> inline bool includes(A f1, A l1, B f2, B l2) {
+  for (; f2 != l2; ++f1) {
+    if (f1 == l1 || *f2 < *f1) { return false; }
+    if (!(*f1 < *f2)) { ++f2; }
+  }
+  return true;
+}
+template<class A, class B, class Out> inline Out set_union(A f1, A l1, B f2, B l2, Out out) {
+  while (f1 != l1 && f2 != l2) {
+    if (*f1 < *f2) { *out = *f1; ++f1; }
+    else if (*f2 < *f1) { *out = *f2; ++f2; }
+    else { *out = *f1; ++f1; ++f2; }
+    ++out;
+  }
+  out = copy(f1, l1, out);
+  return copy(f2, l2, out);
+}
+template<class A, class B, class Out> inline Out set_intersection(A f1, A l1, B f2, B l2, Out out) {
+  while (f1 != l1 && f2 != l2) {
+    if (*f1 < *f2) { ++f1; }
+    else if (*f2 < *f1) { ++f2; }
+    else { *out = *f1; ++out; ++f1; ++f2; }
+  }
+  return out;
+}
+template<class A, class B, class Out> inline Out set_difference(A f1, A l1, B f2, B l2, Out out) {
+  while (f1 != l1 && f2 != l2) {
+    if (*f1 < *f2) { *out = *f1; ++out; ++f1; }
+    else if (*f2 < *f1) { ++f2; }
+    else { ++f1; ++f2; }
+  }
+  return copy(f1, l1, out);
+}
+
+// --- permutations, lexicographical comparison ---------------------------
+template<class It> inline bool next_permutation(It first, It last) {
+  if (first == last) { return false; }
+  It i = last;
+  if (first == --i) { return false; }
+  for (;;) {
+    It i1 = i, ii;
+    if (*--i < *i1) {
+      ii = last;
+      while (!(*i < *--ii)) {}
+      swap(*i, *ii);
+      reverse(i1, last);
+      return true;
+    }
+    if (i == first) { reverse(first, last); return false; }
+  }
+}
+template<class It> inline bool prev_permutation(It first, It last) {
+  if (first == last) { return false; }
+  It i = last;
+  if (first == --i) { return false; }
+  for (;;) {
+    It i1 = i, ii;
+    if (*i1 < *--i) {
+      ii = last;
+      while (!(*--ii < *i)) {}
+      swap(*i, *ii);
+      reverse(i1, last);
+      return true;
+    }
+    if (i == first) { reverse(first, last); return false; }
+  }
+}
+template<class A, class B> inline bool lexicographical_compare(A f1, A l1, B f2, B l2) {
+  for (; f1 != l1 && f2 != l2; ++f1, ++f2) {
+    if (*f1 < *f2) { return true; }
+    if (*f2 < *f1) { return false; }
+  }
+  return f1 == l1 && f2 != l2;
+}
+}
