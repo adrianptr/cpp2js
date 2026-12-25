@@ -398,16 +398,21 @@ Sema.prototype.userConversion = function (expr, toType, allowExplicit, out) {
   var found = [];
   var self = this;
   var placeholder;
+  var constructorTemplates = [];
   if (this._inUserConversion) {
     // At most one user-defined conversion in a sequence (13.3.3.1/4).
     return null;
   }
+  // Deduction comes first: the template arguments (a `decltype` in a default argument) may need conversions of
+  // their own, which are not part of this sequence.
+  if (T.isRecord(target) && target.decl.complete && target.decl.constructorTemplates) {
+    constructorTemplates = this._withTemplateCandidates({ candidates: [], templateCandidates:
+      target.decl.constructorTemplates }, [expr], []);
+  }
   this._inUserConversion = true;
   try {
     if (T.isRecord(target) && target.decl.complete) {
-      (target.decl.constructors || []).concat(target.decl.constructorTemplates ?
-        self._withTemplateCandidates({ candidates: [], templateCandidates:
-          target.decl.constructorTemplates }, [expr], []) : []).forEach(function (ctor) {
+      (target.decl.constructors || []).concat(constructorTemplates).forEach(function (ctor) {
         var params = ctor.type.params;
         var second;
         var required = ctor.params.length;

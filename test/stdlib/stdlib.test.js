@@ -460,3 +460,27 @@ test('front end: functional casts as initializers, proxy assignment, partial ord
   assert.equal(code('int length(const char *s) { int n = 0; while (s[n]) { n++; } return n; }\n' +
     'int main() { return length(__func__); }'), 4);
 });
+
+test('<variant>: alternatives, get, visit, comparisons (as g++)', function () {
+  sameAsGpp('variant');
+});
+
+test('<regex>: match, search, replace, iterator, errors (as g++)', function () {
+  sameAsGpp('regex');
+});
+
+test('<ctime>: gmtime, mktime, strftime, asctime (as g++)', function () {
+  // The expected output does not depend on the time zone, except for 29 February normalization at noon.
+  sameAsGpp('ctime');
+});
+
+test('front end: using-declarations, qualified templates in default arguments, SFINAE there, mixed overloads', function () {
+  assert.equal(code('struct A { int f(int) { return 1; } };\nstruct B : A { using A::f; int f(double) { return 2; } };\n' +
+    'int main() { B b; return b.f(1) * 10 + b.f(1.5); }'), 12);
+  assert.equal(code('#include <type_traits>\nstruct V { int n; template<class U, class = typename std::enable_if<' +
+    '!std::is_same<U, V>::value>::type> V(U u) : n(u) {} };\nint main() { V a = 4; V b = a; return b.n + ' +
+    '!std::is_same<int, long>::value; }'), 5);
+  assert.equal(code('namespace n { template<int I, class V> int get(V &) { return I; }\n' +
+    'template<class U, class V> int get(V &) { return sizeof(U); } }\n' +
+    'int main() { int x = 0; return n::get<int>(x) * 10 + n::get<3>(x); }'), 43);
+});

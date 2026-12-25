@@ -2697,3 +2697,23 @@ The library registers `cpp2jsStd.p = 'platform/target'`; the program compares it
   (proxy references); a user conversion through the same function is ranked by its second standard conversion;
   in partial ordering a parameter without template parameters is not deduced from a dependent one; `__func__` and
   `__FUNCTION__`; no `-Wunused-value` for `void` conditionals; a failed functional-cast argument no longer crashes.
+
+### D-125 — `<variant>`, `<ctime>`, `<regex>`; front-end features they needed
+- `<variant>`: the value is a heap object of its alternative (a union in linear storage was discarded: the memory model
+  has none). The converting constructor uses real overload resolution over one `__select` overload per alternative.
+  `visit` takes one variant only; `std::visit` over several is not provided yet.
+- `<ctime>` (and `<time.h>`): over `Date`; `time_t` is 64-bit; `clock` measures elapsed, not processor, time.
+- `<regex>`: over `RegExp`, ECMAScript grammar only (POSIX classes are translated); `match_results` is one class
+  (`smatch`, `cmatch`), without `sub_match` iterators; `sregex_iterator` copies the text; no `sregex_token_iterator`.
+- Front end: `using Base::member;` in classes (not inheriting constructors); qualified templates (`std::enable_if<`) in
+  template default arguments; a substitution failure there removes the candidate silently; unqualified `X<a>::value`
+  no longer depends on the declaration order; function templates differing only in the kind of their parameters are
+  distinct, and explicit arguments of the wrong kind discard a candidate; a user conversion can deduce templates whose
+  default arguments need conversions.
+
+### D-126 — Threads are cooperative (owner decision)
+`<thread>`, `<mutex>` and `<condition_variable>` will run all threads on one JavaScript flow, switching at blocking
+points (`join`, `lock`, `wait`, `sleep_for`). Discarded: Web Workers / `worker_threads` as `std::thread` (no shared
+heap: a program would compile and give wrong results; sharing needs a `SharedArrayBuffer` memory model, ES2017, against
+D-078 and D-020); running the function inside the constructor of `std::thread` (programs that wait for each other fail);
+a compile error. Workers may later be offered as a message-passing binding.

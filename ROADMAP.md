@@ -210,13 +210,14 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,
   `<ostream>`, `<iostream>`, `<iomanip>`, `<initializer_list>`, `<iterator>`, `<vector>`, `<functional>` (function
   objects), `<algorithm>`, `<numeric>`, `<istream>` (`cin`), `<sstream>`, `<map>`, `<set>`, `<array>`, `<deque>`, `<list>`, `<stack>`,
-  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. `<exception>`, `<stdexcept>`, `<string_view>`, `<fstream>` (D-123), `<cassert>`, `<optional>`, `<bitset>` (D-124). Next: `<variant>`, `<ctime>`, `<regex>`, `<thread>`/`<mutex>` ... (D-017 order).
+  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. `<exception>`, `<stdexcept>`, `<string_view>`, `<fstream>` (D-123), `<cassert>`, `<optional>`, `<bitset>` (D-124), `<variant>`, `<ctime>`, `<regex>` (D-125). Next: `<thread>`/`<mutex>` ... (D-017 order).
   Open: a braced list as a function argument (`f({1, 2})`) and `for (x : {1, 2})` do not use
   `initializer_list` yet.
 - [x] Exceptions: `throw`, `try`/`catch` (by type, base class, `...`, rethrow), unwinding through the destructor
   `finally` blocks, uncaught exceptions end the program like `std::terminate`; `<exception>`, `<stdexcept>`;
   `at()` of the containers throws `out_of_range` (D-112). Open: function-try-blocks, `noexcept` checks,
   `exception_ptr`, `bad_alloc`.
+- [ ] `<thread>`, `<mutex>`, `<condition_variable>` with cooperative threads (D-126, owner decision).
 - [ ] Template features left for the standard library (D-066): template template
   parameters, non-type parameters of pointer type (`template<class T, T v>` done, D-103),
   conversion function templates,
@@ -355,3 +356,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — Exceptions and `<stdexcept>` added on the owner's request (D-112); a bug that made string element reads/writes through pointers return 0 is fixed.
 - **2026-12-25** — Separate complete standard library (`--std-out`) and embedded shaken one (`--embed-std`) (D-113).
 - **2026-12-25** — `<cassert>`, `<optional>`, `<bitset>` (D-124); front-end fixes: functional casts as initializers, assignment to class prvalues, partial ordering with non-template parameters, `__func__`.
+- **2026-12-25** — `<variant>`, `<ctime>`, `<regex>` (D-125); cooperative threads chosen for `<thread>` (D-126, new item).

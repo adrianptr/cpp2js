@@ -94,10 +94,16 @@ Parser.prototype._skipTemplateArgument = function () {
   var depth = 0;
   var tok;
   var prev;
+  var scan;
+  var chain = [];
   for (;;) {
     tok = this.peek();
     if (tok.kind === TokenKind.EOF) {
       break;
+    }
+    // The names of the current `a::b::c`, to look up `std::enable_if<` with its qualifier.
+    if (tok.kind === TokenKind.IDENTIFIER) {
+      chain = prev && prev.kind === TokenKind.PUNCT && prev.value === '::' ? chain.concat(tok.value) : [tok.value];
     }
     if (tok.kind === TokenKind.PUNCT) {
       if (depth === 0 && angle === 0 && (tok.value === ',' || tok.value === '>' ||
@@ -111,9 +117,8 @@ Parser.prototype._skipTemplateArgument = function () {
           break;
         }
         depth--;
-      } else if (depth === 0 && tok.value === '<' && prev &&
-          prev.kind === TokenKind.IDENTIFIER &&
-          this.sema.classifyName(prev.value).kind === 'template') {
+      } else if (depth === 0 && tok.value === '<' && prev && prev.kind === TokenKind.IDENTIFIER &&
+          this._chainNamesTemplate(chain)) {
         angle++;
       } else if (depth === 0 && angle > 0 && tok.value === '>') {
         angle--;
@@ -125,6 +130,22 @@ Parser.prototype._skipTemplateArgument = function () {
     this.next();
   }
   return { start: start, end: this._pos };
+};
+
+/** Whether the qualified name made of `chain` is a template. */
+Parser.prototype._chainNamesTemplate = function (chain) {
+  var info = this.sema.classifyName(chain[0]);
+  var i;
+  var scope;
+  for (i = 1; i < chain.length; i++) {
+    scope = info.kind === 'namespace' ? this.sema.resolveNamespace(info.decls[0]) :
+      info.type && info.type.decl;
+    if (!scope) {
+      return false;
+    }
+    info = this.sema.classifyQualifiedName(scope, chain[i]);
+  }
+  return info.kind === 'template' || !!info.template;
 };
 
 // ---------------------------------------------------------------------------
@@ -716,7 +737,10 @@ Parser.prototype.parseTemplateArguments = function (tmpl) {
       }
       // Arguments beyond the parameters belong to the trailing pack.
       param = params[Math.min(args.length, params.length - 1)];
-      if (param && param.kind === 'value') {
+      // Overloaded function templates differ in their parameter kinds (`get<0>`, `get<int>`): the syntax of
+      // the argument decides, not the first candidate.
+      if (param && param.kind === 'value' && !(tmpl.templateKind === 'function' && this.startsTypeId(0) &&
+          !this._startsFunctionalCast(0))) {
         expr = this.parseConditionalExpression();
         arg = expr ? this.sema.nonTypeArgument(this._valueParameter(param, args), expr,
           this.rangeFrom(start)) : null;
@@ -1030,8 +1054,19 @@ Parser.prototype.instantiateFunctionTemplate = function (tmpl, args, sfinae) {
   var self = this;
   var failed;
   var bound;
-  args = this.completeTemplateArguments(tmpl, args, tmpl.range, true);
-  if (!args) {
+  // A substitution failure in a default argument removes the candidate as well.
+  saved = sfinae ? this._swapDiagnostics() : null;
+  try {
+    args = this.withRecovery(function () {
+      return self.completeTemplateArguments(tmpl, args, tmpl.range, true);
+    });
+    failed = !!saved && this.diagnostics.hasErrors();
+  } finally {
+    if (saved) {
+      this._swapDiagnostics(saved);
+    }
+  }
+  if (!args || failed) {
     return null;
   }
   key = this.sema.instantiationKey(args);

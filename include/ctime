@@ -1,0 +1,154 @@
+// <ctime> for cpp2js: the C time functions over the JavaScript `Date` object. `time_t` counts seconds from the Unix
+// epoch; `clock` counts microseconds of elapsed (not processor) time from the first call.
+#pragma once
+#include <cstddef>
+#include <string>
+#include <__platform>
+
+#define CLOCKS_PER_SEC 1000000L
+#ifndef NULL
+#define NULL 0
+#endif
+
+typedef long long time_t;
+typedef long clock_t;
+
+struct tm {
+  int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year, tm_wday, tm_yday, tm_isdst;
+};
+
+namespace std {
+
+using ::time_t;
+using ::clock_t;
+using ::tm;
+
+inline clock_t clock() {
+  static double start = -1;
+  double now = __platform::steady_ms();
+  if (start < 0) { start = now; }
+  return (clock_t)((now - start) * 1000);
+}
+
+inline time_t time(time_t *out) {
+  time_t t = (time_t)__js__<double>("Math.floor(%0 / 1000)" : (__platform::wall_ms()));
+  if (out) { *out = t; }
+  return t;
+}
+
+inline double difftime(time_t end, time_t begin) { return (double)(end - begin); }
+
+// The fields of the date `%0` (milliseconds), in local time or UTC.
+inline void __fill(tm &r, double ms, bool utc) {
+  __js__("var d = new Date(%8);"
+         "%0 = %9 ? d.getUTCSeconds() : d.getSeconds(); %1 = %9 ? d.getUTCMinutes() : d.getMinutes();"
+         "%2 = %9 ? d.getUTCHours() : d.getHours(); %3 = %9 ? d.getUTCDate() : d.getDate();"
+         "%4 = %9 ? d.getUTCMonth() : d.getMonth(); %5 = (%9 ? d.getUTCFullYear() : d.getFullYear()) - 1900;"
+         "%6 = %9 ? d.getUTCDay() : d.getDay();"
+         "var day = new Date(0); day.setUTCFullYear(%5 + 1900, %4, %3);"
+         "var first = new Date(0); first.setUTCFullYear(%5 + 1900, 0, 1);"
+         "%7 = Math.round((day - first) / 864e5);"
+         : "=" (r.tm_sec), "=" (r.tm_min), "=" (r.tm_hour), "=" (r.tm_mday), "=" (r.tm_mon), "=" (r.tm_year),
+           "=" (r.tm_wday), "=" (r.tm_yday)
+         : (ms), (utc));
+  r.tm_isdst = utc ? 0 : __js__<int>("(function (d) { var y = d.getFullYear(); return d.getTimezoneOffset() < "
+      "Math.max(new Date(y, 0, 1).getTimezoneOffset(), new Date(y, 6, 1).getTimezoneOffset()) ? 1 : 0; })(new Date(%0))" : (ms));
+}
+
+inline tm *gmtime(const time_t *t) {
+  static tm r;
+  __fill(r, (double)*t * 1000, true);
+  return &r;
+}
+
+inline tm *localtime(const time_t *t) {
+  static tm r;
+  __fill(r, (double)*t * 1000, false);
+  return &r;
+}
+
+// Local time to seconds; the fields out of range are normalized, as in C.
+inline time_t mktime(tm *p) {
+  double ms = __js__<double>("(function (y, mo, d, h, mi, s) { var r = new Date(2000, 0, 1); r.setFullYear(y, mo, d);"
+      " r.setHours(h, mi, s, 0); return r.getTime(); })(%0, %1, %2, %3, %4, %5)"
+      : (p->tm_year + 1900), (p->tm_mon), (p->tm_mday), (p->tm_hour), (p->tm_min), (p->tm_sec));
+  __fill(*p, ms, false);
+  return (time_t)(ms / 1000);
+}
+
+inline string __digits(int value, int width, char pad) {
+  string s = to_string(value);
+  while ((int)s.size() < width) { s.insert(0, string(1, pad)); }
+  return s;
+}
+
+// The `strftime` conversions of the "C" locale.
+inline string __format_time(const char *format, const tm &t) {
+  static const char *const days[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+  static const char *const months[] = {"January", "February", "March", "April", "May", "June", "July", "August",
+                                       "September", "October", "November", "December"};
+  string out;
+  int year = t.tm_year + 1900;
+  int hour12 = t.tm_hour % 12 == 0 ? 12 : t.tm_hour % 12;
+  for (const char *f = format; *f; ++f) {
+    if (*f != '%' || !f[1]) { out += *f; continue; }
+    switch (*++f) {
+      case 'Y': out += to_string(year); break;
+      case 'y': out += __digits(year % 100, 2, '0'); break;
+      case 'C': out += __digits(year / 100, 2, '0'); break;
+      case 'm': out += __digits(t.tm_mon + 1, 2, '0'); break;
+      case 'd': out += __digits(t.tm_mday, 2, '0'); break;
+      case 'e': out += __digits(t.tm_mday, 2, ' '); break;
+      case 'H': out += __digits(t.tm_hour, 2, '0'); break;
+      case 'I': out += __digits(hour12, 2, '0'); break;
+      case 'M': out += __digits(t.tm_min, 2, '0'); break;
+      case 'S': out += __digits(t.tm_sec, 2, '0'); break;
+      case 'j': out += __digits(t.tm_yday + 1, 3, '0'); break;
+      case 'p': out += t.tm_hour < 12 ? "AM" : "PM"; break;
+      case 'a': out += string(days[t.tm_wday], 3); break;
+      case 'A': out += days[t.tm_wday]; break;
+      case 'b': case 'h': out += string(months[t.tm_mon], 3); break;
+      case 'B': out += months[t.tm_mon]; break;
+      case 'w': out += to_string(t.tm_wday); break;
+      case 'u': out += to_string(t.tm_wday == 0 ? 7 : t.tm_wday); break;
+      case 'F': out += __format_time("%Y-%m-%d", t); break;
+      case 'T': case 'X': out += __format_time("%H:%M:%S", t); break;
+      case 'R': out += __format_time("%H:%M", t); break;
+      case 'D': case 'x': out += __format_time("%m/%d/%y", t); break;
+      case 'r': out += __format_time("%I:%M:%S %p", t); break;
+      case 'c': out += __format_time("%a %b %e %H:%M:%S %Y", t); break;
+      case 'n': out += '\n'; break;
+      case 't': out += '\t'; break;
+      case '%': out += '%'; break;
+      default: out += '%'; out += *f;
+    }
+  }
+  return out;
+}
+
+inline size_t strftime(char *buffer, size_t max, const char *format, const tm *t) {
+  string s = __format_time(format, *t);
+  if (s.size() + 1 > max) { return 0; }
+  for (size_t i = 0; i <= s.size(); i++) { buffer[i] = i < s.size() ? s[i] : '\0'; }
+  return s.size();
+}
+
+inline char *asctime(const tm *t) {
+  static char buffer[64];
+  strftime(buffer, sizeof buffer, "%a %b %e %H:%M:%S %Y\n", t);
+  return buffer;
+}
+
+inline char *ctime(const time_t *t) { return asctime(localtime(t)); }
+
+}  // namespace std
+
+using std::clock;
+using std::time;
+using std::difftime;
+using std::gmtime;
+using std::localtime;
+using std::mktime;
+using std::strftime;
+using std::asctime;
+using std::ctime;

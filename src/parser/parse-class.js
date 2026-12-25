@@ -233,7 +233,13 @@ Parser.prototype.parseMemberDeclaration = function (record) {
       this._memberAccess(this.parseAliasDeclaration(), record);
       return;
     }
-    this.fail('using-declarations in classes are not supported yet');
+    // `using Base::member;`: the members of the base join the overloads of this class (C++11 7.3.3).
+    if (this.isKeyword('typename', 1)) {
+      this.parseUsingDeclaration();
+      return;
+    }
+    this._memberAccess(this.parseUsingDeclaration(), record);
+    return;
   }
   if (this.isKeyword('static_assert')) {
     record.members.push(this.parseStaticAssert());

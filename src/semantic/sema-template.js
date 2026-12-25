@@ -34,7 +34,7 @@ Sema.prototype.actOnTemplateDecl = function (info, options) {
     // Function templates merge only with the same signature.
     return d.kind === 'TemplateDecl' && (info.templateKind !== 'function' ||
       (d.templateKind === 'function' && d.pattern && info.pattern &&
-        d.pattern.key === info.pattern.key));
+        d.pattern.key === info.pattern.key && parameterKinds(d) === parameterKinds(info)));
   });
   var decl;
   var diag;
@@ -436,6 +436,10 @@ Sema.prototype.deduceFromCall = function (tmpl, explicitArgs, args) {
   params = pattern.type.params;
   for (i = 0; i < explicitArgs.length; i++) {
     // Explicitly specified parameters are not deduced (14.8.1/6).
+    if (tmpl.params[i] && !tmpl.params[i].isPack && tmpl.params[i].kind !== explicitArgs[i].kind) {
+      // `get<int>` is not a candidate among the `template<int I>` overloads, and `get<0>` among the type ones.
+      return { args: null, reason: 'invalid explicitly-specified argument for template parameter' };
+    }
     deduced[i] = { kind: explicitArgs[i].kind, type: explicitArgs[i].type,
       value: explicitArgs[i].value, explicit: true };
   }
@@ -1083,3 +1087,8 @@ Sema.prototype.actOnSizeofPack = function (name, range) {
   return this._expr('IntegerLiteral', range, { value: I.fromNumber(elements.length) },
     this.types.builtin('unsigned int'), 'prvalue');
 };
+
+/** `template<int I, class V>` and `template<class U, class V>` declare different function templates. */
+function parameterKinds(decl) {
+  return (decl.params || []).map(function (p) { return p.kind; }).join();
+}

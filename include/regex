@@ -1,0 +1,167 @@
+// <regex> for cpp2js: regular expressions over the JavaScript `RegExp`. Only the ECMAScript grammar (the C++ default)
+// is available; a syntax error throws `regex_error`.
+#pragma once
+#include <cstddef>
+#include <string>
+#include <vector>
+#include <stdexcept>
+#include <ostream>
+
+namespace std {
+
+namespace regex_constants {
+typedef int syntax_option_type;
+static const int ECMAScript = 0;
+static const int icase = 1;
+static const int nosubs = 2;
+static const int optimize = 4;
+typedef int match_flag_type;
+static const int match_default = 0;
+static const int format_default = 0;
+static const int format_first_only = 1;
+static const int format_no_copy = 2;
+}  // namespace regex_constants
+
+class regex_error : public runtime_error {
+public:
+  regex_error(const string &message) : runtime_error(message) {}
+};
+
+class regex {
+  string source;
+  int options;
+  unsigned int groups;
+  void __compile() {
+    void *error = 0;
+    void *js = source.__to_js();
+    // `[[:digit:]]` and the other POSIX classes are not part of JavaScript.
+    __js__("var names = { alpha: 'A-Za-z', digit: '0-9', alnum: 'A-Za-z0-9', space: '\\\\s', upper: 'A-Z', lower: 'a-z',"
+           " xdigit: '0-9A-Fa-f', blank: ' \\\\t', word: 'A-Za-z0-9_', punct: '!-\\\\/:-@\\\\[-`{-~' };"
+           "%0 = %0.replace(/\\[:([a-z]+):\\]/g, function (all, n) { return names.hasOwnProperty(n) ? names[n] : all; });"
+           : "+" (js));
+    source = string::__from_js(js);
+    __js__("try { %1 = new RegExp(%2 + '|').exec('').length - 1; new RegExp(%2); } catch (e) { %0 = String(e.message); }"
+           : "+" (error), "+" (groups) : (js));
+    if (error) { throw regex_error(string::__from_js(error)); }
+  }
+public:
+  typedef int flag_type;
+  static const flag_type ECMAScript = 0;
+  static const flag_type icase = 1;
+  static const flag_type nosubs = 2;
+  static const flag_type optimize = 4;
+
+  regex() : options(0), groups(0) {}
+  regex(const string &pattern, flag_type f = ECMAScript) : source(pattern), options(f), groups(0) { __compile(); }
+  regex(const char *pattern, flag_type f = ECMAScript) : source(pattern), options(f), groups(0) { __compile(); }
+  unsigned int mark_count() const { return groups; }
+  flag_type flags() const { return options; }
+  // A new `RegExp`; `whole` anchors it to both ends of the text.
+  void *__make(bool whole, bool global) const {
+    return __js__<void *>("new RegExp(%1 ? '^(?:' + %0 + ')$' : %0, (%2 ? 'g' : '') + (%3 ? 'i' : ''))"
+                          : (source.__to_js()), (whole), (global), ((options & icase) != 0));
+  }
+};
+
+class sub_match {
+  string text;
+public:
+  bool matched;
+  int __pos;
+  sub_match() : matched(false), __pos(-1) {}
+  void __set(const string &s, int pos) { text = s; __pos = pos; matched = true; }
+  string str() const { return text; }
+  int length() const { return (int)text.size(); }
+  operator string() const { return text; }
+  int compare(const string &s) const { return text.compare(s); }
+};
+inline bool operator==(const sub_match &a, const sub_match &b) { return a.str() == b.str(); }
+inline bool operator==(const sub_match &a, const string &b) { return a.str() == b; }
+inline bool operator==(const sub_match &a, const char *b) { return a.str() == b; }
+inline bool operator!=(const sub_match &a, const sub_match &b) { return !(a == b); }
+inline bool operator!=(const sub_match &a, const string &b) { return !(a == b); }
+inline bool operator!=(const sub_match &a, const char *b) { return !(a == b); }
+inline ostream &operator<<(ostream &os, const sub_match &m) { os << m.str(); return os; }
+
+class match_results {
+  vector<sub_match> groups;
+  sub_match before, after, none;
+public:
+  typedef vector<sub_match>::const_iterator const_iterator;
+  typedef const_iterator iterator;
+  // Runs `expression` (a RegExp) on `text` from `start`; positions are counted from the start of `text`.
+  bool __exec(const string &text, void *expression, int start) {
+    groups.clear();
+    void *found = __js__<void *>("(%0.lastIndex = %2, %0.exec(%1))" : (expression), (text.__to_js()), (start));
+    if (__js__<bool>("%0 === null" : (found))) { return false; }
+    int at = __js__<int>("%0.index" : (found));
+    unsigned int n = __js__<unsigned int>("%0.length" : (found));
+    for (unsigned int i = 0; i < n; i++) {
+      sub_match m;
+      void *part;
+      bool matched = __js__<bool>("%0[%1] !== undefined" : (found), (i));
+      if (matched) {
+        __js__("%0 = %1[%2];" : "=" (part) : (found), (i));
+        m.__set(string::__from_js(part), i == 0 ? at : at + __js__<int>("Math.max(%0[0].indexOf(%0[%1]), 0)" : (found), (i)));
+      }
+      groups.push_back(m);
+    }
+    before = sub_match();
+    before.__set(text.substr(start, at - start), start);
+    int end = at + groups[0].length();
+    after = sub_match();
+    after.__set(text.substr(end), end);
+    return true;
+  }
+  bool ready() const { return true; }
+  bool empty() const { return groups.empty(); }
+  unsigned int size() const { return groups.size(); }
+  const sub_match &operator[](unsigned int i) const { return i < groups.size() ? groups[i] : none; }
+  string str(unsigned int i = 0) const { return (*this)[i].str(); }
+  int position(unsigned int i = 0) const { return (*this)[i].__pos; }
+  int length(unsigned int i = 0) const { return (*this)[i].length(); }
+  const sub_match &prefix() const { return before; }
+  const sub_match &suffix() const { return after; }
+  const_iterator begin() const { return groups.begin(); }
+  const_iterator end() const { return groups.end(); }
+};
+typedef match_results smatch;
+typedef match_results cmatch;
+
+inline bool regex_match(const string &text, match_results &m, const regex &re) { return m.__exec(text, re.__make(true, true), 0); }
+inline bool regex_match(const string &text, const regex &re) { match_results m; return regex_match(text, m, re); }
+inline bool regex_search(const string &text, match_results &m, const regex &re) { return m.__exec(text, re.__make(false, true), 0); }
+inline bool regex_search(const string &text, const regex &re) { match_results m; return regex_search(text, m, re); }
+
+// `$&`, `$1`, `` $` ``, `$'` and `$$` as in JavaScript; `$0` is the whole match too.
+inline string regex_replace(const string &text, const regex &re, const string &format, int flags = regex_constants::format_default) {
+  void *expression = re.__make(false, (flags & regex_constants::format_first_only) == 0);
+  void *replaced = 0;
+  __js__("%0 = %1.replace(%2, %3.replace(/\\$(\\$|0(?![0-9]))/g, function (all, c) { return c === '0' ? '$&' : all; }));"
+         : "=" (replaced) : (text.__to_js()), (expression), (format.__to_js()));
+  return string::__from_js(replaced);
+}
+
+// Iterates over the successive matches. The text is copied into the iterator.
+class sregex_iterator {
+  string text;
+  const regex *re;
+  match_results match;
+  bool done;
+  void __find(int start) { done = start > (int)text.size() || !match.__exec(text, re->__make(false, true), start); }
+public:
+  sregex_iterator() : re(0), done(true) {}
+  template<class It> sregex_iterator(It first, It last, const regex &r) : text(first, last), re(&r), done(false) { __find(0); }
+  const match_results &operator*() const { return match; }
+  const match_results *operator->() const { return &match; }
+  sregex_iterator &operator++() {
+    int end = match.position() + match.length();
+    __find(match.length() == 0 ? end + 1 : end);
+    return *this;
+  }
+  sregex_iterator operator++(int) { sregex_iterator old = *this; ++*this; return old; }
+  bool operator==(const sregex_iterator &o) const { return done == o.done && (done || match.position() == o.match.position()); }
+  bool operator!=(const sregex_iterator &o) const { return !(*this == o); }
+};
+
+}  // namespace std

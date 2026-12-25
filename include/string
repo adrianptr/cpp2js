@@ -32,6 +32,10 @@ public:
   typedef const CharT *const_iterator;
   static const size_type npos = (size_type)-1;
 
+  // The JavaScript string itself, for `__js__` fragments of the library.
+  void *__to_js() const { return d; }
+  static basic_string __from_js(void *v) { basic_string s; s.d = v; return s; }
+
   // --- construction -------------------------------------------------
   basic_string() { __js__("%0 = '';" : "=" (d)); }
   basic_string(const basic_string &s) { __js__("%0 = %1;" : "=" (d) : (s.d)); }

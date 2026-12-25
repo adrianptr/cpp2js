@@ -1,0 +1,163 @@
+// <variant> for cpp2js (C++17): a value of one of several types. The value lives in a heap object of its own type.
+#pragma once
+#include <cstddef>
+#include <exception>
+#include <type_traits>
+#include <utility>
+#include <functional>
+
+namespace std {
+
+static const size_t variant_npos = (size_t)-1;
+
+struct monostate {};
+inline bool operator==(monostate, monostate) { return true; }
+inline bool operator!=(monostate, monostate) { return false; }
+inline bool operator<(monostate, monostate) { return false; }
+
+class bad_variant_access : public exception {
+public:
+  virtual const char *what() const { return "std::get: wrong index for variant"; }
+};
+
+struct __vholder {
+  virtual ~__vholder() {}
+  virtual __vholder *clone() const = 0;
+};
+template<class T> struct __vbox : __vholder {
+  T v;
+  template<class... A> __vbox(A &&... a) : v(static_cast<A &&>(a)...) {}
+  virtual __vholder *clone() const { return new __vbox<T>(v); }
+};
+
+template<size_t I, class H, class... R> struct __type_at { typedef typename __type_at<I - 1, R...>::type type; };
+template<class H, class... R> struct __type_at<0, H, R...> { typedef H type; };
+
+template<class T, class... L> struct __index_of;
+template<class T> struct __index_of<T> { static const int value = 0; };
+template<class T, class H, class... R> struct __index_of<T, H, R...> {
+  static const int value = is_same<T, H>::value ? 0 : 1 + __index_of<T, R...>::value;
+};
+
+// One `__select` overload per alternative: the converting constructor takes the alternative overload resolution picks.
+template<int I, class... L> struct __alternatives;
+template<int I, class H> struct __alternatives<I, H> {
+  static integral_constant<int, I> __select(H);
+};
+template<int I, class H, class N, class... R> struct __alternatives<I, H, N, R...> : __alternatives<I + 1, N, R...> {
+  using __alternatives<I + 1, N, R...>::__select;
+  static integral_constant<int, I> __select(H);
+};
+
+template<class... T> class variant {
+  __vholder *p;
+  size_t i;
+public:
+  typedef typename __type_at<0, T...>::type __first;
+  variant() : p(new __vbox<__first>()), i(0) {}
+  variant(const variant &o) : p(o.p->clone()), i(o.i) {}
+  variant(variant &&o) : p(o.p->clone()), i(o.i) {}
+  template<class U, class D = typename decay<U>::type,
+           class = typename enable_if<!is_same<D, variant>::value>::type,
+           class S = decltype(__alternatives<0, T...>::__select(declval<U>()))>
+  variant(U &&u) : p(new __vbox<typename __type_at<S::value, T...>::type>(static_cast<U &&>(u))), i(S::value) {}
+  ~variant() { delete p; }
+
+  variant &operator=(const variant &o) {
+    if (this != &o) { __vholder *n = o.p->clone(); delete p; p = n; i = o.i; }
+    return *this;
+  }
+  variant &operator=(variant &&o) { return *this = static_cast<const variant &>(o); }
+  template<class U, class D = typename decay<U>::type,
+           class = typename enable_if<!is_same<D, variant>::value>::type,
+           class S = decltype(__alternatives<0, T...>::__select(declval<U>()))>
+  variant &operator=(U &&u) {
+    __vholder *n = new __vbox<typename __type_at<S::value, T...>::type>(static_cast<U &&>(u));
+    delete p; p = n; i = S::value;
+    return *this;
+  }
+
+  size_t index() const { return i; }
+  bool valueless_by_exception() const { return false; }
+
+  template<size_t I, class... A> typename __type_at<I, T...>::type &emplace(A &&... a) {
+    __vbox<typename __type_at<I, T...>::type> *n = new __vbox<typename __type_at<I, T...>::type>(static_cast<A &&>(a)...);
+    delete p; p = n; i = I;
+    return n->v;
+  }
+  template<class U, class... A> U &emplace(A &&... a) {
+    __vbox<U> *n = new __vbox<U>(static_cast<A &&>(a)...);
+    delete p; p = n; i = __index_of<U, T...>::value;
+    return n->v;
+  }
+  template<size_t I> typename __type_at<I, T...>::type &__value() const {
+    return static_cast<__vbox<typename __type_at<I, T...>::type> *>(p)->v;
+  }
+  void swap(variant &o) { __vholder *t = p; p = o.p; o.p = t; size_t k = i; i = o.i; o.i = k; }
+};
+
+template<class V> struct variant_size;
+template<class... T> struct variant_size<variant<T...> > : integral_constant<size_t, sizeof...(T)> {};
+template<size_t I, class V> struct variant_alternative;
+template<size_t I, class... T> struct variant_alternative<I, variant<T...> > {
+  typedef typename __type_at<I, T...>::type type;
+};
+
+template<class U, class... T> inline bool holds_alternative(const variant<T...> &v) {
+  return v.index() == __index_of<U, T...>::value;
+}
+
+template<size_t I, class... T> inline typename __type_at<I, T...>::type &get(variant<T...> &v) {
+  if (v.index() != I) { throw bad_variant_access(); }
+  return v.template __value<I>();
+}
+template<size_t I, class... T> inline const typename __type_at<I, T...>::type &get(const variant<T...> &v) {
+  if (v.index() != I) { throw bad_variant_access(); }
+  return v.template __value<I>();
+}
+template<class U, class... T> inline U &get(variant<T...> &v) { return get<__index_of<U, T...>::value>(v); }
+template<class U, class... T> inline const U &get(const variant<T...> &v) { return get<__index_of<U, T...>::value>(v); }
+
+template<size_t I, class... T> inline typename __type_at<I, T...>::type *get_if(variant<T...> *v) {
+  return v && v->index() == I ? &v->template __value<I>() : 0;
+}
+template<class U, class... T> inline U *get_if(variant<T...> *v) { return get_if<__index_of<U, T...>::value>(v); }
+
+// `visit` of one variant: the alternative in use is searched from the first.
+template<size_t I, size_t Last> struct __visitor {
+  template<class R, class F, class V> static R run(F &f, V &v) {
+    if (v.index() == I) { return f(get<I>(v)); }
+    return __visitor<I + 1, Last>::run<R>(f, v);
+  }
+};
+template<size_t Last> struct __visitor<Last, Last> {
+  template<class R, class F, class V> static R run(F &f, V &v) { return f(get<Last>(v)); }
+};
+
+template<class F, class V>
+inline auto visit(F &&f, V &&v) -> decltype(f(get<0>(v))) {
+  return __visitor<0, variant_size<typename decay<V>::type>::value - 1>::run<decltype(f(get<0>(v)))>(f, v);
+}
+
+template<size_t I, size_t Last> struct __compare {
+  template<class V> static bool equal(const V &a, const V &b) {
+    return a.index() == I ? get<I>(a) == get<I>(b) : __compare<I + 1, Last>::equal(a, b);
+  }
+  template<class V> static bool less(const V &a, const V &b) {
+    return a.index() == I ? get<I>(a) < get<I>(b) : __compare<I + 1, Last>::less(a, b);
+  }
+};
+template<size_t Last> struct __compare<Last, Last> {
+  template<class V> static bool equal(const V &a, const V &b) { return get<Last>(a) == get<Last>(b); }
+  template<class V> static bool less(const V &a, const V &b) { return get<Last>(a) < get<Last>(b); }
+};
+
+template<class... T> inline bool operator==(const variant<T...> &a, const variant<T...> &b) {
+  return a.index() == b.index() && __compare<0, sizeof...(T) - 1>::equal(a, b);
+}
+template<class... T> inline bool operator!=(const variant<T...> &a, const variant<T...> &b) { return !(a == b); }
+template<class... T> inline bool operator<(const variant<T...> &a, const variant<T...> &b) {
+  return a.index() != b.index() ? a.index() < b.index() : __compare<0, sizeof...(T) - 1>::less(a, b);
+}
+
+}  // namespace std
