@@ -1005,6 +1005,14 @@ Lowering.prototype.localDestructors = function (stmt) {
   stmt.decls.slice().reverse().forEach(function (d) {
     var rec;
     var name;
+    var extended;
+    if (d.kind === 'VarDecl' && d.storage !== 'static' && d.storage !== 'extern' &&
+        T.isReference(d.type) && (extended = self.extendedTemporary(d))) {
+      // A temporary bound to a local reference lives as long as the reference.
+      out.push(J.exprStmt(J.call(J.member(J.id(self.fn.nameOf(d)),
+        self.methodName(extended.destructor)), [])));
+      return;
+    }
     if (d.kind !== 'VarDecl' || d.storage === 'static' || d.storage === 'extern' ||
         T.isReference(d.type)) {
       return;
@@ -1019,6 +1027,27 @@ Lowering.prototype.localDestructors = function (stmt) {
     }
   });
   return out;
+};
+
+/**
+ * The class of the temporary whose lifetime a local reference extends
+ * (`const T &r = T();`), or null: the initializer is a prvalue of exactly the
+ * referenced class, with a destructor.
+ */
+Lowering.prototype.extendedTemporary = function (decl) {
+  var core = decl.init;
+  var rec;
+  while (core && (core.kind === 'ParenExpr' || (core.kind === 'CastExpr' &&
+      core.conversion === 'NoOp' && core.valueCategory !== 'lvalue'))) {
+    core = core.kind === 'ParenExpr' ? core.operand || core.expr : core.operand;
+  }
+  if (!core || core.valueCategory !== 'prvalue' ||
+      (core.kind !== 'CallExpr' && core.kind !== 'ConstructExpr') || !this.fn ||
+      !this.fn.nameOf(decl)) {
+    return null;
+  }
+  rec = recordOf(core.type);
+  return rec && needsDestructor(rec) && recordOf(T.removeReference(decl.type)) === rec ? rec : null;
 };
 
 /**

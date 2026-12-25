@@ -1014,3 +1014,20 @@ test('objects declared in conditions, for headers and cases are destroyed (as g+
   assert.equal(runLogged(body, 'es5').log, '1 10 -1 0 13 0 3 20 -3 2 20 -2 5 6 30 -6 -5 7 40 -7 6 40 -6 8 -8 50 1 -50 60 2 -60');
   assert.equal(runLogged(body, 'es6').log, '1 10 -1 0 13 0 3 20 -3 2 20 -2 5 6 30 -6 -5 7 40 -7 6 40 -6 8 -8 50 1 -50 60 2 -60');
 });
+
+test('temporaries bound to local references and range-for ranges are destroyed with them (as g++)', function () {
+  var body =
+    'struct D { int id; D(int i) : id(i) { out(id); } ~D() { out(-id); } int get() const { return id; } };\n' +
+    'D mk(int i) { return D(i); }\n' +
+    'struct R { int d[2]; R() { d[0]=1; d[1]=2; out(9); } ~R() { out(-9); } int* begin() { return d; } int* end() { return d + 2; } };\n' +
+    'int main() {\n' +
+    '  const D &r = D(5);\n' +
+    '  D &&q = mk(6);\n' +
+    '  out(r.get() + q.get());\n' +
+    '  for (int x : R()) out(x);\n' +
+    '  return 0;\n' +
+    '}\n' +
+    '';
+  assert.equal(runLogged(body, 'es5').log, '5 6 11 9 1 2 -9 -6 -5');
+  assert.equal(runLogged(body, 'es6').log, '5 6 11 9 1 2 -9 -6 -5');
+});

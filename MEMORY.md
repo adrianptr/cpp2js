@@ -2272,3 +2272,14 @@ To be asked through interactive polls (D-027).
 - **Reason**: these objects were constructed but never destroyed (gap noted in D-089 and earlier).
 - **Discarded**: destroying case-level objects at the end of the whole `switch` (it could destroy objects
   that were never constructed when a later label is jumped to).
+
+### D-095 — Lifetime extension of temporaries
+
+- **Decision**: a local reference variable (not static) initialised with a class prvalue (call or
+  construction) of exactly the referenced class destroys that object at the end of its scope
+  (`Lowering.extendedTemporary`, used by `localDestructors`). Range-`for` guards the hidden `__range`
+  the same way, so `for (x : R())` destroys the range after the loop.
+- **Reason**: the reference variable already holds the object itself, so destroying it is the temporary's
+  destruction; the earlier code left these temporaries undestroyed (D-089).
+- **Limits**: temporaries bound through a conversion to a base class, a member (`T().m`) or `?:`
+  are still not destroyed; references of static storage or class members likewise.

@@ -848,14 +848,15 @@ Lowering.prototype._for = function (s, out) {
 Lowering.prototype._rangeFor = function (s, out) {
   var self = this;
   var pre = [];
+  var loop;
   var body;
   [s.rangeVar, s.beginVar, s.endVar].forEach(function (d) {
     self._localDeclaration(d, pre);
   });
   body = this.stmtList([{ kind: 'DeclStmt', decls: [s.variable] }, s.body]);
-  pre.push(J.forStmt(null, this.expr(s.condition), this.exprForEffect(s.increment),
-    J.block(body)));
-  out.push(J.block(pre));
+  loop = [J.forStmt(null, this.expr(s.condition), this.exprForEffect(s.increment),
+    J.block(body))];
+  out.push(J.block(pre.concat(this._guard([s.rangeVar], loop))));
 };
 
 /**
