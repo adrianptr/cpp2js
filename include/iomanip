@@ -1,0 +1,26 @@
+// <iomanip> for cpp2js.
+#pragma once
+#include <ostream>
+namespace std {
+struct __setw { int n; };
+struct __setprecision { int n; };
+struct __setfill { char c; };
+struct __setbase { int n; };
+struct __setiosflags { ios_base::fmtflags f; };
+struct __resetiosflags { ios_base::fmtflags f; };
+inline __setw setw(int n) { __setw r; r.n = n; return r; }
+inline __setprecision setprecision(int n) { __setprecision r; r.n = n; return r; }
+inline __setfill setfill(char c) { __setfill r; r.c = c; return r; }
+inline __setbase setbase(int n) { __setbase r; r.n = n; return r; }
+inline __setiosflags setiosflags(ios_base::fmtflags f) { __setiosflags r; r.f = f; return r; }
+inline __resetiosflags resetiosflags(ios_base::fmtflags f) { __resetiosflags r; r.f = f; return r; }
+inline ostream &operator<<(ostream &os, __setw m) { os.width(m.n); return os; }
+inline ostream &operator<<(ostream &os, __setprecision m) { os.precision(m.n); return os; }
+inline ostream &operator<<(ostream &os, __setfill m) { os.__fill = m.c; return os; }
+inline ostream &operator<<(ostream &os, __setbase m) {
+  os.setf(m.n == 16 ? ios_base::hex : m.n == 8 ? ios_base::oct : ios_base::dec, ios_base::basefield);
+  return os;
+}
+inline ostream &operator<<(ostream &os, __setiosflags m) { os.setf(m.f); return os; }
+inline ostream &operator<<(ostream &os, __resetiosflags m) { os.unsetf(m.f); return os; }
+}

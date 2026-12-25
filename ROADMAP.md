@@ -207,8 +207,12 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [ ] Platform layer: browser, Node.js, mixed contexts such as Electron (D-013).
 - [~] Standard library headers, written in C++ and transpiled with the program (D-102), most used first
   (D-017). Done: `<cstddef>`, `<type_traits>`, `<cmath>`/`<math.h>`, `<cstdlib>`, `<climits>`, `<cfloat>`,
-  `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`. Next: `<cstdio>`, `<iostream>`, `<string>`, `<vector>`,
-  `<algorithm>`, `<map>`, `<set>`, ... (see D-017 for the order).
+  `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,
+  `<ostream>`, `<iostream>`, `<iomanip>`. Next: `<istream>` (input), `<sstream>`, `<vector>`, `<algorithm>`, `<map>`,
+  `<set>`, ... (see D-017 for the order).
+  Open front-end bug: member function templates that differ only in an SFINAE return type
+  (`template<class T> enable_if<..., T>::type f()` twice in a class) resolve to the wrong one (the free
+  function version works).
 - [ ] Template features left for the standard library (D-066): template template
   parameters, non-type parameters of pointer type (`template<class T, T v>` done, D-103),
   conversion function templates,
@@ -333,3 +337,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-24** — Virtual base classes (D-091).
 - **2026-12-24** — Pointers to members (D-092).
 - **2026-12-25** — Phase 10 started: first standard library headers, dead-code elimination of library code (D-102); argument-dependent lookup for calls and function templates, `template<class T, T v>`, `extern "JS"` inside C++ namespaces (D-103).
+- **2026-12-25** — `<string>`, `<cstdio>`, `<cstdarg>`, `<iostream>` family (D-104).

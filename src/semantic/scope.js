@@ -160,6 +160,21 @@ function applyTagHiding(decls, tagsOnly) {
  */
 function isAmbiguous(decls) {
   var i;
+  var roots = [];
+  var root;
+  // Redeclarations of one variable (`extern int c; int c = 1;`) are one entity.
+  for (i = 0; i < decls.length; i++) {
+    root = decls[i];
+    while (root.previous && root.kind === 'VarDecl') {
+      root = root.previous;
+    }
+    if (roots.indexOf(root) === -1) {
+      roots.push(root);
+    }
+  }
+  if (roots.length < decls.length) {
+    decls = roots;
+  }
   if (decls.length < 2) {
     return false;
   }

@@ -2408,3 +2408,28 @@ To be asked through interactive polls (D-027).
   undeclared name is an error only when ADL finds nothing) and for operators; function templates take part
   (with deduction). Associated namespaces include those of the base classes and of the template arguments.
 - `extern "JS"` names declared inside a C++ namespace use the foreign name only (`std.__js.Math` is `Math`).
+
+### D-104 — Library: strings, console output, variadic functions
+
+- **`std::string`** is `basic_string<CharT>`: a class whose only data is `d`, a JavaScript string held in a
+  `void *` field (so that copying the field copies the string and no conversion happens). Every operation is a
+  short `__js__` fragment. Characters are reached through pointers whose container is the string object
+  (`new $Ptr(this, i)`): the `$Ptr` helper calls the container's `__cget(i)` / `__cset(i, c)` when it has them,
+  so `s[i] = 'x'`, `&s[i]`, `begin()`/`end()` and range-based `for` work with real references and iterators;
+  a write rebuilds the string (O(n)). `c_str()` is a `$Ptr` over the JS string itself (a read-only
+  `const char *`). `at()` does not throw (no exceptions yet).
+- **Variadic functions**: a function with `...` declares `var __va = Array.prototype.slice.call(arguments, n)`;
+  `<cstdarg>` defines `va_list` (an array and an index), `va_start` as `ap.__start(__va)` (`__va` is an
+  `extern "JS"` variable) and `va_arg(ap, T)` as `std::__va_next<T>(ap)`. 64-bit integer arguments are not
+  supported by `va_arg`.
+- **Console output** (`<cstdio>`): `std::__io::emit/write`: `process.stdout.write` / `process.stderr.write`
+  when there is a Node.js process, else text cut into lines for `console.log` / `console.error`.
+  `printf`-style formatting is one JavaScript function (`__io::format`) shared by `printf`, `fprintf`,
+  `sprintf`, `snprintf` and the number output of streams (so `cout << 1.5` and `printf("%g")` agree).
+- **Streams**: `ostream` is one class over either a console descriptor or an accumulated JS string (the base of
+  the string streams); formatting state is in `ios_base`; manipulators are ordinary functions (the address of an
+  overloaded function is resolved against the parameter type). `cout`, `cerr`, `clog` are globals of `<iostream>`;
+  library globals may be defined in every unit (the linker accepts them, one is emitted).
+- Front-end fixes: `extern int c; int c = 5;` no longer makes `c` ambiguous; in operator overload resolution a
+  non-template function beats a template specialization with equal conversions; static `const` members with an
+  in-class initializer need no definition at link time.

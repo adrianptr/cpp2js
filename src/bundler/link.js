@@ -22,6 +22,8 @@
 
 var ast = require('../ast/nodes');
 var T = require('../semantic/types');
+var path = require('path');
+var SYSTEM_INCLUDE_DIR = require('../preprocessor/preprocessor').SYSTEM_INCLUDE_DIR;
 
 /**
  * The name of an entity with its enclosing namespaces and classes.
@@ -57,6 +59,19 @@ function isTemplated(decl) {
  * @returns {?{key: string, name: string, kind: string, internal: boolean,
  *   isDefinition: boolean, isInline: boolean, c: boolean}}
  */
+/** Whether a declaration is in a header shipped with cpp2js. */
+function fromLibrary(decl) {
+  var source = decl.range && decl.range.source;
+  return !!source && !!source.path &&
+    path.resolve(source.path).indexOf(path.resolve(SYSTEM_INCLUDE_DIR) + path.sep) === 0;
+}
+
+/** A `static const` data member with an initializer in the class: a constant, no definition needed. */
+function isConstantMember(decl) {
+  return decl.kind === 'VarDecl' && !!decl.init && !!decl.parent && decl.parent.kind === 'RecordDecl' &&
+    !!decl.type && !!decl.type.isConst;
+}
+
 function describe(decl) {
   var q;
   var isFunction = decl.kind === 'FunctionDecl';
@@ -80,7 +95,8 @@ function describe(decl) {
     kind: isFunction ? 'function' : 'variable',
     internal: !c && internal,
     isDefinition: isFunction ? !!decl.body : (decl.storage !== 'extern' || !!decl.init),
-    isInline: isFunction && (decl.isInline || decl.isConstexpr),
+    // Entities of the library headers (`std::cout`) may be defined in every unit: one is emitted.
+    isInline: fromLibrary(decl) || (isFunction && (decl.isInline || decl.isConstexpr)),
     c: c
   };
 }
@@ -209,7 +225,8 @@ function link(units, diagnostics) {
       var defined;
       if (!target || (target.kind !== 'FunctionDecl' && target.kind !== 'VarDecl') ||
           target.isVirtual || target.isDefaulted || target.isPure ||
-          target.body || (target.isInline && target.kind === 'FunctionDecl')) {
+          target.body || (target.isInline && target.kind === 'FunctionDecl') ||
+          isConstantMember(target)) {
         return;
       }
       info = describe(target);

@@ -286,7 +286,7 @@ Sema.prototype._bestCandidate = function (viable) {
   var j;
   for (i = 0; i < viable.length; i++) {
     for (j = 0; j < viable.length; j++) {
-      if (i !== j && !this._compareAligned(viable[i], viable[j])) {
+      if (i !== j && !this._alignedWins(viable[i], viable[j])) {
         break;
       }
     }
@@ -295,6 +295,25 @@ Sema.prototype._bestCandidate = function (viable) {
     }
   }
   return null;
+};
+
+/**
+ * Whether `a` beats `b`: better conversions, or equal ones and `a` is not a
+ * template specialization (or the more specialized template).
+ */
+Sema.prototype._alignedWins = function (a, b) {
+  var ta = a.decl.fromTemplate;
+  var tb = b.decl.fromTemplate;
+  if (this._compareAligned(a, b)) {
+    return true;
+  }
+  if (this._compareAligned(b, a)) {
+    return false;
+  }
+  if (!ta && tb) {
+    return true;
+  }
+  return !!ta && !!tb && this.moreSpecializedTemplate(ta, tb);
 };
 
 /**

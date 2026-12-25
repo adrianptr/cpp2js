@@ -1,0 +1,10 @@
+// <iostream> for cpp2js.
+#pragma once
+#include <ostream>
+#include <istream>
+namespace std {
+ostream cout(1);
+ostream cerr(2);
+ostream clog(2);
+istream cin(0);
+}

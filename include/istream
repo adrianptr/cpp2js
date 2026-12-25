@@ -1,0 +1,10 @@
+// <istream> for cpp2js: placeholder, filled in by the input stream step.
+#pragma once
+#include <ios>
+#include <string>
+namespace std {
+class istream : public ios_base {
+public:
+  explicit istream(int fd = -1) {}
+};
+}

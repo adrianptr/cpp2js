@@ -41,7 +41,8 @@ var HELPERS = {
   // string literal) and `i` the key of the target in it; `i` is undefined when
   // the pointer designates the object `a` itself, and `a` is null for the null
   // pointer `$nil`. Pointers are immutable. An operation the target does not
-  // support does nothing (and reads give 0).
+  // support does nothing (and reads give 0). A container with `__cget`/`__cset` methods (the
+  // library's string) reads and writes its elements through them.
   $Ptr: [
     'function $Ptr(a, i) {',
     '  this.a = a;',
@@ -59,12 +60,19 @@ var HELPERS = {
     '  if (typeof a === \'string\') {',
     '    return this.i >= 0 && this.i < a.length ? a.charCodeAt(this.i) : 0;',
     '  }',
+    '  if (a.__cget) {',
+    '    return a.__cget(this.i);',
+    '  }',
     '  v = a[this.i];',
     '  return v === undefined ? 0 : v;',
     '};',
     '$Ptr.prototype.set = function (v) {',
     '  if (this.a !== null && this.i !== undefined && typeof this.a !== \'string\') {',
-    '    this.a[this.i] = v;',
+    '    if (this.a.__cset) {',
+    '      this.a.__cset(this.i, v);',
+    '    } else {',
+    '      this.a[this.i] = v;',
+    '    }',
     '  }',
     '  return v;',
     '};',
@@ -76,12 +84,19 @@ var HELPERS = {
     '  if (typeof this.a === \'string\') {',
     '    return this.i + n >= 0 && this.i + n < this.a.length ? this.a.charCodeAt(this.i + n) : 0;',
     '  }',
+    '  if (this.a.__cget) {',
+    '    return this.a.__cget(this.i + n);',
+    '  }',
     '  v = this.a[this.i + n];',
     '  return v === undefined ? 0 : v;',
     '};',
     '$Ptr.prototype.put = function (n, v) {',
     '  if (this.a !== null && this.i !== undefined && typeof this.a !== \'string\') {',
-    '    this.a[this.i + n] = v;',
+    '    if (this.a.__cset) {',
+    '      this.a.__cset(this.i + n, v);',
+    '    } else {',
+    '      this.a[this.i + n] = v;',
+    '    }',
     '  }',
     '  return v;',
     '};',

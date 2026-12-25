@@ -1,0 +1,69 @@
+// <ios> for cpp2js: stream state and formatting flags.
+#pragma once
+#include <cstddef>
+namespace std {
+class ios_base {
+public:
+  typedef unsigned int fmtflags;
+  typedef unsigned int iostate;
+  typedef int streamsize;
+  typedef unsigned int openmode;
+  enum seekdir { beg, cur, end };
+  static const fmtflags boolalpha = 1, dec = 2, fixed = 4, hex = 8, internal = 16, left = 32, oct = 64,
+    right = 128, scientific = 256, showbase = 512, showpoint = 1024, showpos = 2048, skipws = 4096,
+    unitbuf = 8192, uppercase = 16384;
+  static const fmtflags adjustfield = 16 | 32 | 128, basefield = 2 | 8 | 64, floatfield = 4 | 256;
+  static const iostate goodbit = 0, badbit = 1, eofbit = 2, failbit = 4;
+  static const openmode app = 1, ate = 2, binary = 4, in = 8, out = 16, trunc = 32;
+
+  ios_base() : __flags(dec | skipws), __prec(6), __width(0), __fill(' '), __state(0) {}
+  fmtflags flags() const { return __flags; }
+  fmtflags flags(fmtflags f) { fmtflags o = __flags; __flags = f; return o; }
+  fmtflags setf(fmtflags f) { fmtflags o = __flags; __flags |= f; return o; }
+  fmtflags setf(fmtflags f, fmtflags mask) { fmtflags o = __flags; __flags = (__flags & ~mask) | (f & mask); return o; }
+  void unsetf(fmtflags f) { __flags &= ~f; }
+  streamsize precision() const { return __prec; }
+  streamsize precision(streamsize p) { streamsize o = __prec; __prec = p; return o; }
+  streamsize width() const { return __width; }
+  streamsize width(streamsize w) { streamsize o = __width; __width = w; return o; }
+
+  bool good() const { return __state == 0; }
+  bool eof() const { return (__state & eofbit) != 0; }
+  bool fail() const { return (__state & (failbit | badbit)) != 0; }
+  bool bad() const { return (__state & badbit) != 0; }
+  iostate rdstate() const { return __state; }
+  void clear(iostate s = goodbit) { __state = s; }
+  void setstate(iostate s) { __state |= s; }
+  operator bool() const { return !fail(); }
+  bool operator!() const { return fail(); }
+
+  fmtflags __flags;
+  streamsize __prec;
+  streamsize __width;
+  char __fill;
+  iostate __state;
+};
+typedef ios_base ios;
+
+inline ios_base &boolalpha(ios_base &s) { s.setf(ios_base::boolalpha); return s; }
+inline ios_base &noboolalpha(ios_base &s) { s.unsetf(ios_base::boolalpha); return s; }
+inline ios_base &showbase(ios_base &s) { s.setf(ios_base::showbase); return s; }
+inline ios_base &noshowbase(ios_base &s) { s.unsetf(ios_base::showbase); return s; }
+inline ios_base &showpoint(ios_base &s) { s.setf(ios_base::showpoint); return s; }
+inline ios_base &showpos(ios_base &s) { s.setf(ios_base::showpos); return s; }
+inline ios_base &noshowpos(ios_base &s) { s.unsetf(ios_base::showpos); return s; }
+inline ios_base &skipws(ios_base &s) { s.setf(ios_base::skipws); return s; }
+inline ios_base &noskipws(ios_base &s) { s.unsetf(ios_base::skipws); return s; }
+inline ios_base &uppercase(ios_base &s) { s.setf(ios_base::uppercase); return s; }
+inline ios_base &nouppercase(ios_base &s) { s.unsetf(ios_base::uppercase); return s; }
+inline ios_base &unitbuf(ios_base &s) { s.setf(ios_base::unitbuf); return s; }
+inline ios_base &internal(ios_base &s) { s.setf(ios_base::internal, ios_base::adjustfield); return s; }
+inline ios_base &left(ios_base &s) { s.setf(ios_base::left, ios_base::adjustfield); return s; }
+inline ios_base &right(ios_base &s) { s.setf(ios_base::right, ios_base::adjustfield); return s; }
+inline ios_base &dec(ios_base &s) { s.setf(ios_base::dec, ios_base::basefield); return s; }
+inline ios_base &hex(ios_base &s) { s.setf(ios_base::hex, ios_base::basefield); return s; }
+inline ios_base &oct(ios_base &s) { s.setf(ios_base::oct, ios_base::basefield); return s; }
+inline ios_base &fixed(ios_base &s) { s.setf(ios_base::fixed, ios_base::floatfield); return s; }
+inline ios_base &scientific(ios_base &s) { s.setf(ios_base::scientific, ios_base::floatfield); return s; }
+inline ios_base &defaultfloat(ios_base &s) { s.unsetf(ios_base::floatfield); return s; }
+}

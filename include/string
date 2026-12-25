@@ -1,0 +1,312 @@
+// <string> for cpp2js: a class over a JavaScript string (D-044, D-102).
+// The text is held in `d` as a JavaScript string; `__js__` fragments do the work.
+// Elements are reached through pointers whose container is the string itself
+// (`__cget`/`__cset`, see the $Ptr helper). `at` does not throw (no exceptions yet).
+#pragma once
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
+#include <type_traits>
+#include <utility>
+
+namespace std {
+
+template<class CharT> class basic_string {
+  void *d;
+
+  void __set(const basic_string &s) { __js__("%0 = %1;" : "=" (d) : (s.d)); }
+  void __assign_js(void *v) { d = v; }
+
+public:
+  typedef CharT value_type;
+  typedef unsigned int size_type;
+  typedef int difference_type;
+  typedef CharT &reference;
+  typedef const CharT &const_reference;
+  typedef CharT *pointer;
+  typedef const CharT *const_pointer;
+  typedef CharT *iterator;
+  typedef const CharT *const_iterator;
+  static const size_type npos = (size_type)-1;
+
+  // --- construction -------------------------------------------------
+  basic_string() { __js__("%0 = '';" : "=" (d)); }
+  basic_string(const basic_string &s) { __js__("%0 = %1;" : "=" (d) : (s.d)); }
+  basic_string(const CharT *s) { __js__("%0 = %1 === null ? '' : %1;" : "=" (d) : (s)); }
+  basic_string(const CharT *s, size_type n) { __js__("%0 = %1.slice(0, %2);" : "=" (d) : (s), (n)); }
+  basic_string(size_type n, CharT c) {
+    __js__("var s = '', i; for (i = 0; i < %1; i++) { s += String.fromCharCode(%2); } %0 = s;" : "=" (d) : (n), (c));
+  }
+  basic_string(const basic_string &s, size_type pos, size_type n = npos) {
+    __js__("%0 = %1.substr(%2, %3 === 4294967295 ? %1.length : %3);" : "=" (d) : (s.d), (pos), (n));
+  }
+  template<class It> basic_string(It first, It last) {
+    __js__("%0 = '';" : "=" (d));
+    for (; first != last; ++first) {
+      push_back(*first);
+    }
+  }
+  ~basic_string() {}
+
+  // --- element access via pointers into the string ------------------
+  CharT __cget(size_type i) const { return __js__<CharT>("%0.charCodeAt(%1) | 0" : (d), (i)); }
+  void __cset(size_type i, CharT c) {
+    __js__("if (%1 < %0.length) { %0 = %0.slice(0, %1) + String.fromCharCode(%2) + %0.slice(%1 + 1); }" : "+" (d) : (i), (c));
+  }
+  CharT *__at(size_type i) {
+    void *v;
+    __js__("%0 = new $Ptr(this, %1);" : "=" (v) : (i));
+    return (CharT *)v;
+  }
+
+  // --- assignment ---------------------------------------------------
+  basic_string &operator=(const basic_string &s) { __js__("%0 = %1;" : "=" (d) : (s.d)); return *this; }
+  basic_string &operator=(const CharT *s) { __js__("%0 = %1 === null ? '' : %1;" : "=" (d) : (s)); return *this; }
+  basic_string &operator=(CharT c) { __js__("%0 = String.fromCharCode(%1);" : "=" (d) : (c)); return *this; }
+  basic_string &assign(const basic_string &s) { return *this = s; }
+  basic_string &assign(const CharT *s) { return *this = s; }
+  basic_string &assign(const CharT *s, size_type n) { *this = basic_string(s, n); return *this; }
+  basic_string &assign(size_type n, CharT c) { *this = basic_string(n, c); return *this; }
+  basic_string &assign(const basic_string &s, size_type pos, size_type n = npos) {
+    *this = basic_string(s, pos, n);
+    return *this;
+  }
+
+  // --- iterators ----------------------------------------------------
+  iterator begin() { return __at(0); }
+  iterator end() { return __at(size()); }
+  const_iterator begin() const { return const_cast<basic_string *>(this)->__at(0); }
+  const_iterator end() const { return const_cast<basic_string *>(this)->__at(size()); }
+  const_iterator cbegin() const { return begin(); }
+  const_iterator cend() const { return end(); }
+
+  // --- capacity -----------------------------------------------------
+  size_type size() const { return __js__<size_type>("%0.length" : (d)); }
+  size_type length() const { return size(); }
+  size_type max_size() const { return 1073741823; }
+  size_type capacity() const { return size(); }
+  void reserve(size_type) {}
+  void shrink_to_fit() {}
+  bool empty() const { return size() == 0; }
+  void clear() { __js__("%0 = '';" : "=" (d)); }
+  void resize(size_type n, CharT c = CharT()) {
+    __js__("var s = %0, i; if (%1 <= s.length) { %0 = s.slice(0, %1); } else { for (i = s.length; i < %1; i++) { s += String.fromCharCode(%2); } %0 = s; }"
+           : "+" (d) : (n), (c));
+  }
+
+  // --- element access -----------------------------------------------
+  CharT &operator[](size_type i) { return *__at(i); }
+  const CharT &operator[](size_type i) const { return *const_cast<basic_string *>(this)->__at(i); }
+  CharT &at(size_type i) { return *__at(i); }
+  const CharT &at(size_type i) const { return *const_cast<basic_string *>(this)->__at(i); }
+  CharT &front() { return *__at(0); }
+  const CharT &front() const { return *const_cast<basic_string *>(this)->__at(0); }
+  CharT &back() { return *__at(size() - 1); }
+  const CharT &back() const { return *const_cast<basic_string *>(this)->__at(size() - 1); }
+  const CharT *c_str() const {
+    void *v;
+    __js__("%0 = new $Ptr(%1, 0);" : "=" (v) : (d));
+    return (const CharT *)v;
+  }
+  const CharT *data() const { return c_str(); }
+
+  // --- modifiers ----------------------------------------------------
+  basic_string &operator+=(const basic_string &s) { __js__("%0 += %1;" : "+" (d) : (s.d)); return *this; }
+  basic_string &operator+=(const CharT *s) { __js__("%0 += %1;" : "+" (d) : (s)); return *this; }
+  basic_string &operator+=(CharT c) { __js__("%0 += String.fromCharCode(%1);" : "+" (d) : (c)); return *this; }
+  basic_string &append(const basic_string &s) { return *this += s; }
+  basic_string &append(const CharT *s) { return *this += s; }
+  basic_string &append(const CharT *s, size_type n) { return *this += basic_string(s, n); }
+  basic_string &append(size_type n, CharT c) { return *this += basic_string(n, c); }
+  basic_string &append(const basic_string &s, size_type pos, size_type n = npos) {
+    return *this += basic_string(s, pos, n);
+  }
+  void push_back(CharT c) { *this += c; }
+  void pop_back() { __js__("%0 = %0.slice(0, -1);" : "+" (d)); }
+  basic_string &insert(size_type pos, const basic_string &s) {
+    __js__("%0 = %0.slice(0, %1) + %2 + %0.slice(%1);" : "+" (d) : (pos), (s.d));
+    return *this;
+  }
+  basic_string &insert(size_type pos, const CharT *s) { return insert(pos, basic_string(s)); }
+  basic_string &insert(size_type pos, size_type n, CharT c) { return insert(pos, basic_string(n, c)); }
+  iterator insert(const_iterator p, CharT c) {
+    size_type pos = (size_type)(p - begin());
+    insert(pos, basic_string(1, c));
+    return begin() + pos;
+  }
+  basic_string &erase(size_type pos = 0, size_type n = npos) {
+    __js__("%0 = %0.slice(0, %1) + (%2 === 4294967295 ? '' : %0.slice(%1 + %2));" : "+" (d) : (pos), (n));
+    return *this;
+  }
+  iterator erase(const_iterator p) {
+    size_type pos = (size_type)(p - begin());
+    erase(pos, 1);
+    return begin() + pos;
+  }
+  iterator erase(const_iterator first, const_iterator last) {
+    size_type pos = (size_type)(first - begin());
+    erase(pos, (size_type)(last - first));
+    return begin() + pos;
+  }
+  basic_string &replace(size_type pos, size_type n, const basic_string &s) {
+    __js__("%0 = %0.slice(0, %1) + %3 + (%2 === 4294967295 ? '' : %0.slice(%1 + %2));" : "+" (d) : (pos), (n), (s.d));
+    return *this;
+  }
+  basic_string &replace(size_type pos, size_type n, const CharT *s) { return replace(pos, n, basic_string(s)); }
+  void swap(basic_string &o) { __js__("var t = %0; %0 = %1; %1 = t;" : "+" (d), "+" (o.d)); }
+
+  // --- operations ---------------------------------------------------
+  basic_string substr(size_type pos = 0, size_type n = npos) const { return basic_string(*this, pos, n); }
+  size_type copy(CharT *dst, size_type n, size_type pos = 0) const {
+    size_type i = 0;
+    for (; i < n && pos + i < size(); ++i) {
+      dst[i] = __cget(pos + i);
+    }
+    return i;
+  }
+  int compare(const basic_string &s) const {
+    return __js__<int>("%0 < %1 ? -1 : (%0 > %1 ? 1 : 0)" : (d), (s.d));
+  }
+  int compare(const CharT *s) const { return compare(basic_string(s)); }
+  int compare(size_type pos, size_type n, const basic_string &s) const { return substr(pos, n).compare(s); }
+
+  size_type find(const basic_string &s, size_type pos = 0) const {
+    return __js__<size_type>("%1.length + %2 > %0.length && %2 > %0.length ? 4294967295 : (function (r) { return r < 0 ? 4294967295 : r; })(%0.indexOf(%1, %2))"
+                             : (d), (s.d), (pos));
+  }
+  size_type find(const CharT *s, size_type pos = 0) const { return find(basic_string(s), pos); }
+  size_type find(const CharT *s, size_type pos, size_type n) const { return find(basic_string(s, n), pos); }
+  size_type find(CharT c, size_type pos = 0) const { return find(basic_string(1, c), pos); }
+  size_type rfind(const basic_string &s, size_type pos = npos) const {
+    return __js__<size_type>("(function (r) { return r < 0 ? 4294967295 : r; })(%0.lastIndexOf(%1, %2 === 4294967295 ? Infinity : %2))"
+                             : (d), (s.d), (pos));
+  }
+  size_type rfind(const CharT *s, size_type pos = npos) const { return rfind(basic_string(s), pos); }
+  size_type rfind(CharT c, size_type pos = npos) const { return rfind(basic_string(1, c), pos); }
+
+  size_type find_first_of(const basic_string &set, size_type pos = 0) const {
+    for (size_type i = pos; i < size(); ++i) {
+      if (set.find(__cget(i)) != npos) { return i; }
+    }
+    return npos;
+  }
+  size_type find_first_of(const CharT *set, size_type pos = 0) const { return find_first_of(basic_string(set), pos); }
+  size_type find_first_of(CharT c, size_type pos = 0) const { return find(c, pos); }
+  size_type find_first_not_of(const basic_string &set, size_type pos = 0) const {
+    for (size_type i = pos; i < size(); ++i) {
+      if (set.find(__cget(i)) == npos) { return i; }
+    }
+    return npos;
+  }
+  size_type find_first_not_of(const CharT *set, size_type pos = 0) const {
+    return find_first_not_of(basic_string(set), pos);
+  }
+  size_type find_first_not_of(CharT c, size_type pos = 0) const {
+    for (size_type i = pos; i < size(); ++i) {
+      if (__cget(i) != c) { return i; }
+    }
+    return npos;
+  }
+  size_type find_last_of(const basic_string &set, size_type pos = npos) const {
+    size_type i = size();
+    if (i == 0) { return npos; }
+    i = pos < i ? pos : i - 1;
+    for (;; --i) {
+      if (set.find(__cget(i)) != npos) { return i; }
+      if (i == 0) { break; }
+    }
+    return npos;
+  }
+  size_type find_last_of(const CharT *set, size_type pos = npos) const { return find_last_of(basic_string(set), pos); }
+  size_type find_last_of(CharT c, size_type pos = npos) const { return rfind(c, pos); }
+  size_type find_last_not_of(const basic_string &set, size_type pos = npos) const {
+    size_type i = size();
+    if (i == 0) { return npos; }
+    i = pos < i ? pos : i - 1;
+    for (;; --i) {
+      if (set.find(__cget(i)) == npos) { return i; }
+      if (i == 0) { break; }
+    }
+    return npos;
+  }
+  size_type find_last_not_of(const CharT *set, size_type pos = npos) const {
+    return find_last_not_of(basic_string(set), pos);
+  }
+  size_type find_last_not_of(CharT c, size_type pos = npos) const { return find_last_not_of(basic_string(1, c), pos); }
+  bool starts_with(const basic_string &s) const { return compare(0, s.size(), s) == 0 && size() >= s.size(); }
+  bool ends_with(const basic_string &s) const {
+    return size() >= s.size() && substr(size() - s.size()).compare(s) == 0;
+  }
+
+  // The JavaScript string, for the other library headers.
+  void *__js() const { return d; }
+  void __setjs(void *v) { d = v; }
+};
+
+typedef basic_string<char> string;
+typedef basic_string<wchar_t> wstring;
+
+// --- non-member operators ----------------------------------------------
+template<class C> inline basic_string<C> operator+(const basic_string<C> &a, const basic_string<C> &b) {
+  basic_string<C> r(a); r += b; return r;
+}
+template<class C> inline basic_string<C> operator+(const basic_string<C> &a, const C *b) {
+  basic_string<C> r(a); r += b; return r;
+}
+template<class C> inline basic_string<C> operator+(const C *a, const basic_string<C> &b) {
+  basic_string<C> r(a); r += b; return r;
+}
+template<class C> inline basic_string<C> operator+(const basic_string<C> &a, C b) {
+  basic_string<C> r(a); r += b; return r;
+}
+template<class C> inline basic_string<C> operator+(C a, const basic_string<C> &b) {
+  basic_string<C> r(1, a); r += b; return r;
+}
+template<class C> inline bool operator==(const basic_string<C> &a, const basic_string<C> &b) { return a.compare(b) == 0; }
+template<class C> inline bool operator==(const basic_string<C> &a, const C *b) { return a.compare(b) == 0; }
+template<class C> inline bool operator==(const C *a, const basic_string<C> &b) { return b.compare(a) == 0; }
+template<class C> inline bool operator!=(const basic_string<C> &a, const basic_string<C> &b) { return a.compare(b) != 0; }
+template<class C> inline bool operator!=(const basic_string<C> &a, const C *b) { return a.compare(b) != 0; }
+template<class C> inline bool operator!=(const C *a, const basic_string<C> &b) { return b.compare(a) != 0; }
+template<class C> inline bool operator<(const basic_string<C> &a, const basic_string<C> &b) { return a.compare(b) < 0; }
+template<class C> inline bool operator<(const basic_string<C> &a, const C *b) { return a.compare(b) < 0; }
+template<class C> inline bool operator<(const C *a, const basic_string<C> &b) { return b.compare(a) > 0; }
+template<class C> inline bool operator>(const basic_string<C> &a, const basic_string<C> &b) { return a.compare(b) > 0; }
+template<class C> inline bool operator>(const basic_string<C> &a, const C *b) { return a.compare(b) > 0; }
+template<class C> inline bool operator>(const C *a, const basic_string<C> &b) { return b.compare(a) < 0; }
+template<class C> inline bool operator<=(const basic_string<C> &a, const basic_string<C> &b) { return a.compare(b) <= 0; }
+template<class C> inline bool operator<=(const basic_string<C> &a, const C *b) { return a.compare(b) <= 0; }
+template<class C> inline bool operator<=(const C *a, const basic_string<C> &b) { return b.compare(a) >= 0; }
+template<class C> inline bool operator>=(const basic_string<C> &a, const basic_string<C> &b) { return a.compare(b) >= 0; }
+template<class C> inline bool operator>=(const basic_string<C> &a, const C *b) { return a.compare(b) >= 0; }
+template<class C> inline bool operator>=(const C *a, const basic_string<C> &b) { return b.compare(a) <= 0; }
+template<class C> inline void swap(basic_string<C> &a, basic_string<C> &b) { a.swap(b); }
+
+// --- conversions ---------------------------------------------------------
+inline string __from_js(void *v) { string r; r.__setjs(v); return r; }
+inline string to_string(int v) { void *r; __js__("%0 = String(%1);" : "=" (r) : (v)); return __from_js(r); }
+inline string to_string(unsigned int v) { void *r; __js__("%0 = String(%1);" : "=" (r) : (v)); return __from_js(r); }
+inline string to_string(long v) { void *r; __js__("%0 = String(%1);" : "=" (r) : (v)); return __from_js(r); }
+inline string to_string(unsigned long v) { void *r; __js__("%0 = String(%1);" : "=" (r) : (v)); return __from_js(r); }
+inline string to_string(long long v) { void *r; __js__("%0 = String(%1);" : "=" (r) : (v)); return __from_js(r); }
+inline string to_string(unsigned long long v) { void *r; __js__("%0 = String(%1);" : "=" (r) : (v)); return __from_js(r); }
+inline string to_string(double v) {
+  void *r;
+  // Like printf("%f"): six digits after the point.
+  __js__("%0 = isFinite(%1) ? %1.toFixed(6) : (%1 !== %1 ? 'nan' : (%1 < 0 ? '-inf' : 'inf'));" : "=" (r) : (v));
+  return __from_js(r);
+}
+inline string to_string(float v) { return to_string((double)v); }
+inline int stoi(const string &s, size_t *pos = 0, int base = 10) {
+  int r = __js__<int>("parseInt(%0, %1) || 0" : (s.__js()), (base));
+  if (pos) { *pos = s.size(); }
+  return r;
+}
+inline long stol(const string &s, size_t *pos = 0, int base = 10) { return stoi(s, pos, base); }
+inline double stod(const string &s, size_t *pos = 0) {
+  double r = __js__<double>("parseFloat(%0) || 0" : (s.__js()));
+  if (pos) { *pos = s.size(); }
+  return r;
+}
+inline float stof(const string &s, size_t *pos = 0) { return (float)stod(s, pos); }
+}

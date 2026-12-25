@@ -1,0 +1,25 @@
+// <cstdarg> for cpp2js: the arguments of a variadic function are kept by the
+// generated code in the local `__va` (see Lowering._functionBody).
+#pragma once
+#include <type_traits>
+extern "JS" { extern void *__va; }
+namespace std {
+struct va_list {
+  void *__args;
+  int __pos;
+  va_list() : __args(0), __pos(0) {}
+  void __start(void *a) { __args = a; __pos = 0; }
+  void *__raw() { return __js__<void *>("%0[%1]" : (__args), (__pos++)); }
+};
+template<class T> inline typename enable_if<is_pointer<T>::value, T>::type __va_next(va_list &ap) {
+  return (T)ap.__raw();
+}
+template<class T> inline typename enable_if<!is_pointer<T>::value, T>::type __va_next(va_list &ap) {
+  return __js__<T>("%0" : (ap.__raw()));
+}
+}
+using std::va_list;
+#define va_start(ap, last) ((ap).__start(__va))
+#define va_arg(ap, T) (std::__va_next<T>(ap))
+#define va_end(ap) ((void)0)
+#define va_copy(dst, src) ((dst) = (src))

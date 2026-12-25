@@ -472,6 +472,12 @@ Lowering.prototype._functionBody = function (decl, extra) {
     if (ctx.temps.length) {
       body.unshift(J.varDecl('var', ctx.temps.map(function (t) { return { name: t }; })));
     }
+    if (decl.type && decl.type.variadic && !decl.lambda) {
+      // The arguments after the named ones, for `va_start` of <cstdarg>.
+      body.unshift(J.varDecl('var', [{ name: '__va', init: J.call(J.member(J.member(J.member(
+        J.id('Array'), 'prototype'), 'slice'), 'call'), [J.id('arguments'),
+        J.literal(decl.params.length)]) }]));
+    }
   } finally {
     this.fn = saved;
     this.pending = savedPending;

@@ -1,0 +1,95 @@
+// <ostream> for cpp2js: output streams over the console or over a JavaScript string.
+#pragma once
+#include <ios>
+#include <string>
+#include <cstdio>
+namespace std {
+class ostream : public ios_base {
+public:
+  // fd >= 0: a console stream (1 output, 2 error); fd < 0: the text accumulates in `__buf`.
+  int __fd;
+  void *__buf;
+
+  explicit ostream(int fd = -1) : __fd(fd), __buf(0) { __js__("%0 = '';" : "=" (__buf)); }
+
+  void __emit(void *s) {
+    if (__fd >= 0) { __io::write(__fd, s); }
+    else { __js__("%0 += %1;" : "+" (__buf) : (s)); }
+  }
+  // Pads a piece of text to the current width and resets the width.
+  void __out(void *s, bool numeric) {
+    int w = __width;
+    __width = 0;
+    if (w > 0) {
+      s = __js__<void *>("(function (s, w, fill, adj, numeric) {"
+        " var n = w - s.length, pad, i; if (n <= 0) { return s; } pad = '';"
+        " for (i = 0; i < n; i++) { pad += String.fromCharCode(fill); }"
+        " if (adj === 32) { return s + pad; }"
+        " if (adj === 16 && numeric) { i = /^[-+]?(0[xX])?/.exec(s)[0].length; return s.slice(0, i) + pad + s.slice(i); }"
+        " return pad + s; })(%0, %1, %2, %3, %4)" : (s), (w), ((int)__fill), ((int)(__flags & adjustfield)), (numeric));
+    }
+    __emit(s);
+  }
+  void *__integer(void *argArray, bool isSigned, bool wide) {
+    // The printf conversion that the flags select.
+    char conv = (__flags & basefield) == hex ? ((__flags & uppercase) ? 'X' : 'x') :
+      (__flags & basefield) == oct ? 'o' : (isSigned ? 'd' : 'u');
+    const char *spec = __js__<const char *>("'%' + (%1 && %0 === 100 ? '+' : '') + (%2 && %0 !== 100 && %0 !== 117 ? '#' : '') + (%3 ? 'll' : '') + String.fromCharCode(%0)"
+      : ((int)conv), ((__flags & showpos) != 0), ((__flags & showbase) != 0), (wide));
+    return __io::format(spec, argArray, 0);
+  }
+  void *__real(double v) {
+    int f = (int)(__flags & floatfield);
+    void *args = __js__<void *>("[%0]" : (v));
+    const char *spec = __js__<const char *>("(function (kind, p, plus, point, up) {"
+      " var c = kind === 4 ? 'f' : (kind === 256 ? 'e' : 'g'); if (up) { c = c.toUpperCase(); }"
+      " return '%' + (plus ? '+' : '') + (point ? '#' : '') + '.' + p + c; })(%0, %1, %2, %3, %4)"
+      : (f), ((int)__prec), ((__flags & showpos) != 0), ((__flags & showpoint) != 0), ((__flags & uppercase) != 0));
+    return __io::format(spec, args, 0);
+  }
+
+  ostream &operator<<(bool v) {
+    if (__flags & boolalpha) { __out(__js__<void *>("%0 ? 'true' : 'false'" : (v)), false); }
+    else { *this << (int)v; }
+    return *this;
+  }
+  ostream &operator<<(int v) { __out(__integer(__js__<void *>("[%0]" : (v)), true, false), true); return *this; }
+  ostream &operator<<(unsigned int v) { __out(__integer(__js__<void *>("[%0]" : (v)), false, false), true); return *this; }
+  ostream &operator<<(short v) { return *this << (int)v; }
+  ostream &operator<<(unsigned short v) { return *this << (unsigned int)v; }
+  ostream &operator<<(long v) { return *this << (int)v; }
+  ostream &operator<<(unsigned long v) { return *this << (unsigned int)v; }
+  ostream &operator<<(long long v) { __out(__integer(__js__<void *>("[%0]" : (v)), true, true), true); return *this; }
+  ostream &operator<<(unsigned long long v) { __out(__integer(__js__<void *>("[%0]" : (v)), false, true), true); return *this; }
+  ostream &operator<<(double v) { __out(__real(v), true); return *this; }
+  ostream &operator<<(float v) { return *this << (double)v; }
+  ostream &operator<<(long double v) { return *this << (double)v; }
+  ostream &operator<<(const void *p) { __out(__js__<void *>("'0x' + (%0 && %0.i !== undefined ? %0.i : 0).toString(16)" : (p)), false); return *this; }
+  ostream &operator<<(const char *s) {
+    __out(s ? __js__<void *>("%0" : (s)) : __js__<void *>("'(null)'"), false);
+    return *this;
+  }
+  ostream &operator<<(char c) { __out(__js__<void *>("String.fromCharCode(%0)" : (c)), false); return *this; }
+  ostream &operator<<(signed char c) { return *this << (char)c; }
+  ostream &operator<<(unsigned char c) { return *this << (char)c; }
+  ostream &operator<<(ostream &(*f)(ostream &)) { return f(*this); }
+  ostream &operator<<(ios_base &(*f)(ios_base &)) { f(*this); return *this; }
+  ostream &put(char c) { __emit(__js__<void *>("String.fromCharCode(%0)" : (c))); return *this; }
+  ostream &write(const char *s, streamsize n) {
+    __emit(__js__<void *>("%0.slice(0, %1)" : (s), (n)));
+    return *this;
+  }
+  ostream &flush() { return *this; }
+  void *__text() const { return __buf; }
+};
+
+inline ostream &endl(ostream &s) { s.__emit(__js__<void *>("'\\n'")); return s; }
+inline ostream &ends(ostream &s) { s.__emit(__js__<void *>("'\\0'")); return s; }
+inline ostream &flush(ostream &s) { return s; }
+
+template<class C> inline ostream &operator<<(ostream &os, const basic_string<C> &s) {
+  os.__out(s.__js(), false);
+  return os;
+}
+inline ostream &operator<<(ostream &os, const string &s) { os.__out(s.__js(), false); return os; }
+}
