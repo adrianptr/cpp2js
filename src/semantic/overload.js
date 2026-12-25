@@ -215,7 +215,7 @@ Sema.prototype.resolveMethodOverload = function (candidates, objType, args, rang
   }
   for (i = 0; i < viable.length; i++) {
     for (j = 0; j < viable.length; j++) {
-      if (i !== j && !isBetter(viable[i], viable[j])) {
+      if (i !== j && !this._wins(viable[i], viable[j])) {
         break;
       }
     }

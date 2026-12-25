@@ -895,6 +895,11 @@ Sema.prototype.matchExact = function (P, A, deduced) {
     }
     return this.matchExact(P.element, A.element, deduced);
   }
+  if (T.isMemberPointer(P)) {
+    // `T C::*`: the class and the type of the member.
+    return T.isMemberPointer(A) && this.matchExact(this._classOf(P), this._classOf(A), deduced) &&
+      this.matchExact(P.pointee, A.pointee, deduced);
+  }
   if (T.isFunction(P) && P.params.length && this._isPackPlaceholder(P.params[P.params.length - 1])) {
     // `R(A...)`: the trailing pattern parameter takes the remaining parameters.
     last = P.params.length - 1;

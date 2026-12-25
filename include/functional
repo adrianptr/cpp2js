@@ -151,7 +151,26 @@ public:
   template<class C1, class C2> auto operator()(C1 &&c1, C2 &&c2) -> decltype(__bval<F>()(__bsel<B1>::get(__bval<B1>(), __bval<C1>(), __bval<C2>(), __bval<__bnone>()), __bsel<B2>::get(__bval<B2>(), __bval<C1>(), __bval<C2>(), __bval<__bnone>()), __bsel<B3>::get(__bval<B3>(), __bval<C1>(), __bval<C2>(), __bval<__bnone>()))) { __bnone n3; return f(__bsel<B1>::get(b1, c1, c2, n3), __bsel<B2>::get(b2, c1, c2, n3), __bsel<B3>::get(b3, c1, c2, n3)); }
   template<class C1, class C2, class C3> auto operator()(C1 &&c1, C2 &&c2, C3 &&c3) -> decltype(__bval<F>()(__bsel<B1>::get(__bval<B1>(), __bval<C1>(), __bval<C2>(), __bval<C3>()), __bsel<B2>::get(__bval<B2>(), __bval<C1>(), __bval<C2>(), __bval<C3>()), __bsel<B3>::get(__bval<B3>(), __bval<C1>(), __bval<C2>(), __bval<C3>()))) {  return f(__bsel<B1>::get(b1, c1, c2, c3), __bsel<B2>::get(b2, c1, c2, c3), __bsel<B3>::get(b3, c1, c2, c3)); }
 };
-template<class F, class B1> inline __bind1<F, B1> bind(F f, B1 b1) { return __bind1<F, B1>(f, b1); }
-template<class F, class B1, class B2> inline __bind2<F, B1, B2> bind(F f, B1 b1, B2 b2) { return __bind2<F, B1, B2>(f, b1, b2); }
-template<class F, class B1, class B2, class B3> inline __bind3<F, B1, B2, B3> bind(F f, B1 b1, B2 b2, B3 b3) { return __bind3<F, B1, B2, B3>(f, b1, b2, b3); }
+// A member function called on its first argument, an object or a pointer to one.
+template<class O> struct __bobj { static O &get(O &o) { return o; } };
+template<class O> struct __bobj<O *> { static O &get(O *p) { return *p; } };
+template<class M> struct __memfn {
+  M m;
+  __memfn(M p) : m(p) {}
+  template<class O> auto operator()(O &o) -> decltype((__bobj<O>::get(o).*__bval<M>())()) { return (__bobj<O>::get(o).*m)(); }
+  template<class O, class A1> auto operator()(O &o, A1 &&a1) -> decltype((__bobj<O>::get(o).*__bval<M>())(__bval<A1>())) { return (__bobj<O>::get(o).*m)(a1); }
+  template<class O, class A1, class A2> auto operator()(O &o, A1 &&a1, A2 &&a2) -> decltype((__bobj<O>::get(o).*__bval<M>())(__bval<A1>(), __bval<A2>())) { return (__bobj<O>::get(o).*m)(a1, a2); }
+};
+template<class F> struct __bwrap { typedef F type; };
+template<class T, class C> struct __bwrap<T C::*> { typedef __memfn<T C::*> type; };
+
+template<class F, class B1> inline __bind1<typename __bwrap<F>::type, B1> bind(F f, B1 b1) {
+  return __bind1<typename __bwrap<F>::type, B1>(f, b1);
+}
+template<class F, class B1, class B2> inline __bind2<typename __bwrap<F>::type, B1, B2> bind(F f, B1 b1, B2 b2) {
+  return __bind2<typename __bwrap<F>::type, B1, B2>(f, b1, b2);
+}
+template<class F, class B1, class B2, class B3> inline __bind3<typename __bwrap<F>::type, B1, B2, B3> bind(F f, B1 b1, B2 b2, B3 b3) {
+  return __bind3<typename __bwrap<F>::type, B1, B2, B3>(f, b1, b2, b3);
+}
 }

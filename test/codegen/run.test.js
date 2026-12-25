@@ -1213,3 +1213,41 @@ test('new with a braced initializer (output of g++)', function () {
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('std::tie can be assigned and std::bind takes member functions (output of g++)', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <functional>\n' +
+    '#include <tuple>\n' +
+    '#include <utility>\n' +
+    '#include <string>\n' +
+    'struct S { int k; int f(int x) { return x + k; } int g() const { return k; } void h(int a, int b) { printf("h%d%d ", a, b); } };\n' +
+    'int add(int a, int b) { return a + b; }\n' +
+    'int main() {\n' +
+    '  int a = 0; double b = 0; std::string s;\n' +
+    '  std::tie(a, b) = std::make_tuple(1, 2.5); printf("%d %.1f ", a, b);\n' +
+    '  std::tie(a, s) = std::make_pair(7, std::string("p")); printf("%d %s ", a, s.c_str());\n' +
+    '  int x = 1, y = 2; std::tie(x, y) = std::make_tuple(y, x); printf("%d%d ", x, y);\n' +
+    '  auto t = std::make_tuple(1, std::string("q")); auto u = t; std::get<0>(u) = 9; t = u; printf("%d %s ", std::get<0>(t), std::get<1>(t).c_str());\n' +
+    '  std::tie(x, y) = std::tie(y, x); printf("%d%d ", x, y);\n' +
+    '  S obj; obj.k = 10; const S *cp = &obj;\n' +
+    '  using std::placeholders::_1; using std::placeholders::_2;\n' +
+    '  auto p = std::bind(&S::f, &obj, _1); auto q = std::bind(&S::g, cp); auto r = std::bind(&S::h, &obj, _2, _1); auto c = std::bind(&S::f, obj, 5);\n' +
+    '  obj.k = 20; printf("%d %d %d ", p(1), q(), c()); r(1, 2);\n' +
+    '  std::function<int(int)> fn = std::bind(&S::f, &obj, std::placeholders::_1); auto z = std::bind(add, _1, 3); printf("%d %d\\n", fn(2), z(4));\n' +
+    '}\n';
+  var expected = '1 2.5 7 p 21 9 q 11 21 20 15 h21 22 7\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});
+
+test('partial specializations on member pointers; a non-template member beats a template one', function () {
+  var text = 'struct S { int k; int f(int) { return 1; } };\n' +
+    'template<class F> struct W { static const int v = 0; };\n' +
+    'template<class T, class C> struct W<T C::*> { static const int v = 1; };\n' +
+    'struct A { int v; A &operator=(const A &o) { v = o.v; return *this; }\n' +
+    ' template<class U> A &operator=(const U &) { v = 9; return *this; } };\n' +
+    'int main() { A a = { 1 }, b = { 2 }; a = b;\n' +
+    ' return W<int>::v * 1000 + W<int S::*>::v * 100 + W<int (S::*)(int)>::v * 10 + a.v; }';
+  assert.equal(run(text, 'es5'), 112);
+  assert.equal(run(text, 'es6'), 112);
+});

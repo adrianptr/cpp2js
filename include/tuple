@@ -19,6 +19,13 @@ public:
   template<class D = void> tuple() : head(), tail() {}
   tuple(const H &h, const R &... r) : head(h), tail(r...) {}
   template<class UH, class... UR> tuple(const tuple<UH, UR...> &o) : head(o.head), tail(o.tail) {}
+  tuple(const tuple &) = default;
+  tuple(tuple &&) = default;
+  // Element by element, so that a tuple of references (`std::tie`) can be assigned.
+  tuple &operator=(const tuple &o) { head = o.head; tail = o.tail; return *this; }
+  tuple &operator=(tuple &&o) { head = static_cast<H &&>(o.head); tail = static_cast<tuple<R...> &&>(o.tail); return *this; }
+  template<class UH, class... UR> tuple &operator=(const tuple<UH, UR...> &o) { head = o.head; tail = o.tail; return *this; }
+  template<class A, class B> tuple &operator=(const pair<A, B> &p) { head = p.first; tail.head = p.second; return *this; }
 };
 
 template<class T> struct tuple_size;

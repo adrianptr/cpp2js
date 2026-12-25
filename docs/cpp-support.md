@@ -104,10 +104,9 @@ Known gaps:
   `std::sort`.
 - `<cstdio>` is for output: no `scanf`, `getchar`, `fgets` or `fopen`. Read with `std::cin`; use `<fstream>` for
   files.
-- `std::bind` takes up to three bound arguments and is called with up to three; it does not accept member function
-  pointers. Use a lambda.
+- `std::bind` takes up to three bound arguments (the object of a member function is one of them) and is called with
+  up to three.
 - `std::ref` has no call operator.
-- Assigning through `std::tie(a, b) = t` does not compile: use `std::get<N>(t)`.
 - `std::regex` supports the ECMAScript grammar only.
 
 ## Platforms
