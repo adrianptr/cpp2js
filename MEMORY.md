@@ -2798,3 +2798,21 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Lesson**: these are basic constructs that no test covered; the examples and unit tests do not show that the
   language core is complete.
 
+### D-133 — The core gaps closed before the bindings
+
+- **Status**: Accepted (owner, 2026-12-25, poll: fix the whole list, then a test campaign against g++).
+- **`dynamic_cast`**: `$dynobj` climbs `$outer` to the complete object and searches it and its `$sb$`/`$vb$`
+  subobjects for the one instance of the class; virtual bases now get `$outer` too. **Discarded**: type tables
+  built at compile time (the object graph already holds the information).
+- **Memory** (`<cstdlib>`): a cast of `malloc`/`calloc` to `T *` is compiled as an array of `sizeof`-many `T`;
+  untyped blocks are character arrays that grow when written, so `realloc` returns its argument. **Discarded**:
+  byte-addressed memory with typed views (every pointer access would change).
+- **`scanf` family**: one JavaScript scanner; `std::cin` and `scanf` share the text and position of the standard
+  input (`__platform::stdin_text`, `stdin_pos`).
+- **`constexpr`**: the constant evaluator runs a call by evaluating the single `return` of C++11 with the
+  parameters bound; a template body is instantiated at once when needed.
+- **Inheriting constructors** are synthesized as constructors that pass their parameters on, when the class is
+  complete. **`std::tie`/`std::bind`**: element-wise tuple assignment; member functions are wrapped in `__memfn`.
+- Compiler faults found on the way: member overload resolution ignored the non-template and more-specialized
+  rules; partial specializations on `T C::*` never matched; a program whose only pointer was null missed `$nil`.
+

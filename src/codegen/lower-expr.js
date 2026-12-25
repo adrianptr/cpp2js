@@ -424,6 +424,8 @@ Lowering.prototype._cast = function (e) {
       return this.ptrObject(this.expr(e.operand));
     case 'ArrayToPointerDecay':
       return this.ptrNew(this.expr(e.operand), J.literal(0));
+    case 'Dynamic':
+      return this._dynamicCast(e);
     case 'BitCast':
       if (this._allocationCall(e.operand, to)) {
         return this._typedAllocation(e, unqual(to).pointee);
@@ -985,6 +987,19 @@ Lowering.prototype._typedAllocation = function (e, element) {
   var count = J.binary('||', J.binary('|', J.binary('/', bytes, J.literal(T.sizeOf(unqual(element)))),
     J.literal(0)), J.literal(1));
   return this.newArray(unqual(element), count, e.range);
+};
+
+/** `dynamic_cast` below or across the hierarchy: `$dyncast(p, C)`, or `$dynobj(o, C)` or the failure. */
+Lowering.prototype._dynamicCast = function (e) {
+  var isPtr = T.isPointer(unqual(e.type));
+  var rec = recordOfType(isPtr ? unqual(e.type).pointee : e.type);
+  var target = rec ? this.recordRef(rec) : J.literal(null);
+  var js = this.expr(e.operand);
+  if (isPtr) {
+    return this.helperCall('$dyncast', [js, target]);
+  }
+  return J.binary('||', this.helperCall('$dynobj', [js, target]),
+    e.failure ? this.expr(e.failure) : this.helperCall('$badcast', []));
 };
 
 Lowering.prototype._deleteExpr = function (e) {

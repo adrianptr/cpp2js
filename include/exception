@@ -14,6 +14,11 @@ class bad_exception : public exception {
 public:
   virtual const char *what() const { return "std::bad_exception"; }
 };
+// Thrown by a `dynamic_cast` to a reference that fails.
+class bad_cast : public exception {
+public:
+  virtual const char *what() const { return "std::bad_cast"; }
+};
 inline void terminate() {
   __platform::terminate(__js__<void *>("'terminate called without an active exception\\n'"));
 }

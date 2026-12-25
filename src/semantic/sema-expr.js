@@ -1258,8 +1258,7 @@ Sema.prototype.actOnCast = function (kind, type, operand, range) {
     return null;
   }
   if (kind === 'dynamic') {
-    this.error('dynamic_cast is not supported yet', range);
-    return null;
+    return this._dynamicCast(type, operand, range);
   }
   if (kind === 'functional' && T.isRecord(type)) {
     return this.construct(type.unqualified, [operand], 'direct', range);
@@ -1279,6 +1278,53 @@ Sema.prototype.actOnCast = function (kind, type, operand, range) {
   return this._expr('CastExpr', range, { castKind: kind, conversion: conversion.kind,
     operand: conversion.operand, written: true }, T.removeReference(type),
     callCategory(type));
+};
+
+/**
+ * `dynamic_cast` (C++11 5.2.7): an upcast is static; other casts look for the class in the object
+ * at run time. A failed reference cast throws `std::bad_cast` when the library declares it.
+ */
+Sema.prototype._dynamicCast = function (type, operand, range) {
+  var isRef = T.isReference(type);
+  var plain = type.unqualified || type;
+  var target = isRef ? type.referee : T.isPointer(plain) ? plain.pointee : null;
+  var source;
+  var std;
+  var badCast;
+  var failure = null;
+  if (!isRef) {
+    operand = this.rvalue(operand);
+    if (!operand) {
+      return null;
+    }
+  }
+  source = isRef ? operand.type : T.isPointer(operand.type) ? operand.type.pointee : null;
+  if (!target || !source || !T.isRecord(source) || !(T.isRecord(target) || !isRef && T.isVoid(target)) ||
+      !source.decl.complete || (T.isRecord(target) && !target.decl.complete) ||
+      (isRef && operand.valueCategory === 'prvalue' && type.kind === T.TypeKind.LVALUE_REF)) {
+    this.error('\'dynamic_cast\' requires a pointer or reference to a complete class', range);
+    return null;
+  }
+  if ((source.isConst && !target.isConst) || (source.isVolatile && !target.isVolatile)) {
+    this.error('\'dynamic_cast\' casts away qualifiers', range);
+    return null;
+  }
+  if (T.isRecord(target) && (source.decl === target.decl || this.isDerivedFrom(source.decl, target.decl))) {
+    return this.actOnCast('static', type, operand, range);
+  }
+  if (!source.decl.isPolymorphic) {
+    this.error(this.quote(source.unqualified) + ' is not polymorphic', range);
+    return null;
+  }
+  if (isRef) {
+    std = this.globalNamespace.scope.lookupLocal('std')[0];
+    badCast = std && std.scope && std.scope.lookupLocal('bad_cast')[0];
+    if (badCast && badCast.kind === 'RecordDecl') {
+      failure = this.actOnThrow(this.construct(this.types.record(badCast), [], 'direct', range), range);
+    }
+  }
+  return this._expr('CastExpr', range, { castKind: 'dynamic', conversion: 'Dynamic', operand: operand,
+    written: true, failure: failure }, isRef ? type.referee : plain, isRef ? callCategory(type) : 'prvalue');
 };
 
 Sema.prototype._castError = function (kind, type, operand, range) {

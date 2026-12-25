@@ -244,7 +244,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   each example shows the original C++ source next to the generated JavaScript and explains
   the differences.
 - [x] End-to-end tests over the `examples/` programs (D-128).
-- [ ] `dynamic_cast` (planned after the core, D-010; not available in the examples yet).
+- [x] `dynamic_cast` (D-010, D-133).
 - [x] Usage guide for every CLI flag in `README.md`.
 - [x] Documentation of the supported C++ subset and its limits (`docs/cpp-support.md`, D-130).
 - [x] Truncate bit-fields to their width; `main(int argc, char **argv)`; 64-bit `va_arg` (D-131).
@@ -370,3 +370,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   found by probing added to Phase 11; write errors reported without a stack trace.
 - **2026-12-25** — Bit-field truncation, `main(argc, argv)`, 64-bit `va_arg` (D-131).
 - **2026-12-25** — `v...` functions of `<cstdio>`; fixed lost declarations in `extern "C"` functions and classes defined with a declarator (D-132).
+- **2026-12-25** — Core gaps closed: friend definitions, rounding, braced `new`, `std::tie`/`bind`, qualified members, inherited constructors, C memory and input functions, `constexpr` calls, `dynamic_cast` (D-133).

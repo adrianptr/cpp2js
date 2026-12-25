@@ -49,6 +49,7 @@ Integers keep their width, signedness and wrap-around; `long long` is exact. `lo
   variadic templates, SFINAE.
 - `auto`, `decltype`, trailing return types, lambdas, range-based `for`, `nullptr`, raw strings, `noexcept`
   as an operator.
+- `dynamic_cast`.
 - Exceptions, `goto`, `switch` with fall-through, bit-fields.
 - Variable arguments: variadic templates, variadic macros, and C functions with `...` read through `<cstdarg>`
   (`va_list`, `va_start`, `va_arg`, `va_copy`, `va_end`).
@@ -61,7 +62,7 @@ The compiler stops with an error on these.
 
 | Feature | Note or workaround |
 | ------- | ------------------ |
-| `dynamic_cast`, `typeid` | Use virtual functions. |
+| `typeid`, `std::type_info` | Use virtual functions. |
 | `auto x = {1, 2};`, `for (int v : {1, 2})` | Name the type: `std::vector<int>` or an array. |
 | Ref-qualified overloads (`f() &` and `f() &&`) | Reported as ambiguous. |
 | `reinterpret_cast` that changes the layout behind a pointer, pointer to integer | |
@@ -88,7 +89,7 @@ used part of its standard counterpart, not all of it.
 | Text | `<regex>` `<string>` `<string_view>` |
 | Streams | `<fstream>` `<iomanip>` `<ios>` `<iostream>` `<istream>` `<ostream>` `<sstream>` |
 | Numbers and time | `<chrono>` `<climits>` `<cfloat>` `<cmath>` `<cstdint>` `<ctime>` `<limits>` `<random>` `<ratio>` |
-| Errors | `<cassert>` `<exception>` `<stdexcept>` |
+| Errors | `<cassert>` `<exception>` `<stdexcept>` `<typeinfo>` (`std::bad_cast` only) |
 | Threads | `<thread>` `<mutex>` `<condition_variable>` |
 | C library | `<cctype>` `<cstdarg>` `<cstddef>` `<cstdio>` `<cstdlib>` `<cstring>` and the `.h` forms (`<stdio.h>`, `<string.h>`, ...) |
 
@@ -96,7 +97,7 @@ used part of its standard counterpart, not all of it.
 
 Known gaps:
 
-- No `<atomic>`, `<complex>`, `<forward_list>`, `<future>`, `<new>`, `<typeinfo>`.
+- No `<atomic>`, `<complex>`, `<forward_list>`, `<future>`, `<new>`.
 - `<cstdlib>` has no `atexit` or `getenv`.
 - Memory is typed: `(T *)malloc(n * sizeof(T))` and `calloc` give an array of `T`, like `new T[n]`; an untyped block
   reads 0 where it was not written. `realloc` of an array of class objects is an error.

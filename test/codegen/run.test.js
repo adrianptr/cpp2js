@@ -1341,3 +1341,35 @@ test('constexpr calls in constant expressions (output of g++)', function () {
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('dynamic_cast on pointers and references (output of g++)', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <typeinfo>\n' +
+    '#include <vector>\n' +
+    'struct A { virtual ~A() {} int a = 1; };\n' +
+    'struct B : A { int b = 2; };\n' +
+    'struct C : B { int c = 3; };\n' +
+    'struct D : A { };\n' +
+    'struct I { virtual void i() {} int x = 7; };\n' +
+    'struct M : B, I { int m = 4; };\n' +
+    'struct V { virtual ~V() {} int v = 5; };\n' +
+    'struct L : virtual V { };\n' +
+    'struct R : virtual V { };\n' +
+    'struct X : L, R { int q = 6; };\n' +
+    'template<class T> void show(A *p) { T *t = dynamic_cast<T *>(p); printf("%d", t != nullptr); }\n' +
+    'int main() {\n' +
+    '  C c; M m; D d; A *ps[] = { new A, new B, &c, &d, &m, nullptr };\n' +
+    '  for (A *p : ps) { show<B>(p); show<C>(p); show<D>(p); show<I>(p); show<M>(p); printf(" "); }\n' +
+    '  A *p = &c; B *b = dynamic_cast<B *>(p); printf("%d ", b->b);\n' +
+    '  I *i = dynamic_cast<I *>((A *)&m); printf("%d %d %d ", i->x, dynamic_cast<M *>(i)->m, dynamic_cast<A *>(i)->a);\n' +
+    '  V *v; X x; v = &x; printf("%d %d %d ", dynamic_cast<X *>(v)->q, dynamic_cast<L *>(v) != nullptr, dynamic_cast<R *>(v) != nullptr);\n' +
+    '  const A *cp = &c; printf("%d ", dynamic_cast<const C *>(cp)->c);\n' +
+    '  printf("%d %d ", dynamic_cast<void *>(i) == static_cast<void *>(&m), dynamic_cast<A *>(b) == p);\n' +
+    '  C &cr = dynamic_cast<C &>(*p); printf("%d ", cr.c);\n' +
+    '  try { D &dr = dynamic_cast<D &>(*p); printf("no %d", dr.a); } catch (const std::bad_cast &e) { printf("caught"); }\n' +
+    '  printf("\\n");\n' +
+    '}\n';
+  var expected = '00000 10000 11000 00100 10011 00000 2 7 4 1 6 1 1 3 1 1 3 caught\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

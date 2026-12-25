@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $argmain: ['$Ptr'], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
+  $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
   $exportValue: [], $exportVar: []
 };
 
@@ -307,6 +307,53 @@ var HELPERS = {
   $pcast: [
     'function $pcast(p, f) {',
     '  return p.a === null ? p : new $Ptr(f(p.get()));',
+    '}'
+  ],
+  // `dynamic_cast`: the only subobject of class `c` of the complete object that `o` is part of,
+  // or null. Without a class, the complete object.
+  $dynobj: [
+    'function $dynobj(o, c) {',
+    '  var found = [];',
+    '  var seen = [];',
+    '  function visit(x) {',
+    '    var k;',
+    '    if (seen.indexOf(x) === -1) {',
+    '      seen.push(x);',
+    '      if (x instanceof c) {',
+    '        found.push(x);',
+    '      }',
+    '      for (k in x) {',
+    '        if (k.indexOf(\'$sb$\') === 0 || k.indexOf(\'$vb$\') === 0) {',
+    '          visit(x[k]);',
+    '        }',
+    '      }',
+    '    }',
+    '  }',
+    '  while (o.$outer) {',
+    '    o = o.$outer;',
+    '  }',
+    '  if (c === null) {',
+    '    return o;',
+    '  }',
+    '  visit(o);',
+    '  return found.length === 1 ? found[0] : null;',
+    '}'
+  ],
+  $dyncast: [
+    'function $dyncast(p, c) {',
+    '  var o;',
+    '  var r;',
+    '  if (p.a === null) {',
+    '    return p;',
+    '  }',
+    '  o = p.get();',
+    '  r = $dynobj(o, c);',
+    '  return r === o ? p : r === null ? $nil : new $Ptr(r, undefined);',
+    '}'
+  ],
+  $badcast: [
+    'function $badcast() {',
+    '  throw new Error(\'std::bad_cast\');',
     '}'
   ],
   // Pointers to members are `{k: property, s: [subobject properties]}` (or null).

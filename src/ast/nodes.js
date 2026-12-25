@@ -109,7 +109,7 @@ var NODE_KINDS = {
     'valueCategory', 'computationType'] },
   ConditionalExpr: { children: ['condition', 'then', 'otherwise'], props: ['type',
     'valueCategory'] },
-  CastExpr: { children: ['operand'], props: ['castKind', 'conversion', 'function', 'type',
+  CastExpr: { children: ['operand', 'failure'], props: ['castKind', 'conversion', 'function', 'type',
     'valueCategory', 'written'] },
   SizeofExpr: { children: ['operand'], props: ['argumentType', 'isAlignof', 'value', 'type',
     'valueCategory'] },

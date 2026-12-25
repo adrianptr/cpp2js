@@ -901,7 +901,7 @@ Lowering.prototype._subobjectStatements = function (rec) {
       // One instance for the whole object, made by the first constructor that needs it.
       holder = J.member(J.id('$t'), self.virtualName(b));
       out.push(J.exprStmt(J.assign(J.member(J.thisExpr(), self.virtualName(b)),
-        J.binary('||', holder, J.assign(holder, create(b))))));
+        J.binary('||', holder, J.assign(holder, self.helperCall('$sub', [create(b), J.id('$t')]))))));
     } else if (i !== primaryIndex(rec)) {
       out.push(J.exprStmt(J.assign(J.member(J.thisExpr(), self.subobjectName(rec, b)),
         self.helperCall('$sub', [create(b), J.thisExpr()]))));

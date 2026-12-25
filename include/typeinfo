@@ -1,0 +1,3 @@
+// <typeinfo> for cpp2js: `std::bad_cast`. `typeid` and `std::type_info` are not available.
+#pragma once
+#include <exception>
