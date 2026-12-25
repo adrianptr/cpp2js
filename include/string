@@ -309,8 +309,10 @@ inline string to_string(long long v) { void *r; __js__("%0 = String(%1);" : "=" 
 inline string to_string(unsigned long long v) { void *r; __js__("%0 = String(%1);" : "=" (r) : (v)); return __from_js(r); }
 inline string to_string(double v) {
   void *r;
-  // Like printf("%f"): six digits after the point.
-  __js__("%0 = isFinite(%1) ? %1.toFixed(6) : (%1 !== %1 ? 'nan' : (%1 < 0 ? '-inf' : 'inf'));" : "=" (r) : (v));
+  // Like printf("%f"): six digits after the point, a value half way rounded to the even digit.
+  __js__("var t = isFinite(%1) ? %1.toFixed(6) : (%1 !== %1 ? 'nan' : (%1 < 0 ? '-inf' : 'inf'));"
+    "if (Math.abs((%1 * 128) % 2) === 1 && t.slice(-1) % 2 === 1) { t = t.slice(0, -1) + (t.slice(-1) - 1); }"
+    "%0 = t;" : "=" (r) : (v));
   return __from_js(r);
 }
 inline string to_string(float v) { return to_string((double)v); }

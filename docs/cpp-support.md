@@ -18,7 +18,6 @@ first.
 | Area | cpp2js |
 | ---- | ------ |
 | Exception handlers | Handlers match by type name: `catch (Base *)` does not catch a thrown `Derived *`. Catching a base class by reference or value works. |
-| Rounding in output | Ties such as `2.25` with one decimal are rounded as JavaScript does (`2.3`; a native `printf` prints `2.2`). This affects `printf` and streams. |
 | `rand` | The generator is not the one of your native C library, so a seed gives a different sequence. |
 | Multi-dimensional arrays | A `T *` into a multi-dimensional array sees only its row. |
 | Threads | Cooperative, see [Threads](#threads). |
@@ -63,7 +62,6 @@ The compiler stops with an error on these.
 | Feature | Note or workaround |
 | ------- | ------------------ |
 | `dynamic_cast`, `typeid` | Use virtual functions. |
-| `friend` functions **defined** inside the class | Compiles, then fails with `ReferenceError` when run. Declare it in the class and define it outside. |
 | `new T{...}` | Use a constructor with parentheses, or assign the members. |
 | `constexpr` function calls where a constant is required | `constexpr` variables work in array bounds; calls to `constexpr` functions do not (array bounds, template arguments). At run time they work. |
 | `auto x = {1, 2};`, `for (int v : {1, 2})` | Name the type: `std::vector<int>` or an array. |

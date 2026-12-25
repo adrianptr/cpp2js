@@ -172,7 +172,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Multiple (non-virtual) inheritance: subobjects for the secondary bases (D-090).
 - [x] Virtual base classes: one shared subobject per complete object (D-091).
 - [x] Pointers to members: data and functions, `.*` and `->*`, conversions to derived classes (D-092).
-- [ ] `friend` functions defined inside their class are not generated (`ReferenceError` at run time).
+- [x] `friend` functions defined inside their class are generated.
 - [ ] Braced `new`: `new S{1, 2}`, `new int{3}`, `new int[3]{1, 2, 3}`.
 - [ ] Pointers to overloaded member functions, to members of anonymous unions, and to members of
   template-ids (`X<int>::*`); deduction of member pointer types in templates.
@@ -248,7 +248,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Usage guide for every CLI flag in `README.md`.
 - [x] Documentation of the supported C++ subset and its limits (`docs/cpp-support.md`, D-130).
 - [x] Truncate bit-fields to their width; `main(int argc, char **argv)`; 64-bit `va_arg` (D-131).
-- [ ] Rounding of ties in `printf` and streams (D-130).
+- [x] Rounding of ties in `printf` and streams (D-130).
 - [ ] Close the gaps found while documenting (D-130): assignment through `std::tie`,
   `std::bind` with member functions, inheriting constructors, `obj.Base::member`, `malloc`/`free`/`qsort` and
   `scanf`, calls of `constexpr` functions in constant expressions.
