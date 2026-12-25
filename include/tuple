@@ -1,0 +1,61 @@
+// <tuple> for cpp2js: recursive storage, get<I>, make_tuple, tie, tuple_size.
+#pragma once
+#include <cstddef>
+#include <utility>
+#include <type_traits>
+namespace std {
+
+template<class... T> class tuple;
+
+template<> class tuple<> {
+public:
+  tuple() {}
+};
+
+template<class H, class... R> class tuple<H, R...> {
+public:
+  H head;
+  tuple<R...> tail;
+  template<class D = void> tuple() : head(), tail() {}
+  tuple(const H &h, const R &... r) : head(h), tail(r...) {}
+  template<class UH, class... UR> tuple(const tuple<UH, UR...> &o) : head(o.head), tail(o.tail) {}
+};
+
+template<class T> struct tuple_size;
+template<class... T> struct tuple_size<tuple<T...> > { static const size_t value = sizeof...(T); };
+
+template<size_t I, class T> struct tuple_element;
+template<class H, class... R> struct tuple_element<0, tuple<H, R...> > { typedef H type; typedef tuple<H, R...> tuple_type; };
+template<size_t I, class H, class... R> struct tuple_element<I, tuple<H, R...> > {
+  typedef typename tuple_element<I - 1, tuple<R...> >::type type;
+  typedef typename tuple_element<I - 1, tuple<R...> >::tuple_type tuple_type;
+};
+
+template<size_t I> struct __tget {
+  template<class H, class... R> static typename tuple_element<I, tuple<H, R...> >::type &get(tuple<H, R...> &t) {
+    return __tget<I - 1>::get(t.tail);
+  }
+};
+template<> struct __tget<0> {
+  template<class H, class... R> static H &get(tuple<H, R...> &t) { return t.head; }
+};
+
+template<size_t I, class... T> inline typename tuple_element<I, tuple<T...> >::type &get(tuple<T...> &t) {
+  return __tget<I>::get(t);
+}
+
+template<class... T> inline tuple<T...> make_tuple(const T &... v) { return tuple<T...>(v...); }
+template<class... T> inline tuple<T &...> tie(T &... v) { return tuple<T &...>(v...); }
+
+inline bool operator==(const tuple<> &, const tuple<> &) { return true; }
+template<class H, class... R> inline bool operator==(const tuple<H, R...> &a, const tuple<H, R...> &b) {
+  return a.head == b.head && a.tail == b.tail;
+}
+template<class H, class... R> inline bool operator!=(const tuple<H, R...> &a, const tuple<H, R...> &b) { return !(a == b); }
+inline bool operator<(const tuple<> &, const tuple<> &) { return false; }
+template<class H, class... R> inline bool operator<(const tuple<H, R...> &a, const tuple<H, R...> &b) {
+  if (a.head < b.head) { return true; }
+  if (b.head < a.head) { return false; }
+  return a.tail < b.tail;
+}
+}

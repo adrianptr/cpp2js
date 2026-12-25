@@ -759,6 +759,11 @@ Parser.prototype._scanMemberPointer = function (offset) {
 };
 
 /** Whether a qualified (or global-qualified) name starts at `offset`. */
+/** Whether a classified name is a template or the injected-class-name of one. */
+Parser.prototype._namesTemplate = function (info) {
+  return info.kind === 'template' || (info.kind === 'type' && !!info.template);
+};
+
 Parser.prototype._startsQualifiedName = function (offset) {
   var scan;
   if (this.isPunct('::', offset) || (this.peek(offset).kind === TokenKind.IDENTIFIER &&
@@ -767,7 +772,7 @@ Parser.prototype._startsQualifiedName = function (offset) {
   }
   // `X<args>::member`
   if (this.peek(offset).kind === TokenKind.IDENTIFIER && this.isPunct('<', offset + 1) &&
-      this.sema.classifyName(this.peek(offset).value).kind === 'template') {
+      this._namesTemplate(this.sema.classifyName(this.peek(offset).value))) {
     scan = this._scanQualifiedName(offset);
     return !!scan && !!scan.qualifier;
   }

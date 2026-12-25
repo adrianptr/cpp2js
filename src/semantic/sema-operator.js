@@ -462,7 +462,7 @@ Sema.prototype.userConversion = function (expr, toType, allowExplicit, out) {
 
 /** Conversion functions of a class and its bases. */
 Sema.prototype._conversionFunctions = function (record) {
-  var own = record.members.filter(function (m) {
+  var own = (record.members || []).filter(function (m) {
     return m.kind === 'FunctionDecl' && m.methodKind === 'conversion';
   });
   var bases = record.bases || [];

@@ -550,6 +550,12 @@ Sema.prototype._containsPlaceholder = function (type) {
   }
   if (T.isRecord(type) && type.decl.templateArgs) {
     return type.decl.templateArgs.some(function (a) {
+      if (a.kind === 'pack') {
+        return a.elements.some(function (e) {
+          return !!e.packExpansion || (e.kind === 'type' ? self._containsPlaceholder(e.type) :
+            e.dependentIndex !== undefined);
+        });
+      }
       return a.kind === 'type' ? self._containsPlaceholder(a.type) : a.dependentIndex !==
         undefined;
     });
@@ -669,14 +675,28 @@ Sema.prototype._matchSpecialization = function (P, A, deduced) {
   var i;
   var pArg;
   var aArg;
+  var k;
   var self = this;
   record = this._findTemplateBase(record, P.decl.templateOf);
   if (!record) {
     return 'could not match ' + this.quote(P) + ' against ' + this.quote(A);
   }
-  for (i = 0; i < P.decl.templateArgs.length; i++) {
-    pArg = P.decl.templateArgs[i];
-    aArg = record.templateArgs[i];
+  var aArgs = record.templateArgs.slice();
+  if (aArgs.length && aArgs[aArgs.length - 1].kind === 'pack') {
+    aArgs = aArgs.slice(0, -1).concat(aArgs[aArgs.length - 1].elements);
+  }
+  var pArgs = P.decl.templateArgs.slice();
+  if (pArgs.length && pArgs[pArgs.length - 1].kind === 'pack') {
+    pArgs = pArgs.slice(0, -1).concat(pArgs[pArgs.length - 1].elements);
+  }
+  for (i = 0; i < pArgs.length; i++) {
+    pArg = pArgs[i];
+    if (pArg.packExpansion) {
+      // `X<H, T...>`: the pack placeholder takes the remaining arguments.
+      deduced[pArg.packParam] = { kind: 'pack', elements: aArgs.slice(i) };
+      break;
+    }
+    aArg = aArgs[i];
     if (!aArg) {
       continue;
     }
@@ -892,10 +912,15 @@ Sema.prototype.matchArgumentLists = function (patterns, args, deduced) {
   var i;
   var p;
   var a;
-  var last = patterns[patterns.length - 1];
+  var last;
   var elements;
   var one;
   var k;
+  if (patterns.length && patterns[patterns.length - 1].kind === 'pack') {
+    // A nested pattern `X<T...>` keeps its pack elements in a pack argument.
+    patterns = patterns.slice(0, -1).concat(patterns[patterns.length - 1].elements);
+  }
+  last = patterns[patterns.length - 1];
   if (args.length && args[args.length - 1].kind === 'pack') {
     args = args.slice(0, -1).concat(args[args.length - 1].elements);
   }
@@ -940,7 +965,7 @@ Sema.prototype.matchArgumentLists = function (patterns, args, deduced) {
           return false;
         }
         deduced[p.dependentIndex] = a;
-      } else if (!I.eq(p.value, a.value)) {
+      } else if (a.value === null || !I.eq(p.value, a.value)) {
         return false;
       }
     }

@@ -210,7 +210,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,
   `<ostream>`, `<iostream>`, `<iomanip>`, `<initializer_list>`, `<iterator>`, `<vector>`, `<functional>` (function
   objects), `<algorithm>`, `<numeric>`, `<istream>` (`cin`), `<sstream>`, `<map>`, `<set>`, `<array>`, `<deque>`, `<list>`, `<stack>`,
-  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`. Next: `std::bind`, `<tuple>`, `<chrono>`, `<random>`, `<stdexcept>` (needs exceptions) ... (D-017 order).
+  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`. Next: `<chrono>`, `<random>`, `<stdexcept>` (needs exceptions) ... (D-017 order).
   Open: a braced list as a function argument (`f({1, 2})`) and `for (x : {1, 2})` do not use
   `initializer_list` yet.
 - [ ] Template features left for the standard library (D-066): template template
@@ -343,3 +343,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — `<array>`, `<deque>`, `<list>`, `<stack>`, `<queue>`/`priority_queue`, heap algorithms (D-107).
 - **2026-12-25** — `<unordered_map>`, `<unordered_set>`, `std::hash`, `<memory>` (D-108). Open front-end gap: `friend class X<T>;` (a friend template-id) is not parsed.
 - **2026-12-25** — `std::function` (D-109); front-end: partial specializations on `R(A...)`, member `operator=` templates, explicit conversions in `static_cast`/C casts, rvalue-reference tie-break between user conversions.
+- **2026-12-25** — `<tuple>`, `std::bind` (D-110); front-end: packs nested in partial-specialization patterns and in deduction, `F<N-1>::x` through the injected class name.

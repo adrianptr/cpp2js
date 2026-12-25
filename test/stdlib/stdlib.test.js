@@ -236,3 +236,15 @@ test('partial specialization on a function type with a parameter pack: F<R(A...)
   assert.equal(code('template<class S> struct F;\ntemplate<class R, class... A> struct F<R(A...)> { static const int n = sizeof...(A); R call(A... a) { return R(); } };\n' +
     'int main() { return F<int()>::n * 100 + F<int(int, char)>::n * 10 + F<void(int)>::n; }'), 21);
 });
+
+test('<tuple> and std::bind (as g++)', function () {
+  sameAsGpp('tuple');
+  sameAsGpp('bind');
+});
+
+test('templates: packs nested in patterns, injected class name with arguments in a body', function () {
+  assert.equal(code('template<class... T> struct tup {};\ntemplate<class T> struct sz;\ntemplate<class... T> struct sz<tup<T...> > { static const int value = sizeof...(T); };\n' +
+    'template<class... T> int cnt(tup<T...> &) { return sizeof...(T); }\n' +
+    'template<int N> struct F { static int get() { return F<N - 1>::get() + 1; } };\ntemplate<> struct F<0> { static int get() { return 0; } };\n' +
+    'int main() { tup<int, char, long> t; return sz<tup<int, char> >::value * 100 + cnt(t) * 10 + F<4>::get(); }'), 234);
+});

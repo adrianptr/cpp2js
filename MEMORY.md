@@ -2492,3 +2492,15 @@ parameters (`R(A...)`); (2) assignment to a class object also considers member `
 (3) `static_cast`, C-style and functional casts try explicit constructors and conversion functions (direct-init);
 (4) two user-defined conversions through the same function are ranked by reference binding (rvalue reference wins
 over lvalue reference for the prvalue result), which fixes `v.push_back(lambda)` ambiguity.
+
+### D-110 — Library: tuple and bind; variadic template fixes
+
+`tuple<H, R...>` stores `head` and a `tuple<R...>` tail; `get<I>` goes through `__tget<I>`; the default constructor is
+a constructor template (`template<class D = void> tuple()`) so that tuples of references can be built without it
+(implicit special members of subobjects force the definition of their user constructors). `bind` is not variadic:
+`__bind1..3` (up to three bound arguments) with call operators of arity 0..3 (forwarding references); results are
+computed with a trailing `decltype`. `placeholders::_1.._3`. Alternative discarded: a general index-sequence
+implementation (needs `integer_sequence`-style expansion in the front-end). Front-end fixes: `X<T...>` as a nested
+pattern argument (`matchArgumentLists`, `_matchSpecialization`, `_containsPlaceholder` understand pack arguments);
+a value pattern is compared with a dependent value safely; `E<N>::member` inside `E` through the injected class
+name; `_conversionFunctions` tolerates records without members.
