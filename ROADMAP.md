@@ -21,13 +21,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
-| 7   | Lowering and code generation            | In progress  | 25 / 26  |
+| 7   | Lowering and code generation            | In progress  | 25 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 16 / 20  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 17 / 20  |
 | 11  | Quality, documentation, release         | In progress  | 5 / 12   |
 
-**Overall: 134 / 147 items done.**
+**Overall: 135 / 149 items done.**
 
 ---
 
@@ -172,6 +172,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Multiple (non-virtual) inheritance: subobjects for the secondary bases (D-090).
 - [x] Virtual base classes: one shared subobject per complete object (D-091).
 - [x] Pointers to members: data and functions, `.*` and `->*`, conversions to derived classes (D-092).
+- [ ] `friend` functions defined inside their class are not generated (`ReferenceError` at run time).
+- [ ] Braced `new`: `new S{1, 2}`, `new int{3}`, `new int[3]{1, 2, 3}`.
 - [ ] Pointers to overloaded member functions, to members of anonymous unions, and to members of
   template-ids (`X<int>::*`); deduction of member pointer types in templates.
 - [x] Destructors of objects declared in `for`/condition/`case` (D-094).
@@ -203,7 +205,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 
 - [x] Integer arithmetic helpers (D-016; audited against g++ in D-121).
 - [x] Memory model helpers (pointers / references) (audited against g++ in D-121; known limit: pointers do not cross the rows of a multi-dimensional array).
-- [ ] Per-build generator of obfuscated member names (D-012).
+- [x] Per-build generator of obfuscated member names (D-012).
 - [x] Platform layer: browser, Node.js, mixed contexts such as Electron (D-013, D-120). The program checks at start-up that the library has its platform and target.
 - [~] Standard library headers, written in C++ and transpiled with the program (D-102), most used first
   (D-017). Done: `<cstddef>`, `<type_traits>`, `<cmath>`/`<math.h>`, `<cstdlib>`, `<climits>`, `<cfloat>`,

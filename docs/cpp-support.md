@@ -63,6 +63,8 @@ The compiler stops with an error on these.
 | Feature | Note or workaround |
 | ------- | ------------------ |
 | `dynamic_cast`, `typeid` | Use virtual functions. |
+| `friend` functions **defined** inside the class | Compiles, then fails with `ReferenceError` when run. Declare it in the class and define it outside. |
+| `new T{...}` | Use a constructor with parentheses, or assign the members. |
 | `constexpr` function calls where a constant is required | `constexpr` variables work in array bounds; calls to `constexpr` functions do not (array bounds, template arguments). At run time they work. |
 | `auto x = {1, 2};`, `for (int v : {1, 2})` | Name the type: `std::vector<int>` or an array. |
 | `obj.Base::member` | `Base::member` inside the class works. |
