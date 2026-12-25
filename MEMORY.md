@@ -2504,3 +2504,15 @@ implementation (needs `integer_sequence`-style expansion in the front-end). Fron
 pattern argument (`matchArgumentLists`, `_matchSpecialization`, `_containsPlaceholder` understand pack arguments);
 a value pattern is compared with a dependent value safely; `E<N>::member` inside `E` through the injected class
 name; `_conversionFunctions` tolerates records without members.
+
+### D-111 — Library: ratio, chrono, random
+
+`ratio<N, D>` uses 32-bit `long` for N and D (a `static const long long` computed from template recursion was not
+constant-folded on the targets; 32 bits cover every standard ratio up to `nano`/`mega`). `chrono::duration` converts
+through `long double`; `system_clock` counts microseconds from `Date.now()`, `steady_clock` nanoseconds from
+`performance.now()` or `process.hrtime`. `mt19937` is exact (same sequence as g++), `uniform_int_distribution` uses
+Lemire's method as libstdc++ does, `uniform_real_distribution` follows `generate_canonical` with two draws, so seeded
+output matches g++; `normal_distribution` is the polar method (does not match libstdc++ bit for bit), `random_device`
+uses `Math.random`. Front-end: `(T(args) == x)` is no longer taken for a C-style cast (`_startsFunctionalCast`);
+constructor names carry the signature suffix when the class has constructor templates (specializations collided with
+`$init`). Open: static const `long long` members of templates computed from other templates are not folded.

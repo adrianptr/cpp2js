@@ -1,0 +1,19 @@
+// <ratio> for cpp2js: compile-time rational numbers (without overflow checks).
+#pragma once
+#include <cstdint>
+namespace std {
+template<long A, long B> struct __gcd_c { static const long value = __gcd_c<B, A % B>::value; };
+template<long A> struct __gcd_c<A, 0> { static const long value = A; };
+template<long N, long D = 1> struct ratio {
+  static const long num = N / __gcd_c<(N < 0 ? -N : N), D>::value;
+  static const long den = D / __gcd_c<(N < 0 ? -N : N), D>::value;
+  typedef ratio<num, den> type;
+};
+typedef ratio<1, 1000000000> nano;
+typedef ratio<1, 1000000> micro;
+typedef ratio<1, 1000> milli;
+typedef ratio<1000, 1> kilo;
+typedef ratio<1000000, 1> mega;
+template<class R1, class R2> struct ratio_multiply { typedef ratio<R1::num * R2::num, R1::den * R2::den> type; };
+template<class R1, class R2> struct ratio_divide { typedef ratio<R1::num * R2::den, R1::den * R2::num> type; };
+}

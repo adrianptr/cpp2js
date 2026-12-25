@@ -304,7 +304,9 @@ NameTable.prototype.constructorName = function (decl) {
     return { 'default': '$init', copy: '$copy', move: '$move' }[decl.special] || '$init';
   }
   ctors = (decl.parent.constructors || []).filter(function (c) { return !c.isImplicit; });
-  return ctors.length > 1 ? '$init' + signatureSuffix(decl.type) : '$init';
+  // Specializations of constructor templates share the class with the other constructors.
+  return ctors.length > 1 || (decl.parent.constructorTemplates || []).length ?
+    '$init' + signatureSuffix(decl.type) : '$init';
 };
 
 /**

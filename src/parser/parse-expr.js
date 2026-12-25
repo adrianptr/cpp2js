@@ -152,12 +152,31 @@ Parser.prototype.startsTypeId = function (offset) {
   return false;
 };
 
+/**
+ * Whether the type name at `offset` is followed by call arguments, as in `(T(1) == x)`: a functional
+ * cast inside parentheses, not the type-id of a C-style cast (`(T(*)(int))` has `*`, `&` or `)` there).
+ */
+Parser.prototype._startsFunctionalCast = function (offset) {
+  var scan;
+  var next;
+  if (this.peek(offset).kind !== TokenKind.IDENTIFIER && !this.isPunct('::', offset)) {
+    return false;
+  }
+  scan = this._scanQualifiedName(offset);
+  if (!scan || scan.error || !this.isPunct('(', offset + scan.length)) {
+    return false;
+  }
+  next = this.peek(offset + scan.length + 1);
+  return !(next.kind === TokenKind.PUNCT && (next.value === '*' || next.value === '&' ||
+    next.value === '&&' || next.value === ')' || next.value === '::')) ;
+};
+
 /** cast-expression: `( type-id ) cast-expression` or a unary expression. */
 Parser.prototype.parseCastExpression = function () {
   var open;
   var type;
   var operand;
-  if (this.isPunct('(') && this.startsTypeId(1)) {
+  if (this.isPunct('(') && this.startsTypeId(1) && !this._startsFunctionalCast(1)) {
     open = this.next();
     type = this.parseTypeId();
     this.expectPunct(')', '', open);

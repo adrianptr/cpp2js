@@ -1,0 +1,130 @@
+// <chrono> for cpp2js: duration, time_point, system_clock, steady_clock, high_resolution_clock.
+#pragma once
+#include <ratio>
+#include <type_traits>
+#include <limits>
+namespace std {
+namespace chrono {
+
+template<class Rep, class Period = ratio<1> > class duration {
+  Rep r;
+public:
+  typedef Rep rep;
+  typedef Period period;
+  duration() : r() {}
+  template<class R2> explicit duration(const R2 &x) : r(x) {}
+  template<class R2, class P2> duration(const duration<R2, P2> &d)
+    : r((Rep)((long double)d.count() * P2::num * Period::den / ((long double)P2::den * Period::num))) {}
+  Rep count() const { return r; }
+  duration operator+() const { return *this; }
+  duration operator-() const { return duration(-r); }
+  duration &operator++() { ++r; return *this; }
+  duration operator++(int) { return duration(r++); }
+  duration &operator--() { --r; return *this; }
+  duration operator--(int) { return duration(r--); }
+  duration &operator+=(const duration &d) { r += d.r; return *this; }
+  duration &operator-=(const duration &d) { r -= d.r; return *this; }
+  duration &operator*=(const Rep &x) { r *= x; return *this; }
+  duration &operator/=(const Rep &x) { r /= x; return *this; }
+  static duration zero() { return duration(Rep()); }
+};
+
+typedef duration<long long, nano> nanoseconds;
+typedef duration<long long, micro> microseconds;
+typedef duration<long long, milli> milliseconds;
+typedef duration<long long> seconds;
+typedef duration<int, ratio<60> > minutes;
+typedef duration<int, ratio<3600> > hours;
+
+template<class R1, class P1, class R2, class P2> struct __common_dur {
+  static const long long num = P1::num < P2::num ? P1::num : P2::num;
+  static const bool first = (P1::num * P2::den) <= (P2::num * P1::den);
+};
+template<class R1, class P1, class R2, class P2> struct __cd {
+  typedef typename conditional<__common_dur<R1, P1, R2, P2>::first, P1, P2>::type period;
+  typedef typename conditional<(sizeof(R1) > sizeof(R2) || is_floating_point<R1>::value), R1, R2>::type rep;
+  typedef duration<rep, period> type;
+};
+
+template<class To, class R, class P> inline To duration_cast(const duration<R, P> &d) {
+  return To((typename To::rep)((long double)d.count() * P::num * To::period::den / ((long double)P::den * To::period::num)));
+}
+
+template<class R1, class P1, class R2, class P2>
+inline typename __cd<R1, P1, R2, P2>::type operator+(const duration<R1, P1> &a, const duration<R2, P2> &b) {
+  typedef typename __cd<R1, P1, R2, P2>::type C;
+  return C(C(a).count() + C(b).count());
+}
+template<class R1, class P1, class R2, class P2>
+inline typename __cd<R1, P1, R2, P2>::type operator-(const duration<R1, P1> &a, const duration<R2, P2> &b) {
+  typedef typename __cd<R1, P1, R2, P2>::type C;
+  return C(C(a).count() - C(b).count());
+}
+template<class R, class P> inline duration<R, P> operator*(const duration<R, P> &d, const R &x) { return duration<R, P>(d.count() * x); }
+template<class R, class P> inline duration<R, P> operator*(const R &x, const duration<R, P> &d) { return duration<R, P>(d.count() * x); }
+template<class R, class P> inline duration<R, P> operator/(const duration<R, P> &d, const R &x) { return duration<R, P>(d.count() / x); }
+template<class R1, class P1, class R2, class P2>
+inline bool operator==(const duration<R1, P1> &a, const duration<R2, P2> &b) {
+  typedef typename __cd<R1, P1, R2, P2>::type C; return C(a).count() == C(b).count();
+}
+template<class R1, class P1, class R2, class P2>
+inline bool operator!=(const duration<R1, P1> &a, const duration<R2, P2> &b) { return !(a == b); }
+template<class R1, class P1, class R2, class P2>
+inline bool operator<(const duration<R1, P1> &a, const duration<R2, P2> &b) {
+  typedef typename __cd<R1, P1, R2, P2>::type C; return C(a).count() < C(b).count();
+}
+template<class R1, class P1, class R2, class P2>
+inline bool operator>(const duration<R1, P1> &a, const duration<R2, P2> &b) { return b < a; }
+template<class R1, class P1, class R2, class P2>
+inline bool operator<=(const duration<R1, P1> &a, const duration<R2, P2> &b) { return !(b < a); }
+template<class R1, class P1, class R2, class P2>
+inline bool operator>=(const duration<R1, P1> &a, const duration<R2, P2> &b) { return !(a < b); }
+
+template<class Clock, class Dur = typename Clock::duration> class time_point {
+  Dur d;
+public:
+  typedef Clock clock;
+  typedef Dur duration;
+  time_point() : d() {}
+  explicit time_point(const Dur &x) : d(x) {}
+  Dur time_since_epoch() const { return d; }
+  time_point &operator+=(const Dur &x) { d += x; return *this; }
+  time_point &operator-=(const Dur &x) { d -= x; return *this; }
+};
+template<class C, class D1, class R2, class P2> inline time_point<C, D1> operator+(const time_point<C, D1> &t, const duration<R2, P2> &d) {
+  return time_point<C, D1>(t.time_since_epoch() + D1(d));
+}
+template<class C, class D1, class D2> inline typename __cd<typename D1::rep, typename D1::period, typename D2::rep, typename D2::period>::type
+operator-(const time_point<C, D1> &a, const time_point<C, D2> &b) { return a.time_since_epoch() - b.time_since_epoch(); }
+template<class C, class D> inline bool operator<(const time_point<C, D> &a, const time_point<C, D> &b) { return a.time_since_epoch() < b.time_since_epoch(); }
+template<class C, class D> inline bool operator>(const time_point<C, D> &a, const time_point<C, D> &b) { return b < a; }
+template<class C, class D> inline bool operator==(const time_point<C, D> &a, const time_point<C, D> &b) { return a.time_since_epoch() == b.time_since_epoch(); }
+template<class C, class D> inline bool operator!=(const time_point<C, D> &a, const time_point<C, D> &b) { return !(a == b); }
+
+struct system_clock {
+  typedef long long rep;
+  typedef micro period;
+  typedef duration<rep, period> duration;
+  typedef chrono::time_point<system_clock> time_point;
+  static const bool is_steady = false;
+  static time_point now() {
+    double ms;
+    __js__("%0 = Date.now();" : "=" (ms) : );
+    return time_point(duration((long long)(ms * 1000.0)));
+  }
+};
+struct steady_clock {
+  typedef long long rep;
+  typedef nano period;
+  typedef duration<rep, period> duration;
+  typedef chrono::time_point<steady_clock> time_point;
+  static const bool is_steady = true;
+  static time_point now() {
+    double ms;
+    __js__("%0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : (typeof process !== 'undefined' && process.hrtime ? (function () { var t = process.hrtime(); return t[0] * 1000 + t[1] / 1e6; })() : Date.now());" : "=" (ms) : );
+    return time_point(duration((long long)(ms * 1000000.0)));
+  }
+};
+typedef steady_clock high_resolution_clock;
+}
+}

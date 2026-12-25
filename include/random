@@ -1,0 +1,147 @@
+// <random> for cpp2js: mt19937, minstd_rand, random_device, uniform and a few other distributions.
+#pragma once
+#include <cstddef>
+#include <cmath>
+#include <cstdint>
+namespace std {
+
+class mt19937 {
+  unsigned int s[624];
+  int idx;
+public:
+  typedef unsigned int result_type;
+  static const unsigned int default_seed = 5489u;
+  mt19937() { seed(default_seed); }
+  explicit mt19937(unsigned int v) { seed(v); }
+  void seed(unsigned int v = default_seed) {
+    s[0] = v;
+    for (int i = 1; i < 624; ++i) { s[i] = 1812433253u * (s[i - 1] ^ (s[i - 1] >> 30)) + (unsigned int)i; }
+    idx = 624;
+  }
+  static unsigned int min() { return 0u; }
+  static unsigned int max() { return 4294967295u; }
+  unsigned int operator()() {
+    if (idx >= 624) {
+      for (int i = 0; i < 624; ++i) {
+        unsigned int y = (s[i] & 0x80000000u) | (s[(i + 1) % 624] & 0x7fffffffu);
+        s[i] = s[(i + 397) % 624] ^ (y >> 1) ^ ((y & 1u) ? 0x9908b0dfu : 0u);
+      }
+      idx = 0;
+    }
+    unsigned int y = s[idx++];
+    y ^= y >> 11;
+    y ^= (y << 7) & 0x9d2c5680u;
+    y ^= (y << 15) & 0xefc60000u;
+    y ^= y >> 18;
+    return y;
+  }
+  void discard(unsigned long long n) { while (n--) { (*this)(); } }
+};
+
+class minstd_rand {
+  unsigned int x;
+public:
+  typedef unsigned int result_type;
+  minstd_rand() : x(1u) {}
+  explicit minstd_rand(unsigned int v) { seed(v); }
+  void seed(unsigned int v = 1u) { x = v % 2147483647u; if (x == 0) { x = 1u; } }
+  static unsigned int min() { return 1u; }
+  static unsigned int max() { return 2147483646u; }
+  unsigned int operator()() { x = (unsigned int)(((unsigned long long)x * 48271ull) % 2147483647ull); return x; }
+};
+
+typedef mt19937 default_random_engine;
+
+class random_device {
+public:
+  typedef unsigned int result_type;
+  random_device() {}
+  explicit random_device(const char *) {}
+  static unsigned int min() { return 0u; }
+  static unsigned int max() { return 4294967295u; }
+  unsigned int operator()() {
+    unsigned int r;
+    __js__("%0 = Math.floor(Math.random() * 4294967296) >>> 0;" : "=" (r) : );
+    return r;
+  }
+  double entropy() const { return 0.0; }
+};
+
+template<class Int = int> class uniform_int_distribution {
+  Int a_, b_;
+public:
+  typedef Int result_type;
+  uniform_int_distribution() : a_(0), b_(2147483647) {}
+  uniform_int_distribution(Int a, Int b) : a_(a), b_(b) {}
+  Int a() const { return a_; }
+  Int b() const { return b_; }
+  Int min() const { return a_; }
+  Int max() const { return b_; }
+  void reset() {}
+  template<class G> Int operator()(G &g) { return (*this)(g, a_, b_); }
+  template<class G> Int operator()(G &g, Int a, Int b) {
+    unsigned long long urange = (unsigned long long)((long long)b - (long long)a);
+    unsigned long long grange = (unsigned long long)G::max() - (unsigned long long)G::min();
+    unsigned long long ret;
+    if (grange > urange) {
+      // Lemire's nearly divisionless method on a 32-bit generator (as libstdc++ does).
+      unsigned long long uerange = urange + 1;
+      unsigned long long product = (unsigned long long)(g() - G::min()) * uerange;
+      unsigned int low = (unsigned int)product;
+      if (low < uerange) {
+        unsigned int threshold = (unsigned int)(-(unsigned int)uerange) % (unsigned int)uerange;
+        while (low < threshold) {
+          product = (unsigned long long)(g() - G::min()) * uerange;
+          low = (unsigned int)product;
+        }
+      }
+      ret = product >> 32;
+    } else {
+      ret = (unsigned long long)(g() - G::min());
+    }
+    return (Int)((long long)ret + (long long)a);
+  }
+};
+
+template<class Real = double> class uniform_real_distribution {
+  Real a_, b_;
+public:
+  typedef Real result_type;
+  uniform_real_distribution() : a_(0), b_(1) {}
+  uniform_real_distribution(Real a, Real b = 1) : a_(a), b_(b) {}
+  Real a() const { return a_; }
+  Real b() const { return b_; }
+  template<class G> Real operator()(G &g) { return (*this)(g, a_, b_); }
+  template<class G> Real operator()(G &g, Real a, Real b) {
+    // generate_canonical with 53 bits: two 32-bit draws (as libstdc++ does for double).
+    double lo = (double)(g() - G::min());
+    double hi = (double)(g() - G::min());
+    double range = (double)G::max() - (double)G::min() + 1.0;
+    double r = (lo + hi * range) / (range * range);
+    if (r >= 1.0) { r = 0.99999999999999989; }
+    return (Real)(r * (b - a) + a);
+  }
+};
+
+class bernoulli_distribution {
+  double p_;
+public:
+  typedef bool result_type;
+  explicit bernoulli_distribution(double p = 0.5) : p_(p) {}
+  template<class G> bool operator()(G &g) { uniform_real_distribution<double> u; return u(g) < p_; }
+};
+
+template<class Real = double> class normal_distribution {
+  Real m_, s_;
+public:
+  typedef Real result_type;
+  explicit normal_distribution(Real m = 0, Real s = 1) : m_(m), s_(s) {}
+  template<class G> Real operator()(G &g) {
+    uniform_real_distribution<double> u(-1.0, 1.0);
+    double x, y, r;
+    do { x = u(g); y = u(g); r = x * x + y * y; } while (r > 1.0 || r == 0.0);
+    double mult = std::sqrt(-2.0 * std::log(r) / r);
+    return (Real)(y * mult * s_ + m_);
+  }
+};
+}

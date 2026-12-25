@@ -248,3 +248,14 @@ test('templates: packs nested in patterns, injected class name with arguments in
     'template<int N> struct F { static int get() { return F<N - 1>::get() + 1; } };\ntemplate<> struct F<0> { static int get() { return 0; } };\n' +
     'int main() { tup<int, char, long> t; return sz<tup<int, char> >::value * 100 + cnt(t) * 10 + F<4>::get(); }'), 234);
 });
+
+test('<chrono>, <ratio>, <random>: durations, clocks, mt19937 and distributions (as g++)', function () {
+  sameAsGpp('chrono');
+  sameAsGpp('random');
+  sameAsGpp('random-real');
+});
+
+test('a parenthesized functional cast is not a C-style cast; constructor templates get distinct names', function () {
+  assert.equal(code('struct D { int v; D(int x) : v(x) {} template<class R> explicit D(const R &r) : v(r.v + 100) {} bool operator==(const D &o) const { return v == o.v; } };\n' +
+    'int main() { D a(1); D b(a); return (D(1) == a) * 10 + (D(b).v == 1); }'), 11);
+});
