@@ -109,7 +109,16 @@ function run(args, io) {
   result = compiler.compile(options);
   printDiagnostics(result.diagnostics, options.quiet, io.stderr);
   if (result.success) {
-    writeOutputs(result.files, io);
+    try {
+      writeOutputs(result.files, io);
+    } catch (e) {
+      if (!e.code) {
+        throw e;
+      }
+      io.stderr('cpp2js: error: cannot write \'' + e.path + '\': ' +
+        (e.code === 'ENOENT' ? 'no such file or directory' : e.code) + '\n');
+      return EXIT_COMPILE_ERROR;
+    }
   }
   if (!options.quiet) {
     io.stderr(format.formatSummary(result.diagnostics.errorCount,

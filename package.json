@@ -29,6 +29,7 @@
     "bin/",
     "include/",
     "bindings/",
+    "docs/",
     "src/",
     "README.md",
     "LICENSE",

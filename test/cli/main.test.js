@@ -103,3 +103,20 @@ test('stops after --error-limit errors', function () {
   assert.ok(/fatal error: too many errors emitted, stopping now/.test(r.stderr));
   assert.ok(/2 errors generated/.test(r.stderr));
 });
+
+test('an output file that cannot be written is reported without a stack trace', function () {
+  var stderr = '';
+  var code = cli.run(['a.cpp', '--embed-std', '-o', 'missing/a.js'], {
+    stdout: function () {},
+    stderr: function (text) { stderr += text; },
+    readFile: function () { return 'int main() { return 0; }\n'; },
+    writeFile: function (file) {
+      var err = new Error('ENOENT');
+      err.code = 'ENOENT';
+      err.path = file;
+      throw err;
+    }
+  });
+  assert.equal(code, cli.EXIT_COMPILE_ERROR);
+  assert.equal(stderr, 'cpp2js: error: cannot write \'missing/a.js\': no such file or directory\n');
+});

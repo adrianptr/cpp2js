@@ -2761,3 +2761,15 @@ a compile error. Workers may later be offered as a message-passing binding.
 - `<cstring>` has `strtok`, `strspn`, `strcspn`, `strpbrk`.
 - An `extern "JS"` function cannot return `std::string` (compile error): a JavaScript string is not that object, and the
   program crashed at run time. Discarded for now: converting the result implicitly.
+
+### D-130 — User documentation of flags, C++ support and limits
+
+- **Status**: Accepted (owner request, 2026-12-25: usage guide for the flags and documentation of the subset).
+- The flag guide is the "Usage" section of `README.md`; the C++ subset and its limits are `docs/cpp-support.md`,
+  shipped in the npm package. **Discarded**: everything in the README (too long to scan).
+- Every limit listed was reproduced with a probe program compared with `g++ -std=c++11`. The page starts with the
+  differences that produce no diagnostic, because they matter most to a user.
+- A feature that starts working, or a new limit, must be updated in `docs/cpp-support.md` in the same commit.
+- An output file that cannot be written is now a one-line `cannot write` error with exit code 1, not a Node.js
+  stack trace. Missing directories are not created (as with C++ compilers).
+

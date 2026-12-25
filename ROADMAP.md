@@ -20,14 +20,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 3   | Preprocessor                            | Done         | 9 / 9    |
 | 4   | Lexer                                   | Done         | 7 / 7    |
 | 5   | Parser and AST                          | Done         | 13 / 13  |
-| 6   | Semantic analysis                       | In progress  | 16 / 18  |
-| 7   | Lowering and code generation            | Done         | 14 / 14  |
+| 6   | Semantic analysis                       | Done         | 14 / 14  |
+| 7   | Lowering and code generation            | In progress  | 25 / 26  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 1 / 15   |
-| 11  | Quality, documentation, release         | Not started  | 0 / 8    |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 16 / 20  |
+| 11  | Quality, documentation, release         | In progress  | 4 / 11   |
 
-**Overall: 105 / 130 items done.**
+**Overall: 133 / 146 items done.**
 
 ---
 
@@ -243,8 +243,13 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   the differences.
 - [x] End-to-end tests over the `examples/` programs (D-128).
 - [ ] `dynamic_cast` (planned after the core, D-010; not available in the examples yet).
-- [ ] Usage guide for every CLI flag in `README.md`.
-- [ ] Documentation of the supported C++ subset and its limits.
+- [x] Usage guide for every CLI flag in `README.md`.
+- [x] Documentation of the supported C++ subset and its limits (`docs/cpp-support.md`, D-130).
+- [ ] Fix the silent differences found while documenting (D-130): bit-fields not truncated to their width,
+  rounding of ties in `printf` and streams.
+- [ ] Close the gaps found while documenting (D-130): parameters of `main`, assignment through `std::tie`,
+  `std::bind` with member functions, inheriting constructors, `obj.Base::member`, `malloc`/`free`/`qsort` and
+  `scanf`, calls of `constexpr` functions in constant expressions.
 - [ ] Contribution guide (`CONTRIBUTING.md`).
 - [ ] Changelog (`CHANGELOG.md`).
 - [ ] First tagged release `v0.1.0`.
@@ -361,3 +366,5 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — `<variant>`, `<ctime>`, `<regex>` (D-125); cooperative threads chosen for `<thread>` (D-126, new item).
 - **2026-12-25** — Cooperative threads (D-127): coroutine rewrite of the generated code; front-end fixes (member function pointers in deduction, template names after parenthesized return types, lambdas in initializers).
 - **2026-12-25** — Example pages and their end-to-end tests (D-128); fixes they exposed (D-129), among them `printf` of the separate standard library printing wrong arguments.
+- **2026-12-25** — Usage guide for the CLI flags and documentation of the C++ subset and its limits (D-130); gaps
+  found by probing added to Phase 11; write errors reported without a stack trace.
