@@ -1624,7 +1624,28 @@ Parser.prototype._startsParameters = function (offset) {
   if (tok.kind === TokenKind.PUNCT && (tok.value === ')' || tok.value === '...')) {
     return true;
   }
-  return this.startsDeclSpecifier(offset);
+  return this.startsDeclSpecifier(offset) && !this._startsFunctionalCast(offset);
+};
+
+/**
+ * Whether `T(literal` or `T{` starts at `offset`: an expression, never a parameter declaration (the initializer in
+ * `B b(S("a"));`).
+ */
+Parser.prototype._startsFunctionalCast = function (offset) {
+  var tok = this.peek(offset);
+  var scan = tok.kind === TokenKind.KEYWORD ? null : this._scanQualifiedName(offset);
+  var after = offset + (scan ? scan.length : 1);
+  var next;
+  if (this.isPunct('{', after)) {
+    return true;
+  }
+  if (!this.isPunct('(', after)) {
+    return false;
+  }
+  next = this.peek(after + 1);
+  return next.kind === TokenKind.INTEGER || next.kind === TokenKind.FLOAT || next.kind === TokenKind.CHAR ||
+    next.kind === TokenKind.STRING || (next.kind === TokenKind.KEYWORD &&
+    (next.value === 'true' || next.value === 'false' || next.value === 'nullptr' || next.value === 'this'));
 };
 
 /**

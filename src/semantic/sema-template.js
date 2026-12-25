@@ -738,6 +738,11 @@ Sema.prototype._deducibleFrom = function (target, source) {
     return false;
   }
   for (i = 0; i < tp.type.params.length; i++) {
+    // A parameter without template parameters cannot be deduced from a dependent one: `(optional<T>, nullopt_t)`
+    // is more specialized than `(optional<T>, const U &)`.
+    if (!self.isDependentType(tp.type.params[i]) && self.isDependentType(sp.type.params[i])) {
+      return false;
+    }
     if (self._match(T.removeReference(tp.type.params[i]).unqualified,
         T.removeReference(sp.type.params[i]).unqualified, deduced, true)) {
       return false;

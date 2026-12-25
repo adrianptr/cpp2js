@@ -1,0 +1,18 @@
+// <cassert> for cpp2js: assert(expression). With NDEBUG defined it does nothing; otherwise a false expression prints
+// "file:line: function: Assertion `expression' failed." on the error output and aborts the program (status 134).
+#pragma once
+#include <cstdio>
+#include <cstdlib>
+
+#undef assert
+#ifdef NDEBUG
+#define assert(e) ((void)0)
+#else
+namespace std {
+[[noreturn]] inline void __assert_fail(const char *expression, const char *file, int line, const char *function) {
+  fprintf(stderr, "%s:%d: %s: Assertion `%s' failed.\n", file, line, function, expression);
+  abort();
+}
+}
+#define assert(e) ((e) ? (void)0 : std::__assert_fail(#e, __FILE__, __LINE__, __func__))
+#endif

@@ -431,3 +431,32 @@ test('<fstream>: ofstream, ifstream and fstream on real files (as g++); an error
   assert.ok(/needs --platform node or mixed/.test(report(bad)));
   sameAsGpp('fstream');
 });
+
+test('<cassert>, <optional> and <bitset> (as g++)', function () {
+  sameAsGpp('assert-optional-bitset');
+});
+
+test('<cassert>: a false assert reports the place and aborts; NDEBUG removes it', function () {
+  var program = '#include <cassert>\nint main() { int n = 0; assert(++n == 2); return n + 10; }\n';
+  var err = [];
+  var sandbox = { process: { stdout: { write: function () {} }, stderr: { write: function (s) { err.push(s); } },
+    exit: function (status) { err.push('exit ' + status); throw new Error('exit'); } } };
+  assert.throws(function () { vm.runInNewContext(build(program, 'es5').files[0].contents, sandbox); });
+  assert.ok(/:2: main: Assertion `\+\+n == 2' failed\.\nexit 134$/.test(err.join('')), err.join(''));
+  assert.equal(code('#define NDEBUG\n' + program), 10);
+});
+
+test('front end: functional casts as initializers, proxy assignment, partial ordering, __func__', function () {
+  assert.equal(code('struct S { int v; S(const char *s) : v(s[0]) {} };\n' +
+    'struct B { int v; B(S s) : v(s.v) {} B(int n) : v(n) {} };\n' +
+    'int main() { B a(1), b(S("a")); return b.v - a.v; }'), 96);
+  assert.equal(code('struct R { int *p; R &operator=(bool v) { *p = v; return *this; } };\n' +
+    'struct B { int w; R operator[](int) { R r = {&w}; return r; } };\n' +
+    'int main() { B x = {0}; x[3] = true; return x.w; }'), 1);
+  assert.equal(code('template<class T> struct O {};\nstruct N {};\n' +
+    'template<class T> int f(const O<T> &, N) { return 1; }\n' +
+    'template<class T, class U> int f(const O<T> &, const U &) { return 2; }\n' +
+    'int main() { O<int> o; N n; return f(o, n) * 10 + f(o, 0); }'), 12);
+  assert.equal(code('int length(const char *s) { int n = 0; while (s[n]) { n++; } return n; }\n' +
+    'int main() { return length(__func__); }'), 4);
+});

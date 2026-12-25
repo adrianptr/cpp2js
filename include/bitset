@@ -1,0 +1,108 @@
+// <bitset> for cpp2js: a fixed-size sequence of N bits.
+#pragma once
+#include <string>
+#include <stdexcept>
+#include <iostream>
+
+namespace std {
+
+template<unsigned int N> class bitset {
+  unsigned int w[(N + 31) / 32];
+  static const unsigned int W = (N + 31) / 32;
+  void __trim() { if (N % 32) { w[W - 1] &= (1u << (N % 32)) - 1u; } }
+  void __range(unsigned int pos) const {
+    if (pos >= N) { throw out_of_range("bitset::_M_check: __position (which is " + std::to_string(pos) + ") >= _Nb (which is " + std::to_string(N) + ")"); }
+  }
+public:
+  class reference {
+    bitset *b;
+    unsigned int pos;
+  public:
+    reference(bitset &s, unsigned int p) : b(&s), pos(p) {}
+    reference &operator=(bool v) { b->set(pos, v); return *this; }
+    reference &operator=(const reference &r) { b->set(pos, (bool)r); return *this; }
+    operator bool() const { return b->test(pos); }
+    bool operator~() const { return !b->test(pos); }
+    reference &flip() { b->flip(pos); return *this; }
+  };
+
+  bitset() { for (unsigned int i = 0; i < W; i++) { w[i] = 0; } }
+  bitset(unsigned long long v) {
+    for (unsigned int i = 0; i < W; i++) { w[i] = i == 0 ? (unsigned int)v : (i == 1 ? (unsigned int)(v >> 32) : 0u); }
+    __trim();
+  }
+  explicit bitset(const string &s) {
+    for (unsigned int i = 0; i < W; i++) { w[i] = 0; }
+    for (unsigned int i = 0; i < s.size() && i < N; i++) {
+      char c = s[s.size() - 1 - i];
+      if (c != '0' && c != '1') { throw invalid_argument("bitset::_M_copy_from_ptr"); }
+      if (c == '1') { w[i / 32] |= 1u << (i % 32); }
+    }
+  }
+  explicit bitset(const char *s) { *this = bitset(string(s)); }
+
+  unsigned int size() const { return N; }
+  bool test(unsigned int pos) const { __range(pos); return (w[pos / 32] >> (pos % 32)) & 1u; }
+  bool operator[](unsigned int pos) const { return (w[pos / 32] >> (pos % 32)) & 1u; }
+  reference operator[](unsigned int pos) { return reference(*this, pos); }
+  bitset &set() { for (unsigned int i = 0; i < W; i++) { w[i] = 0xffffffffu; } __trim(); return *this; }
+  bitset &set(unsigned int pos, bool v = true) {
+    __range(pos);
+    if (v) { w[pos / 32] |= 1u << (pos % 32); } else { w[pos / 32] &= ~(1u << (pos % 32)); }
+    return *this;
+  }
+  bitset &reset() { for (unsigned int i = 0; i < W; i++) { w[i] = 0; } return *this; }
+  bitset &reset(unsigned int pos) { return set(pos, false); }
+  bitset &flip() { for (unsigned int i = 0; i < W; i++) { w[i] = ~w[i]; } __trim(); return *this; }
+  bitset &flip(unsigned int pos) { __range(pos); w[pos / 32] ^= 1u << (pos % 32); return *this; }
+  unsigned int count() const {
+    unsigned int n = 0;
+    for (unsigned int i = 0; i < N; i++) { n += (w[i / 32] >> (i % 32)) & 1u; }
+    return n;
+  }
+  bool any() const { for (unsigned int i = 0; i < W; i++) { if (w[i]) { return true; } } return false; }
+  bool none() const { return !any(); }
+  bool all() const { return count() == N; }
+  unsigned long to_ulong() const {
+    for (unsigned int i = 1; i < W; i++) { if (w[i]) { throw overflow_error("bitset::to_ulong"); } }
+    return w[0];
+  }
+  unsigned long long to_ullong() const {
+    for (unsigned int i = 2; i < W; i++) { if (w[i]) { throw overflow_error("bitset::to_ullong"); } }
+    return (unsigned long long)w[0] | (W > 1 ? ((unsigned long long)w[1] << 32) : 0ull);
+  }
+  string to_string() const {
+    string s(N, '0');
+    for (unsigned int i = 0; i < N; i++) { if ((w[i / 32] >> (i % 32)) & 1u) { s[N - 1 - i] = '1'; } }
+    return s;
+  }
+
+  bitset &operator&=(const bitset &o) { for (unsigned int i = 0; i < W; i++) { w[i] &= o.w[i]; } return *this; }
+  bitset &operator|=(const bitset &o) { for (unsigned int i = 0; i < W; i++) { w[i] |= o.w[i]; } return *this; }
+  bitset &operator^=(const bitset &o) { for (unsigned int i = 0; i < W; i++) { w[i] ^= o.w[i]; } return *this; }
+  bitset operator~() const { bitset r = *this; r.flip(); return r; }
+  bitset &operator<<=(unsigned int n) {
+    bitset r;
+    for (unsigned int i = n; i < N; i++) { if ((w[(i - n) / 32] >> ((i - n) % 32)) & 1u) { r.w[i / 32] |= 1u << (i % 32); } }
+    *this = r; return *this;
+  }
+  bitset &operator>>=(unsigned int n) {
+    bitset r;
+    for (unsigned int i = 0; i + n < N; i++) { if ((w[(i + n) / 32] >> ((i + n) % 32)) & 1u) { r.w[i / 32] |= 1u << (i % 32); } }
+    *this = r; return *this;
+  }
+  bitset operator<<(unsigned int n) const { bitset r = *this; r <<= n; return r; }
+  bitset operator>>(unsigned int n) const { bitset r = *this; r >>= n; return r; }
+  bool operator==(const bitset &o) const { for (unsigned int i = 0; i < W; i++) { if (w[i] != o.w[i]) { return false; } } return true; }
+  bool operator!=(const bitset &o) const { return !(*this == o); }
+};
+
+template<unsigned int N> inline bitset<N> operator&(const bitset<N> &a, const bitset<N> &b) { bitset<N> r = a; r &= b; return r; }
+template<unsigned int N> inline bitset<N> operator|(const bitset<N> &a, const bitset<N> &b) { bitset<N> r = a; r |= b; return r; }
+template<unsigned int N> inline bitset<N> operator^(const bitset<N> &a, const bitset<N> &b) { bitset<N> r = a; r ^= b; return r; }
+template<unsigned int N> inline ostream &operator<<(ostream &os, const bitset<N> &b) { os << b.to_string(); return os; }
+template<unsigned int N> struct hash<bitset<N> > {
+  size_t operator()(const bitset<N> &b) const { return hash<string>()(b.to_string()); }
+};
+
+}  // namespace std

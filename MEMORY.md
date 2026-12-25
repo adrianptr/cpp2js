@@ -2686,3 +2686,14 @@ The library registers `cpp2jsStd.p = 'platform/target'`; the program compares it
   while it is open); `fstream` has one buffer and `seekg` for reading back after writing.
 - Origin: GitHub moved the repository; `origin` is now `git@github.com:adrianptr/cpp2js.git` (owner confirmed). The URLs in
   `package.json` and `README.md` still say `aptecstudio/cpp2js` (to update when the owner wants).
+
+### D-124 — `<cassert>`, `<optional>`, `<bitset>`; front-end fixes they needed
+- `<cassert>`: a false `assert` prints `file:line: function: Assertion `e' failed.` and calls `abort()` (status 134).
+  The function is `__func__`, not g++'s full signature. Unlike a native program, output already written to stdout is
+  not lost on `abort`.
+- `<optional>`: the value is a heap object, so `T` needs no default constructor (in-place storage was discarded).
+- `<bitset>`: 32-bit words.
+- Front end: `T(literal)` / `T{` never starts a parameter list (`B b(S("a"));`); a class prvalue can be assigned to
+  (proxy references); a user conversion through the same function is ranked by its second standard conversion;
+  in partial ordering a parameter without template parameters is not deduced from a dependent one; `__func__` and
+  `__FUNCTION__`; no `-Wunused-value` for `void` conditionals; a failed functional-cast argument no longer crashes.

@@ -335,12 +335,28 @@ Sema.prototype.evaluateConstantInt64 = function (expr) {
 // ---------------------------------------------------------------------------
 // Names.
 
+/** The predeclared `__func__` (C++11 8.4.1/8): the unqualified name of the enclosing function. */
+Sema.prototype._functionName = function (range) {
+  var name = this._functionStates[this._functionStates.length - 1].decl.name;
+  var bytes = unescape(encodeURIComponent(name));
+  var units = [];
+  var i;
+  for (i = 0; i < bytes.length; i++) {
+    units.push(bytes.charCodeAt(i));
+  }
+  return this.actOnStringLiteral({ value: { encoding: '', units: units, udSuffix: '' } }, range);
+};
+
 Sema.prototype.actOnIdExpression = function (name, range, qualifier, callFollows) {
   var result;
   if (qualifier && qualifier.isDependent) {
     // `X<T>::value` in a signature pattern: known only at instantiation.
     return this._expr('DependentExpr', range, { name: (qualifier.qualifiedName ||
       qualifier.name) + '::' + name }, this.types.builtin('int'), 'prvalue');
+  }
+  if ((name === '__func__' || name === '__FUNCTION__') && !qualifier && this._functionStates &&
+      this._functionStates.length) {
+    return this._functionName(range);
   }
   result = qualifier ? scopes.lookupQualified(qualifier, name) :
     scopes.lookupUnqualified(this.scope, name);
@@ -868,10 +884,7 @@ Sema.prototype.actOnAssignment = function (left, right, range) {
     return null;
   }
   if (T.isRecord(left.type)) {
-    if (left.valueCategory !== 'lvalue') {
-      this.error('expression is not assignable', range);
-      return null;
-    }
+    // A class object need not be an lvalue: `bits[3] = true` assigns to the proxy `operator[]` returns.
     return this.assignObject(left, right, range);
   }
   if (!this.checkModifiable(left, range)) {
@@ -1925,7 +1938,8 @@ Sema.prototype.actOnExpressionStatement = function (expr, range) {
       (core.kind === 'BinaryExpr' && core.operator !== ',' &&
         !(/=$/.test(core.operator) && !/^[<>!=]=$/.test(core.operator))) ||
       (core.kind === 'UnaryExpr' && core.operator !== '++' && core.operator !== '--');
-    if (unused) {
+    // A `void` result (`ok ? (void)0 : fail()`, the `assert` macro) is not a discarded value.
+    if (unused && !(core.type && core.type.kind === 'builtin' && core.type.name === 'void')) {
       this.warning('expression result unused', expr.range);
     }
   }

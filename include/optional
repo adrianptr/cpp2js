@@ -1,0 +1,64 @@
+// <optional> for cpp2js (C++17): a value that may be absent. The value lives in a heap object so that `T` needs no
+// default constructor.
+#pragma once
+#include <exception>
+#include <utility>
+
+namespace std {
+
+struct nullopt_t { explicit nullopt_t(int) {} };
+static const nullopt_t nullopt(0);
+
+class bad_optional_access : public exception {
+public:
+  virtual const char *what() const { return "bad optional access"; }
+};
+
+template<class T> class optional {
+  T *p;
+public:
+  typedef T value_type;
+  optional() : p(0) {}
+  optional(nullopt_t) : p(0) {}
+  optional(const T &v) : p(new T(v)) {}
+  optional(T &&v) : p(new T(static_cast<T &&>(v))) {}
+  optional(const optional &o) : p(o.p ? new T(*o.p) : 0) {}
+  optional(optional &&o) : p(o.p) { o.p = 0; }
+  ~optional() { delete p; }
+  optional &operator=(nullopt_t) { reset(); return *this; }
+  optional &operator=(const optional &o) {
+    if (this != &o) { T *n = o.p ? new T(*o.p) : 0; delete p; p = n; }
+    return *this;
+  }
+  optional &operator=(optional &&o) { if (this != &o) { delete p; p = o.p; o.p = 0; } return *this; }
+  optional &operator=(const T &v) { T *n = new T(v); delete p; p = n; return *this; }
+
+  bool has_value() const { return p != 0; }
+  explicit operator bool() const { return p != 0; }
+  T &operator*() { return *p; }
+  const T &operator*() const { return *p; }
+  T *operator->() { return p; }
+  const T *operator->() const { return p; }
+  T &value() { if (!p) { throw bad_optional_access(); } return *p; }
+  const T &value() const { if (!p) { throw bad_optional_access(); } return *p; }
+  template<class U> T value_or(const U &d) const { return p ? *p : static_cast<T>(d); }
+  void reset() { delete p; p = 0; }
+  template<class... A> T &emplace(A &&... a) { T *n = new T(static_cast<A &&>(a)...); delete p; p = n; return *p; }
+  void swap(optional &o) { T *t = p; p = o.p; o.p = t; }
+};
+
+template<class T> inline optional<T> make_optional(const T &v) { return optional<T>(v); }
+
+template<class T, class U> inline bool operator==(const optional<T> &a, const optional<U> &b) {
+  return a.has_value() == b.has_value() && (!a.has_value() || *a == *b);
+}
+template<class T, class U> inline bool operator!=(const optional<T> &a, const optional<U> &b) { return !(a == b); }
+template<class T> inline bool operator<(const optional<T> &a, const optional<T> &b) {
+  return b.has_value() && (!a.has_value() || *a < *b);
+}
+template<class T> inline bool operator==(const optional<T> &a, nullopt_t) { return !a.has_value(); }
+template<class T> inline bool operator!=(const optional<T> &a, nullopt_t) { return a.has_value(); }
+template<class T, class U> inline bool operator==(const optional<T> &a, const U &v) { return a.has_value() && *a == v; }
+template<class T, class U> inline bool operator!=(const optional<T> &a, const U &v) { return !(a == v); }
+
+}  // namespace std

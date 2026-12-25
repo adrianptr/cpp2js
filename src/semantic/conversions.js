@@ -450,6 +450,10 @@ function compareConversions(a, b) {
       // The result is a prvalue: it binds to an rvalue reference better than to an lvalue one.
       return a.target.kind === T.TypeKind.RVALUE_REF ? -1 : 1;
     }
+    if (a.kind === 'user' && b.kind === 'user' && a.userFunction === b.userFunction && a.second && b.second) {
+      // `ref` converting through `operator bool()`: the `bool` overload beats the `int` one.
+      return compareConversions(a.second, b.second);
+    }
     return 0;
   }
   // A conversion that is not to bool beats one to bool (13.3.3.2/4).

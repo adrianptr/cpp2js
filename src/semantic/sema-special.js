@@ -557,7 +557,7 @@ Sema.prototype.construct = function (type, args, style, range) {
     // A prvalue of the same class initializes the object directly.
     return args[0];
   }
-  if (style === 'direct' && args.length === 1 && args[0].type && T.isRecord(T.removeReference(args[0].type)) &&
+  if (style === 'direct' && args.length === 1 && args[0] && args[0].type && T.isRecord(T.removeReference(args[0].type)) &&
       T.removeReference(args[0].type).unqualified !== type) {
     // `std::string(view)`: an explicit conversion function of the argument is a candidate in direct-initialization
     // (C++11 13.3.1.4/1).

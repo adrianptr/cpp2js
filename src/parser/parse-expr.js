@@ -525,6 +525,10 @@ Parser.prototype.parseFunctionalCast = function () {
   args = this.isPunct(')') ? [] : this.parseExpressionList();
   this.expectPunct(')', '', open);
   range = this.rangeFrom(start);
+  if (args.indexOf(null) !== -1) {
+    // An argument is already in error: it has been reported.
+    return null;
+  }
   if (T.isRecord(type)) {
     return this.sema.construct(type.unqualified, args, 'direct', range);
   }

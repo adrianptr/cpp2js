@@ -457,7 +457,8 @@ Sema.prototype.userConversion = function (expr, toType, allowExplicit, out) {
   }
   return { kind: 'user', rank: 3, steps: [{ castKind: 'UserDefinedConversion', type: target,
     valueCategory: 'prvalue', user: found[0], toType: toType }], isBoolean: false,
-    target: toType, reference: null, userFunction: found[0].via };
+    target: toType, reference: null, userFunction: found[0].via,
+    second: found[0].second || null };
 };
 
 /** Conversion functions of a class and its bases. */
