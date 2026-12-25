@@ -2581,3 +2581,16 @@ index_of/join/for_each/to_vector`; `T` is anything `__conv<T>` supports (numbers
 three-argument limit applies only to callbacks of `js::function` (D-115). Transpiler gap found: a qualified call of an
 operator function (`value::operator[](i)`) is not parsed; the header uses a helper `__item(i)`. Open: `<js>` is
 complete for the planned scope; the callback limit and that parser gap remain.
+
+### D-117 — `<es5>`: typed DOM of ES5 browsers (implements part of D-025)
+`include/es5`, namespace `dom::`. Every class derives from `js::value` (so the dynamic API still works):
+`EventTarget`, `Event`, `Node`, `Element` (with form-control properties), `CSSStyleDeclaration`, `Document`, `Storage`,
+`Location`, `XMLHttpRequest`, `Console`, `Window`; globals `dom::window()/document()/console()`. Properties: `x.name()`
+reads, `x.name(v)` writes (C++ has no properties). Callbacks are `js::function` (`EventHandler`, `Callback`), so
+lambdas work as listeners and timers. The check is a preprocessor `#error` on the predefined
+`__CPP2JS_PLATFORM_*__` macros (browser or mixed only); `es6` will check the target the same way.
+Binding headers (`js`, `es5`, `es6`, `node`) are NOT part of the separate standard library (`--std-out`): they depend on
+the platform and are compiled into the program. Class conversions use the generic `js::__conv<T>` (`T(value)`).
+Transpiler fixes on the way: a qualified base class in a mem-initializer (`: js::value(v)`) is now accepted (the last
+identifier names a direct base). Limits: DOM subset only (no canvas, forms API, classList, fetch), `null` results are
+tested with `is_null()`, no inheritance checks between DOM classes (`Element` is not narrowed from `Node`).

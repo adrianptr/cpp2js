@@ -135,7 +135,8 @@ function separateLibrary(options, diagnostics, readFile, files) {
     return null;
   }
   fs.readdirSync(SYSTEM_INCLUDE_DIR).sort().forEach(function (name) {
-    if (name.charAt(0) !== '_') {
+    // The binding headers (<js>, <es5>, <es6>, <node/...>) depend on the platform: they stay in the program.
+    if (name.charAt(0) !== '_' && !/^(js|es5|es6|node)$/.test(name)) {
       text += '#include <' + name + '>\n';
     }
   });

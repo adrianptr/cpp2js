@@ -92,7 +92,8 @@ class value {
   bool equals(const value &o) const { return __js__<bool>("%0 === %1" : (__v), (o.__v)); }
 };
 
-template<class T> struct __conv { static T from(const value &v); };
+// Any class built from a value (js::object, js::array, the DOM classes of <es5>) converts through its constructor.
+template<class T> struct __conv { static T from(const value &v) { return T(v); } };
 template<> struct __conv<void> { static void from(const value &) {} };
 template<> struct __conv<bool> { static bool from(const value &v) { return v.to_bool(); } };
 template<> struct __conv<int> { static int from(const value &v) { return v.to_int(); } };
@@ -154,7 +155,6 @@ class object : public value {
   int size() const { return keys().length(); }
 };
 
-template<> struct __conv<object> { static object from(const value &v) { return object(v); } };
 
 // A JavaScript array whose elements are read as T (any type that __conv supports).
 template<class T> class array : public value {

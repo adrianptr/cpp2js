@@ -453,6 +453,11 @@ Parser.prototype.parseMemberInitializers = function (ctor) {
       this.fail('expected class member or base class name');
     }
     this.next();
+    // A qualified base class (`ns::Base(x)`): the last name identifies the base.
+    while (this.isPunct('::') && this.peek(1).kind === TokenKind.IDENTIFIER) {
+      this.next();
+      nameTok = this.next();
+    }
     if (this.isPunct('{')) {
       args = this.parseBracedInitList().inits;
       style = 'list';

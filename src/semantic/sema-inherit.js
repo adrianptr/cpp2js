@@ -451,7 +451,15 @@ Sema.prototype.baseInitializer = function (ctor, name, args, style, range) {
   var init;
   var node;
   if (info.kind !== 'type' || !T.isRecord(info.type)) {
-    return null;
+    // A qualified name (`ns::Base(x)`): the parser keeps its last identifier, which names a direct base.
+    for (i = 0; i < bases.length; i++) {
+      if (T.isRecord(bases[i].type) && bases[i].type.decl.name === name) {
+        info = { kind: 'type', type: bases[i].type };
+      }
+    }
+    if (info.kind !== 'type' || !T.isRecord(info.type)) {
+      return null;
+    }
   }
   for (i = 0; i < bases.length; i++) {
     if (bases[i].type.decl === info.type.decl) {
