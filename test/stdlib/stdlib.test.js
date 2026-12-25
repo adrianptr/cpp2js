@@ -320,3 +320,27 @@ test('separate standard library: the program links to cpp2jsStd (D-019, D-113)',
     assert.ok(r.program.length * 3 < r.lib.length, 'the program does not contain the library');
   });
 });
+
+test('<js>: js::value reads, writes and calls host objects', function () {
+  var text = '#include <js>\n#include <string>\n' +
+    'int main() {\n' +
+    '  js::value c = js::value::global("console"), o = js::value::object(), arr = js::value::array();\n' +
+    '  o.set("a", 5); o.set("name", "bob"); arr.push(1); arr.push("x");\n' +
+    '  c.call("log", "hello", o.get("a"));\n' +
+    '  std::string s = o.get("name").to_string();\n' +
+    '  c.call("log", s, arr.length(), arr[1]);\n' +
+    '  c.call("log", js::value::null().is_null(), o.has("a"), js::value::global("Math").call("max", 3, 9.5).to_double());\n' +
+    '  return js::value::global("Math").call("floor", 7.9).to_int();\n' +
+    '}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var result = build(text, target, { embedStd: true });
+    var logs = [];
+    var context;
+    assert.ok(result.success, report(result));
+    context = vm.createContext({ process: { exitCode: undefined }, Math: Math, parseInt: parseInt, parseFloat: parseFloat,
+      console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+    vm.runInContext(result.files[0].contents, context);
+    assert.deepEqual(logs, ['hello 5', 'bob 2 x', 'true true 9.5']);
+    assert.equal(context.process.exitCode, 7);
+  });
+});

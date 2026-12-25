@@ -2552,3 +2552,12 @@ redefinitions). Fixed on the way: `istream >>` crashed on a failed token (`!t` o
 digits without `0x` with `std::hex`. The minimal-program fixture now passes `--embed-std` (default writes stdlib.js).
 Limits: the library is tied to the headers of this cpp2js version; std scalar variables are boxed; a program must
 load the library before itself. Discarded: sharing a pre-shaken library (breaks per-program DCE, rejected by owner).
+
+### D-114 — `<js>`: `js::value` first (implements part of D-025)
+`include/js` defines `js::value`, a class that holds any JavaScript value in a `void *` member and works only through
+`__js__` fragments: constructors from bool/int/double/strings, `null/object/array/global/require` factories,
+`get/set/[]/push/length`, `call(name, up to 3 args)`, `operator()` (up to 3 args), `construct`, type tests, conversions
+(`to_int/to_double/to_bool/to_string`). Notes: a `const char *` operand of `__js__` arrives as a native JS string;
+`__js__<std::string>` returns a raw string, so the result is wrapped as `std::string(__js__<const char *>(...))`.
+Still to do: `js::object`, `js::array<T>`, `js::function<R(Args...)>` (C++ callables as JS callbacks), more than 3 args.
+Only `<string>` is included; `<es5>/<es6>/<node/*>` will include `<js>` and the platform/target checks (D-025).

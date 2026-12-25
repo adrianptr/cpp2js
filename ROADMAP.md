@@ -225,7 +225,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Separate standard library bundle output (D-113).
 - [x] Flag to embed the standard library bundle in the main output (D-113).
 - [ ] Runtime and standard library tests on ES5 and ES6, per platform.
-- [ ] Base types header `<js>`: `js::value`, `js::object`, `js::array<T>`, `js::function` (D-025).
+- [ ] Base types header `<js>` (`js::value` done, D-114): `js::value`, `js::object`, `js::array<T>`, `js::function` (D-025).
 - [ ] Binding header `<es5>`: DOM of ES5 browsers, namespace `dom::` (D-025).
 - [ ] Binding header `<es6>`: includes `<es5>`, adds ES2015+ APIs (D-025).
 - [ ] Node.js binding headers `<node/fs>`, `<node/child_process>`, ... (`node::`) (D-025).

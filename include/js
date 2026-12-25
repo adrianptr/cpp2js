@@ -1,0 +1,121 @@
+// <js> — base types to talk to the JavaScript host (D-025): js::value is a dynamically typed JavaScript value.
+#pragma once
+#include <string>
+
+namespace js {
+
+class value {
+  void *__v;
+  static void *__unbox(const value &x) { return x.__v; }
+
+ public:
+  value() : __v(__js__<void *>("undefined")) {}
+  value(bool b) : __v(__js__<void *>("!!%0" : (b))) {}
+  value(int n) : __v(__js__<void *>("%0" : (n))) {}
+  value(unsigned int n) : __v(__js__<void *>("%0" : (n))) {}
+  value(double n) : __v(__js__<void *>("%0" : (n))) {}
+  value(const char *s) : __v(__js__<void *>("%0" : (s))) {}
+  value(const std::string &s) : __v(__js__<void *>("%0" : (s.c_str()))) {}
+
+  static value null() { value r; r.__v = __js__<void *>("null"); return r; }
+  static value object() { value r; r.__v = __js__<void *>("{}"); return r; }
+  static value array() { value r; r.__v = __js__<void *>("[]"); return r; }
+  // A property of the global object (`console`, `document`, `Math`, ...).
+  static value global(const char *name) {
+    value r;
+    r.__v = __js__<void *>("(function () { var g = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this)); return g[%0]; })()" : (name));
+    return r;
+  }
+  // The result of `require(name)` (Node.js and mixed platforms).
+  static value require(const char *name) {
+    value r;
+    r.__v = __js__<void *>("require(%0)" : (name));
+    return r;
+  }
+
+  value get(const char *name) const {
+    value r;
+    r.__v = __js__<void *>("%0[%1]" : (__v), (name));
+    return r;
+  }
+  void set(const char *name, const value &x) { __js__("%0[%1] = %2;" : : (__v), (name), (x.__v)); }
+  value operator[](int i) const {
+    value r;
+    r.__v = __js__<void *>("%0[%1]" : (__v), (i));
+    return r;
+  }
+  void set(int i, const value &x) { __js__("%0[%1] = %2;" : : (__v), (i), (x.__v)); }
+  void push(const value &x) { __js__("%0.push(%1);" : : (__v), (x.__v)); }
+  int length() const { return __js__<int>("%0.length | 0" : (__v)); }
+
+  // Calls a method: `o.call("log", x)`.
+  value call(const char *name) const {
+    value r;
+    r.__v = __js__<void *>("%0[%1]()" : (__v), (name));
+    return r;
+  }
+  value call(const char *name, const value &a) const {
+    value r;
+    r.__v = __js__<void *>("%0[%1](%2)" : (__v), (name), (a.__v));
+    return r;
+  }
+  value call(const char *name, const value &a, const value &b) const {
+    value r;
+    r.__v = __js__<void *>("%0[%1](%2, %3)" : (__v), (name), (a.__v), (b.__v));
+    return r;
+  }
+  value call(const char *name, const value &a, const value &b, const value &c) const {
+    value r;
+    r.__v = __js__<void *>("%0[%1](%2, %3, %4)" : (__v), (name), (a.__v), (b.__v), (c.__v));
+    return r;
+  }
+  // Calls the value itself as a function.
+  value operator()() const {
+    value r;
+    r.__v = __js__<void *>("%0()" : (__v));
+    return r;
+  }
+  value operator()(const value &a) const {
+    value r;
+    r.__v = __js__<void *>("%0(%1)" : (__v), (a.__v));
+    return r;
+  }
+  value operator()(const value &a, const value &b) const {
+    value r;
+    r.__v = __js__<void *>("%0(%1, %2)" : (__v), (a.__v), (b.__v));
+    return r;
+  }
+  value operator()(const value &a, const value &b, const value &c) const {
+    value r;
+    r.__v = __js__<void *>("%0(%1, %2, %3)" : (__v), (a.__v), (b.__v), (c.__v));
+    return r;
+  }
+  // `new this(args)`.
+  value construct() const {
+    value r;
+    r.__v = __js__<void *>("new %0()" : (__v));
+    return r;
+  }
+  value construct(const value &a) const {
+    value r;
+    r.__v = __js__<void *>("new %0(%1)" : (__v), (a.__v));
+    return r;
+  }
+
+  std::string type() const { return std::string(__js__<const char *>("typeof %0" : (__v))); }
+  bool is_undefined() const { return __js__<bool>("%0 === undefined" : (__v)); }
+  bool is_null() const { return __js__<bool>("%0 === null" : (__v)); }
+  bool is_number() const { return __js__<bool>("typeof %0 === 'number'" : (__v)); }
+  bool is_string() const { return __js__<bool>("typeof %0 === 'string'" : (__v)); }
+  bool is_function() const { return __js__<bool>("typeof %0 === 'function'" : (__v)); }
+  bool is_array() const { return __js__<bool>("Array.isArray(%0)" : (__v)); }
+  bool has(const char *name) const { return __js__<bool>("%1 in Object(%0)" : (__v), (name)); }
+
+  bool to_bool() const { return __js__<bool>("!!%0" : (__v)); }
+  int to_int() const { return __js__<int>("%0 | 0" : (__v)); }
+  double to_double() const { return __js__<double>("+%0" : (__v)); }
+  std::string to_string() const { return std::string(__js__<const char *>("String(%0)" : (__v))); }
+  bool equals(const value &o) const { return __js__<bool>("%0 === %1" : (__v), (o.__v)); }
+};
+
+}  // namespace js
