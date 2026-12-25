@@ -121,7 +121,7 @@ template<class R, class A1, class A2, class A3> R __run(std::function<R(A1, A2, 
 template<class Sig> class function;
 
 // A JavaScript function seen as a C++ callable, and a C++ callable turned into a JavaScript function.
-// Callbacks take and return numbers, booleans, strings and js::value (up to three arguments).
+// Callbacks take and return numbers, booleans, strings and js::value or its subclasses (up to three arguments).
 template<class R, class... A> class function<R(A...)> {
   int __probe;
   value f;
@@ -132,7 +132,7 @@ template<class R, class... A> class function<R(A...)> {
   explicit function(const value &v) : f(v) {}
   template<class F> function(F fn) {
     std::function<R(A...)> *keep = new std::function<R(A...)>(fn);
-    f = value::__from(__js__<void *>("(function (t, k) { return function () { return t(k, Array.prototype.slice.call(arguments)); }; })(%0, %1)" : (&function::__tramp), (*keep)));
+    f = value::__from(__js__<void *>("(function (t, k, s, u) { return function () { var r = t(k, Array.prototype.slice.call(arguments)); return r instanceof s.constructor ? u(r) : r; }; })(%0, %1, %2, %3)" : (&function::__tramp), (*keep), (value()), (&value::__raw)));
   }
   R operator()(A... a) const {
     value args = value::array();
@@ -187,5 +187,23 @@ template<class T> class array : public value {
     return r;
   }
 };
+
+// A JavaScript Promise whose fulfilment value is read as T (any type that js::__conv supports).
+template<class T> class promise : public value {
+ public:
+  promise() {}
+  promise(const value &v) : value(v) {}
+  static promise resolve(const value &v) { return promise(value::global("Promise").call("resolve", v)); }
+  static promise reject(const value &reason) { return promise(value::global("Promise").call("reject", reason)); }
+  // Chains a transformation; the result of `f` fulfils the new promise.
+  promise<value> then(const function<value(T)> &f) const { return promise<value>(call("then", f)); }
+  // Chains a callback that returns nothing.
+  promise<value> done(const function<void(T)> &f) const { return promise<value>(call("then", f)); }
+  // Handles a rejection (`catch`).
+  promise<value> fail(const function<void(value)> &f) const { return promise<value>(call("catch", f)); }
+  // Runs `f` whatever the outcome (`finally`).
+  promise<T> always(const function<void()> &f) const { return promise<T>(call("finally", f)); }
+};
+
 
 }  // namespace js

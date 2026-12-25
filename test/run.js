@@ -16,6 +16,7 @@ var path = require('path');
 var harness = require('./harness');
 
 var TEST_DIR = __dirname;
+var BINDINGS_DIR = path.join(__dirname, '..', 'bindings');
 var SKIPPED_DIRS = { fixtures: true };
 
 /**
@@ -50,7 +51,8 @@ function collectTestFiles(dir, out) {
  * @returns {string}
  */
 function relativeLabel(file) {
-  return path.relative(TEST_DIR, file).split(path.sep).join('/');
+  var base = file.indexOf(BINDINGS_DIR + path.sep) === 0 ? path.dirname(BINDINGS_DIR) : TEST_DIR;
+  return path.relative(base, file).split(path.sep).join('/');
 }
 
 /**
@@ -67,6 +69,15 @@ function describeError(err) {
 function main() {
   var filter = process.argv[2] || '';
   var files = collectTestFiles(TEST_DIR, []);
+  // Every binding package keeps its own tests in `bindings/<name>/test` (D-118).
+  if (fs.existsSync(BINDINGS_DIR)) {
+    fs.readdirSync(BINDINGS_DIR).sort().forEach(function (name) {
+      var dir = path.join(BINDINGS_DIR, name, 'test');
+      if (fs.existsSync(dir)) {
+        collectTestFiles(dir, files);
+      }
+    });
+  }
   var loadFailures = 0;
   var passed = 0;
   var failed = [];

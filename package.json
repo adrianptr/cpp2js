@@ -28,6 +28,7 @@
   "files": [
     "bin/",
     "include/",
+    "bindings/",
     "src/",
     "README.md",
     "LICENSE",

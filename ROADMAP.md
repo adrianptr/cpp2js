@@ -227,9 +227,11 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [ ] Runtime and standard library tests on ES5 and ES6, per platform.
 - [x] Base types header `<js>` (D-114, D-115, D-116): `js::value`, `js::object`, `js::array<T>`, `js::function` (D-025).
 - [x] Binding header `<es5>`: DOM of ES5 browsers, namespace `dom::` (D-025, D-117; platform check done, target check with `<es6>`).
-- [ ] Binding header `<es6>`: includes `<es5>`, adds ES2015+ APIs (D-025).
-- [ ] Node.js binding headers `<node/fs>`, `<node/child_process>`, ... (`node::`) (D-025).
-- [ ] Diagnostics for binding headers used with an incompatible target or platform (D-025).
+- [x] Binding header `<es6>`: includes `<es5>`, adds ES2015+ APIs (D-025, D-118): promises in `<js>`, `fetch`, `classList`.
+- [x] Node.js binding headers `<node/fs>`, `<node/path>`, `<node/os>`, `<node/process>`, `<node/child_process>` (D-025, D-118). Open: more modules (`http`, `crypto`, `stream`, `events`, ...).
+- [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.
+- [x] Binding packages are self-contained under `bindings/<name>/` (include, test, README), movable to their own repositories; `--isystem` (D-118).
+- [x] Diagnostics for binding headers used with an incompatible target or platform (D-025): `#error` in each header.
 
 ## Phase 11 — Quality, documentation, release
 

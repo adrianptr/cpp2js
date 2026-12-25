@@ -22,6 +22,7 @@ var HELP_LINES = [
   '',
   'Preprocessor:',
   '  -I <dir>               Add an include search path (repeatable)',
+  '  --isystem <dir>        Add a system include path, e.g. a binding (repeatable)',
   '  -D <name>[=<value>]    Define a macro, value 1 by default (repeatable)',
   '  -U <name>              Undefine a macro (repeatable)',
   '',

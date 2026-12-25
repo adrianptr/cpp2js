@@ -266,6 +266,7 @@ function generate(units, options, diagnostics) {
     target: options.target,
     platform: options.platform,
     nameSeed: options.nameSeed,
+    systemIncludePaths: options.systemIncludePaths,
     stableNames: !!options.std,
     link: options.link,
     shared: shared

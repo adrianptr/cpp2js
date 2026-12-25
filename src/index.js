@@ -21,6 +21,7 @@ var linker = require('./bundler/link');
 var SourceMapBuilder = require('./sourcemap/source-map').SourceMapBuilder;
 var path = require('path');
 var SYSTEM_INCLUDE_DIR = require('./preprocessor/preprocessor').SYSTEM_INCLUDE_DIR;
+var defaultSystemIncludePaths = require('./preprocessor/preprocessor').defaultSystemIncludePaths;
 
 /**
  * Reads a file as UTF-8 text (default `readFile` of `compile`).
@@ -135,8 +136,8 @@ function separateLibrary(options, diagnostics, readFile, files) {
     return null;
   }
   fs.readdirSync(SYSTEM_INCLUDE_DIR).sort().forEach(function (name) {
-    // The binding headers (<js>, <es5>, <es6>, <node/...>) depend on the platform: they stay in the program.
-    if (name.charAt(0) !== '_' && !/^(js|es5|es6|node)$/.test(name)) {
+    // The base binding header <js> belongs to the host bindings (D-118) and stays in the program.
+    if (name.charAt(0) !== '_' && name !== 'js') {
       text += '#include <' + name + '>\n';
     }
   });
@@ -177,6 +178,11 @@ function linkSafely(units, diagnostics) {
 }
 
 /** Code generation, stopped by the error limit like the other phases. */
+/** The system include directories: the defaults plus `--isystem` (D-118). */
+function systemPaths(options) {
+  return options.systemIncludePaths || defaultSystemIncludePaths(options.isystem);
+}
+
 function generateSafely(units, options, diagnostics, map, program, std) {
   try {
     return emit.generate(units.map(function (u) { return u.ast; }), {
@@ -184,6 +190,7 @@ function generateSafely(units, options, diagnostics, map, program, std) {
       platform: options.platform || 'browser',
       nameSeed: std ? STD_NAME_SEED : options.nameSeed,
       std: std,
+      systemIncludePaths: systemPaths(options),
       minify: !!options.minify,
       exports: options.exports,
       link: program,
@@ -217,7 +224,7 @@ function compileUnits(options, diagnostics, readFile, sources, units) {
       diagnostics: diagnostics,
       readFile: readFile,
       includePaths: options.includePaths,
-      systemIncludePaths: options.systemIncludePaths,
+      systemIncludePaths: systemPaths(options),
       macros: options.macros,
       target: options.target,
       platform: options.platform

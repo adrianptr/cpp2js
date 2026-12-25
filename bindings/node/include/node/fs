@@ -1,0 +1,39 @@
+// <node/fs> — the `fs` module of Node.js, namespace node::fs.
+#pragma once
+#include <node/__common>
+
+namespace node {
+namespace fs {
+
+inline js::value __module() { return js::value::require("fs"); }
+
+inline std::string readFileSync(const char *path) { return __module().call("readFileSync", path, "utf8").to_string(); }
+inline void writeFileSync(const char *path, const char *data) { __module().call("writeFileSync", path, data); }
+inline void appendFileSync(const char *path, const char *data) { __module().call("appendFileSync", path, data); }
+inline bool existsSync(const char *path) { return __module().call("existsSync", path).to_bool(); }
+inline void mkdirSync(const char *path) { __module().call("mkdirSync", path); }
+inline void unlinkSync(const char *path) { __module().call("unlinkSync", path); }
+inline void renameSync(const char *from, const char *to) { __module().call("renameSync", from, to); }
+inline js::array<std::string> readdirSync(const char *path) { return js::array<std::string>(__module().call("readdirSync", path)); }
+
+class Stats : public js::value {
+ public:
+  Stats() {}
+  Stats(const js::value &v) : js::value(v) {}
+  bool isFile() const { return call("isFile").to_bool(); }
+  bool isDirectory() const { return call("isDirectory").to_bool(); }
+  double size() const { return get("size").to_double(); }
+  double mtimeMs() const { return get("mtimeMs").to_double(); }
+};
+inline Stats statSync(const char *path) { return Stats(__module().call("statSync", path)); }
+
+// Asynchronous reading: `cb(error, data)`; `error` is null on success.
+inline void readFile(const char *path, const js::function<void(js::value, std::string)> &cb) {
+  __module().call("readFile", path, "utf8", cb);
+}
+inline void writeFile(const char *path, const char *data, const js::function<void(js::value)> &cb) {
+  __module().call("writeFile", path, data, cb);
+}
+
+}  // namespace fs
+}  // namespace node

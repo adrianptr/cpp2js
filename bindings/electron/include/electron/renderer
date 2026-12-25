@@ -1,0 +1,38 @@
+// <electron/renderer> — the renderer process of Electron: ipcRenderer, shell, clipboard.
+// Needs --platform mixed (a page with access to `require`: nodeIntegration, or a preload script). Namespace electron::.
+#pragma once
+#if !defined(__CPP2JS_PLATFORM_MIXED__)
+#error "<electron/renderer> needs --platform mixed"
+#endif
+#include <electron/__common>
+
+namespace electron {
+
+class IpcRenderer : public js::value {
+ public:
+  IpcRenderer() : js::value(__module().get("ipcRenderer")) {}
+  void send(const char *channel, const js::value &data) { call("send", channel, data); }
+  // Sends a request to `ipcMain.handle` and returns the answer.
+  js::promise<js::value> invoke(const char *channel, const js::value &data) { return js::promise<js::value>(call("invoke", channel, data)); }
+  void on(const char *channel, const js::function<void(IpcEvent, js::value)> &f) { call("on", channel, f); }
+  void removeAllListeners(const char *channel) { call("removeAllListeners", channel); }
+};
+
+class RendererShell : public js::value {
+ public:
+  RendererShell() : js::value(__module().get("shell")) {}
+  js::promise<js::value> openExternal(const char *url) { return js::promise<js::value>(call("openExternal", url)); }
+};
+
+class RendererClipboard : public js::value {
+ public:
+  RendererClipboard() : js::value(__module().get("clipboard")) {}
+  std::string readText() const { return call("readText").to_string(); }
+  void writeText(const char *text) { call("writeText", text); }
+};
+
+inline IpcRenderer ipcRenderer() { return IpcRenderer(); }
+inline RendererShell rendererShell() { return RendererShell(); }
+inline RendererClipboard rendererClipboard() { return RendererClipboard(); }
+
+}  // namespace electron

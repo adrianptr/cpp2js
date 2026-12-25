@@ -1,0 +1,98 @@
+// <electron/main> — the main process of Electron: app, BrowserWindow, ipcMain, dialog, shell, clipboard.
+// Needs --platform node or mixed. Namespace electron::.
+#pragma once
+#if !defined(__CPP2JS_PLATFORM_NODE__) && !defined(__CPP2JS_PLATFORM_MIXED__)
+#error "<electron/main> needs --platform node or mixed"
+#endif
+#include <electron/__common>
+
+namespace electron {
+
+class WebContents : public js::value {
+ public:
+  WebContents() {}
+  WebContents(const js::value &v) : js::value(v) {}
+  void send(const char *channel, const js::value &data) { call("send", channel, data); }
+  void openDevTools() { call("openDevTools"); }
+  js::promise<js::value> executeJavaScript(const char *code) { return js::promise<js::value>(call("executeJavaScript", code)); }
+};
+
+class BrowserWindow : public js::value {
+ public:
+  BrowserWindow() : js::value(__module().get("BrowserWindow").construct()) {}
+  explicit BrowserWindow(const js::object &options) : js::value(__module().get("BrowserWindow").construct(options)) {}
+  js::promise<js::value> loadFile(const char *path) { return js::promise<js::value>(call("loadFile", path)); }
+  js::promise<js::value> loadURL(const char *url) { return js::promise<js::value>(call("loadURL", url)); }
+  void show() { call("show"); }
+  void hide() { call("hide"); }
+  void close() { call("close"); }
+  void focus() { call("focus"); }
+  void minimize() { call("minimize"); }
+  void maximize() { call("maximize"); }
+  bool isMaximized() const { return call("isMaximized").to_bool(); }
+  void setTitle(const char *title) { call("setTitle", title); }
+  void setSize(int width, int height) { call("setSize", width, height); }
+  bool isDestroyed() const { return call("isDestroyed").to_bool(); }
+  WebContents webContents() const { return WebContents(get("webContents")); }
+  void on(const char *event, const js::function<void()> &f) { call("on", event, f); }
+  void once(const char *event, const js::function<void()> &f) { call("once", event, f); }
+};
+
+class App : public js::value {
+ public:
+  App() : js::value(__module().get("app")) {}
+  js::promise<js::value> whenReady() { return js::promise<js::value>(call("whenReady")); }
+  bool isReady() const { return call("isReady").to_bool(); }
+  void quit() { call("quit"); }
+  void exit(int code = 0) { call("exit", code); }
+  std::string getName() const { return call("getName").to_string(); }
+  std::string getVersion() const { return call("getVersion").to_string(); }
+  // `name`: "home", "appData", "userData", "temp", "desktop", "documents", "downloads", ...
+  std::string getPath(const char *name) const { return call("getPath", name).to_string(); }
+  void on(const char *event, const js::function<void()> &f) { call("on", event, f); }
+  void once(const char *event, const js::function<void()> &f) { call("once", event, f); }
+};
+
+class IpcMain : public js::value {
+ public:
+  IpcMain() : js::value(__module().get("ipcMain")) {}
+  // `ipcRenderer.send(channel, data)` arrives here.
+  void on(const char *channel, const js::function<void(IpcEvent, js::value)> &f) { call("on", channel, f); }
+  // `ipcRenderer.invoke(channel, data)` is answered by the value returned from `f`.
+  void handle(const char *channel, const js::function<js::value(IpcEvent, js::value)> &f) { call("handle", channel, f); }
+  void removeHandler(const char *channel) { call("removeHandler", channel); }
+};
+
+class Dialog : public js::value {
+ public:
+  Dialog() : js::value(__module().get("dialog")) {}
+  void showErrorBox(const char *title, const char *content) { call("showErrorBox", title, content); }
+  // Returns the index of the clicked button.
+  int showMessageBoxSync(const js::object &options) { return call("showMessageBoxSync", options).to_int(); }
+  // The selected paths (empty when cancelled).
+  js::array<std::string> showOpenDialogSync(const js::object &options) { return js::array<std::string>(call("showOpenDialogSync", options)); }
+  std::string showSaveDialogSync(const js::object &options) { return call("showSaveDialogSync", options).to_string(); }
+};
+
+class Shell : public js::value {
+ public:
+  Shell() : js::value(__module().get("shell")) {}
+  js::promise<js::value> openExternal(const char *url) { return js::promise<js::value>(call("openExternal", url)); }
+  void showItemInFolder(const char *path) { call("showItemInFolder", path); }
+};
+
+class Clipboard : public js::value {
+ public:
+  Clipboard() : js::value(__module().get("clipboard")) {}
+  std::string readText() const { return call("readText").to_string(); }
+  void writeText(const char *text) { call("writeText", text); }
+};
+
+// The singletons of the module.
+inline App app() { return App(); }
+inline IpcMain ipcMain() { return IpcMain(); }
+inline Dialog dialog() { return Dialog(); }
+inline Shell shell() { return Shell(); }
+inline Clipboard clipboard() { return Clipboard(); }
+
+}  // namespace electron

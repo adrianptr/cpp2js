@@ -1,0 +1,21 @@
+// <node/os> — the `os` module of Node.js, namespace node::os.
+#pragma once
+#include <node/__common>
+
+namespace node {
+namespace os {
+
+inline js::value __module() { return js::value::require("os"); }
+
+inline std::string platform() { return __module().call("platform").to_string(); }
+inline std::string arch() { return __module().call("arch").to_string(); }
+inline std::string homedir() { return __module().call("homedir").to_string(); }
+inline std::string tmpdir() { return __module().call("tmpdir").to_string(); }
+inline std::string hostname() { return __module().call("hostname").to_string(); }
+inline std::string EOL() { return __module().get("EOL").to_string(); }
+inline int cpuCount() { return __module().call("cpus").length(); }
+inline double totalmem() { return __module().call("totalmem").to_double(); }
+inline double freemem() { return __module().call("freemem").to_double(); }
+
+}  // namespace os
+}  // namespace node

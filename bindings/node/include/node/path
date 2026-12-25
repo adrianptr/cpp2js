@@ -1,0 +1,23 @@
+// <node/path> — the `path` module of Node.js, namespace node::path.
+#pragma once
+#include <node/__common>
+
+namespace node {
+namespace path {
+
+inline js::value __module() { return js::value::require("path"); }
+
+inline std::string join(const char *a, const char *b) { return __module().call("join", a, b).to_string(); }
+inline std::string join(const char *a, const char *b, const char *c) { return __module().call("join", a, b, c).to_string(); }
+inline std::string resolve(const char *a) { return __module().call("resolve", a).to_string(); }
+inline std::string resolve(const char *a, const char *b) { return __module().call("resolve", a, b).to_string(); }
+inline std::string normalize(const char *p) { return __module().call("normalize", p).to_string(); }
+inline std::string basename(const char *p) { return __module().call("basename", p).to_string(); }
+inline std::string basename(const char *p, const char *ext) { return __module().call("basename", p, ext).to_string(); }
+inline std::string dirname(const char *p) { return __module().call("dirname", p).to_string(); }
+inline std::string extname(const char *p) { return __module().call("extname", p).to_string(); }
+inline bool isAbsolute(const char *p) { return __module().call("isAbsolute", p).to_bool(); }
+inline std::string sep() { return __module().get("sep").to_string(); }
+
+}  // namespace path
+}  // namespace node

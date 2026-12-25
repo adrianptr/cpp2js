@@ -1,0 +1,24 @@
+// <node/process> — the global `process` object of Node.js, namespace node::process.
+#pragma once
+#include <node/__common>
+
+namespace node {
+namespace process {
+
+inline js::value __object() { return js::value::global("process"); }
+
+inline js::array<std::string> argv() { return js::array<std::string>(__object().get("argv")); }
+inline std::string cwd() { return __object().call("cwd").to_string(); }
+// The value of an environment variable, or "" when it is not set.
+inline std::string env(const char *name) {
+  js::value v = __object().get("env").get(name);
+  return v.is_undefined() ? std::string() : v.to_string();
+}
+inline bool hasEnv(const char *name) { return !__object().get("env").get(name).is_undefined(); }
+inline std::string platform() { return __object().get("platform").to_string(); }
+inline int pid() { return __object().get("pid").to_int(); }
+inline void exit(int code) { __object().call("exit", code); }
+inline void write(const char *text) { __object().get("stdout").call("write", text); }
+
+}  // namespace process
+}  // namespace node

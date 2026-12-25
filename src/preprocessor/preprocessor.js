@@ -17,6 +17,7 @@
  * chain up to the position in the user's file.
  */
 
+var fs = require('fs');
 var path = require('path');
 var SourceFile = require('../source/source-file');
 var DiagnosticBag = require('../diagnostics/diagnostic-bag');
@@ -33,6 +34,30 @@ var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oc
 
 /** Directory of the headers shipped with cpp2js (D-033). */
 var SYSTEM_INCLUDE_DIR = path.join(__dirname, '..', '..', 'include');
+
+/** Directory of the binding packages shipped with cpp2js: `bindings/<name>/include` (D-118). */
+var BINDINGS_DIR = path.join(__dirname, '..', '..', 'bindings');
+
+/**
+ * The directories searched for `<...>` headers: the library, then the `include` directory of every binding
+ * package found in `bindings/` (each package can live in its own repository), then `extra` (`--isystem`).
+ *
+ * @param {Array.<string>} [extra] Additional system directories.
+ * @returns {Array.<string>}
+ */
+function defaultSystemIncludePaths(extra) {
+  var dirs = [SYSTEM_INCLUDE_DIR];
+  var dir;
+  if (fs.existsSync(BINDINGS_DIR)) {
+    fs.readdirSync(BINDINGS_DIR).sort().forEach(function (name) {
+      dir = path.join(BINDINGS_DIR, name, 'include');
+      if (fs.existsSync(dir)) {
+        dirs.push(dir);
+      }
+    });
+  }
+  return dirs.concat(extra || []);
+}
 
 var PLACEMARKER = { kind: 'placemarker', text: '', value: '' };
 
@@ -200,7 +225,7 @@ function Preprocessor(options) {
   this._diagnostics = options.diagnostics;
   this._readFile = options.readFile;
   this._includePaths = options.includePaths || [];
-  this._systemIncludePaths = options.systemIncludePaths || [SYSTEM_INCLUDE_DIR];
+  this._systemIncludePaths = options.systemIncludePaths || defaultSystemIncludePaths();
   this._macros = Object.create(null);
   this._files = [];
   this._pending = [];
@@ -1404,6 +1429,7 @@ Preprocessor.prototype._pragmaOperator = function (site) {
 
 module.exports = {
   SYSTEM_INCLUDE_DIR: SYSTEM_INCLUDE_DIR,
+  defaultSystemIncludePaths: defaultSystemIncludePaths,
   Preprocessor: Preprocessor,
   spell: spell
 };

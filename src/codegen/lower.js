@@ -42,7 +42,7 @@ function Lowering(options) {
   this.stableNames = !!options.stableNames;
   this.names.link = options.link || null;
   this.emitted = {};
-  this.systemDirs = options.systemIncludePaths || [require('../preprocessor/preprocessor').SYSTEM_INCLUDE_DIR];
+  this.systemDirs = options.systemIncludePaths || require('../preprocessor/preprocessor').defaultSystemIncludePaths();
   this.exportList = [];
   this.globalNamespace = options.globalNamespace;
   // Runtime helpers used by the generated code (emitted once, D-074).

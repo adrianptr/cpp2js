@@ -1,0 +1,52 @@
+// <es6> — the DOM of ES2015+ browsers (D-025). It includes <es5> and adds `fetch`, `requestAnimationFrame`,
+// `classList` and other newer element methods
+// (free functions, because the classes of <es5> are closed).
+#pragma once
+#if !defined(__CPP2JS_TARGET_ES6__)
+#error "<es6> needs --target es6"
+#endif
+#include <es5>
+
+namespace dom {
+
+class Response : public js::value {
+ public:
+  Response() {}
+  Response(const js::value &v) : js::value(v) {}
+  bool ok() const { return get("ok").to_bool(); }
+  int status() const { return get("status").to_int(); }
+  std::string statusText() const { return get("statusText").to_string(); }
+  std::string url() const { return get("url").to_string(); }
+  js::promise<std::string> text() const { return js::promise<std::string>(call("text")); }
+  js::promise<js::value> json() const { return js::promise<js::value>(call("json")); }
+};
+
+inline js::promise<Response> fetch(const char *url) { return js::promise<Response>(js::value::global("fetch")(url)); }
+inline js::promise<Response> fetch(const char *url, const js::object &init) {
+  return js::promise<Response>(js::value::global("fetch")(url, init));
+}
+
+inline int requestAnimationFrame(const js::function<void(double)> &f) {
+  return js::value::global("requestAnimationFrame")(f).to_int();
+}
+inline void cancelAnimationFrame(int id) { js::value::global("cancelAnimationFrame")(id); }
+
+// `element.classList`.
+class ClassList : public js::value {
+ public:
+  ClassList() {}
+  ClassList(const js::value &v) : js::value(v) {}
+  void add(const char *name) { call("add", name); }
+  void remove(const char *name) { call("remove", name); }
+  bool toggle(const char *name) { return call("toggle", name).to_bool(); }
+  bool contains(const char *name) const { return call("contains", name).to_bool(); }
+};
+
+inline ClassList classList(const Element &e) { return ClassList(e.get("classList")); }
+inline bool matches(const Element &e, const char *selector) { return e.call("matches", selector).to_bool(); }
+inline Element closest(const Element &e, const char *selector) { return Element(e.call("closest", selector)); }
+inline void remove(const Element &e) { e.call("remove"); }
+inline void append(const Element &e, const Node &child) { e.call("append", child); }
+inline js::object dataset(const Element &e) { return js::object(e.get("dataset")); }
+
+}  // namespace dom

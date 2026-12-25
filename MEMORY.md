@@ -2594,3 +2594,29 @@ the platform and are compiled into the program. Class conversions use the generi
 Transpiler fixes on the way: a qualified base class in a mem-initializer (`: js::value(v)`) is now accepted (the last
 identifier names a direct base). Limits: DOM subset only (no canvas, forms API, classList, fetch), `null` results are
 tested with `is_null()`, no inheritance checks between DOM classes (`Element` is not narrowed from `Node`).
+
+### D-118 — Binding packages: `<es6>`, `<node/*>`, `<electron/*>`, modular and movable (owner request)
+Owner request: Electron APIs too, in a way that lets them move to a separate repository later, and `es5`, `es6`, `node`
+modular and easy to move as well.
+Decision: every host API lives in a **binding package** `bindings/<name>/` with `include/` (the headers), `test/`
+(its own tests, run by `test/run.js` through `test/support/bindings.js`) and a README. Packages: `es5`, `es6`, `node`,
+`electron`; the base types `<js>` stay in the core `include/`. `bindings/README.md` documents the layout and rules.
+- Search: every `bindings/*/include` is a system include directory by default (`defaultSystemIncludePaths`); other
+  packages (another repository, an npm install) are added with the new `--isystem <dir>` flag, so their code is
+  treated like the shipped headers (dead-code elimination, no warnings). Plain `-I` works too but treats them as user code.
+- A package depends only on `<js>` and the C++ library, and on other packages by `#include` (`<es6>` includes `<es5>`).
+  It checks its own requirements with `#error` on the predefined macros (`__CPP2JS_TARGET_*__`, `__CPP2JS_PLATFORM_*__`):
+  `<es5>` browser/mixed; `<es6>` also target es6; `<node/*>` node/mixed; `<electron/main>` node/mixed;
+  `<electron/renderer>` mixed.
+- The shared standard library (`--std-out`) contains only the core `include/` minus `<js>`; packages always compile into
+  the program.
+- `<es6>`: `fetch`/`Response`, `requestAnimationFrame`, `ClassList`, `matches/closest/remove/append/dataset` as free
+  functions (the `<es5>` classes stay closed). `js::promise<T>` (`then/done/fail/always/resolve/reject`) is in `<js>`
+  because Node and Electron use it too. `<node/*>`: `fs`, `path`, `os`, `process`, `child_process` (`node::<module>`).
+  `<electron/main>`: `app`, `BrowserWindow`, `WebContents`, `ipcMain`, `dialog`, `shell`, `clipboard`;
+  `<electron/renderer>`: `ipcRenderer`.
+- `js::function` callbacks may now return `js::value` and its subclasses (the closure unwraps them).
+Discarded: keeping all bindings in `include/` (hard to move); a manifest file per package (the directory layout is
+enough); a package manager in cpp2js (the `--isystem` flag is enough, npm can ship the directories).
+Open: more Node modules (`http`, `crypto`, `events`, `stream`), more DOM (canvas, forms, `fetch` options), Electron
+`Menu`/`Tray`/`contextBridge`; callbacks are limited to three arguments.

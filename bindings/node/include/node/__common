@@ -1,0 +1,7 @@
+// Shared by the <node/...> headers: the platform check and the base types (D-025, D-118).
+#pragma once
+#if !defined(__CPP2JS_PLATFORM_NODE__) && !defined(__CPP2JS_PLATFORM_MIXED__)
+#error "<node/...> needs --platform node or mixed"
+#endif
+#include <js>
+#include <string>

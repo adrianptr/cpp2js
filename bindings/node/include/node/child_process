@@ -1,0 +1,22 @@
+// <node/child_process> — the `child_process` module of Node.js, namespace node::child_process.
+#pragma once
+#include <node/__common>
+
+namespace node {
+namespace child_process {
+
+inline js::value __module() { return js::value::require("child_process"); }
+
+// Runs a shell command and returns its standard output (throws a JavaScript error when it fails).
+inline std::string execSync(const char *command) { return __module().call("execSync", command, "utf8").to_string(); }
+// Runs a program with arguments and returns its exit status.
+inline int spawnSync(const char *program, const js::array<std::string> &args) {
+  return __module().call("spawnSync", program, args).get("status").to_int();
+}
+// Asynchronous version of execSync: `cb(error, stdout, stderr)`.
+inline void exec(const char *command, const js::function<void(js::value, std::string, std::string)> &cb) {
+  __module().call("exec", command, cb);
+}
+
+}  // namespace child_process
+}  // namespace node
