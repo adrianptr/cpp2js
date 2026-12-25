@@ -237,7 +237,7 @@ function memberName(member) {
  *   function()}} The kept statements and the names the kept code refers to;
  *   `commit` removes the unused members of the ES6 classes.
  */
-function shake(body, roots, settled) {
+function shake(body, roots, settled, provided) {
   var infos = body.map(function (stmt) { return classify(stmt); });
   var kept = [];
   var needed = {};
@@ -295,8 +295,8 @@ function shake(body, roots, settled) {
       case 'attach':
         return isNeeded(info.owner);
       default:
-        return (info.key !== null && needed[info.key]) || (isNeeded(info.owner) &&
-          !!used[info.name]);
+        return (info.key !== null && needed[info.key]) || ((isNeeded(info.owner) ||
+          !!(provided && provided[info.owner])) && !!used[info.name]);
     }
   }
 
@@ -355,5 +355,6 @@ module.exports = {
     collect(nodes, refs);
     return refs;
   },
-  wordsOf: wordsOf
+  wordsOf: wordsOf,
+  classify: classify
 };

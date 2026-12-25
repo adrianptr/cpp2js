@@ -1,3 +1,4 @@
 main.cpp
 -o
 main.js
+--embed-std

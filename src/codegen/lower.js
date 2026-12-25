@@ -38,7 +38,8 @@ function Lowering(options) {
   this.pass = {};
   this.target = options.target || 'es5';
   this.platform = options.platform || 'browser';
-  this.names = new names.NameTable(options.globalNamespace, options.nameSeed);
+  this.names = new names.NameTable(options.globalNamespace, options.nameSeed, !!options.stableNames);
+  this.stableNames = !!options.stableNames;
   this.names.link = options.link || null;
   this.emitted = {};
   this.systemDirs = options.systemIncludePaths || [require('../preprocessor/preprocessor').SYSTEM_INCLUDE_DIR];

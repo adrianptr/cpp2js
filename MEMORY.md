@@ -2535,3 +2535,20 @@ so the include cycle works with `#pragma once`). Discarded: a thrown-object wrap
 Bug found on the way (pre-existing): `basic_string::__cget`/`__cset` are called by the `$Ptr` helper only, so
 nothing generated them and string element reads through pointers returned 0 and writes did nothing; the
 expectation of the `<string>` test (123657) had been wrong for that reason (g++ gives 173657).
+
+### D-113 — Separate standard library (`--std-out`) and embedded one (`--embed-std`) (owner decision)
+Owner decision: embedded (`--embed-std`) keeps dead-code elimination per program; separate (`--std-out`, the default
+next to the output) gives a COMPLETE library file with no elimination, registering `cpp2jsStd` (D-019). Template
+instantiations the program needs stay in the program bundle.
+Design: lib mode compiles a synthetic unit that includes every public header of `include/` (names not starting
+with `_`) and registers `$global.cpp2jsStd = {g: top-level names, h: helper names}` (also `module.exports`).
+Program mode drops std statements whose printed text equals a lib statement (their keys go to `std.provided`, so
+members of provided classes are still kept by `shake(..., provided)`), binds helpers and `std` from `cpp2jsStd`
+(`require` fallback on node/mixed) and forces `$atexit`/`$runExit`. ES6 classes whose text differs stay the lib's
+and extra members are attached as `X.prototype.m = ...`. To make the two outputs agree: fixed name seed
+(`0x5eed1b`), stable hashed opaque member names (`NameTable` `stable`), std scalar globals/statics always boxed.
+Old `.h` headers (`ctype.h`, `math.h`, ...) became one-line wrappers of the C++ headers (duplicates caused
+redefinitions). Fixed on the way: `istream >>` crashed on a failed token (`!t` on a JS null) and did not read hex
+digits without `0x` with `std::hex`. The minimal-program fixture now passes `--embed-std` (default writes stdlib.js).
+Limits: the library is tied to the headers of this cpp2js version; std scalar variables are boxed; a program must
+load the library before itself. Discarded: sharing a pre-shaken library (breaks per-program DCE, rejected by owner).

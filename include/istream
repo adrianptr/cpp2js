@@ -33,8 +33,8 @@ public:
     void *t;
     __skip_ws();
     if (__peek() < 0) { __state |= eofbit | failbit; return 0; }
-    __js__("var m = (%3 === 0 ? /^[+-]?(0[xX][0-9a-fA-F]+|\\d+)/ : (%3 === 1 ? /^[+-]?(\\d+\\.?\\d*([eE][+-]?\\d+)?|\\.\\d+([eE][+-]?\\d+)?|inf|nan)/i : /^\\S+/)).exec(%2.slice(%1));"
-           "if (m) { %1 += m[0].length; %0 = m[0]; } else { %0 = null; }" : "=" (t), "+" (__pos) : (__buf), (kind));
+    __js__("var m = (%3 === 0 ? (%4 ? /^[+-]?(0[xX])?[0-9a-fA-F]+/ : /^[+-]?(0[xX][0-9a-fA-F]+|\\d+)/) : (%3 === 1 ? /^[+-]?(\\d+\\.?\\d*([eE][+-]?\\d+)?|\\.\\d+([eE][+-]?\\d+)?|inf|nan)/i : /^\\S+/)).exec(%2.slice(%1));"
+           "if (m) { %1 += m[0].length; %0 = m[0]; } else { %0 = null; }" : "=" (t), "+" (__pos) : (__buf), (kind), ((__flags & basefield) == hex));
     if (__peek() < 0) { __state |= eofbit; }
     return t;
   }
@@ -42,13 +42,13 @@ public:
 
   istream &operator>>(int &v) {
     void *t = __token(0);
-    if (!t || __null(t)) { __state |= failbit; return *this; }
+    if (__null(t)) { __state |= failbit; return *this; }
     v = __js__<int>("parseInt(%0, %1) | 0" : (t), ((__flags & basefield) == hex ? 16 : (__flags & basefield) == oct ? 8 : 10));
     return *this;
   }
   istream &operator>>(unsigned int &v) {
     void *t = __token(0);
-    if (!t || __null(t)) { __state |= failbit; return *this; }
+    if (__null(t)) { __state |= failbit; return *this; }
     v = __js__<unsigned int>("parseInt(%0, 10) >>> 0" : (t));
     return *this;
   }
@@ -58,14 +58,14 @@ public:
   istream &operator>>(unsigned long &v) { unsigned int x = v; *this >> x; v = x; return *this; }
   istream &operator>>(long long &v) {
     void *t = __token(0);
-    if (!t || __null(t)) { __state |= failbit; return *this; }
+    if (__null(t)) { __state |= failbit; return *this; }
     v = __js__<long long>("parseInt(%0, 10)" : (t));
     return *this;
   }
   istream &operator>>(unsigned long long &v) { long long x = (long long)v; *this >> x; v = (unsigned long long)x; return *this; }
   istream &operator>>(double &v) {
     void *t = __token(1);
-    if (!t || __null(t)) { __state |= failbit; return *this; }
+    if (__null(t)) { __state |= failbit; return *this; }
     v = __js__<double>("parseFloat(%0)" : (t));
     return *this;
   }
@@ -79,7 +79,7 @@ public:
   }
   istream &operator>>(char *s) {
     void *t = __token(2);
-    if (!t || __null(t)) { __state |= failbit; return *this; }
+    if (__null(t)) { __state |= failbit; return *this; }
     int n = __js__<int>("%0.length" : (t));
     for (int i = 0; i < n; ++i) { s[i] = (char)__js__<int>("%0.charCodeAt(%1)" : (t), (i)); }
     s[n] = 0;
@@ -87,7 +87,7 @@ public:
   }
   istream &operator>>(string &s) {
     void *t = __token(2);
-    if (!t || __null(t)) { __state |= failbit; return *this; }
+    if (__null(t)) { __state |= failbit; return *this; }
     s.__setjs(t);
     return *this;
   }

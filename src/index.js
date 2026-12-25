@@ -20,6 +20,7 @@ var emit = require('./codegen/emit');
 var linker = require('./bundler/link');
 var SourceMapBuilder = require('./sourcemap/source-map').SourceMapBuilder;
 var path = require('path');
+var SYSTEM_INCLUDE_DIR = require('./preprocessor/preprocessor').SYSTEM_INCLUDE_DIR;
 
 /**
  * Reads a file as UTF-8 text (default `readFile` of `compile`).
@@ -62,6 +63,7 @@ function compile(options) {
   var code;
   var map;
   var program;
+  var stdOptions;
 
   try {
     compileUnits(options, diagnostics, readFile, sources, units);
@@ -75,9 +77,10 @@ function compile(options) {
   // `--check` stops after semantic analysis (D-021).
   if (!diagnostics.hasErrors() && !options.check) {
     map = options.sourceMap ? new SourceMapBuilder() : null;
+    stdOptions = separateLibrary(options, diagnostics, readFile, files);
     program = linkSafely(units, diagnostics);
     code = program && !diagnostics.hasErrors() ? generateSafely(units, options, diagnostics, map,
-      program) : null;
+      program, stdOptions) : null;
     if (code !== null) {
       addOutputs(files, code, map, options);
     }
@@ -110,6 +113,56 @@ function addOutputs(files, code, map, options) {
   files.push({ path: options.output || null, contents: code });
 }
 
+/** Name seed shared by a program and its separate standard library: they must agree on member names. */
+var STD_NAME_SEED = 0x5eed1b;
+
+/**
+ * With a separate standard library (`stdOut` without `embedStd`, D-019/D-113): compiles all the
+ * headers into the library file, added to `files`, and returns the options that make the program
+ * link to it. Returns null when the library is embedded.
+ */
+function separateLibrary(options, diagnostics, readFile, files) {
+  var stdFile = '<cpp2js-std-library>.cpp';
+  var std = { mode: 'lib' };
+  var libDiagnostics = new DiagnosticBag({});
+  var libUnits = [];
+  var libSources = [];
+  var text = '';
+  var code;
+  var program;
+  var rel;
+  if (options.embedStd || !options.stdOut) {
+    return null;
+  }
+  fs.readdirSync(SYSTEM_INCLUDE_DIR).sort().forEach(function (name) {
+    if (name.charAt(0) !== '_') {
+      text += '#include <' + name + '>\n';
+    }
+  });
+  compileUnits({ inputs: [stdFile], target: options.target, platform: options.platform },
+    libDiagnostics, function (file) { return file === stdFile ? text : readFile(file); },
+    libSources, libUnits);
+  program = libDiagnostics.hasErrors() ? null : linkSafely(libUnits, libDiagnostics);
+  code = program && !libDiagnostics.hasErrors() ? emit.generate(libUnits.map(function (u) {
+    return u.ast;
+  }), { target: options.target || 'es5', platform: options.platform || 'browser',
+    nameSeed: STD_NAME_SEED, minify: !!options.minify, link: program, std: std },
+  libDiagnostics) : null;
+  if (code === null || libDiagnostics.hasErrors()) {
+    diagnostics.error('the standard library failed to compile: ' + libDiagnostics.getAll().map(
+      function (d) { return d.message; }).slice(0, 3).join('; '));
+    return null;
+  }
+  files.push({ path: options.stdOut, contents: code });
+  if (options.output) {
+    rel = path.relative(path.dirname(path.resolve(options.output)), path.resolve(options.stdOut))
+      .split(path.sep).join('/');
+    std.requirePath = rel.charAt(0) === '.' ? rel : './' + rel;
+  }
+  std.mode = 'program';
+  return std;
+}
+
 /** Links the units; null when the error limit stops the compilation. */
 function linkSafely(units, diagnostics) {
   try {
@@ -123,12 +176,13 @@ function linkSafely(units, diagnostics) {
 }
 
 /** Code generation, stopped by the error limit like the other phases. */
-function generateSafely(units, options, diagnostics, map, program) {
+function generateSafely(units, options, diagnostics, map, program, std) {
   try {
     return emit.generate(units.map(function (u) { return u.ast; }), {
       target: options.target || 'es5',
       platform: options.platform || 'browser',
-      nameSeed: options.nameSeed,
+      nameSeed: std ? STD_NAME_SEED : options.nameSeed,
+      std: std,
       minify: !!options.minify,
       exports: options.exports,
       link: program,

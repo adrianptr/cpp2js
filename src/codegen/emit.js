@@ -16,6 +16,64 @@ var helpers = require('./helpers');
 var renameLocals = require('./minify-names').renameLocals;
 var shaker = require('./shake');
 
+/** Names declared at the top level of a statement (functions, classes, variables). */
+function declaredNames(stmt) {
+  if (stmt.type === 'FunctionDeclaration' || stmt.type === 'ClassDeclaration') {
+    return [stmt.id.name];
+  }
+  if (stmt.type === 'VariableDeclaration') {
+    return stmt.declarations.map(function (d) { return d.id.name; });
+  }
+  return [];
+}
+
+/** Names that the source lines of a runtime helper declare at its top level. */
+function helperNames(name) {
+  var out = [];
+  helpers.helperLines(name).forEach(function (line) {
+    var m = /^(?:function|var)\s+([A-Za-z_$][\w$]*)/.exec(line);
+    if (m) {
+      out.push(m[1]);
+    }
+  });
+  return out;
+}
+
+/** The text of a standard library statement: equal text means the same entity. */
+function textOf(stmt) {
+  return printer.print(J.program([stmt]), {});
+}
+
+/** `Class.prototype.name = function (...) {...};` for a member of an ES6 class (a static one: `Class.name`). */
+function memberAssignment(classKey, member) {
+  var target = null;
+  var fn;
+  classKey.split('.').forEach(function (part) {
+    target = target ? J.member(target, part) : J.id(part);
+  });
+  if (!member.isStatic) {
+    target = J.member(target, 'prototype');
+  }
+  fn = J.functionExpr(null, member.params.map(function (p) { return p.name; }), member.body);
+  fn.std = true;
+  return markStd(J.exprStmt(J.assign(J.member(target, member.key), fn)));
+}
+
+/** A statement that belongs to the library (the shake may drop it). */
+function markStd(stmt) {
+  stmt.std = true;
+  return stmt;
+}
+
+/** The global object, as an expression that works in browsers, workers and Node.js. */
+function globalObject() {
+  function has(name) {
+    return J.binary('!==', J.unary('typeof', J.id(name)), J.literal('undefined'));
+  }
+  return J.conditional(has('globalThis'), J.id('globalThis'), J.conditional(has('window'),
+    J.id('window'), J.conditional(has('self'), J.id('self'), J.id('global'))));
+}
+
 /** Where the `extern "C"` symbols go by default, per platform (D-014, D-015). */
 var DEFAULT_EXPORTS = { node: 'exports', browser: 'global', mixed: 'both' };
 
@@ -64,7 +122,8 @@ function helpersNamed(paths, available) {
  * dropped (D-102): the helpers it needs, the code and the entry point.
  */
 function program(lowering, body, exportStmts, options) {
-  var runExit = !!lowering.helpers.$atexit;
+  var std = options.std && options.std.mode === 'program' ? options.std : null;
+  var runExit = !!lowering.helpers.$atexit || !!std;
   var guard = !!lowering.helpers.$throw;
   var result;
   var needed;
@@ -79,8 +138,11 @@ function program(lowering, body, exportStmts, options) {
   };
   for (;;) {
     entry = entryPoint(lowering.main, options.platform, runExit, guard);
-    result = shaker.shake(body, exportStmts.concat(entry), settled);
+    result = shaker.shake(body, exportStmts.concat(entry), settled, std && std.provided);
     needed = helpersNamed(result.paths, helpers.HELPERS);
+    if (std) {
+      needed.$atexit = true;
+    }
     if (runExit && !needed.$atexit) {
       runExit = false;
     } else if (guard && !needed.$throw) {
@@ -90,10 +152,91 @@ function program(lowering, body, exportStmts, options) {
     }
   }
   result.commit();
+  if (std) {
+    return linkedPrelude(std, needed, result, exportStmts, entry, options).concat(result.body,
+      exportStmts, entry);
+  }
   Object.keys(needed).sort().forEach(function (name) {
     out.push(J.rawStmt(helpers.helperLines(name)));
   });
   return out.concat(result.body, exportStmts, entry);
+}
+
+/**
+ * The start of a program that uses the separate standard library (D-019, D-113): it finds
+ * `cpp2jsStd`, binds the runtime helpers and the library names the program refers to.
+ */
+function linkedPrelude(std, needed, result, exportStmts, entry, options) {
+  var out = [];
+  var declared = {};
+  var used = {};
+  var bound = [];
+  var lib = J.id('cpp2jsStd');
+  function bind(group, name) {
+    bound.push({ name: name, init: J.member(J.member(lib, group), name) });
+  }
+  out.push(J.varDecl('var', [{ name: 'cpp2jsStd', init: J.member(globalObject(), 'cpp2jsStd') }]));
+  if (std.requirePath && options.platform !== 'browser') {
+    out.push(J.ifStmt(J.unary('!', lib), J.block([J.exprStmt(J.assign(lib, J.call(J.id('require'),
+      [J.literal(std.requirePath)])))])));
+  }
+  result.body.forEach(function (stmt) {
+    declaredNames(stmt).forEach(function (n) { declared[n] = true; });
+  });
+  Object.keys(result.paths).forEach(function (p) { used[p.split('.')[0]] = true; });
+  shaker.wordsOf(exportStmts.concat(entry).map(function (st) {
+    return printer.print(J.program([st]), {});
+  }).join('\n')).forEach(function (w) { used[w] = true; });
+  Object.keys(needed).sort().forEach(function (name) {
+    helperNames(name).forEach(function (n) { bind('h', n); });
+  });
+  std.globals.forEach(function (n) {
+    if (used[n] && !declared[n]) {
+      bind('g', n);
+    }
+  });
+  if (bound.length) {
+    out.push(J.varDecl('var', bound));
+  }
+  return out;
+}
+
+/**
+ * The separate standard library: every runtime helper and every statement of the headers, with
+ * the names that programs link to, registered on the global object as `cpp2jsStd`.
+ */
+function libraryProgram(body, std) {
+  var out = [];
+  var g = [];
+  var h = [];
+  var lib;
+  Object.keys(helpers.HELPERS).sort().forEach(function (name) {
+    out.push(J.rawStmt(helpers.helperLines(name)));
+    helperNames(name).forEach(function (n) { h.push(J.property(n, J.id(n))); });
+  });
+  std.defined = {};
+  std.globals = [];
+  std.classes = {};
+  body.forEach(function (stmt) {
+    var info = shaker.classify(Object.create(stmt, { std: { value: true } }));
+    std.defined[textOf(stmt)] = true;
+    if (info.classNode && info.key) {
+      std.classes[info.key] = {};
+      info.classNode.members.forEach(function (m) { std.classes[info.key][m.key] = true; });
+    }
+    declaredNames(stmt).forEach(function (n) {
+      std.globals.push(n);
+      g.push(J.property(n, J.id(n)));
+    });
+  });
+  lib = J.object([J.property('g', J.object(g)), J.property('h', J.object(h))]);
+  return out.concat(body, [
+    J.varDecl('var', [{ name: '$global', init: globalObject() }]),
+    J.exprStmt(J.assign(J.member(J.id('$global'), 'cpp2jsStd'), lib)),
+    J.ifStmt(J.binary('&&', J.binary('!==', J.unary('typeof', J.id('module')), J.literal('undefined')),
+      J.member(J.id('module'), 'exports')), J.block([J.exprStmt(J.assign(J.member(J.id('module'),
+      'exports'), J.member(J.id('$global'), 'cpp2jsStd')))]))
+  ]);
 }
 
 /**
@@ -123,12 +266,48 @@ function generate(units, options, diagnostics) {
     target: options.target,
     platform: options.platform,
     nameSeed: options.nameSeed,
+    stableNames: !!options.std,
     link: options.link,
     shared: shared
   });
   var errors = diagnostics.errorCount;
   var body = lowering.lowerUnits(units);
   var inner = [J.exprStmt(J.literal('use strict'))];
+  var std = options.std || null;
+  var extra;
+  if (std && std.mode === 'lib') {
+    inner = inner.concat(libraryProgram(body, std));
+    return finish(J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]),
+      options);
+  }
+  if (std && std.mode === 'program') {
+    std.provided = {};
+    extra = [];
+    body = body.filter(function (stmt) {
+      var info;
+      if (stmt.std && std.defined[textOf(stmt)]) {
+        info = shaker.classify(stmt);
+        if (info.key) {
+          std.provided[info.key] = true;
+        }
+        return false;
+      }
+      info = stmt.std ? shaker.classify(stmt) : null;
+      if (info && info.classNode && info.key && std.classes[info.key]) {
+        // An ES6 class of the library that the program extends with the members it uses: the class
+        // stays the library's and the new members are added to its prototype.
+        std.provided[info.key] = true;
+        info.classNode.members.forEach(function (m) {
+          if (m.key !== 'constructor' && !std.classes[info.key][m.key]) {
+            extra.push(memberAssignment(info.key, m));
+          }
+        });
+        return false;
+      }
+      return true;
+    });
+    body = body.concat(extra);
+  }
   if (!lowering.main) {
     diagnostics.error('undefined reference to \'main\'');
   } else if (lowering.main.params.length) {
@@ -140,12 +319,17 @@ function generate(units, options, diagnostics) {
   exportStmts = lowering.exportStatements(options.exports || DEFAULT_EXPORTS[options.platform] ||
     'global');
   inner = inner.concat(program(lowering, body, exportStmts, options));
-  inner = J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]);
+  return finish(J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]),
+    options);
+}
+
+/** Minifies the names if asked, and prints. */
+function finish(tree, options) {
   if (options.minify) {
-    renameLocals(inner);
+    renameLocals(tree);
   }
-  return options.sourceMap ? printer.printWithMap(inner, options.sourceMap, options) :
-    printer.print(inner, options);
+  return options.sourceMap ? printer.printWithMap(tree, options.sourceMap, options) :
+    printer.print(tree, options);
 }
 
 module.exports = {

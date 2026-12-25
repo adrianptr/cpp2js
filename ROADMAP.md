@@ -222,8 +222,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   conversion function templates,
   explicit specializations of members, out-of-line members of partial specializations.
 - [x] Usage analysis and dead-code elimination of the standard library (D-102).
-- [ ] Separate standard library bundle output.
-- [ ] Flag to embed the standard library bundle in the main output.
+- [x] Separate standard library bundle output (D-113).
+- [x] Flag to embed the standard library bundle in the main output (D-113).
 - [ ] Runtime and standard library tests on ES5 and ES6, per platform.
 - [ ] Base types header `<js>`: `js::value`, `js::object`, `js::array<T>`, `js::function` (D-025).
 - [ ] Binding header `<es5>`: DOM of ES5 browsers, namespace `dom::` (D-025).
@@ -350,3 +350,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — `<tuple>`, `std::bind` (D-110); front-end: packs nested in partial-specialization patterns and in deduction, `F<N-1>::x` through the injected class name.
 - **2026-12-25** — `<ratio>`, `<chrono>`, `<random>` (D-111); parenthesized functional casts, names of constructor template specializations.
 - **2026-12-25** — Exceptions and `<stdexcept>` added on the owner's request (D-112); a bug that made string element reads/writes through pointers return 0 is fixed.
+- **2026-12-25** — Separate complete standard library (`--std-out`) and embedded shaken one (`--embed-std`) (D-113).

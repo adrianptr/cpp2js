@@ -148,6 +148,12 @@ Lowering.prototype.box = function (decl) {
 
 Lowering.prototype.isBoxed = function (decl) {
   var root = decl.kind === 'VarDecl' ? names.canonical(decl) : decl;
+  // With a separate standard library the library and the program must agree on how a variable
+  // of the headers is stored, and each analyses only its own code: they are all boxed (D-113).
+  if (this.stableNames && root.kind === 'VarDecl' && !root.ownerFunction && isScalarType(root.type) &&
+      this.isSystemDecl(root)) {
+    return true;
+  }
   return !!root.cgBoxed;
 };
 

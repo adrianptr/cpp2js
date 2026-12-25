@@ -156,10 +156,14 @@ function canonical(decl) {
  * @constructor
  * @param {Object} globalNamespace NamespaceDecl of the global namespace.
  */
-function NameTable(globalNamespace, seed) {
+function NameTable(globalNamespace, seed, stable) {
   this.globalNamespace = globalNamespace;
+  // Stable opaque names depend on the member, not on the order of use (a program and its separate
+  // standard library must agree on them, D-113).
+  this._stable = !!stable;
   this._seed = (seed === undefined || seed === null ? Math.floor(Math.random() * 4294967296) :
     seed) >>> 0 || 1;
+  this._seedStart = this._seed;
   this._opaque = {};
   this._names = [];
   this._values = [];
@@ -252,6 +256,24 @@ NameTable.prototype._next = function () {
  * Opaque name of a private or protected member (D-012): unique in the
  * build and unrelated to the C++ name.
  */
+/** Text that identifies a member independently of the order in which names are asked for. */
+NameTable.prototype._memberKey = function (decl) {
+  var owner = decl.parent && decl.parent.kind === 'RecordDecl' ? this.recordName(decl.parent) : '';
+  return owner + '.' + (decl.name || '') + (decl.kind === 'FunctionDecl' && decl.type ?
+    signatureSuffix(decl.type) : '');
+};
+
+/** A 32-bit hash of a text mixed with the seed of the build. */
+NameTable.prototype._hash = function (text) {
+  var h = (this._seedStart ^ 2166136261) >>> 0;
+  var i;
+  for (i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = (h * 16777619) >>> 0;
+  }
+  return h;
+};
+
 NameTable.prototype.opaqueName = function (decl) {
   var root = decl.kind === 'FunctionDecl' ? overrideRoot(decl) : canonical(decl);
   var cached = this._cached(root);
@@ -259,8 +281,10 @@ NameTable.prototype.opaqueName = function (decl) {
   if (cached) {
     return cached;
   }
+  var salt = 0;
   do {
-    name = '$' + (this._next() % 60466176 + 60466176).toString(36);
+    name = '$' + ((this._stable ? this._hash(this._memberKey(root) + '#' + salt++) :
+      this._next()) % 60466176 + 60466176).toString(36);
   } while (this._opaque[name]);
   this._opaque[name] = true;
   return this._store(root, name);

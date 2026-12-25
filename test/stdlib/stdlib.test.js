@@ -285,3 +285,38 @@ function sameAsGppOut(name, exitCode) {
     assert.equal(r.code, exitCode);
   });
 }
+
+/** Runs a program built with a separate standard library: the library file first, in the same context. */
+function execSeparate(text, target) {
+  var result = build(text, target, { stdOut: 'stdlib.js', output: 'program.js' });
+  var out = [];
+  var context;
+  var lib;
+  var program;
+  assert.ok(result.success, report(result));
+  assert.equal(result.files.length, 2);
+  lib = result.files.filter(function (f) { return f.path === 'stdlib.js'; })[0];
+  program = result.files.filter(function (f) { return f.path === 'program.js'; })[0];
+  context = vm.createContext({ process: { exitCode: undefined, stdout: { write: function (s) { out.push(s); } },
+    stderr: { write: function () {} } }, Math: Math, parseInt: parseInt, parseFloat: parseFloat });
+  vm.runInContext(lib.contents, context);
+  assert.ok(context.cpp2jsStd, 'the library registers itself on the global object');
+  vm.runInContext(program.contents, context);
+  return { code: context.process.exitCode, out: out.join(''), program: program.contents, lib: lib.contents };
+}
+
+test('separate standard library: the program links to cpp2jsStd (D-019, D-113)', function () {
+  var text = '#include <iostream>\n#include <vector>\n#include <map>\n#include <string>\n#include <sstream>\n#include <stdexcept>\n' +
+    'int main() { std::vector<int> v(3, 4); std::map<std::string, int> m; m["a"] = 2; std::istringstream in("ff 7"); int x, y;\n' +
+    '  in >> std::hex >> x >> std::dec >> y;\n' +
+    '  try { v.at(9); } catch (const std::out_of_range &) { std::cout << "range "; }\n' +
+    '  std::cout << v[1] << m["a"] << ' + "' '" + ' << x << ' + "' '" + ' << y << std::endl; return 3; }\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var r = execSeparate(text, target);
+    var embedded = exec(text, target);
+    assert.equal(r.out, embedded.out);
+    assert.equal(r.out, 'range 42 255 7\n');
+    assert.equal(r.code, 3);
+    assert.ok(r.program.length * 3 < r.lib.length, 'the program does not contain the library');
+  });
+});
