@@ -427,6 +427,15 @@ Lowering.prototype.hasLoopLabel = function (s) {
 };
 
 Lowering.prototype.stmt = function (s, out) {
+  var first = out.length;
+  var i;
+  this._stmt(s, out);
+  for (i = first; i < out.length; i++) {
+    this.located(out[i], s.range);
+  }
+};
+
+Lowering.prototype._stmt = function (s, out) {
   var n;
   if (this.hasLoopLabel(s) && (s.kind === 'WhileStmt' || s.kind === 'DoStmt' ||
       s.kind === 'ForStmt' || s.kind === 'SwitchStmt' || s.kind === 'RangeForStmt')) {

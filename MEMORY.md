@@ -2292,3 +2292,19 @@ To be asked through interactive polls (D-027).
   built by the C++ constructor's initializer list.
 - **Reason**: both gaps were left open by D-089/D-095; they produced leaked temporaries and an
   "objects without a default constructor" error.
+
+### D-097 — Source maps: statement granularity, location markers in the printed text
+
+- **Decision**: JavaScript statements (and function/method definitions) carry `loc = {source, start}`, set by
+  `Lowering.located` from the C++ range; `Lowering.stmt` locates every statement it produces. The printer
+  puts a private marker (`\u0001<index>\u0002`) before the first line of a located statement;
+  `printer.printWithMap` strips the markers while counting output lines and columns and feeds a
+  `SourceMapBuilder` (`src/sourcemap/`). Segments therefore start at the first token of a statement.
+  The map is Source Map v3 with `sourcesContent` (the C++ text, so the map is self-contained); `--source-map`
+  external writes `<output>.map` and appends `//# sourceMappingURL=`, `inline` appends a base64 data URL
+  (the base64 and VLQ encoders are in-house, D-005). Positions are the physical ones, not `#line` ones.
+- **Reason**: the printer builds text by concatenating strings, so tracking columns during printing would
+  have meant rewriting it; markers give exact positions with no change to the layout code.
+- **Discarded**: per-expression mappings (larger maps, much more bookkeeping, little gain for stepping
+  through C++ statements); a full rewrite of the printer around a position-aware writer.
+- **Limits**: no `names`; the closing `}` of a function is not mapped.

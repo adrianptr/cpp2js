@@ -44,7 +44,8 @@ function entryPoint(main, platform, runExit) {
  * Generates the program.
  *
  * @param {Array.<Object>} units TranslationUnit nodes.
- * @param {Object} options `target`, `platform`.
+ * @param {Object} options `target`, `platform`, `sourceMap` (a SourceMapBuilder that
+ *   receives the mappings, or absent).
  * @param {DiagnosticBag} diagnostics
  * @returns {?string} The JavaScript text, or null after errors.
  */
@@ -81,8 +82,8 @@ function generate(units, options, diagnostics) {
     inner.push(J.rawStmt(helpers.helperLines(name)));
   });
   inner = inner.concat(body, entryPoint(lowering.main, options.platform, !!lowering.helpers.$atexit));
-  return printer.print(J.program([J.exprStmt(J.call(J.functionExpr(null, [],
-    J.block(inner)), []))]));
+  inner = J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]);
+  return options.sourceMap ? printer.printWithMap(inner, options.sourceMap) : printer.print(inner);
 }
 
 module.exports = {

@@ -326,6 +326,17 @@ FunctionContext.prototype.temp = function () {
   return name + n;
 };
 
+/**
+ * Records on a JavaScript statement the C++ position it comes from (the
+ * printer turns it into a source map entry); an existing `loc` is kept.
+ */
+Lowering.prototype.located = function (node, range) {
+  if (node && !node.loc && range && range.source && typeof range.start === 'number') {
+    node.loc = { source: range.source, start: range.start };
+  }
+  return node;
+};
+
 Lowering.prototype._functionDefinition = function (decl) {
   var name = this.names.functionName(decl);
   var fn;
@@ -336,10 +347,10 @@ Lowering.prototype._functionDefinition = function (decl) {
   fn = this._functionBody(decl);
   if (this.names.isGlobal(decl.parent) && !decl.templateOf || (decl.templateOf &&
       this.names.isGlobal(decl.parent))) {
-    this.functions.push(J.functionDecl(name, fn.params, fn.body));
+    this.functions.push(this.located(J.functionDecl(name, fn.params, fn.body), decl.range));
   } else {
-    this.functions.push(J.exprStmt(J.assign(this.qualifiedRef(decl.parent, name),
-      J.functionExpr(null, fn.params, fn.body))));
+    this.functions.push(this.located(J.exprStmt(J.assign(this.qualifiedRef(decl.parent, name),
+      J.functionExpr(null, fn.params, fn.body))), decl.range));
   }
   if (decl.name === 'main' && this.names.isGlobal(decl.parent) && !decl.templateOf) {
     this.main = decl;

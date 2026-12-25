@@ -122,13 +122,28 @@ function Printer(options) {
   this.indentUnit = (options && options.indent) || '  ';
   this.out = [];
   this.level = 0;
+  // Locations of the statements that carry one, shared with the inner
+  // printers; a marker in the text refers to an entry (see `printWithMap`).
+  this.locs = (options && options.locs) || null;
+  this.mark = null;
 }
+
+/** A printer for a nested body: same settings, one level deeper. */
+Printer.prototype._inner = function () {
+  var inner = new Printer({ indent: this.indentUnit, locs: this.locs });
+  inner.level = this.level + 1;
+  return inner;
+};
 
 Printer.prototype.line = function (text) {
   var pad = '';
   var i;
   for (i = 0; i < this.level; i++) {
     pad += this.indentUnit;
+  }
+  if (this.mark !== null && text !== '') {
+    text = this.mark + text;
+    this.mark = null;
   }
   this.out.push(text === '' ? '' : pad + text);
 };
@@ -256,11 +271,10 @@ Printer.prototype._unaryOperand = function (operator, argument) {
 
 /** A function with a body printed on the following lines. */
 Printer.prototype._functionText = function (head, params, body, arrow) {
-  var inner = new Printer({ indent: this.indentUnit });
+  var inner = this._inner();
   var lines;
   var pad = '';
   var i;
-  inner.level = this.level + 1;
   body.body.forEach(function (s) { inner.stmt(s); });
   for (i = 0; i < this.level; i++) {
     pad += this.indentUnit;
@@ -274,11 +288,11 @@ Printer.prototype._functionText = function (head, params, body, arrow) {
 
 /** An ES6 class: `class C extends B {` members `}`. */
 Printer.prototype._classText = function (e) {
-  var inner = new Printer({ indent: this.indentUnit });
+  var inner = this._inner();
   var pad = '';
   var i;
-  inner.level = this.level + 1;
   e.members.forEach(function (m) {
+    inner.markLoc(m);
     inner.line(inner._functionText((m.isStatic ? 'static ' : '') + m.key, m.params, m.body));
   });
   for (i = 0; i < this.level; i++) {
@@ -300,7 +314,21 @@ Printer.prototype._exprStatementText = function (e) {
   return text;
 };
 
+/** Makes the next line start with the marker of the location of `node`, if any. */
+Printer.prototype.markLoc = function (node) {
+  if (node.loc && this.locs) {
+    this.locs.push(node.loc);
+    this.mark = '\u0001' + (this.locs.length - 1) + '\u0002';
+  }
+};
+
 Printer.prototype.stmt = function (s) {
+  this.markLoc(s);
+  this._stmt(s);
+  this.mark = null;
+};
+
+Printer.prototype._stmt = function (s) {
   var self = this;
   switch (s.type) {
     case 'Comment':
@@ -450,6 +478,51 @@ function print(program) {
   return printer.out.join('\n') + '\n';
 }
 
+/**
+ * Prints a Program and the source map of its statements that carry a `loc`
+ * (`{source: SourceFile, start: offset}`).
+ *
+ * @param {Object} program
+ * @param {SourceMapBuilder} builder Receives the mappings.
+ * @returns {string} Source text ending with a newline.
+ */
+function printWithMap(program, builder) {
+  var locs = [];
+  var printer = new Printer({ locs: locs });
+  var text;
+  var out = '';
+  var line = 0;
+  var column = 0;
+  var i = 0;
+  var c;
+  var end;
+  var loc;
+  var pos;
+  program.body.forEach(function (st) { printer.stmt(st); });
+  text = printer.out.join('\n') + '\n';
+  while (i < text.length) {
+    c = text.charAt(i);
+    if (c === '\u0001') {
+      end = text.indexOf('\u0002', i);
+      loc = locs[parseInt(text.slice(i + 1, end), 10)];
+      pos = loc.source.getPosition(loc.start);
+      builder.add(line, column, builder.sourceIndex(loc.source.path, loc.source.text),
+        pos.line - 1, pos.column - 1);
+      i = end + 1;
+      continue;
+    }
+    out += c;
+    if (c === '\n') {
+      line++;
+      column = 0;
+    } else {
+      column++;
+    }
+    i++;
+  }
+  return out;
+}
+
 /** Prints one expression (tests and inline uses). */
 function printExpression(e) {
   return new Printer().expr(e, 0);
@@ -457,6 +530,7 @@ function printExpression(e) {
 
 module.exports = {
   print: print,
+  printWithMap: printWithMap,
   printExpression: printExpression,
   quoteString: quoteString
 };

@@ -17,6 +17,8 @@ var Preprocessor = require('./preprocessor/preprocessor').Preprocessor;
 var Lexer = require('./lexer/lexer').Lexer;
 var Parser = require('./parser/parser').Parser;
 var emit = require('./codegen/emit');
+var SourceMapBuilder = require('./sourcemap/source-map').SourceMapBuilder;
+var path = require('path');
 
 /**
  * Reads a file as UTF-8 text (default `readFile` of `compile`).
@@ -57,6 +59,7 @@ function compile(options) {
   var units = [];
   var files = [];
   var code;
+  var map;
 
   try {
     compileUnits(options, diagnostics, readFile, sources, units);
@@ -69,9 +72,10 @@ function compile(options) {
 
   // `--check` stops after semantic analysis (D-021).
   if (!diagnostics.hasErrors() && !options.check) {
-    code = generateSafely(units, options, diagnostics);
+    map = options.sourceMap ? new SourceMapBuilder() : null;
+    code = generateSafely(units, options, diagnostics, map);
     if (code !== null) {
-      files.push({ path: options.output || null, contents: code });
+      addOutputs(files, code, map, options);
     }
   }
 
@@ -84,13 +88,32 @@ function compile(options) {
   };
 }
 
+/**
+ * Adds the bundle to the output files, with its source map: a `.map` file
+ * next to it (`external`) or a data URL comment at its end (`inline`).
+ */
+function addOutputs(files, code, map, options) {
+  var mapPath;
+  if (map && options.sourceMap === 'inline') {
+    code += map.inlineComment() + '\n';
+  } else if (map && options.output) {
+    mapPath = options.output + '.map';
+    code += '//# sourceMappingURL=' + path.basename(mapPath) + '\n';
+    files.push({ path: options.output, contents: code });
+    files.push({ path: mapPath, contents: map.toString({ file: path.basename(options.output) }) });
+    return;
+  }
+  files.push({ path: options.output || null, contents: code });
+}
+
 /** Code generation, stopped by the error limit like the other phases. */
-function generateSafely(units, options, diagnostics) {
+function generateSafely(units, options, diagnostics, map) {
   try {
     return emit.generate(units.map(function (u) { return u.ast; }), {
       target: options.target || 'es5',
       platform: options.platform || 'browser',
-      nameSeed: options.nameSeed
+      nameSeed: options.nameSeed,
+      sourceMap: map
     }, diagnostics);
   } catch (err) {
     if (err instanceof DiagnosticBag.ErrorLimitReached) {

@@ -449,15 +449,17 @@ Lowering.prototype._addMethod = function (decl, params, body) {
   var hidden = this.names.isHidden(decl) && decl.methodKind !== 'constructor' &&
     decl.methodKind !== 'destructor';
   if (classNode && !hidden) {
-    classNode.members.push(J.method(name, params, body, decl.isStatic));
+    classNode.members.push(this.located(J.method(name, params, body, decl.isStatic),
+      decl.range));
     return;
   }
   if (this.names.isHidden(decl) && decl.methodKind !== 'constructor' &&
       decl.methodKind !== 'destructor') {
-    this.methods.push(J.exprStmt(J.call(J.id(this.helper('$def')), [target, J.literal(name),
-      fn])));
+    this.methods.push(this.located(J.exprStmt(J.call(J.id(this.helper('$def')),
+      [target, J.literal(name), fn])), decl.range));
   } else {
-    this.methods.push(J.exprStmt(J.assign(J.member(target, name), fn)));
+    this.methods.push(this.located(J.exprStmt(J.assign(J.member(target, name), fn)),
+      decl.range));
   }
 };
 
