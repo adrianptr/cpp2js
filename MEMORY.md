@@ -2650,3 +2650,23 @@ checks that the code of the other contexts is absent.
 Limit: the separate standard library file (`--std-out`) is built for the platform it was compiled with; a program must
 use the same `--platform` (not checked yet). Bug found on the way: `cin >> string` at the end of the input produced
 garbage (`__token` returned a null `void *`, not a JavaScript null).
+
+### D-121 — Integer and memory-model helpers: audit against g++, three fixes
+The roadmap items "Integer arithmetic helpers" and "Memory model helpers" were already implemented by the code generator
+(`$imul`, the Int64 helper/BigInt, `$Ptr`, boxed variables, `$sub`, ...). They are now covered by two large programs
+compared with g++ on ES5 and ES6: `test/stdlib/cases/arith.cpp` (every width, signed/unsigned, shifts, compound
+assignments, conversions, promotions, 64-bit, fixed-width types) and `memory-model.cpp` (pointer arithmetic and
+comparison, pointers to pointers, references, structs and nested arrays, linked lists, `new[]`/`delete[]`, strings,
+unions, void pointers, function pointers, arrays of pointers).
+Fixes found by them: (1) `printf("%lld")`, `%llu`, `%llx` and `cout << long long` lost precision above 2^53 (the value
+went through a double); the 64-bit digits are now computed exactly; (2) arrays of class objects initialized with nested
+braces (`P a[2] = {{1, 2}, {3, 4}}`) were rejected ("excess elements in scalar initializer"); (3) a failing `cin >> string`
+(D-120).
+Known limit (kept): a `T *` into a multi-dimensional array sees only its row (`&m[0][0]` then `p[5]` does not cross into
+the next row), because rows are separate JavaScript arrays. Discarded: a flat storage for multi-dimensional arrays (it would
+slow every access for a rare idiom).
+
+### D-122 — The program checks the platform and target of its `--std-out` library (closes the limit of D-120)
+The library registers `cpp2jsStd.p = 'platform/target'`; the program compares it with its own at start-up and throws
+`cpp2js: the standard library was built for (platform/target) X, but this program is Y`. Discarded: a compile-time check
+(the library is a separate file the compiler may not see).

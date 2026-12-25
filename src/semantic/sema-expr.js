@@ -1701,6 +1701,10 @@ Sema.prototype._arrayInit = function (type, init) {
     if (T.isArray(element)) {
       converted = this._arrayInit(element, inits[i]);
       converted = converted ? converted.init : null;
+    } else if (T.isRecord(element)) {
+      // `P a[2] = {{1, 2}, {3, 4}}`: each element is a class object built from its braces or its value.
+      converted = this.initialize(element, inits[i], 'copy', 'element');
+      converted = converted ? converted.init : null;
     } else {
       converted = inits[i].kind === 'InitListExpr' ? this._scalarListInit(inits[i], element) :
         this.convertTo(inits[i], element, 'element', true);

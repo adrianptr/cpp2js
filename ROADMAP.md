@@ -201,10 +201,10 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 
 ## Phase 10 — Runtime, standard library and JavaScript bindings
 
-- [ ] Integer arithmetic helpers.
-- [ ] Memory model helpers (pointers / references).
+- [x] Integer arithmetic helpers (D-016; audited against g++ in D-121).
+- [x] Memory model helpers (pointers / references) (audited against g++ in D-121; known limit: pointers do not cross the rows of a multi-dimensional array).
 - [ ] Per-build generator of obfuscated member names (D-012).
-- [x] Platform layer: browser, Node.js, mixed contexts such as Electron (D-013, D-120). Open: a check that a program and its `--std-out` library use the same platform.
+- [x] Platform layer: browser, Node.js, mixed contexts such as Electron (D-013, D-120). The program checks at start-up that the library has its platform and target.
 - [~] Standard library headers, written in C++ and transpiled with the program (D-102), most used first
   (D-017). Done: `<cstddef>`, `<type_traits>`, `<cmath>`/`<math.h>`, `<cstdlib>`, `<climits>`, `<cfloat>`,
   `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,

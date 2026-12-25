@@ -91,3 +91,27 @@ test('an uncaught exception is reported on the error output of each platform', f
   assert.ok(/terminate called after throwing an instance of/.test(browser.error.join('')));
   assert.ok(!/process/.test(build('browser', text)));
 });
+
+test('a program refuses a standard library built for another platform or target (D-120)', function () {
+  var text = '#include <iostream>\nint main() { std::cout << "x"; return 0; }\n';
+  function files(platform, target) {
+    var r = compile({ inputs: ['main.cpp'], target: target, platform: platform, stdOut: 'lib.js', output: 'p.js',
+      readFile: function (f) { return f === 'main.cpp' ? text : fs.readFileSync(f, 'utf8'); } });
+    assert.ok(r.success, r.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    return { lib: r.files.filter(function (f) { return f.path === 'lib.js'; })[0].contents,
+      program: r.files.filter(function (f) { return f.path === 'p.js'; })[0].contents };
+  }
+  function runBoth(lib, program) {
+    var out = [];
+    var context = vm.createContext({ process: { stdout: { write: function (s) { out.push(s); } } }, console: { log: function () {} }, Math: Math });
+    vm.runInContext(lib, context);
+    vm.runInContext(program, context);
+    return out.join('');
+  }
+  var nodeEs5 = files('node', 'es5');
+  var browserEs5 = files('browser', 'es5');
+  var nodeEs6 = files('node', 'es6');
+  assert.equal(runBoth(nodeEs5.lib, nodeEs5.program), 'x');
+  assert.throws(function () { runBoth(browserEs5.lib, nodeEs5.program); }, /built for \(platform\/target\) browser\/es5, but this program is node\/es5/);
+  assert.throws(function () { runBoth(nodeEs6.lib, nodeEs5.program); }, /node\/es6/);
+});

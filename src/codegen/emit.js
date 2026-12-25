@@ -180,6 +180,11 @@ function linkedPrelude(std, needed, result, exportStmts, entry, options) {
     out.push(J.ifStmt(J.unary('!', lib), J.block([J.exprStmt(J.assign(lib, J.call(J.id('require'),
       [J.literal(std.requirePath)])))])));
   }
+  // The library was built for one platform and target (D-120): a program must use the same ones.
+  out.push(J.ifStmt(J.binary('!==', J.member(lib, 'p'), J.literal(options.platform + '/' + options.target)),
+    J.block([J.throwStmt(J.newExpr(J.id('Error'), [J.binary('+', J.literal('cpp2js: the standard library was built for ' +
+      '(platform/target) '), J.binary('+', J.member(lib, 'p'), J.literal(', but this program is ' +
+      options.platform + '/' + options.target)))]))])));
   result.body.forEach(function (stmt) {
     declaredNames(stmt).forEach(function (n) { declared[n] = true; });
   });
@@ -205,7 +210,7 @@ function linkedPrelude(std, needed, result, exportStmts, entry, options) {
  * The separate standard library: every runtime helper and every statement of the headers, with
  * the names that programs link to, registered on the global object as `cpp2jsStd`.
  */
-function libraryProgram(body, std) {
+function libraryProgram(body, std, options) {
   var out = [];
   var g = [];
   var h = [];
@@ -229,7 +234,8 @@ function libraryProgram(body, std) {
       g.push(J.property(n, J.id(n)));
     });
   });
-  lib = J.object([J.property('g', J.object(g)), J.property('h', J.object(h))]);
+  lib = J.object([J.property('p', J.literal(options.platform + '/' + options.target)),
+    J.property('g', J.object(g)), J.property('h', J.object(h))]);
   return out.concat(body, [
     J.varDecl('var', [{ name: '$global', init: globalObject() }]),
     J.exprStmt(J.assign(J.member(J.id('$global'), 'cpp2jsStd'), lib)),
@@ -278,7 +284,7 @@ function generate(units, options, diagnostics) {
   var std = options.std || null;
   var extra;
   if (std && std.mode === 'lib') {
-    inner = inner.concat(libraryProgram(body, std));
+    inner = inner.concat(libraryProgram(body, std, options));
     return finish(J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]),
       options);
   }

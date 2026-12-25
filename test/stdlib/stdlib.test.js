@@ -412,3 +412,11 @@ test('<js>: js::object, js::array<T> and calls with any number of arguments', fu
     assert.equal(context.process.exitCode, 0);
   });
 });
+
+test('integer arithmetic of every width, signed and unsigned, 64-bit and conversions give the results of g++ (D-016)', function () {
+  sameAsGpp('arith');
+});
+
+test('memory model: pointers, references, arrays, lists, unions and arrays of aggregates give the results of g++', function () {
+  sameAsGpp('memory-model');
+});
