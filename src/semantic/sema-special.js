@@ -751,10 +751,20 @@ Sema.prototype.copyObject = function (expr, type) {
  */
 Sema.prototype.assignObject = function (left, right, range) {
   var record = left.type.decl;
-  var candidates = record.scope.lookupLocal('operator=').filter(function (d) {
+  var found = record.scope.lookupLocal('operator=');
+  var candidates = found.filter(function (d) {
     return d.kind === 'FunctionDecl';
   });
-  var chosen = this.resolveMethodOverload(candidates, left.type, [right], range, 'operator=');
+  var templates = found.filter(function (d) {
+    return d.kind === 'TemplateDecl' && d.templateKind === 'function';
+  });
+  var chosen;
+  if (templates.length) {
+    // `template<class F> function &operator=(F)`: the deduced specializations are candidates too.
+    candidates = this._withTemplateCandidates({ candidates: candidates,
+      templateCandidates: templates }, [right], []);
+  }
+  chosen = this.resolveMethodOverload(candidates, left.type, [right], range, 'operator=');
   if (!chosen) {
     return null;
   }

@@ -227,3 +227,12 @@ test('<unordered_map>, <unordered_set>, std::hash (as g++)', function () {
 test('<memory>: unique_ptr, shared_ptr, weak_ptr, make_unique, make_shared (as g++)', function () {
   sameAsGpp('memory');
 });
+
+test('std::function: type erasure over functions, functors and lambdas (as g++)', function () {
+  sameAsGpp('function');
+});
+
+test('partial specialization on a function type with a parameter pack: F<R(A...)>', function () {
+  assert.equal(code('template<class S> struct F;\ntemplate<class R, class... A> struct F<R(A...)> { static const int n = sizeof...(A); R call(A... a) { return R(); } };\n' +
+    'int main() { return F<int()>::n * 100 + F<int(int, char)>::n * 10 + F<void(int)>::n; }'), 21);
+});

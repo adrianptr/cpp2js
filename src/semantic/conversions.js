@@ -444,6 +444,12 @@ function compareConversions(a, b) {
   if (a.kind === 'user' || b.kind === 'user') {
     // Two user-defined sequences are compared by their second standard
     // conversion only when they use the same function (13.3.3.2/3).
+    if (a.kind === 'user' && b.kind === 'user' && a.userFunction === b.userFunction &&
+        a.target && b.target && T.isReference(a.target) && T.isReference(b.target) &&
+        a.target.kind !== b.target.kind) {
+      // The result is a prvalue: it binds to an rvalue reference better than to an lvalue one.
+      return a.target.kind === T.TypeKind.RVALUE_REF ? -1 : 1;
+    }
     return 0;
   }
   // A conversion that is not to bool beats one to bool (13.3.3.2/4).

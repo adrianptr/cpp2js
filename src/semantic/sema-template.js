@@ -562,6 +562,14 @@ Sema.prototype._isPlaceholder = function (type) {
     undefined;
 };
 
+/** Whether a placeholder stands for a template parameter pack. */
+Sema.prototype._isPackPlaceholder = function (type) {
+  var owner;
+  return this._isPlaceholder(type) && !!(owner = type.decl.paramOf) &&
+    !!owner.params[type.decl.templateParamIndex] &&
+    !!owner.params[type.decl.templateParamIndex].isPack;
+};
+
 /** Binds a placeholder (with its cv) to a type; checks consistency. */
 Sema.prototype._bind = function (placeholder, type, deduced) {
   var index = placeholder.decl.templateParamIndex;
@@ -800,6 +808,7 @@ Sema.prototype.matchExact = function (P, A, deduced) {
   var bound;
   var i;
   var record;
+  var last;
   if (this._isPlaceholder(P)) {
     if ((P.isConst && !A.isConst) || (P.isVolatile && !A.isVolatile)) {
       return false;
@@ -839,6 +848,22 @@ Sema.prototype.matchExact = function (P, A, deduced) {
       return false;
     }
     return this.matchExact(P.element, A.element, deduced);
+  }
+  if (T.isFunction(P) && P.params.length && this._isPackPlaceholder(P.params[P.params.length - 1])) {
+    // `R(A...)`: the trailing pattern parameter takes the remaining parameters.
+    last = P.params.length - 1;
+    if (!T.isFunction(A) || A.params.length < last || A.variadic !== P.variadic ||
+        A.methodConst !== P.methodConst) {
+      return false;
+    }
+    for (i = 0; i < last; i++) {
+      if (!this.matchExact(P.params[i], A.params[i], deduced)) {
+        return false;
+      }
+    }
+    deduced[P.params[last].decl.templateParamIndex] = { kind: 'pack', elements:
+      A.params.slice(last).map(function (t) { return { kind: 'type', type: t }; }) };
+    return this.matchExact(P.returnType, A.returnType, deduced);
   }
   if (T.isFunction(P)) {
     if (!T.isFunction(A) || A.params.length !== P.params.length ||

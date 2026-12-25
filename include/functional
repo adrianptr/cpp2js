@@ -48,4 +48,36 @@ CPP2JS_HASH_INT(unsigned long long)
 template<class T> struct hash<T *> { size_t operator()(T *p) const { return (size_t)(p ? 1 : 0); } };
 template<> struct hash<double> { size_t operator()(double v) const { return (size_t)(int)(v * 1000003.0); } };
 template<> struct hash<float> { size_t operator()(float v) const { return (size_t)(int)(v * 1000003.0f); } };
+
+template<class Sig> class function;
+
+template<class R, class... A> class function<R(A...)> {
+  struct base {
+    virtual ~base() {}
+    virtual R call(A... a) = 0;
+    virtual base *clone() const = 0;
+  };
+  template<class F> struct holder : base {
+    F f;
+    holder(const F &x) : f(x) {}
+    R call(A... a) { return f(static_cast<A &&>(a)...); }
+    base *clone() const { return new holder(f); }
+  };
+  base *b;
+public:
+  typedef R result_type;
+  function() : b(0) {}
+  function(decltype(nullptr)) : b(0) {}
+  template<class F> function(F f) : b(new holder<F>(f)) {}
+  function(const function &o) : b(o.b ? o.b->clone() : 0) {}
+  function(function &&o) : b(o.b) { o.b = 0; }
+  ~function() { delete b; }
+  function &operator=(const function &o) { function t(o); swap(t); return *this; }
+  function &operator=(function &&o) { delete b; b = o.b; o.b = 0; return *this; }
+  function &operator=(decltype(nullptr)) { delete b; b = 0; return *this; }
+  template<class F> function &operator=(F f) { function t(f); swap(t); return *this; }
+  void swap(function &o) { base *x = b; b = o.b; o.b = x; }
+  explicit operator bool() const { return b != 0; }
+  R operator()(A... a) const { return b->call(static_cast<A &&>(a)...); }
+};
 }

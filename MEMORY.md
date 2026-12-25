@@ -2483,3 +2483,12 @@ results). `std::hash` is in `<functional>` (integers, pointers, floating point) 
 (djb2 over char codes). `<memory>` has `unique_ptr` (move only), `shared_ptr`/`weak_ptr` with a virtual control
 block (`__ctrl`), `make_unique`, `make_shared`; no custom deleter for `shared_ptr`, no `enable_shared_from_this`,
 no array forms. `shared_ptr` exposes `p`/`c` publicly because `friend class weak_ptr<T>;` is not parsed yet.
+
+### D-109 — Library: std::function; front-end fixes it needed
+
+`function<R(A...)>` is a partial specialization with a virtual `base`/`holder<F>` pair (type erasure, copy via
+`clone`). Front-end: (1) `matchExact` binds a trailing pack placeholder of a function-type pattern to the remaining
+parameters (`R(A...)`); (2) assignment to a class object also considers member `operator=` templates;
+(3) `static_cast`, C-style and functional casts try explicit constructors and conversion functions (direct-init);
+(4) two user-defined conversions through the same function are ranked by reference binding (rvalue reference wins
+over lvalue reference for the prvalue result), which fixes `v.push_back(lambda)` ambiguity.

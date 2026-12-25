@@ -1344,6 +1344,13 @@ Sema.prototype._castConversion = function (kind, type, operand, ignoreConst) {
     if (implicit) {
       return { kind: 'NoOp', operand: conv.applyConversion(this, operand, implicit) };
     }
+    // Direct-initialization also uses explicit constructors and conversion functions.
+    if (T.isRecord(operand.type) || T.isRecord(target)) {
+      implicit = this.userConversion(operand, target, true);
+      if (implicit) {
+        return { kind: 'NoOp', operand: conv.applyConversion(this, operand, implicit) };
+      }
+    }
   }
   o = this.rvalue(operand);
   if (!o) {
