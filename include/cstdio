@@ -6,24 +6,14 @@
 #define EOF (-1)
 #define BUFSIZ 8192
 
+#include <__platform>
+
 namespace std {
 struct FILE { int fd; };
 
 namespace __io {
-// Writes a JavaScript string to a stream: 1 is the standard output, 2 the error output.
-// Without a Node.js process the text is cut into lines for console.log / console.error.
-inline void emit(void *&pending, int fd, void *s) {
-  __js__("var o = %1 === 2 ? 'stderr' : 'stdout';"
-         "if (typeof process !== 'undefined' && process[o] && process[o].write) { process[o].write(%2); }"
-         "else { var t = (typeof %0 === 'string' ? %0 : '') + %2, i = t.lastIndexOf('\\n');"
-         " if (i >= 0) { (%1 === 2 ? console.error : console.log).call(console, t.slice(0, i)); t = t.slice(i + 1); }"
-         " %0 = t; }" : "+" (pending) : (fd), (s));
-}
-inline void write(int fd, void *s) {
-  static void *out = 0;
-  static void *err = 0;
-  if (fd == 2) { emit(err, fd, s); } else { emit(out, fd, s); }
-}
+// Writes a JavaScript string to a stream: 1 is the standard output, 2 the error output (the platform layer).
+inline void write(int fd, void *s) { __platform::write(fd, s); }
 
 // The text of a printf conversion: `args` is the array of the arguments, `from` the first one.
 inline void *format(const char *fmt, void *args, int from) {

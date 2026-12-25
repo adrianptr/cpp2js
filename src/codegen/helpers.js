@@ -22,6 +22,19 @@ function int64Source() {
   });
 }
 
+/** How `$run` reports an uncaught exception on the error output, per platform. */
+var ERROR_REPORT = {
+  node: ['    process.stderr.write(m);'],
+  browser: ['    console.error(m);'],
+  mixed: [
+    '    if (typeof process !== \'undefined\' && process.stderr) {',
+    '      process.stderr.write(m);',
+    '    } else if (typeof console !== \'undefined\') {',
+    '      console.error(m);',
+    '    }'
+  ]
+};
+
 var HELPERS = {
   // 64-bit integers: immutable Int64 values (two 32-bit halves) and their operations.
   $i64: int64Source(),
@@ -222,11 +235,7 @@ var HELPERS = {
     '      throw e;',
     '    }',
     '    var m = \'terminate called after throwing an instance of \\\'\' + e.k[0] + \'\\\'\\n\';',
-    '    if (typeof process !== \'undefined\' && process.stderr) {',
-    '      process.stderr.write(m);',
-    '    } else if (typeof console !== \'undefined\') {',
-    '      console.error(m);',
-    '    }',
+    '$ERR',
     '    return 134;',
     '  }',
     '}'
@@ -426,7 +435,22 @@ var HELPERS = {
 
 /** Source lines of a helper. */
 function helperLines(name) {
-  return HELPERS[name];
+  var lines = HELPERS[name];
+  var report = ERROR_REPORT[platform] || ERROR_REPORT.mixed;
+  var out;
+  if (lines.indexOf('$ERR') === -1) {
+    return lines;
+  }
+  // The code that prints the message of an uncaught exception depends on the platform (D-013).
+  out = lines.slice(0, lines.indexOf('$ERR')).concat(report, lines.slice(lines.indexOf('$ERR') + 1));
+  return out;
+}
+
+/** The platform of the program being generated (`browser`, `node` or `mixed`). */
+var platform = 'browser';
+
+function setPlatform(value) {
+  platform = value || 'browser';
 }
 
 /** Helpers that `name` needs. */
@@ -437,5 +461,6 @@ function dependencies(name) {
 module.exports = {
   HELPERS: HELPERS,
   helperLines: helperLines,
+  setPlatform: setPlatform,
   dependencies: dependencies
 };

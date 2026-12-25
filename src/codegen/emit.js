@@ -250,6 +250,7 @@ function libraryProgram(body, std) {
  */
 function generate(units, options, diagnostics) {
   var shared = {};
+  helpers.setPlatform(options.platform);
   var lowering;
   var exportStmts;
   // The first pass only discovers which variables have their address taken

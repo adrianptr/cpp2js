@@ -1,0 +1,93 @@
+'use strict';
+
+var assert = require('assert');
+var fs = require('fs');
+var vm = require('vm');
+var test = require('../harness').test;
+var compile = require('../../src/index').compile;
+
+/** The program uses the console, the error output, the clocks, the standard input and exit(). */
+var PROGRAM = '#include <iostream>\n#include <cstdio>\n#include <chrono>\n#include <cstdlib>\n#include <string>\n' +
+  'int main() {\n' +
+  '  std::string word; int n = 0;\n' +
+  '  std::cin >> word >> n;\n' +
+  '  std::cout << "a" << n << word << "\\n";\n' +
+  '  std::cerr << "e\\n";\n' +
+  '  std::printf("p%d\\n", 2);\n' +
+  '  std::cout << "partial";\n' +
+  '  std::chrono::steady_clock::time_point t = std::chrono::steady_clock::now();\n' +
+  '  if (t.time_since_epoch().count() < 0) { return 9; }\n' +
+  '  std::exit(5);\n' +
+  '}\n';
+
+function build(platform, text) {
+  var result = compile({ inputs: ['main.cpp'], target: 'es5', platform: platform, embedStd: true,
+    readFile: function (f) { return f === 'main.cpp' ? (text || PROGRAM) : fs.readFileSync(f, 'utf8'); } });
+  assert.ok(result.success, result.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+  return result.files[0].contents;
+}
+
+/** Runs the code; returns what the fake host saw. */
+function run(code, host) {
+  var seen = { out: [], err: [], log: [], error: [], exit: null };
+  var context = { Math: Math, Date: Date, parseInt: parseInt, parseFloat: parseFloat };
+  if (host.process) {
+    context.process = { exitCode: undefined, hrtime: process.hrtime,
+      stdout: { write: function (s) { seen.out.push(s); } }, stderr: { write: function (s) { seen.err.push(s); } },
+      exit: function (c) { seen.exit = c; } };
+  }
+  if (host.console) {
+    context.console = { log: function (s) { seen.log.push(s); }, error: function (s) { seen.error.push(s); } };
+  }
+  if (host.stdin !== undefined) {
+    context.require = function () { return { readFileSync: function () { return host.stdin; } }; };
+  }
+  if (host.prompt) {
+    context.prompt = function () { return host.prompt; };
+    context.performance = { now: function () { return 5; } };
+  }
+  try {
+    vm.runInNewContext(code, context);
+  } catch (e) {
+    seen.thrown = String(e.message);
+  }
+  return seen;
+}
+
+test('platform node: standard streams of process, process.exit, no browser objects (D-013, D-015)', function () {
+  var code = build('node');
+  var seen = run(code, { process: true, stdin: 'hello 42' });
+  assert.equal(seen.out.join(''), 'a42hello\np2\npartial');
+  assert.equal(seen.err.join(''), 'e\n');
+  assert.equal(seen.exit, 5);
+  assert.ok(!/console\.|prompt|performance/.test(code), 'only the Node.js layer is generated');
+});
+
+test('platform browser: console lines, prompt() as the input, exit() throws, no Node.js objects (D-013, D-015)', function () {
+  var code = build('browser');
+  var seen = run(code, { console: true, prompt: 'hello 42' });
+  assert.deepEqual(seen.log, ['a42hello', 'p2']);
+  assert.deepEqual(seen.error, ['e']);
+  assert.equal(seen.thrown, 'exit(5)');
+  assert.ok(!/process|require\(/.test(code), 'only the browser layer is generated');
+});
+
+test('platform mixed: Node.js objects when they exist, the console otherwise (D-013, D-015)', function () {
+  var code = build('mixed');
+  var withProcess = run(code, { process: true, console: true, stdin: 'hello 42' });
+  var withoutProcess = run(code, { console: true });
+  assert.equal(withProcess.out.join(''), 'a42hello\np2\npartial');
+  assert.equal(withProcess.exit, 5);
+  assert.deepEqual(withProcess.log, []);
+  assert.deepEqual(withoutProcess.log, ['a0', 'p2']);
+  assert.deepEqual(withoutProcess.error, ['e']);
+});
+
+test('an uncaught exception is reported on the error output of each platform', function () {
+  var text = '#include <stdexcept>\nint main() { throw std::runtime_error("x"); }\n';
+  var node = run(build('node', text), { process: true });
+  var browser = run(build('browser', text), { console: true });
+  assert.ok(/terminate called after throwing an instance of/.test(node.err.join('')));
+  assert.ok(/terminate called after throwing an instance of/.test(browser.error.join('')));
+  assert.ok(!/process/.test(build('browser', text)));
+});

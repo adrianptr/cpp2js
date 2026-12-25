@@ -1,5 +1,6 @@
 // <cstdlib> for cpp2js.
 #pragma once
+#include <__platform>
 #include <cstddef>
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
@@ -41,7 +42,7 @@ inline long strtol(const char *s, char **end, int base) {
   return __js__<long>("parseInt(%0, %1 || 10) || 0" : (s), (base));
 }
 [[noreturn]] inline void exit(int code) {
-  __js__("if (typeof process !== 'undefined' && process.exit) { process.exit(%0); } throw new Error('exit(' + %0 + ')');" : : (code));
+  __platform::exit(code);
 }
 [[noreturn]] inline void abort() { exit(134); }
 }

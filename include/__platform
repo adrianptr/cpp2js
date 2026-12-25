@@ -1,0 +1,80 @@
+// The platform layer (D-013, D-015): everything that depends on where the program runs — the console, the standard
+// input, the clocks and the end of the program. The functions are chosen when the program is compiled, from
+// `--platform`: only the code of the selected context is in the output. `mixed` (Electron and similar) checks at
+// run time which of Node.js and the browser objects exist.
+#pragma once
+
+namespace std {
+namespace __platform {
+
+// ---- Node.js -------------------------------------------------------------------------
+#if defined(__CPP2JS_PLATFORM_NODE__)
+
+// Writes a JavaScript string: descriptor 1 is the standard output, 2 the error output.
+inline void write(int fd, void *s) { __js__("process[%0 === 2 ? 'stderr' : 'stdout'].write(%1);" : : (fd), (s)); }
+// The whole standard input as a JavaScript string ("" when there is none).
+inline void *read_stdin() {
+  return __js__<void *>("(function () { try { return require('fs').readFileSync(0, 'utf8'); } catch (e) { return ''; } })()");
+}
+[[noreturn]] inline void exit(int code) { __js__("process.exit(%0); throw new Error('exit(' + %0 + ')');" : : (code)); }
+// Ends the program as std::terminate does: the message goes to the error output, the exit status is 134.
+[[noreturn]] inline void terminate(void *message) {
+  __js__("process.stderr.write(%0); process.exitCode = 134; throw new Error('terminate');" : : (message));
+}
+inline double wall_ms() { return __js__<double>("Date.now()"); }
+inline double steady_ms() { return __js__<double>("(function () { var t = process.hrtime(); return t[0] * 1000 + t[1] / 1e6; })()"); }
+
+// ---- Browsers --------------------------------------------------------------------------
+#elif defined(__CPP2JS_PLATFORM_BROWSER__)
+
+// The console works with lines: the text after the last newline waits for the next write.
+inline void __line(void *&pending, int fd, void *s) {
+  __js__("var t = (typeof %0 === 'string' ? %0 : '') + %2, i = t.lastIndexOf('\\n');"
+         "if (i >= 0) { (%1 === 2 ? console.error : console.log).call(console, t.slice(0, i)); t = t.slice(i + 1); }"
+         "%0 = t;" : "+" (pending) : (fd), (s));
+}
+inline void write(int fd, void *s) {
+  static void *out = 0;
+  static void *err = 0;
+  if (fd == 2) { __line(err, fd, s); } else { __line(out, fd, s); }
+}
+// A page has no standard input: the text is asked once with prompt().
+inline void *read_stdin() {
+  return __js__<void *>("(typeof prompt === 'function' ? (prompt('Standard input') || '') : '')");
+}
+[[noreturn]] inline void exit(int code) { __js__("throw new Error('exit(' + %0 + ')');" : : (code)); }
+[[noreturn]] inline void terminate(void *message) { __js__("console.error(%0); throw new Error('terminate');" : : (message)); }
+inline double wall_ms() { return __js__<double>("Date.now()"); }
+inline double steady_ms() { return __js__<double>("(typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()"); }
+
+// ---- Mixed contexts (Electron, ...) ------------------------------------------------------
+#else
+
+inline void write(int fd, void *s) {
+  static void *out = 0;
+  static void *err = 0;
+  void *&pending = fd == 2 ? err : out;
+  __js__("var o = %1 === 2 ? 'stderr' : 'stdout';"
+         "if (typeof process !== 'undefined' && process[o] && process[o].write) { process[o].write(%2); }"
+         "else { var t = (typeof %0 === 'string' ? %0 : '') + %2, i = t.lastIndexOf('\\n');"
+         " if (i >= 0) { (%1 === 2 ? console.error : console.log).call(console, t.slice(0, i)); t = t.slice(i + 1); }"
+         " %0 = t; }" : "+" (pending) : (fd), (s));
+}
+inline void *read_stdin() {
+  return __js__<void *>("(typeof require === 'function' ? (function () { try { return require('fs').readFileSync(0, 'utf8'); } catch (e) { return ''; } })() : '')");
+}
+[[noreturn]] inline void exit(int code) {
+  __js__("if (typeof process !== 'undefined' && process.exit) { process.exit(%0); } throw new Error('exit(' + %0 + ')');" : : (code));
+}
+[[noreturn]] inline void terminate(void *message) {
+  __js__("if (typeof process !== 'undefined' && process.stderr) { process.stderr.write(%0); process.exitCode = 134; } else { console.error(%0); } throw new Error('terminate');" : : (message));
+}
+inline double wall_ms() { return __js__<double>("Date.now()"); }
+inline double steady_ms() {
+  return __js__<double>("(typeof performance !== 'undefined' && performance.now) ? performance.now() : (typeof process !== 'undefined' && process.hrtime ? (function () { var t = process.hrtime(); return t[0] * 1000 + t[1] / 1e6; })() : Date.now())");
+}
+
+#endif
+
+}  // namespace __platform
+}  // namespace std

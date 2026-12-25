@@ -2633,3 +2633,20 @@ system include paths (like `--isystem`, D-118). The shipped packages stay automa
 internal, and also work with `-l`. API: `options.libraries`, `options.libraryPaths`.
 Discarded: requiring `-l` for the shipped packages (breaks existing programs and tests); a manifest or registry file;
 loading library code at run time (the packages are headers only, so there is nothing to link).
+
+### D-120 — The platform layer: `<__platform>` and per-platform helpers (implements D-013, D-015)
+Everything that depends on where the program runs is now in one internal header, `include/__platform`
+(`std::__platform`), selected at compile time from the predefined `__CPP2JS_PLATFORM_*__` macros, so only the code of the
+chosen context is generated: `write(fd, text)` (console), `read_stdin()`, `exit(code)`, `terminate(message)`,
+`wall_ms()`, `steady_ms()`.
+- `node`: `process.stdout/stderr.write`, `require('fs').readFileSync(0)`, `process.exit`, `process.hrtime`.
+- `browser`: `console.log/error` line by line (text after the last newline waits for the next write), the input is asked
+  once with `prompt()` (a page has no standard input), `exit()` throws `Error('exit(N)')`, `performance.now`.
+- `mixed`: checks at run time which objects exist (the only context where the generated code detects it).
+`<cstdio>`, `<cstdlib>` (`exit`), `<chrono>`, `<exception>` (`terminate`) and `<istream>` (`cin`) use it instead of their
+own `typeof process` checks. The helper `$run` (uncaught exception) is generated per platform too
+(`helpers.setPlatform`). Tests: `test/stdlib/platform.test.js` runs one program on the three platforms with fake hosts and
+checks that the code of the other contexts is absent.
+Limit: the separate standard library file (`--std-out`) is built for the platform it was compiled with; a program must
+use the same `--platform` (not checked yet). Bug found on the way: `cin >> string` at the end of the input produced
+garbage (`__token` returned a null `void *`, not a JavaScript null).

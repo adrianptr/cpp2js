@@ -204,7 +204,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [ ] Integer arithmetic helpers.
 - [ ] Memory model helpers (pointers / references).
 - [ ] Per-build generator of obfuscated member names (D-012).
-- [ ] Platform layer: browser, Node.js, mixed contexts such as Electron (D-013).
+- [x] Platform layer: browser, Node.js, mixed contexts such as Electron (D-013, D-120). Open: a check that a program and its `--std-out` library use the same platform.
 - [~] Standard library headers, written in C++ and transpiled with the program (D-102), most used first
   (D-017). Done: `<cstddef>`, `<type_traits>`, `<cmath>`/`<math.h>`, `<cstdlib>`, `<climits>`, `<cfloat>`,
   `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,

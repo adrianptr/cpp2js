@@ -1,6 +1,7 @@
 // <istream> for cpp2js: input from a JavaScript string (string streams) or from the standard input
 // (read whole, on first use, with Node.js; empty in a browser).
 #pragma once
+#include <__platform>
 #include <ios>
 #include <string>
 #include <ostream>
@@ -13,7 +14,7 @@ public:
   void __load() {
     if (__fd == 0 && !__loaded) {
       __loaded = true;
-      __js__("%0 = (typeof require === 'function') ? (function () { try { return require('fs').readFileSync(0, 'utf8'); } catch (e) { return ''; } })() : '';" : "=" (__buf));
+      __buf = __platform::read_stdin();
     }
   }
   // The code of the next character, or -1 at the end.
@@ -32,7 +33,7 @@ public:
   void *__token(int kind) {
     void *t;
     __skip_ws();
-    if (__peek() < 0) { __state |= eofbit | failbit; return 0; }
+    if (__peek() < 0) { __state |= eofbit | failbit; return __js__<void *>("null"); }
     __js__("var m = (%3 === 0 ? (%4 ? /^[+-]?(0[xX])?[0-9a-fA-F]+/ : /^[+-]?(0[xX][0-9a-fA-F]+|\\d+)/) : (%3 === 1 ? /^[+-]?(\\d+\\.?\\d*([eE][+-]?\\d+)?|\\.\\d+([eE][+-]?\\d+)?|inf|nan)/i : /^\\S+/)).exec(%2.slice(%1));"
            "if (m) { %1 += m[0].length; %0 = m[0]; } else { %0 = null; }" : "=" (t), "+" (__pos) : (__buf), (kind), ((__flags & basefield) == hex));
     if (__peek() < 0) { __state |= eofbit; }

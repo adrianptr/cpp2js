@@ -1,5 +1,6 @@
 // <exception> for cpp2js: the base of the exception classes and std::terminate.
 #pragma once
+#include <__platform>
 namespace std {
 class exception {
 public:
@@ -14,6 +15,6 @@ public:
   virtual const char *what() const { return "std::bad_exception"; }
 };
 inline void terminate() {
-  __js__("var m = 'terminate called without an active exception\\n'; if (typeof process !== 'undefined' && process.stderr) { process.stderr.write(m); } if (typeof process !== 'undefined') { process.exitCode = 134; } throw new Error('terminate');");
+  __platform::terminate(__js__<void *>("'terminate called without an active exception\\n'"));
 }
 }

@@ -33,7 +33,7 @@ function build(text, target, extra) {
 function exec(text, target, extra) {
   var result = build(text, target, extra);
   var out = [];
-  var sandbox = { process: { exitCode: undefined, stdout: { write: function (s) { out.push(s); } }, stderr: { write: function () {} } },
+  var sandbox = { process: { exitCode: undefined, hrtime: process.hrtime, stdout: { write: function (s) { out.push(s); } }, stderr: { write: function () {} } },
     Math: Math, parseInt: parseInt, parseFloat: parseFloat, console: { log: function (s) { out.push(s + '\n'); }, error: function (s) { out.push(s + '\n'); } } };
   assert.ok(result.success, report(result));
   vm.runInNewContext(result.files[0].contents, sandbox);
@@ -297,7 +297,7 @@ function execSeparate(text, target) {
   assert.equal(result.files.length, 2);
   lib = result.files.filter(function (f) { return f.path === 'stdlib.js'; })[0];
   program = result.files.filter(function (f) { return f.path === 'program.js'; })[0];
-  context = vm.createContext({ process: { exitCode: undefined, stdout: { write: function (s) { out.push(s); } },
+  context = vm.createContext({ process: { exitCode: undefined, hrtime: process.hrtime, stdout: { write: function (s) { out.push(s); } },
     stderr: { write: function () {} } }, Math: Math, parseInt: parseInt, parseFloat: parseFloat });
   vm.runInContext(lib.contents, context);
   assert.ok(context.cpp2jsStd, 'the library registers itself on the global object');
