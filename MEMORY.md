@@ -2339,3 +2339,11 @@ To be asked through interactive polls (D-027).
   with renaming forced on (all behaviour tests passed; only tests matching pretty-printed text failed).
 - **Discarded**: renaming properties (unsafe with `__js__` and extern "JS" objects); per-block scopes
   (more bookkeeping, little gain).
+
+### D-100 — No in-house JavaScript parser for `__js__` code
+
+- **Decision (owner, 2026-12-25)**: the optional syntax check of `__js__` code with an in-house JavaScript
+  parser (left as "later" in D-026) will not be implemented. `__js__` text is still passed through verbatim;
+  a syntax error in it shows up when the generated JavaScript is loaded.
+- **Reason**: owner choice; the cost of a JavaScript parser is not justified by the benefit.
+- **Effect**: the item leaves the roadmap count (130 items instead of 131); D-026 stays valid otherwise.

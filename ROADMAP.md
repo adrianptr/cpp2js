@@ -22,12 +22,12 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 5   | Parser and AST                          | Done         | 13 / 13  |
 | 6   | Semantic analysis                       | In progress  | 16 / 18  |
 | 7   | Lowering and code generation            | Done         | 14 / 14  |
-| 8   | Printer, minifier, source maps          | In progress  | 8 / 9    |
+| 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Not started  | 0 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 98 / 131 items done.**
+**Overall: 98 / 130 items done.**
 
 ---
 
@@ -186,7 +186,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Inline source map output.
 - [x] Source maps tested against known mappings.
 - [x] Minifier keeps `__js__` code and the names it refers to working (D-026) (D-099).
-- [ ] Optional syntax check of `__js__` code with an in-house JS parser (later, D-026).
+- ~~Optional syntax check of `__js__` code with an in-house JS parser~~ — dropped by the owner, will not be implemented (D-100).
 
 ## Phase 9 — Bundler
 
