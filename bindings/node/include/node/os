@@ -1,21 +1,102 @@
 // <node/os> — the `os` module of Node.js, namespace node::os.
 #pragma once
 #include <node/__common>
+#include <vector>
 
 namespace node {
 namespace os {
 
 inline js::value __module() { return js::value::require("os"); }
 
-inline std::string platform() { return __module().call("platform").to_string(); }
+struct CpuTimes {
+  double user, nice, sys, idle, irq;  // milliseconds
+};
+struct CpuInfo {
+  std::string model;
+  int speed;  // MHz
+  CpuTimes times;
+};
+struct NetworkInterface {
+  std::string address, netmask, family, mac, cidr;
+  bool internal;
+};
+struct UserInfo {
+  std::string username, homedir, shell;
+  int uid, gid;
+};
+
 inline std::string arch() { return __module().call("arch").to_string(); }
-inline std::string homedir() { return __module().call("homedir").to_string(); }
-inline std::string tmpdir() { return __module().call("tmpdir").to_string(); }
-inline std::string hostname() { return __module().call("hostname").to_string(); }
-inline std::string EOL() { return __module().get("EOL").to_string(); }
+inline int availableParallelism() { return __module().call("availableParallelism").to_int(); }
+inline std::vector<CpuInfo> cpus() {
+  js::value list = __module().call("cpus");
+  std::vector<CpuInfo> r;
+  for (int i = 0; i < list.length(); i++) {
+    js::value c = list[i], t = c.get("times");
+    CpuInfo info;
+    info.model = c.get("model").to_string();
+    info.speed = c.get("speed").to_int();
+    info.times.user = t.get("user").to_double();
+    info.times.nice = t.get("nice").to_double();
+    info.times.sys = t.get("sys").to_double();
+    info.times.idle = t.get("idle").to_double();
+    info.times.irq = t.get("irq").to_double();
+    r.push_back(info);
+  }
+  return r;
+}
 inline int cpuCount() { return __module().call("cpus").length(); }
-inline double totalmem() { return __module().call("totalmem").to_double(); }
+// The operating system constants: `constants().get("signals").get("SIGINT")`.
+inline js::value constants() { return __module().get("constants"); }
+inline std::string devNull() { return __module().get("devNull").to_string(); }
+inline std::string endianness() { return __module().call("endianness").to_string(); }
+inline std::string EOL() { return __module().get("EOL").to_string(); }
 inline double freemem() { return __module().call("freemem").to_double(); }
+inline int getPriority(int pid = 0) { return __module().call("getPriority", pid).to_int(); }
+inline std::string homedir() { return __module().call("homedir").to_string(); }
+inline std::string hostname() { return __module().call("hostname").to_string(); }
+// The load averages of the last 1, 5 and 15 minutes (zeros on Windows).
+inline std::vector<double> loadavg() { return js::array<double>(__module().call("loadavg")).to_vector(); }
+inline std::string machine() { return __module().call("machine").to_string(); }
+// The names of the network interfaces, and the addresses of one of them.
+inline std::vector<std::string> interfaceNames() {
+  return js::array<std::string>(js::object(__module().call("networkInterfaces")).keys()).to_vector();
+}
+inline std::vector<NetworkInterface> networkInterfaces(const std::string &name) {
+  js::value list = __module().call("networkInterfaces").get(name.c_str());
+  std::vector<NetworkInterface> r;
+  if (list.is_undefined()) { return r; }
+  for (int i = 0; i < list.length(); i++) {
+    js::value o = list[i];
+    NetworkInterface n;
+    n.address = o.get("address").to_string();
+    n.netmask = o.get("netmask").to_string();
+    n.family = o.get("family").to_string();
+    n.mac = o.get("mac").to_string();
+    n.cidr = o.get("cidr").to_string();
+    n.internal = o.get("internal").to_bool();
+    r.push_back(n);
+  }
+  return r;
+}
+inline std::string platform() { return __module().call("platform").to_string(); }
+inline std::string release() { return __module().call("release").to_string(); }
+inline void setPriority(int priority) { __module().call("setPriority", priority); }
+inline void setPriority(int pid, int priority) { __module().call("setPriority", pid, priority); }
+inline std::string tmpdir() { return __module().call("tmpdir").to_string(); }
+inline double totalmem() { return __module().call("totalmem").to_double(); }
+inline std::string type() { return __module().call("type").to_string(); }
+inline double uptime() { return __module().call("uptime").to_double(); }
+inline UserInfo userInfo() {
+  js::value o = __module().call("userInfo");
+  UserInfo u;
+  u.username = o.get("username").to_string();
+  u.homedir = o.get("homedir").to_string();
+  u.shell = o.get("shell").is_null() ? std::string() : o.get("shell").to_string();
+  u.uid = o.get("uid").to_int();
+  u.gid = o.get("gid").to_int();
+  return u;
+}
+inline std::string version() { return __module().call("version").to_string(); }
 
 }  // namespace os
 }  // namespace node

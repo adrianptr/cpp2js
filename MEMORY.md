@@ -2835,3 +2835,13 @@ a compile error. Workers may later be offered as a message-passing binding.
   (indirect calls still reach the derived class; **discarded**: swapping prototypes during construction, which
   costs every object). `<string>` brings in `<cctype>` and `<iterator>`, as programs expect from the usual library.
   Added the insert iterators, hinted `insert` and `eofbit` after `getline`.
+
+### D-135 — Complete bindings, one package at a time
+
+- **Status**: Accepted (owner, 2026-12-25, poll: all packages gradually, order chosen by the agent, complete
+  coverage).
+- **Order**: Node.js, then DOM ES5, ES6, Electron. **Reason**: Node.js can be run and measured locally.
+- **Coverage is tested**: `bindings/node/test/coverage.test.js` keeps the export names of each finished module
+  (Node.js 24) and requires a binding for each; names starting with `_` are internal and left out.
+- **Shape**: typed functions and structs over `js::value`; strings are `const std::string &`; variadic JavaScript
+  parameters are C++ variadic templates; variants of a module (`path.posix`, `path.win32`) are objects of one class.

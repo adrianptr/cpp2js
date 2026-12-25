@@ -24,10 +24,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 17 / 20  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 17 / 23  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 142 / 152 items done.**
+**Overall: 142 / 155 items done.**
 
 ---
 
@@ -233,6 +233,11 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Binding header `<es5>`: DOM of ES5 browsers, namespace `dom::` (D-025, D-117; platform check done, target check with `<es6>`).
 - [x] Binding header `<es6>`: includes `<es5>`, adds ES2015+ APIs (D-025, D-118): promises in `<js>`, `fetch`, `classList`.
 - [x] Node.js binding headers `<node/fs>`, `<node/path>`, `<node/os>`, `<node/process>`, `<node/child_process>` (D-025, D-118). Open: more modules (`http`, `crypto`, `stream`, `events`, ...).
+- [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`. Next: `process`, `fs`,
+  `child_process`, `events`, `util`, `url`, `querystring`, `crypto`, `stream`, `buffer`, `http`, `https`, `net`,
+  `dns`, `readline`, `zlib`, timers, the remaining modules.
+- [ ] Complete DOM bindings (`<es5>`, then `<es6>`) (D-135).
+- [ ] Complete Electron bindings (D-135).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.
 - [x] `-L <dir>` / `-l <name>`: external binding packages found like linker libraries; `bindings/README.md` explains the external future and the installation (D-119).
 - [x] Binding packages are self-contained under `bindings/<name>/` (include, test, README), movable to their own repositories; `--isystem` (D-118).
@@ -375,3 +380,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — `v...` functions of `<cstdio>`; fixed lost declarations in `extern "C"` functions and classes defined with a declarator (D-132).
 - **2026-12-25** — Core gaps closed: friend definitions, rounding, braced `new`, `std::tie`/`bind`, qualified members, inherited constructors, C memory and input functions, `constexpr` calls, `dynamic_cast` (D-133).
 - **2026-12-25** — First test campaign against g++: variadic ordering, by-value `operator=`, `initializer_list` deduction and temporaries, `char` containers, formatting and library fixes (D-134).
+- **2026-12-25** — Complete bindings started: `<node/path>` and `<node/os>` (D-135).
