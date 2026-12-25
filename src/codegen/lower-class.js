@@ -206,6 +206,8 @@ Lowering.prototype._recordPath = function (rec) {
     name = this.names.recordName(parent) + '.' + name;
     parent = parent.parent;
   }
+  // The namespaces are part of the path: `js::function<T>` and `std::function<T>` get the same class name.
+  this.names.namespacePath(parent).reverse().forEach(function (ns) { name = this.names.namespaceName(ns) + '.' + name; }, this);
   return name;
 };
 

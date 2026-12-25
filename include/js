@@ -1,14 +1,17 @@
 // <js> — base types to talk to the JavaScript host (D-025): js::value is a dynamically typed JavaScript value.
 #pragma once
 #include <string>
+#include <functional>
 
 namespace js {
 
 class value {
   void *__v;
-  static void *__unbox(const value &x) { return x.__v; }
 
  public:
+  // Raw access for the other classes of this header.
+  static void *__raw(const value &x) { return x.__v; }
+  static value __from(void *x) { value r; r.__v = x; return r; }
   value() : __v(__js__<void *>("undefined")) {}
   value(bool b) : __v(__js__<void *>("!!%0" : (b))) {}
   value(int n) : __v(__js__<void *>("%0" : (n))) {}
@@ -116,6 +119,56 @@ class value {
   double to_double() const { return __js__<double>("+%0" : (__v)); }
   std::string to_string() const { return std::string(__js__<const char *>("String(%0)" : (__v))); }
   bool equals(const value &o) const { return __js__<bool>("%0 === %1" : (__v), (o.__v)); }
+};
+
+template<class T> struct __conv { static T from(const value &v); };
+template<> struct __conv<void> { static void from(const value &) {} };
+template<> struct __conv<bool> { static bool from(const value &v) { return v.to_bool(); } };
+template<> struct __conv<int> { static int from(const value &v) { return v.to_int(); } };
+template<> struct __conv<unsigned int> { static unsigned int from(const value &v) { return (unsigned int)v.to_double(); } };
+template<> struct __conv<double> { static double from(const value &v) { return v.to_double(); } };
+template<> struct __conv<std::string> { static std::string from(const value &v) { return v.to_string(); } };
+template<> struct __conv<value> { static value from(const value &v) { return v; } };
+
+inline void __fill(void *) {}
+template<class T, class... Rest> void __fill(void *arr, const T &x, const Rest &... rest) {
+  __js__("%0.push(%1);" : : (arr), (value::__raw(value(x))));
+  __fill(arr, rest...);
+}
+
+// The argument `i` of the JavaScript `arguments` array, as a C++ value.
+template<class T> T __arg(void *args, int i) { return __conv<T>::from(value::__from(__js__<void *>("%0[%1]" : (args), (i)))); }
+
+template<class R> R __run(std::function<R()> &f, void *a) { return f(); }
+template<class R, class A1> R __run(std::function<R(A1)> &f, void *a) { return f(__arg<A1>(a, 0)); }
+template<class R, class A1, class A2> R __run(std::function<R(A1, A2)> &f, void *a) { return f(__arg<A1>(a, 0), __arg<A2>(a, 1)); }
+template<class R, class A1, class A2, class A3> R __run(std::function<R(A1, A2, A3)> &f, void *a) {
+  return f(__arg<A1>(a, 0), __arg<A2>(a, 1), __arg<A3>(a, 2));
+}
+
+template<class Sig> class function;
+
+// A JavaScript function seen as a C++ callable, and a C++ callable turned into a JavaScript function.
+// Callbacks take and return numbers, booleans, strings and js::value (up to three arguments).
+template<class R, class... A> class function<R(A...)> {
+  int __probe;
+  value f;
+  static R __tramp(std::function<R(A...)> &k, void *args) { return __run(k, args); }
+
+ public:
+  function() {}
+  explicit function(const value &v) : f(v) {}
+  template<class F> function(F fn) {
+    std::function<R(A...)> *keep = new std::function<R(A...)>(fn);
+    f = value::__from(__js__<void *>("(function (t, k) { return function () { return t(k, Array.prototype.slice.call(arguments)); }; })(%0, %1)" : (&function::__tramp), (*keep)));
+  }
+  R operator()(A... a) const {
+    value args = value::array();
+    __fill(value::__raw(args), a...);
+    return __conv<R>::from(value::__from(__js__<void *>("%0.apply(null, %1)" : (value::__raw(f)), (value::__raw(args)))));
+  }
+  operator value() const { return f; }
+  value to_value() const { return f; }
 };
 
 }  // namespace js

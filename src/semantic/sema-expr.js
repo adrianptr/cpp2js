@@ -520,6 +520,10 @@ Sema.prototype._addressOf = function (operand, range) {
     this.diagnostics.retract(operand.onePastEnd);
     operand.onePastEnd = null;
   }
+  if (operand.kind === 'DeclRefExpr' && operand.decl && operand.decl.kind === 'FunctionDecl') {
+    // The function may be a member of a class template instance, generated only when used.
+    this.requireDefinition(operand.decl);
+  }
   return this._unary('&', operand, this.types.pointer(operand.type), 'prvalue', range);
 };
 

@@ -2561,3 +2561,14 @@ load the library before itself. Discarded: sharing a pre-shaken library (breaks 
 `__js__<std::string>` returns a raw string, so the result is wrapped as `std::string(__js__<const char *>(...))`.
 Still to do: `js::object`, `js::array<T>`, `js::function<R(Args...)>` (C++ callables as JS callbacks), more than 3 args.
 Only `<string>` is included; `<es5>/<es6>/<node/*>` will include `<js>` and the platform/target checks (D-025).
+
+### D-115 — `js::function<R(A...)>` and two fixes found on the way (implements part of D-025)
+`js::function<R(A...)>` holds a JS function in a `js::value`. Calling it packs the arguments in a JS array
+(`__fill`), applies it and converts the result with `__conv<R>` (void, bool, int, unsigned, double, std::string,
+js::value). Built from a C++ callable (lambda, function pointer, functor), it keeps a `std::function` and creates
+a JS closure that calls a static trampoline (`__tramp`) which reads up to three arguments (`__run`, `__arg`).
+Limits: at most three arguments in callbacks; callbacks cannot return `js::value` objects raw; the kept
+`std::function` is never freed (garbage collector). `js::function` from a JS function: `explicit function(value)`.
+Fixes: (1) the once-keys of class generation ignored namespaces, so `js::function<T>` was silently dropped when
+`std::function<T>` existed (`_recordPath` now includes the namespaces); (2) taking `&Class::staticMember` did not
+request the definition of members of class template instances (`_addressOf` calls `requireDefinition`).

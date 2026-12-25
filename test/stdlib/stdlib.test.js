@@ -344,3 +344,41 @@ test('<js>: js::value reads, writes and calls host objects', function () {
     assert.equal(context.process.exitCode, 7);
   });
 });
+
+test('<js>: js::function wraps JavaScript functions and turns C++ callables into callbacks', function () {
+  var text = '#include <js>\n' +
+    'int twice(int x) { return 2 * x; }\n' +
+    'int main() {\n' +
+    '  js::value c = js::value::global("console"), arr = js::value::array();\n' +
+    '  arr.push(3); arr.push(1); arr.push(2);\n' +
+    '  int total = 0;\n' +
+    '  js::function<void(int)> each = [&](int x) { total += x; };\n' +
+    '  arr.call("forEach", each);\n' +
+    '  c.call("log", total);\n' +
+    '  js::function<int(int, int)> cmp = [](int a, int b) { return b - a; };\n' +
+    '  arr.call("sort", cmp);\n' +
+    '  c.call("log", arr.call("join", "-"));\n' +
+    '  js::function<int(int)> tw = twice;\n' +
+    '  c.call("log", arr.call("map", tw).call("join", ","));\n' +
+    '  js::function<double(double, double)> mx(js::value::global("Math").get("max"));\n' +
+    '  c.call("log", mx(4, 9.5), js::value::global("parseInt")("ff", 16).to_int());\n' +
+    '  return (int)mx(1, 2);\n' +
+    '}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var result = build(text, target, { embedStd: true });
+    var logs = [];
+    var context;
+    assert.ok(result.success, report(result));
+    context = vm.createContext({ process: { exitCode: undefined }, Math: Math, parseInt: parseInt, parseFloat: parseFloat,
+      console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+    vm.runInContext(result.files[0].contents, context);
+    assert.deepEqual(logs, ['6', '3-2-1', '6,4,2', '9.5 255']);
+    assert.equal(context.process.exitCode, 2);
+  });
+});
+
+test('classes of the same name in different namespaces are both generated', function () {
+  assert.equal(exec('namespace a { template<class T> struct box { T v; box(T x) : v(x) {} int get() const { return 1; } }; }\n' +
+    'namespace b { template<class T> struct box { T v; box(T x) : v(x) {} int get() const { return 20; } }; }\n' +
+    'int main() { a::box<int> x(1); b::box<int> y(2); return x.get() + y.get(); }\n', 'es5').code, 21);
+});
