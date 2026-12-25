@@ -76,5 +76,14 @@ inline double steady_ms() {
 
 #endif
 
+// The standard input, shared by `std::cin` and `scanf`: read once, with one position.
+inline int &stdin_pos() { static int pos = 0; return pos; }
+inline void *stdin_text() {
+  static void *text = 0;
+  static bool loaded = false;
+  if (!loaded) { loaded = true; text = read_stdin(); }
+  return text;
+}
+
 }  // namespace __platform
 }  // namespace std

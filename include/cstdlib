@@ -41,6 +41,50 @@ inline long strtol(const char *s, char **end, int base) {
   if (end) { *end = const_cast<char *>(s); }
   return __js__<long>("parseInt(%0, %1 || 10) || 0" : (s), (base));
 }
+// Memory is typed: `(T *)malloc(n * sizeof(T))` is compiled as `new T[n]`. An untyped block is an
+// array that grows when it is written and reads 0 where it was not.
+inline void *malloc(size_t) { return new char[1](); }
+inline void *calloc(size_t, size_t) { return new char[1](); }
+inline void *realloc(void *p, size_t n) { return p ? p : malloc(n); }
+inline void free(void *) {}
+
+// Sorting and searching compare in place; `size` is not needed, pointers move by elements.
+inline void *__element(const void *base, int i) { return __js__<void *>("%0.add(%1)" : (base), (i)); }
+inline void qsort(void *base, size_t n, size_t, int (*compare)(const void *, const void *)) {
+  int count = (int)n;
+  int *order = new int[count + 1];
+  int *merged = new int[count + 1];
+  for (int i = 0; i < count; ++i) { order[i] = i; }
+  for (int width = 1; width < count; width *= 2) {
+    for (int low = 0; low < count; low += 2 * width) {
+      int middle = low + width < count ? low + width : count;
+      int high = low + 2 * width < count ? low + 2 * width : count;
+      int a = low, b = middle, k = low;
+      while (a < middle && b < high) {
+        merged[k++] = compare(__element(base, order[b]), __element(base, order[a])) < 0 ? order[b++] : order[a++];
+      }
+      while (a < middle) { merged[k++] = order[a++]; }
+      while (b < high) { merged[k++] = order[b++]; }
+    }
+    for (int i = 0; i < count; ++i) { order[i] = merged[i]; }
+  }
+  __js__("var at = %0.i, old = %0.a.slice(at, at + %2), i; for (i = 0; i < %2; i++) { %0.a[at + i] = old[%1.a[i]]; }"
+         : : (base), (order), (count));
+  delete[] order;
+  delete[] merged;
+}
+inline void *bsearch(const void *key, const void *base, size_t n, size_t,
+                     int (*compare)(const void *, const void *)) {
+  int low = 0, high = (int)n;
+  while (low < high) {
+    int middle = low + (high - low) / 2;
+    int r = compare(key, __element(base, middle));
+    if (r == 0) { return __element(base, middle); }
+    if (r < 0) { high = middle; } else { low = middle + 1; }
+  }
+  return 0;
+}
+
 [[noreturn]] inline void exit(int code) {
   __platform::exit(code);
 }
@@ -48,5 +92,6 @@ inline long strtol(const char *s, char **end, int base) {
 }
 using std::abs; using std::labs; using std::llabs; using std::div; using std::ldiv; using std::lldiv;
 using std::srand; using std::rand; using std::atof; using std::atoi; using std::atol;
+using std::malloc; using std::calloc; using std::realloc; using std::free; using std::qsort; using std::bsearch;
 using std::strtod; using std::strtol; using std::exit; using std::abort;
 using std::div_t; using std::ldiv_t;

@@ -425,6 +425,9 @@ Lowering.prototype._cast = function (e) {
     case 'ArrayToPointerDecay':
       return this.ptrNew(this.expr(e.operand), J.literal(0));
     case 'BitCast':
+      if (this._allocationCall(e.operand, to)) {
+        return this._typedAllocation(e, unqual(to).pointee);
+      }
       if (T.isPointer(unqual(from)) && T.isPointer(unqual(to)) &&
           (T.isVoid(unqual(unqual(from).pointee)) || T.isVoid(unqual(unqual(to).pointee)) ||
           (recordOfType(unqual(from).pointee) && recordOfType(unqual(to).pointee)) ||
@@ -945,6 +948,43 @@ Lowering.prototype._newExpr = function (e) {
   return J.sequence([J.assign(temp, array)].concat(e.elements.map(function (value, i) {
     return self.ptrCall(temp, 'put', [J.literal(i), self.expr(value)]);
   }), [temp]));
+};
+
+/**
+ * The `malloc`, `calloc` or `realloc` call of <cstdlib> that a cast to the pointer type `to`
+ * types, or null. Characters need no typed memory.
+ */
+Lowering.prototype._allocationCall = function (operand, to) {
+  var call = operand;
+  var fn;
+  var pointee = T.isPointer(unqual(to)) ? unqual(to).pointee : null;
+  while (call && (call.kind === 'ParenExpr' || (call.kind === 'CastExpr' && call.conversion === 'NoOp'))) {
+    call = call.operand || call.expr;
+  }
+  fn = call && call.kind === 'CallExpr' && call['function'];
+  if (!pointee || T.isVoid(unqual(pointee)) || ptr.isCharLike(pointee) || !fn ||
+      !/^(malloc|calloc|realloc)$/.test(fn.name) || !this.isSystemDecl(fn)) {
+    return null;
+  }
+  if (fn.name === 'realloc') {
+    // The array grows as it is written, except that objects would not be constructed.
+    if (recordOfType(pointee)) {
+      this.unsupported('\'realloc\' of an array of class objects', call.range);
+    }
+    return null;
+  }
+  return call;
+};
+
+/** `(T *)malloc(bytes)` and `(T *)calloc(n, size)`: an array of as many `T` as fit, at least one. */
+Lowering.prototype._typedAllocation = function (e, element) {
+  var self = this;
+  var call = this._allocationCall(e.operand, e.type);
+  var args = call.args.map(function (a) { return self.asNumber(self.expr(a), a.type); });
+  var bytes = args.length === 2 ? J.binary('*', args[0], args[1]) : args[0];
+  var count = J.binary('||', J.binary('|', J.binary('/', bytes, J.literal(T.sizeOf(unqual(element)))),
+    J.literal(0)), J.literal(1));
+  return this.newArray(unqual(element), count, e.range);
 };
 
 Lowering.prototype._deleteExpr = function (e) {

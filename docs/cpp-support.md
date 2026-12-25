@@ -98,10 +98,11 @@ used part of its standard counterpart, not all of it.
 Known gaps:
 
 - No `<atomic>`, `<complex>`, `<forward_list>`, `<future>`, `<new>`, `<typeinfo>`.
-- `<cstdlib>` has no `malloc`, `calloc`, `free`, `qsort`, `bsearch`, `atexit` or `getenv`: use `new`/`delete` and
-  `std::sort`.
-- `<cstdio>` is for output: no `scanf`, `getchar`, `fgets` or `fopen`. Read with `std::cin`; use `<fstream>` for
-  files.
+- `<cstdlib>` has no `atexit` or `getenv`.
+- Memory is typed: `(T *)malloc(n * sizeof(T))` and `calloc` give an array of `T`, like `new T[n]`; an untyped block
+  reads 0 where it was not written. `realloc` of an array of class objects is an error.
+- `<cstdio>` reads with `scanf`, `fscanf` and `sscanf`; there is no `getchar`, `fgets` or `fopen` (use `<fstream>`
+  for files).
 - `std::bind` takes up to three bound arguments (the object of a member function is one of them) and is called with
   up to three.
 - `std::ref` has no call operator.

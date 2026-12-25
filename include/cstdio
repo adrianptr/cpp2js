@@ -137,6 +137,86 @@ inline int sprintf(char *buf, const char *fmt, ...) {
   va_list ap; va_start(ap, fmt);
   return vsprintf(buf, fmt, ap);
 }
+namespace __io {
+// Reads `text` from `pos` as `format` says, storing through the pointers in `args` from `from`.
+// Returns the number of values stored, or -1 when the input ends before the first one.
+inline int scan(void *text, int &pos, const char *fmt, void *args, int from) {
+  int result = 0;
+  __js__(
+    "var s = %2, i = %1, f = %3, args = %4, k = %5, n = 0, ended = false;"
+    "var space = /\\s/;"
+    "var skip = function () { while (i < s.length && space.test(s.charAt(i))) { i++; } };"
+    "var wide = function (old, t) {"
+    "  var neg = t.charAt(0) === '-', hi = 0, lo = 0, j, v;"
+    "  if (typeof old === 'bigint') { return BigInt.asIntN(64, BigInt(t)); }"
+    "  for (j = /^[+-]/.test(t) ? 1 : 0; j < t.length; j++) {"
+    "    v = lo * 10 + +t.charAt(j); lo = v % 4294967296; hi = (hi * 10 + Math.floor(v / 4294967296)) % 4294967296;"
+    "  }"
+    "  if (neg) { lo = (4294967296 - lo) % 4294967296; hi = (4294967295 - hi + (lo === 0 ? 1 : 0)) % 4294967296; }"
+    "  return new old.constructor(hi | 0, lo | 0);"
+    "};"
+    "var re = /(\\s+)|%%%%|%(\\*?)(\\d*)(hh|h|ll|l|L|z)?(\\[\\^?\\]?[^\\]]*\\]|[diuxXofFeEgGcsn])|([^])/g, m;"
+    "while ((m = re.exec(f)) !== null) {"
+    "  if (m[1]) { skip(); continue; }"
+    "  if (m[0] === '%%%%' || m[6]) { if (m[0] === '%%%%') { skip(); } if (s.charAt(i) !== m[0].charAt(0)) { ended = i >= s.length; break; } i++; continue; }"
+    "  var store = !m[2], width = m[3] ? +m[3] : 0, len = m[4], c = m[5], t = '', p, j, x, set, not;"
+    "  if (c === 'n') { if (store) { args[k++].set(i - %1); } continue; }"
+    "  if (c !== 'c' && c.charAt(0) !== '[') { skip(); }"
+    "  if (i >= s.length) { ended = true; break; }"
+    "  if (c === 'c') { t = s.substr(i, width || 1); }"
+    "  else if (c === 's') { t = /^\\S*/.exec(s.substr(i, width || s.length))[0]; }"
+    "  else if (c.charAt(0) === '[') {"
+    "    not = c.charAt(1) === '^'; set = c.slice(not ? 2 : 1, -1).replace(/[\\\\\\]\\[^]/g, '\\\\$&');"
+    "    t = new RegExp('^[' + (not ? '^' : '') + set + ']*').exec(s.substr(i, width || s.length))[0];"
+    "  } else {"
+    "    x = c === 'd' || c === 'u' ? /^[+-]?\\d+/ : (c === 'o' ? /^[+-]?[0-7]+/ : (c === 'x' || c === 'X' ? /^[+-]?(0[xX])?[0-9a-fA-F]+/ :"
+    "      (c === 'i' ? /^[+-]?(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9]\\d*)/ : /^[+-]?((\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?|inf|nan)/i)));"
+    "    p = x.exec(s.substr(i, width || s.length)); t = p ? p[0] : '';"
+    "  }"
+    "  if (t === '') { break; }"
+    "  i += t.length;"
+    "  if (!store) { continue; }"
+    "  p = args[k++]; n++;"
+    "  if (c === 'c' || c === 's' || c.charAt(0) === '[') {"
+    "    for (j = 0; j < t.length; j++) { p.put(j, t.charCodeAt(j)); }"
+    "    if (c !== 'c') { p.put(t.length, 0); }"
+    "  } else if (/[fFeEgG]/.test(c)) {"
+    "    x = /inf/i.test(t) ? (t.charAt(0) === '-' ? -Infinity : Infinity) : parseFloat(t);"
+    "    p.set(len === 'l' || len === 'L' ? x : Math.fround(x));"
+    "  } else if (len === 'll') { p.set(wide(p.get(), t)); }"
+    "  else {"
+    "    x = parseInt(t, c === 'x' || c === 'X' ? 16 : (c === 'o' ? 8 : (c === 'i' ? (/^[+-]?0[xX]/.test(t) ? 16 : (/^[+-]?0/.test(t) ? 8 : 10)) : 10)));"
+    "    if (len === 'h') { x = c === 'u' ? x & 65535 : x << 16 >> 16; } else if (len === 'hh') { x = c === 'u' ? x & 255 : x << 24 >> 24; }"
+    "    else { x = c === 'd' || c === 'i' ? x | 0 : x >>> 0; }"
+    "    p.set(x);"
+    "  }"
+    "}"
+    "%1 = i; %0 = n === 0 && ended ? -1 : n;" : "=" (result), "+" (pos) : (text), (fmt), (args), (from));
+  return result;
+}
+}
+
+inline int vscanf(const char *fmt, va_list ap) {
+  return __io::scan(__platform::stdin_text(), __platform::stdin_pos(), fmt, ap.__args, ap.__pos);
+}
+inline int vfscanf(FILE *, const char *fmt, va_list ap) { return vscanf(fmt, ap); }
+inline int vsscanf(const char *s, const char *fmt, va_list ap) {
+  int pos = 0;
+  return __io::scan(__js__<void *>("%0" : (s)), pos, fmt, ap.__args, ap.__pos);
+}
+inline int scanf(const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  return vscanf(fmt, ap);
+}
+inline int fscanf(FILE *f, const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  return vfscanf(f, fmt, ap);
+}
+inline int sscanf(const char *s, const char *fmt, ...) {
+  va_list ap; va_start(ap, fmt);
+  return vsscanf(s, fmt, ap);
+}
+
 inline int puts(const char *s) {
   __io::write(1, __js__<void *>("%0 + '\\n'" : (s)));
   return 1;
@@ -152,4 +232,5 @@ inline int fflush(FILE *) { return 0; }
 #define stdin (std::__stdin())
 using std::FILE; using std::printf; using std::fprintf; using std::snprintf; using std::sprintf;
 using std::vprintf; using std::vfprintf; using std::vsnprintf; using std::vsprintf;
+using std::scanf; using std::fscanf; using std::sscanf; using std::vscanf; using std::vfscanf; using std::vsscanf;
 using std::puts; using std::fputs; using std::putchar; using std::fputc; using std::putc; using std::fflush;

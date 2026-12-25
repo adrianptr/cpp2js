@@ -1138,12 +1138,14 @@ test('a class defined together with a declarator is generated', function () {
 });
 
 /** Compiles for Node.js with the embedded library, runs in a sandbox and returns what was written. */
-function output(text, target) {
+function output(text, target, input) {
   var written = '';
   var result = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
     readFile: function (file) { return file === 'main.cpp' ? text : fs.readFileSync(file, 'utf8'); } });
   assert.ok(result.files.length === 1, 'no output');
-  vm.runInNewContext(result.files[0].contents, { process: {
+  vm.runInNewContext(result.files[0].contents, {
+    require: function () { return { readFileSync: function () { return input || ''; } }; },
+    process: {
     stdout: { write: function (t) { written += t; } }, stderr: { write: function () {} } } });
   return written;
 }
@@ -1277,4 +1279,40 @@ test('obj.Base::member and inherited constructors (output of g++)', function () 
   var expected = '1 5 7 3 100 5 20 10 8 10 100 1 8 9 3 boom\n';
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
+});
+
+test('malloc, qsort, bsearch and scanf (output of g++)', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <cstdlib>\n' +
+    '#include <cstring>\n' +
+    '#include <iostream>\n' +
+    '#include <string>\n' +
+    'struct S { int id; char name[8]; double w; };\n' +
+    'int ci(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }\n' +
+    'int cs(const void *a, const void *b) { return ((const S *)a)->id - ((const S *)b)->id; }\n' +
+    'int cp(const void *a, const void *b) { return std::strcmp(*(const char *const *)a, *(const char *const *)b); }\n' +
+    'int main() {\n' +
+    '  int n = 5; int *a = (int *)std::malloc(n * sizeof(int)); for (int i = 0; i < n; ++i) a[i] = (i * 7) % 5;\n' +
+    '  qsort(a, n, sizeof(int), ci); for (int i = 0; i < n; ++i) printf("%d", a[i]);\n' +
+    '  int key = 3; int *f = (int *)bsearch(&key, a, n, sizeof(int), ci); printf(" %d", (int)(f - a));\n' +
+    '  a = (int *)realloc(a, 10 * sizeof(int)); a[9] = 1; printf(" %d %d ", a[4], a[9]); free(a);\n' +
+    '  double *d = static_cast<double *>(calloc(4, sizeof(double))); d[1] = 2.5; printf("%.1f %.1f ", d[0], d[1]); free(d);\n' +
+    '  char *c = (char *)malloc(20); strcpy(c, "hey"); c = (char *)realloc(c, 40); strcat(c, " you"); printf("%s ", c); free(c);\n' +
+    '  S *s = (S *)malloc(3 * sizeof(S)); for (int i = 0; i < 3; ++i) { s[i].id = 3 - i; snprintf(s[i].name, 8, "n%d", i); s[i].w = i; }\n' +
+    '  qsort(s, 3, sizeof(S), cs); for (int i = 0; i < 3; ++i) printf("%d%s ", s[i].id, s[i].name); free(s);\n' +
+    '  S *one = (S *)malloc(sizeof(S)); one->id = 4; printf("%d ", one->id); free(one);\n' +
+    '  int **t = (int **)calloc(2, sizeof(int *)); printf("%d%d ", t[0] == nullptr, !t[1]); free(t);\n' +
+    '  const char *names[] = { "c", "a", "b" }; qsort(names, 3, sizeof(char *), cp); printf("%s%s%s\\n", names[0], names[1], names[2]);\n' +
+    '  int x, y; char w[16]; double z; float g; char ch; long long big; unsigned u; short h;\n' +
+    '  int got = scanf("%d %d %15s", &x, &y, w); printf("%d: %d %d %s\\n", got, x, y, w);\n' +
+    '  got = scanf("%lf,%f %c %lld %x %hd", &z, &g, &ch, &big, &u, &h); printf("%d: %.3f %.1f %c %lld %u %d\\n", got, z, g, ch, big, u, (int)h);\n' +
+    '  int k; std::string word; std::cin >> k >> word; printf("%d %s\\n", k, word.c_str());\n' +
+    '  int m, p; sscanf("12:34 rest", "%d:%d %n", &m, &p, &k); printf("%d %d %d\\n", m, p, k);\n' +
+    '  char key2[8], val[8]; sscanf("ab=cd;", "%7[^=]=%7[a-z]", key2, val); printf("%s|%s\\n", key2, val);\n' +
+    '  int sum = 0, v; while (scanf("%d", &v) == 1) sum += v; printf("%d %d\\n", sum, scanf("%d", &v));\n' +
+    '}\n';
+  var input = '10 -20 word\n3.25,1.5 Q -9000000000 ff 70000\n42 tail\n1 2 3\n4\n';
+  var expected = '01234 3 4 1 0.0 2.5 hey you 1n2 2n1 3n0 4 11 abc\n3: 10 -20 word\n6: 3.250 1.5 Q -9000000000 255 4464\n42 tail\n12 34 6\nab|cd\n10 -1\n';
+  assert.equal(output(text, 'es5', input), expected);
+  assert.equal(output(text, 'es6', input), expected);
 });

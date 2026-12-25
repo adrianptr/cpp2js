@@ -703,29 +703,33 @@ Lowering.prototype.copyArray = function (type, src) {
 // ---------------------------------------------------------------------------
 // new and delete of scalars and arrays.
 
+/** A pointer to a new array of `n` (a JavaScript expression) objects of type `at`. */
+Lowering.prototype.newArray = function (at, n, range, construct) {
+  var rec = recordOfType(at);
+  var array;
+  if (rec) {
+    array = this.helperCall('$array', [n, this._factory(construct ? this.expr(construct) :
+      this._defaultConstruct(rec, range))]);
+  } else if (T.isArray(at)) {
+    array = this.helperCall('$array', [n, this._factory(this.arrayValue(at, null, null, range))]);
+  } else if (isScalarType(at)) {
+    array = this.helperCall('$zeros', [n, this.zeroValue(at, range)]);
+  } else {
+    this.unsupported('\'new\' of this type', range);
+    return this.nil();
+  }
+  return this.ptrNew(array, J.literal(0));
+};
+
 Lowering.prototype.newNonClass = function (e) {
   var at = unqual(e.allocatedType);
   var rec = recordOfType(at);
   var self = this;
   var n;
-  var make;
-  var array;
   if (e.arraySize) {
     n = this.asNumber(this.expr(e.arraySize), e.arraySize.type);
-    if (rec) {
-      make = this._factory(e.args.length && e.args[0].kind === 'ConstructExpr' ?
-        this.expr(e.args[0]) : this._defaultConstruct(rec, e.range));
-      array = this.helperCall('$array', [n, make]);
-    } else if (T.isArray(at)) {
-      array = this.helperCall('$array', [n, this._factory(this.arrayValue(at, null, null,
-        e.range))]);
-    } else if (isScalarType(at)) {
-      array = this.helperCall('$zeros', [n, this.zeroValue(at, e.range)]);
-    } else {
-      this.unsupported('\'new\' of this type', e.range);
-      return this.nil();
-    }
-    return this.ptrNew(array, J.literal(0));
+    return this.newArray(at, n, e.range, rec && e.args.length && e.args[0].kind === 'ConstructExpr' ?
+      e.args[0] : null);
   }
   if (!isScalarType(at) && !T.isArray(at)) {
     this.unsupported('\'new\' of this type', e.range);

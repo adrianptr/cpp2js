@@ -11,22 +11,24 @@ class istream : virtual public ios_base {
 public:
   explicit istream(int fd = -1) : __loaded(false) { __fd = fd; }
 
+  // The read position; the one of the standard input is shared with `scanf`.
+  int &__at() { return __fd == 0 ? __platform::stdin_pos() : __pos; }
   void __load() {
     if (__fd == 0 && !__loaded) {
       __loaded = true;
-      __buf = __platform::read_stdin();
+      __buf = __platform::stdin_text();
     }
   }
   // The code of the next character, or -1 at the end.
   int __peek() {
     __load();
-    return __js__<int>("%1 < %0.length ? %0.charCodeAt(%1) : -1" : (__buf), (__pos));
+    return __js__<int>("%1 < %0.length ? %0.charCodeAt(%1) : -1" : (__buf), (__at()));
   }
   void __skip_ws() {
     int c;
     for (;;) {
       c = __peek();
-      if (c == 32 || (c >= 9 && c <= 13)) { ++__pos; } else { break; }
+      if (c == 32 || (c >= 9 && c <= 13)) { ++__at(); } else { break; }
     }
   }
   // The text of a number or word at the position, or null; the position moves past it.
@@ -35,7 +37,7 @@ public:
     __skip_ws();
     if (__peek() < 0) { __state |= eofbit | failbit; return __js__<void *>("null"); }
     __js__("var m = (%3 === 0 ? (%4 ? /^[+-]?(0[xX])?[0-9a-fA-F]+/ : /^[+-]?(0[xX][0-9a-fA-F]+|\\d+)/) : (%3 === 1 ? /^[+-]?(\\d+\\.?\\d*([eE][+-]?\\d+)?|\\.\\d+([eE][+-]?\\d+)?|inf|nan)/i : /^\\S+/)).exec(%2.slice(%1));"
-           "if (m) { %1 += m[0].length; %0 = m[0]; } else { %0 = null; }" : "=" (t), "+" (__pos) : (__buf), (kind), ((__flags & basefield) == hex));
+           "if (m) { %1 += m[0].length; %0 = m[0]; } else { %0 = null; }" : "=" (t), "+" (__at()) : (__buf), (kind), ((__flags & basefield) == hex));
     if (__peek() < 0) { __state |= eofbit; }
     return t;
   }
@@ -75,7 +77,7 @@ public:
   istream &operator>>(char &c) {
     __skip_ws();
     int p = __peek();
-    if (p < 0) { __state |= eofbit | failbit; } else { c = (char)p; ++__pos; }
+    if (p < 0) { __state |= eofbit | failbit; } else { c = (char)p; ++__at(); }
     return *this;
   }
   istream &operator>>(char *s) {
@@ -99,19 +101,19 @@ public:
     int c = __peek();
     __gcount = 0;
     if (c < 0) { __state |= eofbit | failbit; return -1; }
-    ++__pos; __gcount = 1;
+    ++__at(); __gcount = 1;
     return c;
   }
   istream &get(char &c) { int x = get(); if (x >= 0) { c = (char)x; } return *this; }
   int peek() { int c = __peek(); if (c < 0) { __state |= eofbit; } return c; }
-  istream &unget() { if (__pos > 0) { --__pos; } return *this; }
+  istream &unget() { if (__at() > 0) { --__at(); } return *this; }
   istream &putback(char) { return unget(); }
   istream &ignore(int n = 1, int delim = -1) {
     __gcount = 0;
     while (n-- > 0) {
       int c = __peek();
       if (c < 0) { __state |= eofbit; break; }
-      ++__pos; ++__gcount;
+      ++__at(); ++__gcount;
       if (c == delim) { break; }
     }
     return *this;
@@ -122,7 +124,7 @@ public:
     for (;;) {
       int c = __peek();
       if (c < 0) { __state |= eofbit; if (i == 0) { __state |= failbit; } break; }
-      ++__pos; ++__gcount;
+      ++__at(); ++__gcount;
       if (c == delim) { break; }
       if (i + 1 < n) { s[i++] = (char)c; } else { __state |= failbit; break; }
     }
@@ -134,13 +136,13 @@ public:
     for (int i = 0; i < n; ++i) {
       int c = __peek();
       if (c < 0) { __state |= eofbit | failbit; break; }
-      s[i] = (char)c; ++__pos; ++__gcount;
+      s[i] = (char)c; ++__at(); ++__gcount;
     }
     return *this;
   }
   int gcount() const { return __gcount; }
-  int tellg() { return __pos; }
-  istream &seekg(int p) { __pos = p; __state &= ~eofbit; return *this; }
+  int tellg() { return __at(); }
+  istream &seekg(int p) { __at() = p; __state &= ~eofbit; return *this; }
 };
 
 inline istream &ws(istream &s) { s.__skip_ws(); return s; }
@@ -151,7 +153,7 @@ inline istream &getline(istream &is, string &str, char delim = '\n') {
   if (c < 0) { is.setstate(ios_base::eofbit | ios_base::failbit); return is; }
   void *line;
   __js__("var s = %2, i = %1, j = s.indexOf(String.fromCharCode(%3), i); if (j < 0) { %0 = s.slice(i); %1 = s.length; } else { %0 = s.slice(i, j); %1 = j + 1; }"
-         : "=" (line), "+" (is.__pos) : (is.__buf), ((int)delim));
+         : "=" (line), "+" (is.__at()) : (is.__buf), ((int)delim));
   str.__setjs(line);
   return is;
 }
