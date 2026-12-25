@@ -385,6 +385,8 @@ Parser.prototype.parsePostfixExpression = function () {
   var name;
   var savedDepth;
   var disambiguated;
+  var qualifier;
+  var qualified;
   var explicit;
   for (;;) {
     tok = this.peek();
@@ -415,14 +417,24 @@ Parser.prototype.parsePostfixExpression = function () {
         this.next();
         // `obj.template f<T>()` (14.2/4).
         disambiguated = !!this.acceptKeyword('template');
-        name = this.peek();
+        qualifier = null;
+        if (this.isPunct('::') || (this.peek().kind === TokenKind.IDENTIFIER && this.isPunct('::', 1))) {
+          // `obj.Base::member` names the member of that base class.
+          qualified = this.parseQualifiedName();
+          qualifier = qualified.qualifier;
+          name = qualified.nameToken;
+        } else {
+          name = this.peek();
+        }
         if (name.kind !== TokenKind.IDENTIFIER) {
           this.fail(name.kind === TokenKind.PUNCT && name.value === '~' ?
             'destructors are not supported yet' : 'expected unqualified-id');
         }
-        this.next();
+        if (!qualifier) {
+          this.next();
+        }
         expr = this.sema.actOnMemberAccess(expr, name.value, tok.value === '->',
-          this.rangeFrom(start), this.rangeOf(name));
+          this.rangeFrom(start), this.rangeOf(name), qualifier);
         if (expr && this.isPunct('<') && expr.templateCandidates &&
             expr.templateCandidates.length) {
           // `obj.f<int>(x)`: explicit template arguments of a member template.

@@ -64,8 +64,6 @@ The compiler stops with an error on these.
 | `dynamic_cast`, `typeid` | Use virtual functions. |
 | `constexpr` function calls where a constant is required | `constexpr` variables work in array bounds; calls to `constexpr` functions do not (array bounds, template arguments). At run time they work. |
 | `auto x = {1, 2};`, `for (int v : {1, 2})` | Name the type: `std::vector<int>` or an array. |
-| `obj.Base::member` | `Base::member` inside the class works. |
-| Inheriting constructors (`using Base::Base;`) | Write the constructor and call the base one. |
 | Ref-qualified overloads (`f() &` and `f() &&`) | Reported as ambiguous. |
 | `reinterpret_cast` that changes the layout behind a pointer, pointer to integer | |
 | Pointer to an overloaded member function | Give the functions different names. |

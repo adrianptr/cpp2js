@@ -1251,3 +1251,30 @@ test('partial specializations on member pointers; a non-template member beats a 
   assert.equal(run(text, 'es5'), 112);
   assert.equal(run(text, 'es6'), 112);
 });
+
+test('obj.Base::member and inherited constructors (output of g++)', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <string>\n' +
+    '#include <stdexcept>\n' +
+    '#include <vector>\n' +
+    'struct A { int v; A() : v(1) {} A(int x) : v(x) {} A(int x, const std::string &s) : v(x + (int)s.size()) {} virtual int f() { return 10; } virtual ~A() {} };\n' +
+    'struct B : A { using A::A; int v; int extra = 3; int f() { return 20; } void set() { v = 100; } };\n' +
+    'struct C : A { using A::A; C(int x) : A(x * 2) {} };\n' +
+    'struct Err : std::runtime_error { using std::runtime_error::runtime_error; };\n' +
+    'template<class T> struct Base { T t; Base(T x) : t(x) {} };\n' +
+    'template<class T> struct D : Base<T> { using Base<T>::Base; T get() { return this->t; } };\n' +
+    'struct L { std::vector<int> d; L(std::vector<int> x) : d(x) {} };\n' +
+    'struct M : L { using L::L; };\n' +
+    'int main() {\n' +
+    '  B b0, b1(5), b2(5, "ab"); printf("%d %d %d %d ", b0.A::v, b1.A::v, b2.A::v, b1.extra);\n' +
+    '  b1.set(); printf("%d %d %d %d ", b1.v, b1.A::v, b1.f(), b1.A::f());\n' +
+    '  B *p = &b1; p->A::v = 8; printf("%d %d %d ", p->A::v, p->A::f(), p->v);\n' +
+    '  C c0, c1(4); printf("%d %d ", c0.v, c1.v);\n' +
+    '  D<int> d(9); printf("%d ", d.get());\n' +
+    '  M m(std::vector<int>(3, 7)); printf("%d ", (int)m.d.size());\n' +
+    '  try { throw Err("boom"); } catch (const std::exception &e) { printf("%s\\n", e.what()); }\n' +
+    '}\n';
+  var expected = '1 5 7 3 100 5 20 10 8 10 100 1 8 9 3 boom\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

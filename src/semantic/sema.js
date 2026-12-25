@@ -868,8 +868,16 @@ Sema.prototype.actOnUsingDirective = function (namespaceDecl, range) {
 
 /** `using N::name;` (C++11 7.3.3). */
 Sema.prototype.actOnUsingDeclaration = function (qualifier, name, range) {
-  var result = scopes.lookupQualified(qualifier, name);
+  var result;
   var decl;
+  var record = this.scope.kind === ScopeKind.CLASS && this.scope.entity;
+  if (record && qualifier.kind === 'RecordDecl' && name === qualifier.name &&
+      (record.bases || []).some(function (b) { return b.type.decl === qualifier; })) {
+    // `using Base::Base;` (C++11 12.9): the constructors are declared when the class is complete.
+    record.inheritedFrom = (record.inheritedFrom || []).concat([{ base: qualifier, range: range }]);
+    return null;
+  }
+  result = scopes.lookupQualified(qualifier, name);
   if (!result.decls.length) {
     this.error('no member named \'' + name + '\' in ' + this.describeQualifier(qualifier),
       range);

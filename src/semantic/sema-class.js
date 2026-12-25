@@ -10,6 +10,7 @@
  * friends and static members come in the next sub-steps.
  */
 
+var ast = require('../ast/nodes');
 var T = require('./types');
 var scopes = require('./scope');
 var conv = require('./conversions');
@@ -161,7 +162,50 @@ Sema.prototype.actOnFinishClassBody = function (decl) {
   decl.complete = true;
   decl.isAbstract = this.pureFunctions(decl).length > 0;
   delete decl.access;
+  this._declareInheritedConstructors(decl);
   this.declareImplicitMembers(decl);
+};
+
+/**
+ * One constructor for each constructor of the bases named by `using Base::Base;`, which passes its
+ * parameters on. Copy and move constructors are not inherited, and a declared constructor with the
+ * same parameters wins.
+ */
+Sema.prototype._declareInheritedConstructors = function (record) {
+  var self = this;
+  (record.inheritedFrom || []).forEach(function (from) {
+    var baseType = self.types.record(from.base);
+    (from.base.constructors || []).forEach(function (ctor) {
+      var params = ctor.type.params;
+      var first = params.length === 1 && T.isReference(params[0]) && params[0].referee.unqualified;
+      var decl;
+      var args;
+      if (first === baseType || ctor.isDeleted || (ctor.isImplicit && params.length) ||
+          (record.constructors || []).some(function (c) { return c.type === ctor.type; })) {
+        return;
+      }
+      decl = self.createDecl('FunctionDecl', from.range, {
+        name: record.name, type: ctor.type, storage: '', isInline: true, parent: record,
+        isMethod: true, isStatic: false, isVirtual: false, isExplicit: ctor.isExplicit,
+        isConstexpr: ctor.isConstexpr, access: ctor.access, methodKind: 'constructor',
+        params: [], ctorInits: []
+      });
+      decl.params = params.map(function (type, index) {
+        return self.createDecl('ParamDecl', from.range, { name: '$a' + index, type: type, index: index });
+      });
+      record.constructors = (record.constructors || []).concat([decl]);
+      record.members.push(decl);
+      self.actOnStartFunctionBody(decl);
+      args = decl.params.map(function (p) {
+        var type = T.removeReference(p.type);
+        var moved = p.type.kind === T.TypeKind.RVALUE_REF || (!T.isReference(p.type) && T.isRecord(p.type));
+        return self._expr('DeclRefExpr', from.range, { decl: p }, type, moved ? 'xvalue' : 'lvalue');
+      });
+      self.actOnMemberInitializer(decl, from.base.name, args, 'direct', from.range);
+      self.actOnFinishMemberInitializers(decl);
+      self.actOnFinishFunctionBody(decl, ast.createNode('CompoundStmt', from.range, { stmts: [] }));
+    });
+  });
 };
 
 // ---------------------------------------------------------------------------
@@ -443,7 +487,7 @@ Sema.prototype.actOnThis = function (range, implicit) {
  * @param {Object} nameRange
  * @returns {?Object} MemberExpr.
  */
-Sema.prototype.actOnMemberAccess = function (object, name, isArrow, range, nameRange) {
+Sema.prototype.actOnMemberAccess = function (object, name, isArrow, range, nameRange, qualifier) {
   var objType;
   var record;
   var result;
@@ -481,9 +525,16 @@ Sema.prototype.actOnMemberAccess = function (object, name, isArrow, range, nameR
     this.error('member access into incomplete type ' + this.quote(objType), object.range);
     return null;
   }
-  result = scopes.lookupMember(record, name);
+  if (qualifier) {
+    if (qualifier.kind !== 'RecordDecl' || (qualifier !== record && !this.isDerivedFrom(record, qualifier))) {
+      this.error(this.describeQualifier(qualifier) + ' is not a base of ' +
+        this.describeQualifier(record), nameRange);
+      return null;
+    }
+  }
+  result = scopes.lookupMember(qualifier || record, name);
   if (!result.decls.length) {
-    this.error('no member named \'' + name + '\' in ' + this.describeQualifier(record),
+    this.error('no member named \'' + name + '\' in ' + this.describeQualifier(qualifier || record),
       nameRange);
     return null;
   }
@@ -492,8 +543,13 @@ Sema.prototype.actOnMemberAccess = function (object, name, isArrow, range, nameR
       nameRange);
     return null;
   }
-  return this._buildMemberExpr(object, objType, isArrow, result.decls, range, nameRange,
-    record);
+  result = this._buildMemberExpr(object, objType, isArrow, result.decls, range, nameRange,
+    qualifier || record);
+  if (result && qualifier) {
+    // Exactly the named function, without virtual dispatch.
+    result.isQualified = true;
+  }
+  return result;
 };
 
 /** The object of a member of a base must be convertible to that base. */
