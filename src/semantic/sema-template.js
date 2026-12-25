@@ -344,6 +344,26 @@ Sema.prototype.requireDefinition = function (decl) {
   }
 };
 
+/** Instantiates the deferred body of a function needed at once, and returns the definition. */
+Sema.prototype.instantiateNow = function (decl) {
+  var root = decl.pendingDefinition || decl;
+  var queue = this.pendingInstantiations || [];
+  var at;
+  while (root && !root.pendingBody && root.previous) {
+    root = root.previous;
+  }
+  if (!root || !root.pendingBody || !this.parser) {
+    return null;
+  }
+  at = queue.indexOf(root);
+  if (at !== -1) {
+    queue.splice(at, 1);
+  }
+  root.bodyQueued = true;
+  this.parser.instantiateBody(root);
+  return root.body ? root : null;
+};
+
 /** Placeholder type of a template parameter inside a parameter list. */
 Sema.prototype.dependentType = function (name) {
   var decl = this.createDecl('RecordDecl', null, { tag: 'class', name: name, complete: true });

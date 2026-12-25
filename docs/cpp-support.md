@@ -62,7 +62,6 @@ The compiler stops with an error on these.
 | Feature | Note or workaround |
 | ------- | ------------------ |
 | `dynamic_cast`, `typeid` | Use virtual functions. |
-| `constexpr` function calls where a constant is required | `constexpr` variables work in array bounds; calls to `constexpr` functions do not (array bounds, template arguments). At run time they work. |
 | `auto x = {1, 2};`, `for (int v : {1, 2})` | Name the type: `std::vector<int>` or an array. |
 | Ref-qualified overloads (`f() &` and `f() &&`) | Reported as ambiguous. |
 | `reinterpret_cast` that changes the layout behind a pointer, pointer to integer | |

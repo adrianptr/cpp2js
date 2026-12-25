@@ -1316,3 +1316,28 @@ test('malloc, qsort, bsearch and scanf (output of g++)', function () {
   assert.equal(output(text, 'es5', input), expected);
   assert.equal(output(text, 'es6', input), expected);
 });
+
+test('constexpr calls in constant expressions (output of g++)', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <array>\n' +
+    'constexpr int sq(int x) { return x * x; }\n' +
+    'constexpr int fact(int n) { return n <= 1 ? 1 : n * fact(n - 1); }\n' +
+    'constexpr unsigned size(unsigned n = 4) { return n + 1; }\n' +
+    'constexpr int later(int x);\n' +
+    'constexpr int later(int x) { return sq(x) + 1; }\n' +
+    'template<class T> constexpr int bytes() { return sizeof(T) * 2; }\n' +
+    'template<int N> struct Tag { static const int v = N; };\n' +
+    'struct C { static constexpr int twice(int x) { return 2 * x; } static const int k = 3; };\n' +
+    'enum E { A = sq(3), B = later(2) };\n' +
+    'int g[sq(2)];\n' +
+    'int main() {\n' +
+    '  int a[fact(4)]; std::array<int, size()> b; constexpr int n = sq(5); int c[n];\n' +
+    '  static_assert(fact(5) == 120, "fact");\n' +
+    '  printf("%d %d %d %d %d %d %d %d %d", (int)(sizeof a / 4), (int)b.size(), (int)(sizeof c / 4), Tag<sq(6)>::v, Tag<C::twice(C::k)>::v, A, B, (int)(sizeof g / 4), Tag<bytes<int>()>::v);\n' +
+    '  switch (9) { case sq(3): printf(" nine"); break; default: break; }\n' +
+    '  int r = 7; printf(" %d\\n", sq(r));\n' +
+    '}\n';
+  var expected = '24 5 25 36 6 9 5 4 8 nine 49\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

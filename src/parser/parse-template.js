@@ -1006,28 +1006,30 @@ Parser.prototype.instantiateAliasTemplate = function (tmpl, args) {
 /** Instantiates the queued member function bodies (end of the unit). */
 Parser.prototype.processPendingInstantiations = function () {
   var queue = this.sema.pendingInstantiations || [];
-  var decl;
-  var state;
-  var self = this;
   var guard = 0;
   while (queue.length && guard++ < 10000) {
-    decl = queue.shift();
-    state = this._saveState();
-    this._resetForInstantiation();
-    try {
-      this._pos = decl.pendingBody.pos;
-      this.sema.scope = decl.pendingBody.scope;
-      this.withRecovery(function () {
-        self.parseFunctionBody(decl);
-      });
-    } finally {
-      this._restoreState(state);
-    }
-    if ((decl.templateOf || decl.isInstantiatedDefinition) &&
-        this.sema.translationUnit.instantiations.indexOf(decl) === -1) {
-      this.sema.translationUnit.instantiations.push(decl);
-    }
+    this.instantiateBody(queue.shift());
     queue = this.sema.pendingInstantiations;
+  }
+};
+
+/** Parses one deferred body, also in the middle of an expression (`constexpr` calls). */
+Parser.prototype.instantiateBody = function (decl) {
+  var self = this;
+  var state = this._saveState();
+  this._resetForInstantiation();
+  try {
+    this._pos = decl.pendingBody.pos;
+    this.sema.scope = decl.pendingBody.scope;
+    this.withRecovery(function () {
+      self.parseFunctionBody(decl);
+    });
+  } finally {
+    this._restoreState(state);
+  }
+  if ((decl.templateOf || decl.isInstantiatedDefinition) &&
+      this.sema.translationUnit.instantiations.indexOf(decl) === -1) {
+    this.sema.translationUnit.instantiations.push(decl);
   }
 };
 

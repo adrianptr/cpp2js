@@ -61,6 +61,9 @@ function Evaluator(sema) {
   this.sema = sema;
   this.reason = null;
   this._depth = 0;
+  // The parameters of the `constexpr` calls being evaluated, with their values.
+  this._arguments = null;
+  this._calls = 0;
 }
 
 Evaluator.prototype.fail = function (reason) {
@@ -106,6 +109,9 @@ Evaluator.prototype._evaluate = function (expr) {
       return expr.value === null ? this.fail('invalid sizeof') : I.fromNumber(expr.value);
     case 'DeclRefExpr':
       decl = expr.decl;
+      if (this._arguments && this._arguments.has(decl)) {
+        return truncate(this._arguments.get(decl), expr.type);
+      }
       if (decl.kind === 'EnumeratorDecl') {
         // Enumerator values are Int64 (D-049).
         return decl.value === null ? this.fail('enumerator value is not known yet') :
@@ -125,6 +131,10 @@ Evaluator.prototype._evaluate = function (expr) {
         'constant expression');
     case 'CastExpr':
       return this._cast(expr);
+    case 'CallExpr':
+      return this._call(expr);
+    case 'DefaultArgExpr':
+      return this.evaluate(expr.param.defaultArg);
     case 'UnaryExpr':
       return this._unary(expr);
     case 'BinaryExpr':
@@ -137,6 +147,58 @@ Evaluator.prototype._evaluate = function (expr) {
       return this.evaluate(I.isZero(operand) ? expr.otherwise : expr.then);
   }
   return this.fail('expression is not an integral constant expression');
+};
+
+/**
+ * A call of a `constexpr` function (C++11 7.1.5): its body is one `return` statement, evaluated
+ * with the parameters bound to the values of the arguments.
+ */
+Evaluator.prototype._call = function (expr) {
+  var fn = expr['function'];
+  var definition = fn;
+  var statement;
+  var values = [];
+  var saved = this._arguments;
+  var frame;
+  var i;
+  if (!fn || !fn.isConstexpr || (fn.isMethod && !fn.isStatic)) {
+    return this.fail('expression is not an integral constant expression');
+  }
+  // A later redeclaration may hold the body.
+  while (definition && !definition.body) {
+    definition = definition.definition;
+  }
+  if (!definition) {
+    definition = this.sema.instantiateNow(fn);
+  }
+  statement = definition && (definition.body.stmts || []).filter(function (s) {
+    return s.kind === 'ReturnStmt';
+  })[0];
+  if (!statement || !statement.value) {
+    return this.fail('constexpr function \'' + fn.name + '\' is used before its definition');
+  }
+  if (++this._calls > 100000) {
+    return this.fail('constexpr evaluation is too long');
+  }
+  for (i = 0; i < expr.args.length; i++) {
+    values.push(this.evaluate(expr.args[i]));
+    if (values[i] === null) {
+      return null;
+    }
+  }
+  frame = [];
+  definition.params.forEach(function (p, index) {
+    frame.push({ decl: p, value: values[index] });
+  });
+  this._arguments = {
+    has: function (decl) { return frame.some(function (e) { return e.decl === decl; }); },
+    get: function (decl) { return frame.filter(function (e) { return e.decl === decl; })[0].value; }
+  };
+  try {
+    return this.evaluate(statement.value);
+  } finally {
+    this._arguments = saved;
+  }
 };
 
 Evaluator.prototype._cast = function (expr) {
