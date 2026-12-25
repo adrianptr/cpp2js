@@ -2347,3 +2347,31 @@ To be asked through interactive polls (D-027).
   a syntax error in it shows up when the generated JavaScript is loaded.
 - **Reason**: owner choice; the cost of a JavaScript parser is not justified by the benefit.
 - **Effect**: the item leaves the roadmap count (130 items instead of 131); D-026 stays valid otherwise.
+
+### D-101 — Bundler: linking across units, emitting each entity once, exports
+
+- **Decision**: `src/bundler/link.js` runs between parsing and code generation (not with `--check`).
+  - *Entities*: functions and variables with a link key (qualified name + signature; the bare name with
+    C linkage). Templates, local entities and `extern "JS"` take no part.
+  - *Errors*: `multiple definition of 'f(int)'` (non-inline function or variable defined in two units, with
+    a note on the first), `undefined reference to 'f(int)'` (a function or variable that code uses with no
+    definition in any unit; at the first use per unit), and `conflicting types for 'f' with C linkage`
+    (D-068 across units; also a C name that is a function in one unit and a variable in another).
+  - *Naming*: a function name that has several signatures in the whole program is suffixed by signature in
+    every unit (so `int f(int)` declared in one unit and defined next to `f(double)` in another still link);
+    entities of internal linkage (`static`, anonymous namespace, namespace-scope `const`) that several units
+    declare under one name get a per-unit suffix (`$u0`, `$u1`).
+  - *Emission once*: `Lowering.once(key)` skips a class, method, function, static member or global that was
+    already emitted by an earlier unit (a shared header is lowered once; ES6 would otherwise redeclare the
+    class).
+  - *Exports (D-014)*: `extern "C"` functions and variables defined in the program are published by
+    `$exportValue` (functions) and `$exportVar` (variables, as live getter/setter properties) on `exports`
+    (Node.js default), on the global object (`globalThis`, else `window`, `self`, `global`; browser default),
+    or both (mixed default; `--exports`). Names are never touched by the minifier (they are string keys).
+- **Reason**: units are analysed with separate global namespaces, so the same entity exists as several
+  declaration objects; keys let the linker and the code generator treat them as one.
+- **Limits**: an anonymous namespace's members of the same name in two units share a JavaScript namespace
+  object name; inline functions declared but never defined are not diagnosed; the use scan covers the code of
+  the units, not the bodies of template instantiations.
+- **Discarded**: merging the units' ASTs (rewrites `previous` chains, high risk for the existing lowering);
+  a dedicated linker output format (the bundle is one IIFE, D-005).

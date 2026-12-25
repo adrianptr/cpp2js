@@ -23,11 +23,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 6   | Semantic analysis                       | In progress  | 16 / 18  |
 | 7   | Lowering and code generation            | Done         | 14 / 14  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
-| 9   | Bundler                                 | Not started  | 0 / 6    |
+| 9   | Bundler                                 | Done         | 6 / 6    |
 | 10  | Runtime, standard library, JS bindings  | Not started  | 0 / 15   |
 | 11  | Quality, documentation, release         | Not started  | 0 / 8    |
 
-**Overall: 98 / 130 items done.**
+**Overall: 104 / 130 items done.**
 
 ---
 
@@ -190,13 +190,14 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 
 ## Phase 9 — Bundler
 
-- [ ] Combine multiple translation units into one output file.
-- [ ] Link symbols across translation units (one definition rule checks, C-linkage names
-  declared with different types in different units, D-068).
-- [ ] Module wrapper of the bundle (IIFE).
-- [ ] Entry point: call `main()` and propagate its return code (D-011).
-- [ ] Export `extern "C"` symbols: `exports` on Node.js, global object in the browser (D-014).
-- [ ] Embed only the runtime helpers actually used.
+- [x] Combine multiple translation units into one output file (shared classes, inline functions and
+  templates emitted once, overloads and internal-linkage names agree across units) (D-101).
+- [x] Link symbols across translation units (one definition rule checks, C-linkage names
+  declared with different types in different units, D-068) (D-101).
+- [x] Module wrapper of the bundle (IIFE) (D-074).
+- [x] Entry point: call `main()` and propagate its return code (D-011).
+- [x] Export `extern "C"` symbols: `exports` on Node.js, global object in the browser (D-014, D-101).
+- [x] Embed only the runtime helpers actually used (D-074).
 
 ## Phase 10 — Runtime, standard library and JavaScript bindings
 

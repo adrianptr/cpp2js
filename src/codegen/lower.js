@@ -39,6 +39,9 @@ function Lowering(options) {
   this.target = options.target || 'es5';
   this.platform = options.platform || 'browser';
   this.names = new names.NameTable(options.globalNamespace, options.nameSeed);
+  this.names.link = options.link || null;
+  this.emitted = {};
+  this.exportList = [];
   this.globalNamespace = options.globalNamespace;
   // Runtime helpers used by the generated code (emitted once, D-074).
   this.helpers = {};
@@ -87,6 +90,73 @@ Lowering.prototype.seen = function (node, key) {
   }
   node[field] = this.pass;
   return false;
+};
+
+/**
+ * Whether `key` is seen for the first time: the same class, function or
+ * variable reaches the code generator once per translation unit that has it
+ * (a shared header), and is emitted once (D-101).
+ */
+Lowering.prototype.once = function (key) {
+  if (this.emitted[key]) {
+    return false;
+  }
+  this.emitted[key] = true;
+  return true;
+};
+
+/**
+ * The statements that publish the `extern "C"` functions and variables under
+ * their C names (D-014): on `exports`, on the global object, or on both.
+ *
+ * @param {string} mode `exports`, `global` or `both`.
+ * @returns {Array.<Object>}
+ */
+Lowering.prototype.exportStatements = function (mode) {
+  var self = this;
+  var out = [];
+  var targets = [];
+  var typeOf = function (name) { return J.unary('typeof', J.id(name)); };
+  var chain;
+  if (!this.exportList.length) {
+    return out;
+  }
+  if (mode !== 'global') {
+    out.push(J.varDecl('var', [{ name: '$x', init: J.conditional(
+      J.binary('!==', typeOf('exports'), J.literal('undefined')), J.id('exports'),
+      J.literal(null)) }]));
+    targets.push('$x');
+  }
+  if (mode !== 'exports') {
+    // `globalThis` is not part of ES5: the other global objects follow.
+    chain = ['window', 'self', 'global'].reduceRight(function (rest, name) {
+      return J.conditional(J.binary('!==', typeOf(name), J.literal('undefined')), J.id(name), rest);
+    }, J.literal(null));
+    out.push(J.varDecl('var', [{ name: '$g', init: J.conditional(
+      J.binary('!==', typeOf('globalThis'), J.literal('undefined')), J.id('globalThis'),
+      chain) }]));
+    targets.push('$g');
+  }
+  this.exportList.forEach(function (e) {
+    var ref;
+    var arg;
+    targets.forEach(function (t) {
+      if (e.isVariable) {
+        ref = self.variableRef(e.decl);
+        if (self.isBoxed(e.decl)) {
+          ref = J.member(ref, J.literal(0), true);
+        }
+        arg = J.id('$v');
+        out.push(J.exprStmt(J.call(J.id(self.helper('$exportVar')), [J.id(t), J.literal(e.name),
+          J.functionExpr(null, [], J.block([J.returnStmt(ref)])),
+          J.functionExpr(null, ['$v'], J.block([J.exprStmt(J.assign(ref, arg))]))])));
+      } else {
+        out.push(J.exprStmt(J.call(J.id(self.helper('$exportValue')), [J.id(t),
+          J.literal(e.name), e.ref])));
+      }
+    });
+  });
+  return out;
 };
 
 /** The keyword of local declarations. */
@@ -345,6 +415,10 @@ Lowering.prototype._functionDefinition = function (decl) {
     return;
   }
   fn = this._functionBody(decl);
+  if (!this.once('F:' + (require('../bundler/link').qualify(decl) || { name: '' }).name + '|' +
+      name)) {
+    return;
+  }
   if (this.names.isGlobal(decl.parent) && !decl.templateOf || (decl.templateOf &&
       this.names.isGlobal(decl.parent))) {
     this.functions.push(this.located(J.functionDecl(name, fn.params, fn.body), decl.range));
@@ -354,6 +428,9 @@ Lowering.prototype._functionDefinition = function (decl) {
   }
   if (decl.name === 'main' && this.names.isGlobal(decl.parent) && !decl.templateOf) {
     this.main = decl;
+  }
+  if (decl.linkage === 'C') {
+    this.exportList.push({ name: decl.name, ref: this.qualifiedRef(decl.parent, name) });
   }
 };
 
@@ -482,9 +559,16 @@ Lowering.prototype._globalVariable = function (decl) {
     return;
   }
   name = this.names.variableName(decl);
+  if (!this.once('V:' + (require('../bundler/link').qualify(decl) || { name: '' }).name + '|' +
+      name)) {
+    return;
+  }
   value = this.initialValue(decl);
   if (this.isBoxed(decl)) {
     value = J.array([value]);
+  }
+  if (decl.linkage === 'C') {
+    this.exportList.push({ name: decl.name, decl: decl, isVariable: true });
   }
   if (this.names.isGlobal(decl.parent)) {
     this.variables.push(J.varDecl('var', [{ name: name, init: value }]));

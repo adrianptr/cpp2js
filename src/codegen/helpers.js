@@ -8,7 +8,8 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: []
+  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
+  $exportValue: [], $exportVar: []
 };
 
 /** The source of the 64-bit integer library, without comments (D-083). */
@@ -159,6 +160,21 @@ var HELPERS = {
     '    } else {',
     '      a[i].$dtor();',
     '    }',
+    '  }',
+    '}'
+  ],
+  // `extern "C"` functions and variables as properties of the export targets (D-014, D-101).
+  $exportValue: [
+    'function $exportValue(t, n, v) {',
+    '  if (t) {',
+    '    t[n] = v;',
+    '  }',
+    '}'
+  ],
+  $exportVar: [
+    'function $exportVar(t, n, get, set) {',
+    '  if (t) {',
+    '    Object.defineProperty(t, n, { enumerable: true, configurable: true, get: get, set: set });',
     '  }',
     '}'
   ],

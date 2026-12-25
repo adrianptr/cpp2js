@@ -210,7 +210,8 @@ Lowering.prototype._record = function (rec) {
   var node;
   var virt;
   var union = null;
-  if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered')) {
+  if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered') ||
+      !this.once('R:' + this.names.recordName(rec))) {
     return;
   }
   base = primaryIndex(rec) >= 0 ? recordOf(rec.bases[primaryIndex(rec)].type) : null;
@@ -408,7 +409,8 @@ Lowering.prototype._staticDefinition = function (decl) {
   } else {
     inClass = !!(first.init && first.parent === decl.parent);
   }
-  if (inClass || this.seen(decl, 'emitted')) {
+  if (inClass || this.seen(decl, 'emitted') ||
+      !this.once('S:' + this.names.recordName(root.parent) + '.' + this.names.dataMemberName(root))) {
     return;
   }
   this.variables.push(this._defineStatic(root, this.recordRef(root.parent),
@@ -445,7 +447,11 @@ Lowering.prototype._addMethod = function (decl, params, body) {
   var target = decl.isStatic ? this.recordRef(rec) :
     J.member(this.recordRef(rec), 'prototype');
   var fn = J.functionExpr(null, params, body);
-  var classNode = this.target === 'es6' ? this._classNodeOf(rec) : null;
+  var classNode;
+  if (!this.once('M:' + this.names.recordName(rec) + (decl.isStatic ? '::' : '.') + name)) {
+    return;
+  }
+  classNode = this.target === 'es6' ? this._classNodeOf(rec) : null;
   var hidden = this.names.isHidden(decl) && decl.methodKind !== 'constructor' &&
     decl.methodKind !== 'destructor';
   if (classNode && !hidden) {

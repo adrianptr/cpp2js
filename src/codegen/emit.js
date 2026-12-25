@@ -15,6 +15,9 @@ var printer = require('./printer');
 var helpers = require('./helpers');
 var renameLocals = require('./minify-names').renameLocals;
 
+/** Where the `extern "C"` symbols go by default, per platform (D-014, D-015). */
+var DEFAULT_EXPORTS = { node: 'exports', browser: 'global', mixed: 'both' };
+
 /**
  * Statements that run `main()`: on Node.js its result becomes the exit
  * code of the process.
@@ -53,12 +56,14 @@ function entryPoint(main, platform, runExit) {
 function generate(units, options, diagnostics) {
   var shared = {};
   var lowering;
+  var exportStmts;
   // The first pass only discovers which variables have their address taken
   // and whether pointers to class objects may be cells; its output is dropped.
   new Lowering({
     diagnostics: { errorCount: 0, error: function () {} },
     target: options.target,
     platform: options.platform,
+    link: options.link,
     shared: shared
   }).lowerUnits(units);
   lowering = new Lowering({
@@ -66,6 +71,7 @@ function generate(units, options, diagnostics) {
     target: options.target,
     platform: options.platform,
     nameSeed: options.nameSeed,
+    link: options.link,
     shared: shared
   });
   var errors = diagnostics.errorCount;
@@ -79,10 +85,12 @@ function generate(units, options, diagnostics) {
   if (diagnostics.errorCount > errors) {
     return null;
   }
+  exportStmts = lowering.exportStatements(options.exports || DEFAULT_EXPORTS[options.platform] ||
+    'global');
   Object.keys(lowering.helpers).sort().forEach(function (name) {
     inner.push(J.rawStmt(helpers.helperLines(name)));
   });
-  inner = inner.concat(body, entryPoint(lowering.main, options.platform, !!lowering.helpers.$atexit));
+  inner = inner.concat(body, exportStmts, entryPoint(lowering.main, options.platform, !!lowering.helpers.$atexit));
   inner = J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]);
   if (options.minify) {
     renameLocals(inner);

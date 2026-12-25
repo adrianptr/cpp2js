@@ -222,7 +222,9 @@ NameTable.prototype.functionName = function (decl) {
       name += signatureSuffix(root.type);
     }
   } else {
-    name = isOverloaded(root) ? base + signatureSuffix(root.type) : base;
+    name = isOverloaded(root) || this._overloadedInProgram(root) ?
+      base + signatureSuffix(root.type) : base;
+    name += root.linkSuffix || '';
   }
   return this._store(root, name);
 };
@@ -360,7 +362,17 @@ NameTable.prototype._hiding = function (decl) {
 
 /** Name of a variable of namespace scope. */
 NameTable.prototype.variableName = function (decl) {
-  return escapeName(canonical(decl).name);
+  return escapeName(canonical(decl).name) + (canonical(decl).linkSuffix || '');
+};
+
+/** Whether the program (all the units) has several functions of this name (D-101). */
+NameTable.prototype._overloadedInProgram = function (decl) {
+  var q;
+  if (!this.link || decl.isMethod || decl.linkage === 'C') {
+    return false;
+  }
+  q = require('../bundler/link').qualify(decl);
+  return !!q && !!this.link.overloaded[q.name];
 };
 
 /** Whether other functions share the name of `decl` in its scope. */

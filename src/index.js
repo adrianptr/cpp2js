@@ -17,6 +17,7 @@ var Preprocessor = require('./preprocessor/preprocessor').Preprocessor;
 var Lexer = require('./lexer/lexer').Lexer;
 var Parser = require('./parser/parser').Parser;
 var emit = require('./codegen/emit');
+var linker = require('./bundler/link');
 var SourceMapBuilder = require('./sourcemap/source-map').SourceMapBuilder;
 var path = require('path');
 
@@ -60,6 +61,7 @@ function compile(options) {
   var files = [];
   var code;
   var map;
+  var program;
 
   try {
     compileUnits(options, diagnostics, readFile, sources, units);
@@ -73,7 +75,9 @@ function compile(options) {
   // `--check` stops after semantic analysis (D-021).
   if (!diagnostics.hasErrors() && !options.check) {
     map = options.sourceMap ? new SourceMapBuilder() : null;
-    code = generateSafely(units, options, diagnostics, map);
+    program = linkSafely(units, diagnostics);
+    code = program && !diagnostics.hasErrors() ? generateSafely(units, options, diagnostics, map,
+      program) : null;
     if (code !== null) {
       addOutputs(files, code, map, options);
     }
@@ -106,14 +110,28 @@ function addOutputs(files, code, map, options) {
   files.push({ path: options.output || null, contents: code });
 }
 
+/** Links the units; null when the error limit stops the compilation. */
+function linkSafely(units, diagnostics) {
+  try {
+    return linker.link(units.map(function (u) { return u.ast; }), diagnostics);
+  } catch (err) {
+    if (err instanceof DiagnosticBag.ErrorLimitReached) {
+      return null;
+    }
+    throw err;
+  }
+}
+
 /** Code generation, stopped by the error limit like the other phases. */
-function generateSafely(units, options, diagnostics, map) {
+function generateSafely(units, options, diagnostics, map, program) {
   try {
     return emit.generate(units.map(function (u) { return u.ast; }), {
       target: options.target || 'es5',
       platform: options.platform || 'browser',
       nameSeed: options.nameSeed,
       minify: !!options.minify,
+      exports: options.exports,
+      link: program,
       sourceMap: map
     }, diagnostics);
   } catch (err) {
