@@ -1191,3 +1191,25 @@ test('numbers half way are rounded to even in printf, streams and to_string (out
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('new with a braced initializer (output of g++)', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <string>\n' +
+    '#include <memory>\n' +
+    '#include <vector>\n' +
+    'struct S { int v; int w; };\n' +
+    'struct C { int a; C() : a(1) {} C(int x, int y) : a(x + y) {} };\n' +
+    'struct N { S s; std::string n; int k[2]; };\n' +
+    'int main() {\n' +
+    '  S *p = new S{1, 2}; int *q = new int{3}; int *z = new int{}; int *a = new int[3]{1, 2, 3}; int n = 4; int *b = new int[n]{5, 6};\n' +
+    '  C *c = new C{2, 3}; C *d = new C{}; C *e = new C[3]{ {4, 4} }; S *f = new S[2]{ {7, 8} }; N *g = new N{ {1, 1}, "hi", {9} };\n' +
+    '  std::string *s = new std::string{"abc"}; std::vector<int> *v = new std::vector<int>{1, 2, 3}; S *h = new S(); S *i = new S(*p);\n' +
+    '  std::unique_ptr<S> u(new S{3, 4});\n' +
+    '  printf("%d %d %d %d %d%d%d%d %d %d %d%d%d %d%d %d%s%d%d %s %d %d %d %d\\n", p->v + p->w, *q, *z, a[2], b[0], b[1], b[2], b[3], c->a, d->a,\n' +
+    '         e[0].a, e[1].a, e[2].a, f[0].w, f[1].v, g->s.v, g->n.c_str(), g->k[0], g->k[1], s->c_str(), (int)v->size(), h->v, i->w, u->w);\n' +
+    '  delete p; delete[] a; delete v;\n' +
+    '}\n';
+  var expected = '3 3 0 3 5600 5 1 811 80 1hi90 abc 3 0 2 4\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

@@ -929,11 +929,22 @@ Lowering.prototype._constructExpr = function (e) {
 };
 
 Lowering.prototype._newExpr = function (e) {
-  if (!e.arraySize && recordOfType(e.allocatedType) && e.args.length &&
-      e.args[0].kind === 'ConstructExpr') {
+  var self = this;
+  var array;
+  var temp;
+  if (!e.arraySize && recordOfType(e.allocatedType) && e.args.length) {
+    // A constructor call, or the initializer list of an aggregate.
     return this.ptrObject(this.expr(e.args[0]));
   }
-  return this.newNonClass(e);
+  if (!e.elements || !e.elements.length) {
+    return this.newNonClass(e);
+  }
+  // `new T[n]{a, b}`: the array with its default values, then the listed elements.
+  array = this.newNonClass(e);
+  temp = J.id(this.newTemp());
+  return J.sequence([J.assign(temp, array)].concat(e.elements.map(function (value, i) {
+    return self.ptrCall(temp, 'put', [J.literal(i), self.expr(value)]);
+  }), [temp]));
 };
 
 Lowering.prototype._deleteExpr = function (e) {

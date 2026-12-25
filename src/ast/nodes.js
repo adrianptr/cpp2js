@@ -100,7 +100,7 @@ var NODE_KINDS = {
     'valueCategory'] },
   ConstructExpr: { children: ['args'], props: ['constructorDecl', 'type', 'valueCategory',
     'isListInit', 'isArrayElement'] },
-  NewExpr: { children: ['arraySize', 'args'], props: ['allocatedType', 'constructorDecl',
+  NewExpr: { children: ['elements', 'arraySize', 'args'], props: ['allocatedType', 'constructorDecl',
     'type', 'valueCategory', 'initStyle'] },
   DeleteExpr: { children: ['operand'], props: ['isArray', 'type', 'valueCategory'] },
   UnaryExpr: { children: ['operand'], props: ['operator', 'isPostfix', 'function',

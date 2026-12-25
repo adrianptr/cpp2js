@@ -1513,6 +1513,9 @@ Sema.prototype.actOnNew = function (allocated, arraySize, args, style, range) {
     this.error('allocation of incomplete type ' + this.quote(element), range);
     return null;
   }
+  if (arraySize && style === 'list' && args.length) {
+    return this._newArrayList(allocated, size, args, type, range);
+  }
   if (T.isRecord(element)) {
     if ((arraySize || T.isArray(allocated)) && args && args.length) {
       this.error('array \'new\' cannot have initialization arguments', range);
@@ -1545,6 +1548,32 @@ Sema.prototype.actOnNew = function (allocated, arraySize, args, style, range) {
   }
   return this._expr('NewExpr', range, { allocatedType: allocated, arraySize: size,
     args: args || [], initStyle: style }, type, 'prvalue');
+};
+
+/** `new T[n]{a, b}`: the listed elements initialize the first ones, the others are value-initialized. */
+Sema.prototype._newArrayList = function (element, size, args, type, range) {
+  var count = this.evaluateConstant(size);
+  var values = [];
+  var rest = [];
+  var i;
+  if (count !== null && count < args.length) {
+    this.error('excess elements in array initializer', args[0].range);
+    return null;
+  }
+  for (i = 0; i < args.length; i++) {
+    values.push(this.convertTo(args[i], element.unqualified, 'variable', true));
+    if (!values[i]) {
+      return null;
+    }
+  }
+  if (T.isRecord(element)) {
+    rest.push(this.construct(element.unqualified, [], 'default', range));
+    if (!rest[0]) {
+      return null;
+    }
+  }
+  return this._expr('NewExpr', range, { allocatedType: element, arraySize: size, args: rest,
+    elements: values, initStyle: 'list' }, type, 'prvalue');
 };
 
 Sema.prototype.actOnDelete = function (operand, isArray, range) {

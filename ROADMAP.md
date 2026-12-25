@@ -173,7 +173,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Virtual base classes: one shared subobject per complete object (D-091).
 - [x] Pointers to members: data and functions, `.*` and `->*`, conversions to derived classes (D-092).
 - [x] `friend` functions defined inside their class are generated.
-- [ ] Braced `new`: `new S{1, 2}`, `new int{3}`, `new int[3]{1, 2, 3}`.
+- [x] Braced `new`: `new S{1, 2}`, `new int{3}`, `new int[3]{1, 2, 3}`.
 - [ ] Pointers to overloaded member functions, to members of anonymous unions, and to members of
   template-ids (`X<int>::*`); deduction of member pointer types in templates.
 - [x] Destructors of objects declared in `for`/condition/`case` (D-094).
