@@ -16,6 +16,7 @@ var T = require('./types');
 var I = require('../util/int64');
 var ScopeKind = require('./scope').ScopeKind;
 var constant = require('./constant');
+var conv = require('./conversions');
 var Sema = require('./sema').Sema;
 
 /**
@@ -202,7 +203,16 @@ Sema.prototype.actOnContinue = function (range) {
  * @returns {?Object} The converted condition.
  */
 Sema.prototype.actOnSwitchCondition = function (expr, range) {
-  var operand = this.rvalue(expr);
+  var user;
+  var operand;
+  if (expr && T.isRecord(expr.type)) {
+    // A class with a conversion function to an integral type (C++11 6.4.2/2).
+    user = this.userConversion(expr, this.types.builtin('int'), true);
+    if (user) {
+      expr = conv.applyConversion(this, expr, user);
+    }
+  }
+  operand = this.rvalue(expr);
   if (!operand) {
     return null;
   }

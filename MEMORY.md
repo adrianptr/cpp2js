@@ -2261,3 +2261,14 @@ To be asked through interactive polls (D-027).
 - **Reason**: the old rule always chose the declaration, so `D(2);` failed or produced wrong code.
 - **Discarded**: full tentative parsing with backtracking (heavier, and the lookahead rule is enough for
   the cases that cannot be declarations).
+
+### D-094 — Destructors of objects declared in conditions, `for` headers and cases
+
+- **Decision**: `Lowering._guard` wraps the code that follows such a declaration in `try`/`finally`:
+  per execution for `if`/`switch` condition variables, per iteration for `while`/`for` condition variables,
+  around the whole loop for `for` init-declarations (reverse order), and to the end of a `case` for
+  objects declared directly in it. `switch` also accepts a class operand with a conversion function to an
+  integral type (C++11 6.4.2).
+- **Reason**: these objects were constructed but never destroyed (gap noted in D-089 and earlier).
+- **Discarded**: destroying case-level objects at the end of the whole `switch` (it could destroy objects
+  that were never constructed when a later label is jumped to).

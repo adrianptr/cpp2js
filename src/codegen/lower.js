@@ -750,6 +750,15 @@ Lowering.prototype._staticLocal = function (d, out) {
   out.push(J.ifStmt(J.unary('!', J.id(flag)), J.block(guarded)));
 };
 
+/**
+ * Wraps `stmts` in `try`/`finally` when the declarations `decls` (already
+ * emitted before) hold objects with destructors.
+ */
+Lowering.prototype._guard = function (decls, stmts) {
+  var dtors = this.localDestructors({ kind: 'DeclStmt', decls: decls });
+  return dtors.length ? [J.tryFinally(J.block(stmts), J.block(dtors))] : stmts;
+};
+
 /** A variable declared in a condition, as a declaration statement. */
 Lowering.prototype._conditionVariable = function (decl) {
   var out = [];
@@ -765,7 +774,7 @@ Lowering.prototype._if = function (s, out) {
   stmt = J.ifStmt(test, J.block(this._loopBody(s.then)),
     s.otherwise ? this._else(s.otherwise) : null);
   if (pre.length) {
-    out.push(J.block(pre.concat([stmt])));
+    out.push(J.block(pre.concat(this._guard([s.conditionVar], [stmt]))));
   } else {
     out.push(stmt);
   }
@@ -790,8 +799,9 @@ Lowering.prototype._while = function (s, out) {
     return;
   }
   body = this._conditionVariable(s.conditionVar);
-  body.push(J.ifStmt(this.not(this.condition(s.condition)), J.breakStmt()));
-  out.push(J.forStmt(null, null, null, J.block(body.concat(this._loopBody(s.body)))));
+  out.push(J.forStmt(null, null, null, J.block(body.concat(this._guard([s.conditionVar],
+    [J.ifStmt(this.not(this.condition(s.condition)), J.breakStmt())]
+      .concat(this._loopBody(s.body)))))));
 };
 
 Lowering.prototype._for = function (s, out) {
@@ -799,10 +809,13 @@ Lowering.prototype._for = function (s, out) {
   var pre = [];
   var body;
   var test;
+  var guarded = null;
   var self = this;
   if (s.init && s.init.kind === 'DeclStmt') {
     s.init.decls.forEach(function (d) { self._localDeclaration(d, pre); });
-    if (pre.length === 1) {
+    if (this.localDestructors(s.init).length) {
+      guarded = s.init.decls;
+    } else if (pre.length === 1) {
       init = pre[0];
       pre = [];
     } else if (pre.length > 1) {
@@ -816,14 +829,15 @@ Lowering.prototype._for = function (s, out) {
   }
   body = this._loopBody(s.body);
   if (s.conditionVar) {
-    body = this._conditionVariable(s.conditionVar).concat([
-      J.ifStmt(this.not(this.expr(s.condition)), J.breakStmt())], body);
+    body = this._conditionVariable(s.conditionVar).concat(this._guard([s.conditionVar], [
+      J.ifStmt(this.not(this.expr(s.condition)), J.breakStmt())].concat(body)));
     test = null;
   } else {
     test = s.condition ? this.expr(s.condition) : null;
   }
-  out.push(J.forStmt(init, test, s.increment ? this.exprForEffect(s.increment) : null,
-    J.block(body)));
+  init = J.forStmt(init, test, s.increment ? this.exprForEffect(s.increment) : null,
+    J.block(body));
+  out.push(guarded ? J.block(pre.concat(this._guard(guarded, [init]))) : init);
 };
 
 /**
@@ -856,6 +870,7 @@ Lowering.prototype._switch = function (s, out) {
   var discriminant = this.isWide(s.condition.type) ? this.unsupportedValue('switch on a 64-bit integer', s.range) : this.expr(s.condition);
   var body = s.body && s.body.kind === 'CompoundStmt' ? s.body.stmts : [s.body];
   var signed = !T.isUnsigned(s.condition.type);
+  var stmt;
 
   function label(stmt) {
     while (stmt && (stmt.kind === 'CaseStmt' || stmt.kind === 'DefaultStmt')) {
@@ -880,12 +895,20 @@ Lowering.prototype._switch = function (s, out) {
       }
       return;
     }
-    self.stmt(stmt, current.consequent);
+    if (!current.raw) {
+      current.raw = [];
+    }
+    current.raw.push(stmt);
   });
+  // A case that declares objects with destructors destroys them at its end.
+  cases.forEach(function (c) {
+    c.consequent = c.raw ? self.stmtList(c.raw) : [];
+  });
+  stmt = J.switchStmt(discriminant, cases);
   if (pre.length) {
-    out.push(J.block(pre.concat([J.switchStmt(discriminant, cases)])));
+    out.push(J.block(pre.concat(this._guard(s.conditionVar ? [s.conditionVar] : [], [stmt]))));
   } else {
-    out.push(J.switchStmt(discriminant, cases));
+    out.push(stmt);
   }
 };
 

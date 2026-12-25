@@ -988,3 +988,29 @@ test('pointers to members: diagnostics', function () {
   assert.deepEqual(errors('struct A { int a; }; struct B : A {};\nint main() { int A::*p = &A::a; int B::*q = p; int A::*r = q; return 0; }'),
     ['cannot initialize a variable of type \'int A::*\' with an lvalue of type \'int B::*\'']);
 });
+
+test('objects declared in conditions, for headers and cases are destroyed (as g++)', function () {
+  var body =
+    'struct D { int id; D(int i) : id(i) { out(id); } ~D() { out(-id); } operator bool() const { return id > 0; } };\n' +
+    'int f(int k) {\n' +
+    '  switch (D d = D(k)) { default: break; }\n' +
+    '  return 0;\n' +
+    '}\n' +
+    'int g(int k) {\n' +
+    '  switch (k) { case 1: { D a(50); out(1); break; } case 2: D b(60); out(2); }\n' +
+    '  return 0;\n' +
+    '}\n' +
+    'int main() {\n' +
+    '  if (D d = D(1)) { out(10); } else { out(11); }\n' +
+    '  if (D d = D(0)) { out(12); } else { out(13); }\n' +
+    '  int n = 0;\n' +
+    '  while (D w = D(3 - n)) { out(20); if (++n == 2) break; }\n' +
+    '  for (D i(5), j(6); n < 3; n++) { out(30); if (n == 2) continue; }\n' +
+    '  for (int q = 0; D c = D(7 - q); q++) { out(40); if (q == 1) break; }\n' +
+    '  f(8); g(1); g(2);\n' +
+    '  return 0;\n' +
+    '}\n' +
+    '';
+  assert.equal(runLogged(body, 'es5').log, '1 10 -1 0 13 0 3 20 -3 2 20 -2 5 6 30 -6 -5 7 40 -7 6 40 -6 8 -8 50 1 -50 60 2 -60');
+  assert.equal(runLogged(body, 'es6').log, '1 10 -1 0 13 0 3 20 -3 2 20 -2 5 6 30 -6 -5 7 40 -7 6 40 -6 8 -8 50 1 -50 60 2 -60');
+});
