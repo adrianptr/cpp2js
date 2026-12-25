@@ -1,0 +1,119 @@
+// <thread> for cpp2js: cooperative threads (D-126). Every thread runs on the one JavaScript flow and keeps it until it
+// blocks: `join`, a locked mutex, a condition variable, `yield` or a sleep. A loop that only reads a variable never
+// gives the other threads their turn.
+#pragma once
+#include <cstddef>
+#include <chrono>
+#include <exception>
+#include <functional>
+#include <ostream>
+#include <stdexcept>
+
+extern "JS" {
+void __cpp2js_park(double ms);
+void __cpp2js_wake();
+void __cpp2js_deadline(double ms);
+}
+
+namespace std {
+
+struct __thread_task {
+  virtual ~__thread_task() {}
+  virtual void run() = 0;
+};
+template<class F> struct __thread_body : __thread_task {
+  F f;
+  __thread_body(const F &g) : f(g) {}
+  virtual void run() { f(); }
+};
+inline void __thread_start(__thread_task *task) {
+  try {
+    task->run();
+  } catch (...) {
+    terminate();
+  }
+  delete task;
+}
+
+// A member function and the call on an object: `std::thread(&C::run, &object, args...)`.
+template<class M> struct __thread_method {
+  M f;
+  __thread_method(M g) : f(g) {}
+  template<class C, class... A> void operator()(C *object, A &&... a) { (object->*f)(a...); }
+};
+// What `bind` can call: a pointer to member function is wrapped, everything else is itself.
+template<class F> inline F __callable(F f) { return f; }
+template<class R, class C> inline __thread_method<R (C::*)()> __callable(R (C::*f)()) {
+  return __thread_method<R (C::*)()>(f);
+}
+template<class R, class C, class P1> inline __thread_method<R (C::*)(P1)> __callable(R (C::*f)(P1)) {
+  return __thread_method<R (C::*)(P1)>(f);
+}
+template<class R, class C, class P1, class P2> inline __thread_method<R (C::*)(P1, P2)> __callable(R (C::*f)(P1, P2)) {
+  return __thread_method<R (C::*)(P1, P2)>(f);
+}
+
+class thread {
+  int __handle;
+
+  template<class F> void __start(const F &f) {
+    __thread_task *task = new __thread_body<F>(f);
+    void (*start)(__thread_task *) = &__thread_start;
+    __handle = __js__<int>("__cpp2js_spawn(%0, %1)" : (reinterpret_cast<void *>(start)), (task));
+    // The new thread gets its turn here: it runs until it blocks.
+    __cpp2js_park(-1);
+  }
+
+public:
+  class id {
+  public:
+    int __value;
+    id(int v = 0) : __value(v) {}
+    bool operator==(const id &o) const { return __value == o.__value; }
+    bool operator!=(const id &o) const { return __value != o.__value; }
+    bool operator<(const id &o) const { return __value < o.__value; }
+  };
+
+  thread() : __handle(0) {}
+  thread(const thread &) = delete;
+  thread(thread &&o) : __handle(o.__handle) { o.__handle = 0; }
+  template<class F> explicit thread(F f) : __handle(0) { __start(f); }
+  template<class F, class A, class... R> thread(F f, A a, R... r) : __handle(0) { __start(bind(__callable(f), a, r...)); }
+  ~thread() { if (joinable()) { terminate(); } }
+  thread &operator=(thread &&o) {
+    if (joinable()) { terminate(); }
+    __handle = o.__handle;
+    o.__handle = 0;
+    return *this;
+  }
+
+  bool joinable() const { return __handle != 0; }
+  id get_id() const { return id(__handle); }
+  void join() {
+    if (!joinable()) { throw invalid_argument("thread::join: Invalid argument"); }
+    while (!__js__<bool>("__cpp2js_done(%0)" : (__handle))) { __cpp2js_park(0); }
+    __handle = 0;
+  }
+  void detach() {
+    if (!joinable()) { throw invalid_argument("thread::detach: Invalid argument"); }
+    __handle = 0;
+  }
+  void swap(thread &o) { int t = __handle; __handle = o.__handle; o.__handle = t; }
+  static unsigned int hardware_concurrency() { return 1; }
+};
+
+inline ostream &operator<<(ostream &os, const thread::id &i) { os << i.__value; return os; }
+
+namespace this_thread {
+inline thread::id get_id() { return thread::id(__js__<int>("__cpp2js_current()")); }
+inline void yield() { __cpp2js_park(-1); }
+template<class Rep, class Period> inline void sleep_for(const chrono::duration<Rep, Period> &d) {
+  double ms = chrono::duration_cast<chrono::duration<double, milli> >(d).count();
+  __cpp2js_park(ms > 0 ? ms : -1);
+}
+template<class Clock, class Duration> inline void sleep_until(const chrono::time_point<Clock, Duration> &t) {
+  sleep_for(t - Clock::now());
+}
+}  // namespace this_thread
+
+}  // namespace std

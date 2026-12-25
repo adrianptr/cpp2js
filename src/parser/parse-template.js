@@ -521,29 +521,42 @@ Parser.prototype._functionTemplateName = function () {
   var depth = 0;
   var tok;
   var prev = null;
+  // `W<R (C::*)(P)> f(...)`: parentheses inside template arguments are not the parameter list.
+  var angle = 0;
   for (;;) {
     tok = this.peek(i);
+    if (tok.kind === TokenKind.PUNCT && depth === 0) {
+      if (tok.value === '<' && prev && prev.kind === TokenKind.IDENTIFIER) {
+        angle++;
+      } else if (angle > 0 && tok.value === '>') {
+        angle--;
+      } else if (angle > 0 && tok.value === '>>') {
+        angle = Math.max(angle - 2, 0);
+      }
+    }
     if (tok.kind === TokenKind.EOF || (depth === 0 && tok.kind === TokenKind.PUNCT &&
         (tok.value === ';' || tok.value === '{'))) {
       this.fail('expected a function or class after template parameter list');
     }
-    if (tok.kind === TokenKind.PUNCT && tok.value === '(') {
+    if (tok.kind === TokenKind.PUNCT && tok.value === '(' && angle === 0) {
       if (depth === 0 && prev && prev.kind === TokenKind.IDENTIFIER) {
         this._templateNameOffset = i - 1;
         return prev;
       }
       if (depth === 0 && prev && prev.kind === TokenKind.KEYWORD &&
           prev.value === 'operator') {
+        this._templateNameOffset = i - 1;
         return { value: 'operator()', kind: TokenKind.IDENTIFIER, source: prev.source,
           start: prev.start, end: prev.end, expansion: prev.expansion };
       }
       if (depth === 0 && prev && prev.kind === TokenKind.PUNCT && this.isKeyword('operator',
           i - 2)) {
+        this._templateNameOffset = i - 2;
         return { value: 'operator' + prev.value, kind: TokenKind.IDENTIFIER,
           source: prev.source, start: prev.start, end: prev.end, expansion: prev.expansion };
       }
       depth++;
-    } else if (tok.kind === TokenKind.PUNCT && tok.value === ')') {
+    } else if (tok.kind === TokenKind.PUNCT && tok.value === ')' && angle === 0) {
       depth--;
     }
     prev = tok;

@@ -383,6 +383,8 @@ Sema.prototype.isDependentType = function (type) {
       return this.isDependentType(type.referee);
     case T.TypeKind.ARRAY:
       return typeof type.size === 'string' || this.isDependentType(type.element);
+    case T.TypeKind.MEMBER_POINTER:
+      return this.isDependentType(this._classOf(type)) || this.isDependentType(type.pointee);
     case T.TypeKind.FUNCTION:
       return this.isDependentType(type.returnType) || type.params.some(function (p) {
         return self.isDependentType(p);
@@ -530,6 +532,11 @@ Sema.prototype._deduceArgument = function (param, arg, deduced) {
 };
 
 /** Whether a type contains a deducible template parameter. */
+Sema.prototype._classOf = function (memberPointer) {
+  var cls = memberPointer.cls;
+  return cls.decl ? cls : this.types.record(cls);
+};
+
 Sema.prototype._containsPlaceholder = function (type) {
   var self = this;
   if (!type) {
@@ -546,6 +553,9 @@ Sema.prototype._containsPlaceholder = function (type) {
   }
   if (T.isArray(type)) {
     return typeof type.size === 'string' || this._containsPlaceholder(type.element);
+  }
+  if (T.isMemberPointer(type)) {
+    return this._containsPlaceholder(this._classOf(type)) || this._containsPlaceholder(type.pointee);
   }
   if (T.isFunction(type)) {
     return this._containsPlaceholder(type.returnType) || type.params.some(function (p) {
@@ -636,6 +646,13 @@ Sema.prototype._match = function (P, A, deduced) {
       deduced[index] = deduced[index] || size;
     }
     return this._match(P.element, A.element, deduced, false);
+  }
+  if (T.isMemberPointer(P)) {
+    if (!T.isMemberPointer(A)) {
+      return 'could not match ' + this.quote(P) + ' against ' + this.quote(A);
+    }
+    return this._match(this._classOf(P), this._classOf(A), deduced, false) ||
+      this._match(P.pointee, A.pointee, deduced, false);
   }
   if (T.isFunction(P)) {
     if (!T.isFunction(A) || A.params.length !== P.params.length) {

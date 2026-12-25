@@ -15,6 +15,8 @@ var printer = require('./printer');
 var helpers = require('./helpers');
 var renameLocals = require('./minify-names').renameLocals;
 var shaker = require('./shake');
+var coroutines = require('./coroutines');
+var threadsRuntime = require('./threads-runtime');
 
 /** Names declared at the top level of a statement (functions, classes, variables). */
 function declaredNames(stmt) {
@@ -153,12 +155,22 @@ function program(lowering, body, exportStmts, options) {
   }
   result.commit();
   if (std) {
+    if (coroutines.needsCoroutines(result.body)) {
+      lowering.diagnostics.error('threads need the embedded standard library (--embed-std)');
+    }
     return linkedPrelude(std, needed, result, exportStmts, entry, options).concat(result.body,
       exportStmts, entry);
   }
   Object.keys(needed).sort().forEach(function (name) {
     out.push(J.rawStmt(helpers.helperLines(name)));
   });
+  if (coroutines.needsCoroutines(result.body)) {
+    if (exportStmts.length) {
+      lowering.diagnostics.error('a program with threads cannot export functions');
+    }
+    result.body = coroutines.transform(result.body, entry, options.target);
+    out.push(threadsRuntime.statement(needed, options.target));
+  }
   return out.concat(result.body, exportStmts, entry);
 }
 
@@ -327,6 +339,9 @@ function generate(units, options, diagnostics) {
   exportStmts = lowering.exportStatements(options.exports || DEFAULT_EXPORTS[options.platform] ||
     'global');
   inner = inner.concat(program(lowering, body, exportStmts, options));
+  if (diagnostics.errorCount > errors) {
+    return null;
+  }
   return finish(J.program([J.exprStmt(J.call(J.functionExpr(null, [], J.block(inner)), []))]),
     options);
 }

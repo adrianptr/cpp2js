@@ -107,6 +107,8 @@ function encodeType(type) {
     case T.TypeKind.FUNCTION:
       return 'fn_' + encodeType(t.returnType) + '_of' + (t.params.length ? '_' +
         t.params.map(encodeType).join('_') : '_void') + (t.variadic ? '_etc' : '');
+    case T.TypeKind.MEMBER_POINTER:
+      return prefix + 'mp_' + encodeType(t.cls) + '_' + encodeType(t.pointee);
     default:
       return prefix + sanitize(t.decl.qualifiedName || t.decl.name || 'anon');
   }

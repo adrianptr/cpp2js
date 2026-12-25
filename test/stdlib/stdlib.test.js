@@ -484,3 +484,34 @@ test('front end: using-declarations, qualified templates in default arguments, S
     'template<class U, class V> int get(V &) { return sizeof(U); } }\n' +
     'int main() { int x = 0; return n::get<int>(x) * 10 + n::get<3>(x); }'), 43);
 });
+
+test('<thread>, <mutex>, <condition_variable>: cooperative threads on both targets, also minified (as g++)', function () {
+  sameAsGpp('threads');
+  var text = fs.readFileSync(__dirname + '/cases/threads.cpp', 'utf8');
+  var expected = fs.readFileSync(__dirname + '/cases/threads.out', 'utf8');
+  assert.equal(exec(text, 'es5', { minify: true }).out, expected);
+  assert.equal(exec(text, 'es6', { minify: true }).out, expected);
+});
+
+// Every construct the ES5 state machine rewrites is exercised by forcing the other cases to run as threads.
+test('the other library cases give the same output when the program is rewritten for threads', function () {
+  ['arith', 'memory', 'memory-model', 'variant', 'regex'].forEach(function (name) {
+    var dir = __dirname + '/cases/';
+    var text = '#include <thread>\n' + fs.readFileSync(dir + name + '.cpp', 'utf8').replace(
+      /(int main\s*\([^)]*\)\s*\{)/, '$1 std::this_thread::yield();');
+    var expected = fs.readFileSync(dir + name + '.out', 'utf8');
+    ['es5', 'es6'].forEach(function (target) {
+      var r = exec(text, target);
+      assert.ok(/\$sched/.test(r.js), name + ' is not rewritten');
+      assert.equal(r.out, expected, name + ' ' + target);
+    });
+  });
+});
+
+test('threads: a deadlock is reported with status 134; a separate standard library is refused', function () {
+  var program = '#include <mutex>\nint main() { std::mutex m; m.lock(); m.lock(); return 0; }\n';
+  assert.equal(code(program), 134);
+  var refused = build(program, 'es5', { stdOut: 'std.js' });
+  assert.ok(!refused.success);
+  assert.ok(/threads need the embedded standard library/.test(report(refused)));
+});

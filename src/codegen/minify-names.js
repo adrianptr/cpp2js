@@ -205,6 +205,7 @@ function walk(node, scope) {
       return;
     case 'UnaryExpression':
     case 'UpdateExpression':
+    case 'YieldExpression':
       walk(node.argument, scope);
       return;
     case 'ConditionalExpression':

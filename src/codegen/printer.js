@@ -33,6 +33,7 @@ function precedenceOf(expr) {
   switch (expr.type) {
     case 'SequenceExpression':
       return PREC.SEQUENCE;
+    case 'YieldExpression':
     case 'AssignmentExpression':
     case 'FunctionExpression':
     case 'ArrowFunctionExpression':
@@ -236,6 +237,8 @@ Printer.prototype._expr = function (e) {
       return String(e.value);
     case 'ThisExpression':
       return 'this';
+    case 'YieldExpression':
+      return (e.delegate ? 'yield* ' : 'yield ') + this.expr(e.argument, PREC.ASSIGN);
     case 'Raw':
       return e.code;
     case 'BinaryExpression':
@@ -291,8 +294,8 @@ Printer.prototype._expr = function (e) {
           quoteString(prop.key)) + ':' + self.sp + self.expr(prop.value, PREC.ASSIGN);
       }).join(this.comma) + this.sp + '}';
     case 'FunctionExpression':
-      return this._functionText(e.id ? 'function ' + e.id.name : (this.min ? 'function' :
-        'function '), e.params, e.body);
+      return this._functionText((e.generator ? 'function* ' : 'function ') + (e.id ? e.id.name : ''),
+        e.params, e.body).replace(/^function (?=\()/, this.min ? 'function' : 'function ');
     case 'ArrowFunctionExpression':
       return this._functionText('', e.params, e.body, true);
     case 'ClassExpression':
@@ -369,7 +372,7 @@ Printer.prototype._classText = function (e) {
   var i;
   e.members.forEach(function (m) {
     inner.markLoc(m);
-    inner.line(inner._functionText((m.isStatic ? 'static ' : '') + m.key, m.params, m.body));
+    inner.line(inner._functionText((m.isStatic ? 'static ' : '') + (m.generator ? '*' : '') + m.key, m.params, m.body));
   });
   for (i = 0; !this.min && i < this.level; i++) {
     pad += this.indentUnit;
@@ -432,7 +435,7 @@ Printer.prototype._stmt = function (s) {
       this.line(this._classText(s));
       return;
     case 'FunctionDeclaration':
-      this.line(this._functionText('function ' + s.id.name, s.params, s.body));
+      this.line(this._functionText((s.generator ? 'function* ' : 'function ') + s.id.name, s.params, s.body));
       return;
     case 'ReturnStatement':
       this.line(s.argument ? 'return ' + this.expr(s.argument, 0) + ';' : 'return;');

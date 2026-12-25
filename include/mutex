@@ -1,0 +1,113 @@
+// <mutex> for cpp2js: locks for the cooperative threads of <thread> (D-126).
+#pragma once
+#include <stdexcept>
+#include <thread>
+
+namespace std {
+
+class mutex {
+  bool __held;
+public:
+  mutex() : __held(false) {}
+  mutex(const mutex &) = delete;
+  void lock() {
+    while (__held) { __cpp2js_park(0); }
+    __held = true;
+  }
+  bool try_lock() {
+    if (__held) { return false; }
+    __held = true;
+    return true;
+  }
+  void unlock() {
+    __held = false;
+    __cpp2js_wake();
+  }
+};
+
+class recursive_mutex {
+  int __owner, __count;
+public:
+  recursive_mutex() : __owner(0), __count(0) {}
+  recursive_mutex(const recursive_mutex &) = delete;
+  void lock() {
+    while (!try_lock()) { __cpp2js_park(0); }
+  }
+  bool try_lock() {
+    int self = this_thread::get_id().__value;
+    if (__count && __owner != self) { return false; }
+    __owner = self;
+    __count++;
+    return true;
+  }
+  void unlock() {
+    if (--__count == 0) { __cpp2js_wake(); }
+  }
+};
+
+struct defer_lock_t {};
+struct try_to_lock_t {};
+struct adopt_lock_t {};
+static const defer_lock_t defer_lock = defer_lock_t();
+static const try_to_lock_t try_to_lock = try_to_lock_t();
+static const adopt_lock_t adopt_lock = adopt_lock_t();
+
+template<class M> class lock_guard {
+  M &m;
+public:
+  typedef M mutex_type;
+  explicit lock_guard(M &x) : m(x) { m.lock(); }
+  lock_guard(M &x, adopt_lock_t) : m(x) {}
+  lock_guard(const lock_guard &) = delete;
+  ~lock_guard() { m.unlock(); }
+};
+
+template<class M> class unique_lock {
+  M *m;
+  bool owns;
+public:
+  typedef M mutex_type;
+  unique_lock() : m(0), owns(false) {}
+  explicit unique_lock(M &x) : m(&x), owns(false) { lock(); }
+  unique_lock(M &x, defer_lock_t) : m(&x), owns(false) {}
+  unique_lock(M &x, try_to_lock_t) : m(&x), owns(x.try_lock()) {}
+  unique_lock(M &x, adopt_lock_t) : m(&x), owns(true) {}
+  unique_lock(const unique_lock &) = delete;
+  unique_lock(unique_lock &&o) : m(o.m), owns(o.owns) { o.m = 0; o.owns = false; }
+  ~unique_lock() { if (owns) { m->unlock(); } }
+  void lock() {
+    if (!m || owns) { throw logic_error("unique_lock::lock"); }
+    m->lock();
+    owns = true;
+  }
+  bool try_lock() { owns = m->try_lock(); return owns; }
+  void unlock() {
+    if (!owns) { throw logic_error("unique_lock::unlock"); }
+    m->unlock();
+    owns = false;
+  }
+  bool owns_lock() const { return owns; }
+  explicit operator bool() const { return owns; }
+  M *mutex() const { return m; }
+};
+
+struct once_flag {
+  int __state;
+  once_flag() : __state(0) {}
+};
+template<class F> inline void call_once(once_flag &flag, F f) {
+  while (flag.__state == 1) { __cpp2js_park(0); }
+  if (flag.__state == 2) { return; }
+  flag.__state = 1;
+  try {
+    f();
+  } catch (...) {
+    flag.__state = 0;
+    __cpp2js_wake();
+    throw;
+  }
+  flag.__state = 2;
+  __cpp2js_wake();
+}
+
+}  // namespace std

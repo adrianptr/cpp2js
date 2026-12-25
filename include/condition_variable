@@ -1,0 +1,69 @@
+// <condition_variable> for cpp2js: waiting and notification between the cooperative threads (D-126).
+#pragma once
+#include <mutex>
+#include <vector>
+
+namespace std {
+
+enum class cv_status { no_timeout, timeout };
+
+class condition_variable {
+  struct __waiter {
+    bool signalled;
+    __waiter() : signalled(false) {}
+  };
+  vector<__waiter *> waiting;
+  bool __remove(__waiter *w) {
+    for (unsigned int i = 0; i < waiting.size(); i++) {
+      if (waiting[i] == w) { waiting.erase(waiting.begin() + i); return true; }
+    }
+    return false;
+  }
+  // Waits for a notification until time `limit` (milliseconds; 0: no limit).
+  template<class L> cv_status __wait(L &lock, double limit) {
+    __waiter w;
+    waiting.push_back(&w);
+    lock.unlock();
+    while (!w.signalled && !(limit > 0 && __js__<double>("Date.now()") >= limit)) {
+      __cpp2js_deadline(limit);
+      __cpp2js_park(0);
+    }
+    __cpp2js_deadline(0);
+    __remove(&w);
+    lock.lock();
+    return w.signalled ? cv_status::no_timeout : cv_status::timeout;
+  }
+public:
+  condition_variable() {}
+  condition_variable(const condition_variable &) = delete;
+  void notify_one() {
+    if (!waiting.empty()) {
+      waiting.front()->signalled = true;
+      waiting.erase(waiting.begin());
+    }
+    __cpp2js_wake();
+  }
+  void notify_all() {
+    for (unsigned int i = 0; i < waiting.size(); i++) { waiting[i]->signalled = true; }
+    waiting.clear();
+    __cpp2js_wake();
+  }
+  template<class L> void wait(L &lock) { __wait(lock, 0); }
+  template<class L, class P> void wait(L &lock, P ready) {
+    while (!ready()) { __wait(lock, 0); }
+  }
+  template<class L, class Rep, class Period> cv_status wait_for(L &lock, const chrono::duration<Rep, Period> &d) {
+    double ms = chrono::duration_cast<chrono::duration<double, milli> >(d).count();
+    return __wait(lock, __js__<double>("Date.now()") + ms);
+  }
+  template<class L, class Rep, class Period, class P>
+  bool wait_for(L &lock, const chrono::duration<Rep, Period> &d, P ready) {
+    double limit = __js__<double>("Date.now()") + chrono::duration_cast<chrono::duration<double, milli> >(d).count();
+    while (!ready()) {
+      if (__wait(lock, limit) == cv_status::timeout) { return ready(); }
+    }
+    return true;
+  }
+};
+
+}  // namespace std

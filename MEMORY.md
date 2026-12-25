@@ -2717,3 +2717,23 @@ points (`join`, `lock`, `wait`, `sleep_for`). Discarded: Web Workers / `worker_t
 heap: a program would compile and give wrong results; sharing needs a `SharedArrayBuffer` memory model, ES2017, against
 D-078 and D-020); running the function inside the constructor of `std::thread` (programs that wait for each other fail);
 a compile error. Workers may later be offered as a message-passing binding.
+
+### D-127 — How cooperative threads are implemented (implements D-126)
+- A program is rewritten only when it can block (the library calls `__cpp2js_park`); other output is unchanged.
+- `src/codegen/coroutines.js` works on the JavaScript tree after lowering and shaking: **every** call becomes a
+  delegation and every function with one becomes a coroutine (a call-graph analysis was discarded: virtual calls,
+  function pointers and `std::function` hide the callee). ES6 uses `function*`/`yield*`; ES5 a state machine written by
+  the same pass (ES6-only threads were discarded, D-020). The machine's own variables are `$co_*`.
+- Constructor functions of classes, `__cget`/`__cset`, `__js__` fragments and element factories (`$array`) stay plain.
+- The scheduler (`threads-runtime.js`) is round-robin; a new thread runs at once until it blocks. A round without
+  progress and without sleepers is a deadlock: message and status 134. Sleeping busy-waits.
+- Code that the runtime or JavaScript calls directly cannot block (static initializers, constructors and destructors
+  of array elements, JavaScript callbacks): it stops with an error. A spin loop without a blocking call never yields.
+- `<thread>` passes member functions to `std::bind` through a wrapper (`std::bind` itself does not take pointers to
+  members yet) with at most two parameters.
+- Threaded programs need the embedded standard library and cannot export functions. The separate library leaves
+  `<thread>`, `<mutex>` and `<condition_variable>` out.
+- `std::vector` destroys its elements through the `$destroyRange` helper (a `__js__` fragment cannot run coroutines).
+- Front end: deduction and partial ordering see pointers to members; a parenthesis inside template arguments is not the
+  parameter list of a function template; `T([...]...)` is an initializer, not a parameter; `decltype(` never is a
+  construction.

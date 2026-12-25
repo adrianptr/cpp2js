@@ -217,7 +217,9 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `finally` blocks, uncaught exceptions end the program like `std::terminate`; `<exception>`, `<stdexcept>`;
   `at()` of the containers throws `out_of_range` (D-112). Open: function-try-blocks, `noexcept` checks,
   `exception_ptr`, `bad_alloc`.
-- [ ] `<thread>`, `<mutex>`, `<condition_variable>` with cooperative threads (D-126, owner decision).
+- [x] `<thread>`, `<mutex>`, `<condition_variable>` with cooperative threads (D-126, owner decision; implemented as
+  D-127). Open: `<atomic>`, `<future>`, `std::jthread`, `std::shared_mutex`, `std::scoped_lock`; threads with the
+  separate standard library (`--std-out`) and with `extern "C"` exports.
 - [ ] Template features left for the standard library (D-066): template template
   parameters, non-type parameters of pointer type (`template<class T, T v>` done, D-103),
   conversion function templates,
@@ -357,3 +359,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — Separate complete standard library (`--std-out`) and embedded shaken one (`--embed-std`) (D-113).
 - **2026-12-25** — `<cassert>`, `<optional>`, `<bitset>` (D-124); front-end fixes: functional casts as initializers, assignment to class prvalues, partial ordering with non-template parameters, `__func__`.
 - **2026-12-25** — `<variant>`, `<ctime>`, `<regex>` (D-125); cooperative threads chosen for `<thread>` (D-126, new item).
+- **2026-12-25** — Cooperative threads (D-127): coroutine rewrite of the generated code; front-end fixes (member function pointers in deduction, template names after parenthesized return types, lambdas in initializers).

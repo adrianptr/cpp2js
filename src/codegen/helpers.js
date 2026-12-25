@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
+  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
   $exportValue: [], $exportVar: []
 };
 
@@ -179,6 +179,17 @@ var HELPERS = {
     '}'
   ],
   // Destroys the objects of an array (of arrays), last element first.
+  // The elements `from` to `to` of a container's buffer that have a destructor.
+  $destroyRange: [
+    'function $destroyRange(a, from, to) {',
+    '  var i;',
+    '  for (i = from; i < to; i++) {',
+    '    if (a[i] && a[i].$dtor) {',
+    '      a[i].$dtor();',
+    '    }',
+    '  }',
+    '}'
+  ],
   $dtorArray: [
     'function $dtorArray(a) {',
     '  var i;',

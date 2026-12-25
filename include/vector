@@ -16,7 +16,7 @@ template<class T> class vector {
 
   // Destroys the elements [from, to).
   void __destroy(size_t from, size_t to) {
-    __js__("var a = %0, i; for (i = %1; i < %2; i++) { if (a[i] && a[i].$dtor) { a[i].$dtor(); } }" : : (a), (from), (to));
+    __js__("$destroyRange(%0, %1, %2);" : : (a), (from), (to));
   }
   // A new element is built on the heap (`new`) so that no destructor runs for it when the function returns.
   void __push(const T &v) { T *e = new T(v); __js__("%0.push(%1.get());" : : (a), (e)); }
