@@ -40,6 +40,7 @@ public:
     pair<node *, bool> r = t.insert_unique(v);
     return pair<iterator, bool>(iterator(r.first), r.second);
   }
+  iterator insert(const_iterator, const value_type &v) { return insert(v).first; }
   template<class It> void insert(It a, It b) { for (; a != b; ++a) { t.insert_unique(*a); } }
   void insert(initializer_list<value_type> l) { for (const value_type *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }
   template<class... Args> pair<iterator, bool> emplace(Args &&... args) { return insert(value_type(static_cast<Args &&>(args)...)); }
@@ -71,6 +72,7 @@ public:
   bool empty() const { return t.count == 0; }
   size_t size() const { return t.count; }
   iterator insert(const value_type &v) { return iterator(t.insert_equal(v)); }
+  iterator insert(const_iterator, const value_type &v) { return insert(v); }
   size_t erase(const K &k) { return t.erase_key(k); }
   void clear() { t.clear(); }
   iterator find(const K &k) { return iterator(t.find(k)); }

@@ -1458,3 +1458,20 @@ test('containers of char keep their elements as characters', function () {
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('virtual calls made by constructors and destructors, and the insert iterators', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <algorithm>\n' +
+    '#include <deque>\n' +
+    '#include <list>\n' +
+    '#include <set>\n' +
+    '#include <vector>\n' +
+    '#include <string>\n' +
+    'struct B{B(){f(); this->f(); g();} virtual ~B(){f();} virtual void f(){puts("B");} void g(){}};\n' +
+    'struct D:B{D(){f();} ~D(){f();} void f() override{puts("D");}};\n' +
+    'int main(){ {D d; d.f();} int a[]={1,2,3}; std::vector<int> v; std::copy(a,a+3,std::back_inserter(v)); std::deque<int> q; std::copy(a,a+3,std::front_inserter(q)); std::set<int> s; std::copy(a,a+3,std::inserter(s,s.end())); std::list<int> l={9,9}; auto it=l.begin(); ++it; std::copy(a,a+3,std::inserter(l,it));\n' +
+    'for(int x:v)printf("%d",x); printf(" "); for(int x:q)printf("%d",x); printf(" "); for(int x:s)printf("%d",x); printf(" "); for(int x:l)printf("%d",x); std::string t="abc"; std::transform(t.begin(),t.end(),t.begin(),::toupper); printf(" %s\\n",t.c_str()); }\n';
+  var expected = 'B\nB\nD\nD\nD\nB\n123 321 123 91239 ABC\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

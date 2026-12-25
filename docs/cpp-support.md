@@ -20,6 +20,7 @@ first.
 | Exception handlers | Handlers match by type name: `catch (Base *)` does not catch a thrown `Derived *`. Catching a base class by reference or value works. |
 | `rand` | The generator is not the one of your native C library, so a seed gives a different sequence. |
 | Multi-dimensional arrays | A `T *` into a multi-dimensional array sees only its row. |
+| Virtual calls during construction | A virtual function reached indirectly from a constructor or destructor (through another function) is the derived class's. Direct calls are bound to the class being built, as in C++. |
 | Threads | Cooperative, see [Threads](#threads). |
 
 Sizes of the fundamental types:

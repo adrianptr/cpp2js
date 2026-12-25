@@ -2831,3 +2831,7 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Other faults fixed**: partial ordering between variadic and non-variadic templates; `operator=(T)` by value
   is a copy assignment operator; arrays behind `initializer_list` arguments are destroyed; `%f` from 1e21 on;
   `std::make_tuple` decay; `numeric_limits::digits10`.
+- **Second batch**: a virtual function called directly by a constructor or destructor is bound to their class
+  (indirect calls still reach the derived class; **discarded**: swapping prototypes during construction, which
+  costs every object). `<string>` brings in `<cctype>` and `<iterator>`, as programs expect from the usual library.
+  Added the insert iterators, hinted `insert` and `eofbit` after `getline`.

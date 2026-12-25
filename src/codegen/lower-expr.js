@@ -807,8 +807,8 @@ Lowering.prototype._call = function (e) {
   if (callee.kind === 'MemberPtrAccessExpr') {
     return this._memberPtrCall(callee, args);
   }
-  if (callee.kind === 'MemberExpr' && callee.isQualified && callee.member.kind === 'FunctionDecl' &&
-      !callee.member.isStatic) {
+  if (callee.kind === 'MemberExpr' && callee.member.kind === 'FunctionDecl' && !callee.member.isStatic &&
+      (callee.isQualified || this._isConstructionCall(callee))) {
     // `Base::f()` is not a virtual call: it names the function of that class.
     return J.call(J.member(J.member(J.member(this.recordRef(callee.member.parent), 'prototype'),
       this.methodName(callee.member)), 'call'), [this.memberObject(callee)].concat(args));
@@ -818,6 +818,24 @@ Lowering.prototype._call = function (e) {
   }
   return J.call(T.isPointer(unqual(callee.type)) ?
     this.ptrCall(this.expr(callee), 'get') : this.expr(callee), args);
+};
+
+/**
+ * A virtual function called on `this` by a constructor or destructor: the object is then of the class
+ * being constructed, not of the derived one (C++11 12.7/4). Only direct calls are seen.
+ */
+Lowering.prototype._isConstructionCall = function (callee) {
+  var fn = this.fn && this.fn.decl;
+  var base = callee.object;
+  var member = callee.member;
+  if (!fn || (fn.methodKind !== 'constructor' && fn.methodKind !== 'destructor') || member.isPure ||
+      !(member.isVirtual || (member.overrides && member.overrides.length))) {
+    return false;
+  }
+  while (base && (base.kind === 'ParenExpr' || base.kind === 'CastExpr')) {
+    base = base.kind === 'ParenExpr' ? base.operand || base.expr : base.operand;
+  }
+  return !!base && base.kind === 'ThisExpr';
 };
 
 /**

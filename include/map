@@ -50,6 +50,8 @@ public:
   V &at(const K &k) { iterator it = t.find(k); if (it == t.end()) { __throw_out_of_range("map::at"); } return it->second; }
   const V &at(const K &k) const { const_iterator it = find(k); if (it == end()) { __throw_out_of_range("map::at"); } return it->second; }
   pair<iterator, bool> insert(const value_type &v) { return t.insert_unique(v); }
+  // The hint is only a hint: the tree finds the place itself.
+  iterator insert(const_iterator, const value_type &v) { return insert(v).first; }
   template<class It> void insert(It first, It last) { for (; first != last; ++first) { t.insert_unique(*first); } }
   void insert(initializer_list<value_type> l) { for (const value_type *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }
   template<class... Args> pair<iterator, bool> emplace(Args &&... args) {
@@ -99,6 +101,7 @@ public:
   bool empty() const { return t.size() == 0; }
   size_t size() const { return t.size(); }
   iterator insert(const value_type &v) { return t.insert_equal(v); }
+  iterator insert(const_iterator, const value_type &v) { return insert(v); }
   template<class... Args> iterator emplace(Args &&... args) { return t.insert_equal(value_type(static_cast<Args &&>(args)...)); }
   iterator erase(iterator it) { return t.erase(it); }
   size_t erase(const K &k) { return t.erase_key(k); }

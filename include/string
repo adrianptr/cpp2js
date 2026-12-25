@@ -3,7 +3,10 @@
 // Elements are reached through pointers whose container is the string itself
 // (`__cget`/`__cset`, see the $Ptr helper). `at` does not throw (no exceptions yet).
 #pragma once
+// Like the usual library, <string> brings in <cctype> and <iterator>.
+#include <cctype>
 #include <cstddef>
+#include <iterator>
 #include <cstdlib>
 #include <cstring>
 #include <type_traits>

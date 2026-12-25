@@ -31,6 +31,47 @@ template<class T> struct iterator_traits<const T *> {
   typedef random_access_iterator_tag iterator_category;
 };
 
+template<class C> class back_insert_iterator {
+  C *container;
+public:
+  typedef output_iterator_tag iterator_category;
+  explicit back_insert_iterator(C &c) : container(&c) {}
+  back_insert_iterator &operator=(const typename C::value_type &v) { container->push_back(v); return *this; }
+  back_insert_iterator &operator*() { return *this; }
+  back_insert_iterator &operator++() { return *this; }
+  back_insert_iterator &operator++(int) { return *this; }
+};
+template<class C> inline back_insert_iterator<C> back_inserter(C &c) { return back_insert_iterator<C>(c); }
+
+template<class C> class front_insert_iterator {
+  C *container;
+public:
+  typedef output_iterator_tag iterator_category;
+  explicit front_insert_iterator(C &c) : container(&c) {}
+  front_insert_iterator &operator=(const typename C::value_type &v) { container->push_front(v); return *this; }
+  front_insert_iterator &operator*() { return *this; }
+  front_insert_iterator &operator++() { return *this; }
+  front_insert_iterator &operator++(int) { return *this; }
+};
+template<class C> inline front_insert_iterator<C> front_inserter(C &c) { return front_insert_iterator<C>(c); }
+
+template<class C> class insert_iterator {
+  C *container;
+  typename C::iterator at;
+public:
+  typedef output_iterator_tag iterator_category;
+  insert_iterator(C &c, typename C::iterator i) : container(&c), at(i) {}
+  insert_iterator &operator=(const typename C::value_type &v) {
+    at = container->insert(at, v);
+    ++at;
+    return *this;
+  }
+  insert_iterator &operator*() { return *this; }
+  insert_iterator &operator++() { return *this; }
+  insert_iterator &operator++(int) { return *this; }
+};
+template<class C> inline insert_iterator<C> inserter(C &c, typename C::iterator i) { return insert_iterator<C>(c, i); }
+
 template<class It> class reverse_iterator {
 protected:
   It current;

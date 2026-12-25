@@ -25,9 +25,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
 | 10  | Runtime, standard library, JS bindings  | In progress  | 17 / 20  |
-| 11  | Quality, documentation, release         | In progress  | 9 / 14   |
+| 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 141 / 151 items done.**
+**Overall: 142 / 152 items done.**
 
 ---
 
@@ -246,6 +246,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] End-to-end tests over the `examples/` programs (D-128).
 - [x] `dynamic_cast` (D-010, D-133).
 - [x] First test campaign against g++ (D-134).
+- [x] Second batch: construction-time virtual calls, strings and streams, insert iterators (D-134).
 - [ ] Further campaign batches against g++ in areas not covered yet.
 - [x] Usage guide for every CLI flag in `README.md`.
 - [x] Documentation of the supported C++ subset and its limits (`docs/cpp-support.md`, D-130).

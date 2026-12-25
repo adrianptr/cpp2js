@@ -38,6 +38,8 @@ public:
     pair<typename tree_type::iterator, bool> r = t.insert_unique(v);
     return pair<iterator, bool>(iterator(r.first.n, &t), r.second);
   }
+  // The hint is only a hint: the tree finds the place itself.
+  iterator insert(const_iterator, const K &v) { return insert(v).first; }
   template<class It> void insert(It first, It last) { for (; first != last; ++first) { t.insert_unique(*first); } }
   void insert(initializer_list<K> l) { for (const K *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }
   template<class... Args> pair<iterator, bool> emplace(Args &&... args) { return insert(K(static_cast<Args &&>(args)...)); }
@@ -78,6 +80,7 @@ public:
   bool empty() const { return t.size() == 0; }
   size_t size() const { return t.size(); }
   iterator insert(const K &v) { return iterator(t.insert_equal(v).n, &t); }
+  iterator insert(const_iterator, const K &v) { return insert(v); }
   size_t erase(const K &k) { return t.erase_key(k); }
   void clear() { t.clear(); }
   iterator find(const K &k) const { return iterator(t.find(k).n, &t); }
