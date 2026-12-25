@@ -248,6 +248,12 @@ Lowering.prototype._record = function (rec) {
   if (virt && es6) {
     stmts.push(J.exprStmt(J.assign(J.id('$t'), J.binary('||', J.id('$t'), J.thisExpr()))));
   }
+  // A friend defined in the class is a function of the enclosing namespace.
+  (rec.friends || []).forEach(function (f) {
+    if (f.kind === 'FunctionDecl' && f.body) {
+      self._functionDefinition(f);
+    }
+  });
   name = this.names.recordName(rec);
   fields = fieldsOf(rec);
   if (rec.tag === 'union') {

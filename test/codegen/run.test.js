@@ -1136,3 +1136,40 @@ test('a class defined together with a declarator is generated', function () {
   assert.equal(run(text, 'es5'), 5011);
   assert.equal(run(text, 'es6'), 5011);
 });
+
+/** Compiles for Node.js with the embedded library, runs in a sandbox and returns what was written. */
+function output(text, target) {
+  var written = '';
+  var result = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+    readFile: function (file) { return file === 'main.cpp' ? text : fs.readFileSync(file, 'utf8'); } });
+  assert.ok(result.files.length === 1, 'no output');
+  vm.runInNewContext(result.files[0].contents, { process: {
+    stdout: { write: function (t) { written += t; } }, stderr: { write: function () {} } } });
+  return written;
+}
+
+test('friend functions defined in a class are generated (output of g++)', function () {
+  var text = '#include <cstdio>\n' +
+    '#include <iostream>\n' +
+    '#include <string>\n' +
+    '#include <algorithm>\n' +
+    '#include <vector>\n' +
+    'namespace n {\n' +
+    'class P { int x; public: P(int v) : x(v) {}\n' +
+    '  friend int twice(const P &p) { return p.x * 2; }\n' +
+    '  friend bool operator<(const P &a, const P &b) { return a.x < b.x; }\n' +
+    '  friend std::ostream &operator<<(std::ostream &o, const P &p) { return o << "P(" << p.x << ")"; }\n' +
+    '  friend void swap(P &a, P &b) { int t = a.x; a.x = b.x; b.x = t; } };\n' +
+    '}\n' +
+    'template<class T> class Box { T v; public: Box(T x) : v(x) {}\n' +
+    '  friend bool operator==(const Box &a, const Box &b) { return a.v == b.v; }\n' +
+    '  friend std::ostream &operator<<(std::ostream &o, const Box &b) { return o << "[" << b.v << "]"; } };\n' +
+    'int main() {\n' +
+    '  n::P a(3), b(4); std::cout << twice(a) << " " << (a < b) << " " << a << std::endl; swap(a, b); std::cout << a << b << std::endl;\n' +
+    '  std::vector<n::P> v; v.push_back(a); v.push_back(b); std::sort(v.begin(), v.end()); std::cout << v[0] << std::endl;\n' +
+    '  Box<int> i(1), j(1); Box<std::string> s("q"); std::cout << (i == j) << i << s << std::endl;\n' +
+    '}\n';
+  var expected = '6 1 P(3)\nP(4)P(3)\nP(3)\n1[1][q]\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

@@ -225,6 +225,11 @@ Lowering.prototype._collectTopLevelNames = function (decls) {
       self.topLevelNames[d.name] = true;
     } else if (d.kind === 'RecordDecl' && d.name) {
       self.topLevelNames[self.names.recordName(d)] = true;
+      (d.friends || []).forEach(function (f) {
+        if (f.kind === 'FunctionDecl' && f.body) {
+          self.topLevelNames[self.names.functionName(f)] = true;
+        }
+      });
     } else if (d.kind === 'FunctionDecl' && !d.isMethod) {
       self.topLevelNames[self.names.functionName(d)] = true;
     } else if (d.kind === 'VarDecl') {
