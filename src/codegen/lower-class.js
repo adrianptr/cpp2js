@@ -245,7 +245,11 @@ Lowering.prototype._record = function (rec) {
     fields = [];
   }
   fields.forEach(function (f) {
-    var value = self.zeroValue(f.type, f.range);
+    var ft = f.type.unqualified || f.type;
+    var er = T.isArray(ft) && recordOf(require('./lower-ptr').elementOf(ft));
+    // Elements without a default constructor are built by the constructors.
+    var value = er && !self._defaultConstructor(er) ? J.literal(null) :
+      self.zeroValue(f.type, f.range);
     if (self.names.isHidden(f)) {
       stmts.push(J.exprStmt(J.call(J.id(self.helper('$def')), [J.thisExpr(),
         J.literal(self.names.dataMemberName(f)), value])));
@@ -499,12 +503,13 @@ Lowering.prototype._constructorPrologue = function (decl) {
     })[0];
     var target = self.adjustObject(J.thisExpr(), self.classAdjustment(decl.parent, v.rec));
     var call;
-    if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
-      call = self._baseCall(v.rec, init.args[0].constructorDecl, init.args[0].args.map(
-        function (a) { return self.expr(a); }), target);
-    } else {
-      call = self._baseDefault(v.rec, decl.range, target);
-    }
+    call = self.fullExpression(function () {
+      if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
+        return self._baseCall(v.rec, init.args[0].constructorDecl, init.args[0].args.map(
+          function (a) { return self.expr(a); }), target);
+      }
+      return self._baseDefault(v.rec, decl.range, target);
+    }, false);
     if (call) {
       out.push(self._onceOnly(target, call));
     }
@@ -518,19 +523,22 @@ Lowering.prototype._constructorPrologue = function (decl) {
     if (decl.parent.bases[index].isVirtual) {
       return;
     }
-    if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
-      call = self._baseCall(base, init.args[0].constructorDecl, init.args[0].args.map(
-        function (a) { return self.expr(a); }), target);
-    } else {
-      call = self._baseDefault(base, decl.range, target);
-    }
+    call = self.fullExpression(function () {
+      if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
+        return self._baseCall(base, init.args[0].constructorDecl, init.args[0].args.map(
+          function (a) { return self.expr(a); }), target);
+      }
+      return self._baseDefault(base, decl.range, target);
+    }, false);
     if (call) {
       out.push(J.exprStmt(call));
     }
   });
   fieldsOf(decl.parent).forEach(function (f) {
     var init = inits.filter(function (i) { return i.member === f; })[0];
-    var value = self._fieldInitialValue(f, init);
+    var value = self.fullExpression(function () {
+      return self._fieldInitialValue(f, init);
+    }, true);
     if (value) {
       out.push(self._setField(f, value));
     }

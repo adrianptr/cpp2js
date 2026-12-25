@@ -166,8 +166,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Destructors of temporaries (end of the full-expression) and of global, static local and static
   member objects (at program exit) (D-089).
 - [x] Destructors of temporaries whose lifetime is extended (`const T &r = T();`, range-`for` ranges) (D-095).
-- [ ] Destructors of temporaries in member initializers; arrays of members without a default constructor
-  (`D d[2]` initialised in the constructor list) are reported as unsupported.
+- [x] Destructors of temporaries in member and base initializers; arrays of members without a default
+  constructor initialised in the constructor list (D-096).
 - [x] A statement such as `D(2);` is an expression, not a declaration (D-093).
 - [x] Multiple (non-virtual) inheritance: subobjects for the secondary bases (D-090).
 - [x] Virtual base classes: one shared subobject per complete object (D-091).

@@ -2283,3 +2283,12 @@ To be asked through interactive polls (D-027).
   destruction; the earlier code left these temporaries undestroyed (D-089).
 - **Limits**: temporaries bound through a conversion to a base class, a member (`T().m`) or `?:`
   are still not destroyed; references of static storage or class members likewise.
+
+### D-096 — Temporaries in constructor initializers; member arrays without a default constructor
+
+- **Decision**: each member, base and virtual-base initializer of a constructor is lowered as its own
+  full-expression (`fullExpression`), so its class temporaries are destroyed right after it. A member array
+  whose element class has no default constructor starts as `null` in the JavaScript constructor and is
+  built by the C++ constructor's initializer list.
+- **Reason**: both gaps were left open by D-089/D-095; they produced leaked temporaries and an
+  "objects without a default constructor" error.

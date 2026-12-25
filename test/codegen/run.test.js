@@ -1031,3 +1031,16 @@ test('temporaries bound to local references and range-for ranges are destroyed w
   assert.equal(runLogged(body, 'es5').log, '5 6 11 9 1 2 -9 -6 -5');
   assert.equal(runLogged(body, 'es6').log, '5 6 11 9 1 2 -9 -6 -5');
 });
+
+test('temporaries in member initializers are destroyed; member arrays without default constructor (as g++)', function () {
+  var body =
+    'struct D { int id; D(int i) : id(i) { out(id); } D(const D&o) : id(o.id+10) { out(id); } ~D() { out(-id); } int get() const { return id; } };\n' +
+    'struct A { D d; int v; A(int i) : d(D(i).get()), v(D(i + 1).get()) { out(100); } };\n' +
+    'struct B { D d[2]; B() : d{D(1), D(2)} { out(300); } };\n' +
+    'int f() { B b; out(400); return 0; }\n' +
+    '\n' +
+    'int main() { f(); A a(1); out(200); return 0; }\n' +
+    '';
+  assert.equal(runLogged(body, 'es5').log, '1 2 300 400 -2 -1 1 1 -1 2 -2 100 200 -1');
+  assert.equal(runLogged(body, 'es6').log, '1 2 300 400 -2 -1 1 1 -1 2 -2 100 200 -1');
+});
