@@ -2572,3 +2572,12 @@ Limits: at most three arguments in callbacks; callbacks cannot return `js::value
 Fixes: (1) the once-keys of class generation ignored namespaces, so `js::function<T>` was silently dropped when
 `std::function<T>` existed (`_recordPath` now includes the namespaces); (2) taking `&Class::staticMember` did not
 request the definition of members of class template instances (`_addressOf` calls `requireDefinition`).
+
+### D-116 — `js::object`, `js::array<T>`; variadic `call`/`operator()`/`construct`
+`js::object` (derived from `value`): dictionary view with `o["name"]`, `remove`, `keys`, `size`. `js::array<T>` (derived
+from `value`): typed view of a JS array — `size/empty/[]/at/push_back/pop_back/set/clear/resize/slice/concat/reverse/
+index_of/join/for_each/to_vector`; `T` is anything `__conv<T>` supports (numbers, bool, std::string, `value`, `object`).
+`value::call`, `operator()` and `construct` are now variadic templates (arguments packed with `__fill`), so the
+three-argument limit applies only to callbacks of `js::function` (D-115). Transpiler gap found: a qualified call of an
+operator function (`value::operator[](i)`) is not parsed; the header uses a helper `__item(i)`. Open: `<js>` is
+complete for the planned scope; the callback limit and that parser gap remain.

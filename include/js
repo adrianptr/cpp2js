@@ -2,8 +2,13 @@
 #pragma once
 #include <string>
 #include <functional>
+#include <vector>
 
 namespace js {
+
+class value;
+inline void __fill(void *);
+template<class T, class... Rest> void __fill(void *arr, const T &x, const Rest &... rest);
 
 class value {
   void *__v;
@@ -47,62 +52,28 @@ class value {
     r.__v = __js__<void *>("%0[%1]" : (__v), (i));
     return r;
   }
+  value __item(int i) const { return (*this)[i]; }
   void set(int i, const value &x) { __js__("%0[%1] = %2;" : : (__v), (i), (x.__v)); }
   void push(const value &x) { __js__("%0.push(%1);" : : (__v), (x.__v)); }
   int length() const { return __js__<int>("%0.length | 0" : (__v)); }
 
-  // Calls a method: `o.call("log", x)`.
-  value call(const char *name) const {
-    value r;
-    r.__v = __js__<void *>("%0[%1]()" : (__v), (name));
-    return r;
-  }
-  value call(const char *name, const value &a) const {
-    value r;
-    r.__v = __js__<void *>("%0[%1](%2)" : (__v), (name), (a.__v));
-    return r;
-  }
-  value call(const char *name, const value &a, const value &b) const {
-    value r;
-    r.__v = __js__<void *>("%0[%1](%2, %3)" : (__v), (name), (a.__v), (b.__v));
-    return r;
-  }
-  value call(const char *name, const value &a, const value &b, const value &c) const {
-    value r;
-    r.__v = __js__<void *>("%0[%1](%2, %3, %4)" : (__v), (name), (a.__v), (b.__v), (c.__v));
-    return r;
+  // Calls a method: `o.call("log", x, y)`, with any number of arguments.
+  template<class... A> value call(const char *name, const A &... a) const {
+    value args = value::array();
+    __fill(args.__v, a...);
+    return __from(__js__<void *>("%0[%1].apply(%0, %2)" : (__v), (name), (args.__v)));
   }
   // Calls the value itself as a function.
-  value operator()() const {
-    value r;
-    r.__v = __js__<void *>("%0()" : (__v));
-    return r;
-  }
-  value operator()(const value &a) const {
-    value r;
-    r.__v = __js__<void *>("%0(%1)" : (__v), (a.__v));
-    return r;
-  }
-  value operator()(const value &a, const value &b) const {
-    value r;
-    r.__v = __js__<void *>("%0(%1, %2)" : (__v), (a.__v), (b.__v));
-    return r;
-  }
-  value operator()(const value &a, const value &b, const value &c) const {
-    value r;
-    r.__v = __js__<void *>("%0(%1, %2, %3)" : (__v), (a.__v), (b.__v), (c.__v));
-    return r;
+  template<class... A> value operator()(const A &... a) const {
+    value args = value::array();
+    __fill(args.__v, a...);
+    return __from(__js__<void *>("%0.apply(null, %1)" : (__v), (args.__v)));
   }
   // `new this(args)`.
-  value construct() const {
-    value r;
-    r.__v = __js__<void *>("new %0()" : (__v));
-    return r;
-  }
-  value construct(const value &a) const {
-    value r;
-    r.__v = __js__<void *>("new %0(%1)" : (__v), (a.__v));
-    return r;
+  template<class... A> value construct(const A &... a) const {
+    value args = value::array();
+    __fill(args.__v, a...);
+    return __from(__js__<void *>("new (Function.prototype.bind.apply(%0, [null].concat(%1)))()" : (__v), (args.__v)));
   }
 
   std::string type() const { return std::string(__js__<const char *>("typeof %0" : (__v))); }
@@ -169,6 +140,52 @@ template<class R, class... A> class function<R(A...)> {
   }
   operator value() const { return f; }
   value to_value() const { return f; }
+};
+
+// A JavaScript object used as a dictionary: `o["name"]`, `o.set("name", v)`, `o.keys()`.
+class object : public value {
+ public:
+  object() : value(value::object()) {}
+  object(const value &v) : value(v) {}
+  value operator[](const char *name) const { return get(name); }
+  bool remove(const char *name) { return __js__<bool>("delete %0[%1]" : (value::__raw(*this)), (name)); }
+  // The own enumerable property names.
+  value keys() const { return value::global("Object").call("keys", *this); }
+  int size() const { return keys().length(); }
+};
+
+template<> struct __conv<object> { static object from(const value &v) { return object(v); } };
+
+// A JavaScript array whose elements are read as T (any type that __conv supports).
+template<class T> class array : public value {
+ public:
+  array() : value(value::array()) {}
+  array(const value &v) : value(v) {}
+  int size() const { return length(); }
+  bool empty() const { return length() == 0; }
+  T operator[](int i) const { return __conv<T>::from(__item(i)); }
+  T at(int i) const { return __conv<T>::from(__item(i)); }
+  void push_back(const T &x) { push(value(x)); }
+  T pop_back() { return __conv<T>::from(call("pop")); }
+  void set(int i, const T &x) { value::set(i, value(x)); }
+  void clear() { __js__("%0.length = 0;" : : (value::__raw(*this))); }
+  void resize(int n) { __js__("%0.length = %1;" : : (value::__raw(*this)), (n)); }
+  array slice(int from, int to) const { return array(call("slice", from, to)); }
+  array slice(int from) const { return array(call("slice", from)); }
+  array concat(const array &o) const { return array(call("concat", o)); }
+  void reverse() { call("reverse"); }
+  int index_of(const T &x) const { return call("indexOf", value(x)).to_int(); }
+  std::string join(const char *sep) const { return call("join", sep).to_string(); }
+  template<class F> void for_each(F f) const {
+    int i, n = length();
+    for (i = 0; i < n; i++) { f((*this)[i]); }
+  }
+  std::vector<T> to_vector() const {
+    std::vector<T> r;
+    int i, n = length();
+    for (i = 0; i < n; i++) { r.push_back((*this)[i]); }
+    return r;
+  }
 };
 
 }  // namespace js

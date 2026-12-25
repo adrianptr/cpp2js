@@ -382,3 +382,33 @@ test('classes of the same name in different namespaces are both generated', func
     'namespace b { template<class T> struct box { T v; box(T x) : v(x) {} int get() const { return 20; } }; }\n' +
     'int main() { a::box<int> x(1); b::box<int> y(2); return x.get() + y.get(); }\n', 'es5').code, 21);
 });
+
+test('<js>: js::object, js::array<T> and calls with any number of arguments', function () {
+  var text = '#include <js>\n' +
+    'int main() {\n' +
+    '  js::value c = js::value::global("console");\n' +
+    '  js::object o; o.set("a", 1); o.set("b", "two");\n' +
+    '  c.call("log", o["b"].to_string(), o.size(), o.has("a"));\n' +
+    '  o.remove("a");\n' +
+    '  c.call("log", o.size(), o.keys().call("join", ","));\n' +
+    '  js::array<int> a; a.push_back(5); a.push_back(7); a.push_back(9); a.set(1, 8);\n' +
+    '  int sum = 0; a.for_each([&](int x) { sum += x; });\n' +
+    '  c.call("log", a.size(), a[0], a.at(2), sum, a.join("+"));\n' +
+    '  std::vector<int> v = a.to_vector();\n' +
+    '  c.call("log", (int)v.size(), v[1], a.slice(1).size(), a.index_of(9));\n' +
+    '  js::array<std::string> s; s.push_back("x"); s.push_back("yz");\n' +
+    '  c.call("log", s[1], a.pop_back(), a.size());\n' +
+    '  return a.empty();\n' +
+    '}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var result = build(text, target, { embedStd: true });
+    var logs = [];
+    var context;
+    assert.ok(result.success, report(result));
+    context = vm.createContext({ process: { exitCode: undefined }, Math: Math, parseInt: parseInt, parseFloat: parseFloat,
+      console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+    vm.runInContext(result.files[0].contents, context);
+    assert.deepEqual(logs, ['two 2 true', '1 b', '3 5 9 22 5+8+9', '3 8 2 2', 'yz 9 2']);
+    assert.equal(context.process.exitCode, 0);
+  });
+});
