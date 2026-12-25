@@ -37,17 +37,14 @@ cpp2js needs only Node.js 0.10 or later and has no dependencies.
 npm install -g cpp2js
 
 # From a clone of the repository
-git clone https://github.com/aptecstudio/cpp2js.git
+git clone https://github.com/adrianptr/cpp2js.git
 cd cpp2js
 npm install -g .
 ```
 
 Then run `cpp2js --help`.
 
-## Planned usage
-
-The command-line interface (`cpp2js --help`) and the C++11 preprocessor are in
-place; the later compilation phases are not implemented yet.
+## Usage
 
 ```sh
 # Browser bundle (ES5, readable) plus the separate standard library dist/stdlib.js
@@ -85,6 +82,10 @@ repeated option keeps its last value.
 A C++ program becomes a JavaScript program: the bundle runs `main()` when it
 is loaded. Functions declared `extern "C"` are also exported, on `exports` in
 Node.js or on the global object in the browser.
+
+## Examples
+
+[`examples/`](examples/README.md) shows C++ programs next to the JavaScript generated for them.
 
 ## How it works
 

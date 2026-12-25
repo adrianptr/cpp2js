@@ -15,11 +15,11 @@
   "license": "GPL-3.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aptecstudio/cpp2js.git"
+    "url": "https://github.com/adrianptr/cpp2js.git"
   },
-  "homepage": "https://github.com/aptecstudio/cpp2js#readme",
+  "homepage": "https://github.com/adrianptr/cpp2js#readme",
   "bugs": {
-    "url": "https://github.com/aptecstudio/cpp2js/issues"
+    "url": "https://github.com/adrianptr/cpp2js/issues"
   },
   "main": "src/index.js",
   "bin": {

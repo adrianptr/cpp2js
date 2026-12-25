@@ -45,6 +45,31 @@ inline const char *strstr(const char *h, const char *n) {
   }
   return m ? 0 : h;
 }
+inline size_t strspn(const char *s, const char *set) {
+  size_t n = 0;
+  while (s[n] && strchr(set, s[n])) { ++n; }
+  return n;
+}
+inline size_t strcspn(const char *s, const char *set) {
+  size_t n = 0;
+  while (s[n] && !strchr(set, s[n])) { ++n; }
+  return n;
+}
+inline const char *strpbrk(const char *s, const char *set) {
+  s += strcspn(s, set);
+  return *s ? s : 0;
+}
+inline char *strtok(char *s, const char *delim) {
+  static char *next = 0;
+  if (!s) { s = next; }
+  if (!s) { return 0; }
+  s += strspn(s, delim);
+  if (!*s) { next = 0; return 0; }
+  char *end = s + strcspn(s, delim);
+  if (*end) { *end++ = 0; next = end; }
+  else { next = 0; }
+  return s;
+}
 inline void *memcpy(void *d, const void *s, size_t n) {
   char *dd = (char *)d; const char *ss = (const char *)s;
   for (size_t i = 0; i < n; ++i) { dd[i] = ss[i]; }
@@ -71,4 +96,5 @@ inline int memcmp(const void *a, const void *b, size_t n) {
 }
 using std::strlen; using std::strcmp; using std::strncmp; using std::strcpy; using std::strncpy;
 using std::strcat; using std::strncat; using std::strchr; using std::strrchr; using std::strstr;
+using std::strspn; using std::strcspn; using std::strpbrk; using std::strtok;
 using std::memcpy; using std::memmove; using std::memset; using std::memcmp;

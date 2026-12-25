@@ -169,6 +169,9 @@ TypeContext.prototype.qualified = function (type, isConst, isVolatile) {
  * Adds cv-qualifiers to those already present.
  */
 TypeContext.prototype.addQualifiers = function (type, isConst, isVolatile) {
+  if (type.kind === TypeKind.ARRAY) {
+    return this.array(this.addQualifiers(type.element, isConst, isVolatile), type.size);
+  }
   return this.qualified(type, type.isConst || isConst, type.isVolatile || isVolatile);
 };
 

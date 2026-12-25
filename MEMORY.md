@@ -2737,3 +2737,27 @@ a compile error. Workers may later be offered as a message-passing binding.
 - Front end: deduction and partial ordering see pointers to members; a parenthesis inside template arguments is not the
   parameter list of a function template; `T([...]...)` is an initializer, not a parameter; `decltype(` never is a
   construction.
+
+### D-128 — Example pages and their tests (implements D-072)
+
+- Each page has the sections `C++`, `Input` (optional), `Command`, `Generated JavaScript` (or `... (excerpt)`),
+  `Output`, `What changes in translation`. The command line of the page gives the shown target and `--embed-std`.
+- `test/examples/examples.test.js` compiles every program for both targets, compares what it prints with `Output`, and
+  compares the JavaScript blocks with the compiler output of the shown target. `UPDATE_EXAMPLES=1` rewrites the blocks.
+- Long outputs are shown as excerpts (whole blocks found by their first line): the full output is mostly template
+  instantiations of the library. Discarded: committing the `.cpp` and `.js` files next to the pages (two copies of the
+  same text to keep equal).
+
+### D-129 — Defects exposed by the examples, and how they were fixed
+
+- The separate library boxed `extern "JS"` globals like its own (D-113), so `va_start` received only the first extra
+  argument and `printf` printed wrong values in the default output mode. JavaScript-linkage variables are never boxed.
+- A braced list as a function argument is a list-initialization of the parameter (`ListInit` conversion step).
+- Array cv-qualifiers are the elements' ones in reference binding and in `addQualifiers` (`const int (&)[6]`).
+- Replaying a default template argument ignores a `>>` half consumed where the template was named.
+- A conversion function returning a reference binds an lvalue reference (needed by `std::reference_wrapper`,
+  `std::ref`, `std::cref`; no call operator on the wrapper yet).
+- `sort`, `remove`, `unique` move elements instead of copying them (move-only types).
+- `<cstring>` has `strtok`, `strspn`, `strcspn`, `strpbrk`.
+- An `extern "JS"` function cannot return `std::string` (compile error): a JavaScript string is not that object, and the
+  program crashed at run time. Discarded for now: converting the result implicitly.

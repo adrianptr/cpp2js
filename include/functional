@@ -30,6 +30,18 @@ template<> struct greater<void> {
   template<class A, class B> bool operator()(const A &a, const B &b) const { return a > b; }
 };
 
+// A copyable reference: `std::ref(x)` passes `x` itself to `bind` and `std::thread`.
+template<class T> class reference_wrapper {
+  T *p;
+public:
+  typedef T type;
+  reference_wrapper(T &x) : p(&x) {}
+  operator T &() const { return *p; }
+  T &get() const { return *p; }
+};
+template<class T> inline reference_wrapper<T> ref(T &x) { return reference_wrapper<T>(x); }
+template<class T> inline reference_wrapper<const T> cref(const T &x) { return reference_wrapper<const T>(x); }
+
 template<class T> struct hash;
 #define CPP2JS_HASH_INT(T) template<> struct hash<T> { size_t operator()(T v) const { return (size_t)v; } };
 CPP2JS_HASH_INT(bool)

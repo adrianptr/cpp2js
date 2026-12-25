@@ -289,6 +289,45 @@ function droppedQualifiers(to, from) {
 }
 
 /**
+ * An lvalue reference bound to the result of a conversion function that
+ * returns a reference (C++11 8.5.3/5), as with `std::reference_wrapper`.
+ */
+function referenceFromConversionFunction(sema, expr, refType) {
+  var source = expr.type;
+  var found = [];
+  if (!T.isRecord(source) || !source.decl.complete || sema._inUserConversion) {
+    return null;
+  }
+  sema._conversionFunctions(source.decl).forEach(function (fn) {
+    var result = fn.conversionType;
+    var second;
+    if (fn.isExplicit || result.kind !== T.TypeKind.LVALUE_REF ||
+        sema._objectConversion(fn, source) === null) {
+      return;
+    }
+    sema._inUserConversion = true;
+    try {
+      second = referenceConversion(sema, { type: result.referee, valueCategory: 'lvalue',
+        kind: 'CallExpr', range: expr.range }, refType, {});
+    } finally {
+      sema._inUserConversion = false;
+    }
+    if (second && second.kind !== 'user' && !second.reference.temporary) {
+      found.push({ via: fn, second: second, rank: second.rank, kind: 'function' });
+    }
+  });
+  found.sort(function (a, b) { return a.rank - b.rank; });
+  if (!found.length || (found.length > 1 && found[0].rank === found[1].rank)) {
+    return null;
+  }
+  return { kind: 'user', rank: 3, steps: [{ castKind: 'UserDefinedConversion',
+    type: refType.referee, valueCategory: 'lvalue', user: found[0], toType: refType }],
+    isBoolean: false, target: refType, userFunction: found[0].via, second: found[0].second,
+    reference: { lvalueRef: true, rvalueBinding: false, temporary: false,
+      referee: refType.referee } };
+}
+
+/**
  * Reference binding (C++11 8.5.3).
  *
  * @returns {?Object} The conversion sequence, or null; on failure
@@ -300,10 +339,19 @@ function referenceConversion(sema, expr, refType, failure) {
   var source = expr.type;
   var derived = T.isRecord(source) && T.isRecord(referee) &&
     source.decl !== referee.decl && sema.isDerivedFrom(source.decl, referee.decl);
-  var related = source.unqualified === referee.unqualified || derived;
-  var compatible = related && cvIncludes(referee, source);
+  // The cv-qualifiers of an array are those of its elements (C++11 3.9.3/5).
+  var sourceCv = source;
+  var refereeCv = referee;
+  var related;
+  var compatible;
   var inner;
   var steps = [];
+  while (T.isArray(sourceCv) && T.isArray(refereeCv) && sourceCv.size === refereeCv.size) {
+    sourceCv = sourceCv.element;
+    refereeCv = refereeCv.element;
+  }
+  related = sourceCv.unqualified === refereeCv.unqualified || derived;
+  compatible = related && cvIncludes(refereeCv, sourceCv);
   if (isLvalueRef && expr.valueCategory === 'lvalue' && compatible) {
     if (source !== referee) {
       steps.push({ castKind: derived ? 'DerivedToBase' : 'NoOp', type: referee,
@@ -316,13 +364,19 @@ function referenceConversion(sema, expr, refType, failure) {
       target: refType, reference: { lvalueRef: true, rvalueBinding: false, temporary: false,
         referee: referee } };
   }
-  if (related && !cvIncludes(referee, source)) {
+  if (related && !cvIncludes(refereeCv, sourceCv)) {
     failure.message = 'binding reference of type ' + sema.quote(referee) + ' to value of type ' +
-      sema.quote(source) + ' drops ' + droppedQualifiers(referee, source) + ' qualifier' +
-      (source.isConst && source.isVolatile && !referee.isConst && !referee.isVolatile ? 's' : '');
+      sema.quote(source) + ' drops ' + droppedQualifiers(refereeCv, sourceCv) + ' qualifier' +
+      (sourceCv.isConst && sourceCv.isVolatile && !refereeCv.isConst && !refereeCv.isVolatile ? 's' : '');
     return null;
   }
-  if (isLvalueRef && !(referee.isConst && !referee.isVolatile)) {
+  if (isLvalueRef && !related) {
+    inner = referenceFromConversionFunction(sema, expr, refType);
+    if (inner) {
+      return inner;
+    }
+  }
+  if (isLvalueRef && !(refereeCv.isConst && !refereeCv.isVolatile)) {
     failure.message = 'non-const lvalue reference to type ' + sema.quote(referee) +
       (expr.valueCategory === 'lvalue' ? ' cannot bind to a value of unrelated type ' +
         sema.quote(source) : ' cannot bind to a temporary of type ' + sema.quote(source));
@@ -375,7 +429,64 @@ function referenceConversion(sema, expr, refType, failure) {
  *   fails for a specific reason.
  * @returns {?Object}
  */
+/** Whether `type` has a constructor (or members, for an aggregate) that the elements can initialize. */
+function listInitializes(sema, inits, record) {
+  var fields;
+  var templates = record.templateOf && record.templateOf.name === 'initializer_list';
+  function each(types) {
+    return inits.every(function (item, i) { return !!computeConversion(sema, item, types[i]); });
+  }
+  if (templates) {
+    return each(inits.map(function () { return record.templateArgs[0].type; }));
+  }
+  if (sema.isAggregate(record)) {
+    fields = record.members.filter(function (m) { return m.kind === 'FieldDecl'; });
+    return inits.length <= fields.length && each(fields.map(function (f) { return f.type; }));
+  }
+  // The choice among constructors, and the errors, belong to the initialization itself.
+  return (record.constructorTemplates || []).length > 0 || (record.constructors || []).some(function (c) {
+    var params = c.type.params;
+    var list = params.length === 1 && T.removeReference(params[0]).unqualified;
+    if (list && T.isRecord(list) && list.decl.templateOf && list.decl.templateOf.name === 'initializer_list') {
+      return inits.every(function (item) {
+        return !!computeConversion(sema, item, list.decl.templateArgs[0].type);
+      });
+    }
+    return !c.isExplicit && inits.length <= params.length && inits.length >= c.params.filter(function (p) {
+      return !p.defaultArg;
+    }).length && each(params);
+  });
+}
+
+/** The conversion of a braced list to a parameter (C++11 13.3.3.1.5). */
+function listConversion(sema, list, toType) {
+  var target = T.removeReference(toType);
+  var one;
+  if (T.isReference(toType) && toType.kind === T.TypeKind.LVALUE_REF && !target.isConst) {
+    return null;
+  }
+  target = target.unqualified;
+  if (T.isRecord(target)) {
+    if (!target.decl.complete || !listInitializes(sema, list.inits, target.decl)) {
+      return null;
+    }
+  } else if (list.inits.length > 1) {
+    return null;
+  } else if (list.inits.length) {
+    one = computeConversion(sema, list.inits[0], target);
+    if (!one) {
+      return null;
+    }
+  }
+  return { kind: T.isRecord(target) ? 'user' : 'standard', rank: T.isRecord(target) ? 3 : one ? one.rank : 1,
+    steps: [{ castKind: 'ListInit', type: target, toType: toType }], isBoolean: false, target: toType,
+    reference: null, userFunction: null };
+}
+
 function computeConversion(sema, expr, toType, failure) {
+  if (expr && !expr.type && expr.kind === 'InitListExpr') {
+    return listConversion(sema, expr, toType);
+  }
   if (!expr || !expr.type) {
     return null;
   }
@@ -396,6 +507,17 @@ function applyConversion(sema, expr, conversion) {
   var result = expr;
   for (i = 0; i < conversion.steps.length; i++) {
     step = conversion.steps[i];
+    if (step.castKind === 'ListInit') {
+      result = sema.initialize(step.type, result, 'copy', 'parameter');
+      result = result && result.init;
+      if (result && T.isReference(step.toType)) {
+        result = sema.convertTo(result, step.toType, 'parameter');
+      }
+      if (!result) {
+        return null;
+      }
+      continue;
+    }
     if (step.castKind === 'SelectOverload') {
       result = sema.selectOverload(result, step.decl);
       continue;

@@ -821,6 +821,8 @@ Parser.prototype.completeTemplateArguments = function (tmpl, args, range, deduce
     state = this._saveState();
     try {
       this._pos = params[i].defaultTokens.start;
+      // A `>>` half consumed where the template was named is not part of these tokens.
+      this._splitGreater = false;
       this.sema.scope = this.sema.bindTemplateParameters({ params: params.slice(0, i),
         scope: tmpl.scope }, out);
       start = this.peek();
@@ -928,6 +930,7 @@ Parser.prototype.parseTemplateIdAt = function (index, tmpl) {
   state = this._saveState();
   try {
     this._pos = index;
+    this._splitGreater = false;
     nameTok = this.next();
     args = this.parseTemplateArguments(tmpl);
     result = { end: this._pos, template: tmpl, args: null, type: null };

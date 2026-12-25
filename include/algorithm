@@ -160,24 +160,24 @@ template<class It, class P, class T> inline void replace_if(It first, It last, P
 }
 template<class It, class T> inline It remove(It first, It last, const T &v) {
   It out = first;
-  for (; first != last; ++first) { if (!(*first == v)) { if (out != first) { *out = *first; } ++out; } }
+  for (; first != last; ++first) { if (!(*first == v)) { if (out != first) { *out = move(*first); } ++out; } }
   return out;
 }
 template<class It, class P> inline It remove_if(It first, It last, P p) {
   It out = first;
-  for (; first != last; ++first) { if (!p(*first)) { if (out != first) { *out = *first; } ++out; } }
+  for (; first != last; ++first) { if (!p(*first)) { if (out != first) { *out = move(*first); } ++out; } }
   return out;
 }
 template<class It> inline It unique(It first, It last) {
   if (first == last) { return last; }
   It out = first;
-  while (++first != last) { if (!(*out == *first)) { ++out; if (out != first) { *out = *first; } } }
+  while (++first != last) { if (!(*out == *first)) { ++out; if (out != first) { *out = move(*first); } } }
   return ++out;
 }
 template<class It, class P> inline It unique(It first, It last, P p) {
   if (first == last) { return last; }
   It out = first;
-  while (++first != last) { if (!p(*out, *first)) { ++out; if (out != first) { *out = *first; } } }
+  while (++first != last) { if (!p(*out, *first)) { ++out; if (out != first) { *out = move(*first); } } }
   return ++out;
 }
 template<class It> inline void reverse(It first, It last) {
@@ -215,10 +215,10 @@ template<class It, class C> inline void __merge_sort(It first, int n, C comp) {
   if (n < 2) { return; }
   if (n <= 16) {
     for (int i = 1; i < n; ++i) {
-      V v = *(first + i);
+      V v = move(*(first + i));
       int j = i;
-      for (; j > 0 && comp(v, *(first + (j - 1))); --j) { *(first + j) = *(first + (j - 1)); }
-      *(first + j) = v;
+      for (; j > 0 && comp(v, *(first + (j - 1))); --j) { *(first + j) = move(*(first + (j - 1))); }
+      *(first + j) = move(v);
     }
     return;
   }
@@ -229,12 +229,12 @@ template<class It, class C> inline void __merge_sort(It first, int n, C comp) {
   tmp.reserve(n);
   int i = 0, j = h;
   while (i < h && j < n) {
-    if (comp(*(first + j), *(first + i))) { tmp.push_back(*(first + j)); ++j; }
-    else { tmp.push_back(*(first + i)); ++i; }
+    if (comp(*(first + j), *(first + i))) { tmp.push_back(move(*(first + j))); ++j; }
+    else { tmp.push_back(move(*(first + i))); ++i; }
   }
-  while (i < h) { tmp.push_back(*(first + i)); ++i; }
-  while (j < n) { tmp.push_back(*(first + j)); ++j; }
-  for (int k = 0; k < n; ++k) { *(first + k) = tmp[k]; }
+  while (i < h) { tmp.push_back(move(*(first + i))); ++i; }
+  while (j < n) { tmp.push_back(move(*(first + j))); ++j; }
+  for (int k = 0; k < n; ++k) { *(first + k) = move(tmp[k]); }
 }
 template<class It, class C> inline void sort(It first, It last, C comp) { __merge_sort(first, (int)(last - first), comp); }
 template<class It> inline void sort(It first, It last) { sort(first, last, less<void>()); }

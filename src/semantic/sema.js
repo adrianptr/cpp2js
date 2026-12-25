@@ -949,6 +949,12 @@ Sema.prototype.checkLinkage = function (decl, linkage, isDefinition) {
   if (linkage !== 'JS' || !decl) {
     return;
   }
+  // A JavaScript string is not a `std::string` object (D-082).
+  if (decl.kind === 'FunctionDecl' && T.isRecord(decl.type.returnType) &&
+      decl.type.returnType.decl.name.indexOf('basic_string') === 0) {
+    this.error('function \'' + decl.name + '\' with \'JS\' linkage cannot return ' +
+      this.quote(decl.type.returnType) + ': return \'const char *\' instead', decl.range);
+  }
   if (isDefinition && decl.kind === 'FunctionDecl') {
     this.error('function \'' + decl.name + '\' with \'JS\' linkage cannot be defined: it is ' +
       'provided by JavaScript', decl.range);

@@ -57,7 +57,7 @@ Sema.prototype._checkCandidate = function (decl, args) {
     conversion = conv.computeConversion(this, args[i], params[i]);
     if (!conversion) {
       return { decl: decl, viable: false, conversions: [], reason: 'no known conversion from ' +
-        this.quote(args[i].type) + ' to ' + this.quote(params[i]) + ' for ' + ordinal(i + 1) +
+        (args[i].type ? this.quote(args[i].type) : 'an initializer list') + ' to ' + this.quote(params[i]) + ' for ' + ordinal(i + 1) +
         ' argument' };
     }
     conversions.push(conversion);

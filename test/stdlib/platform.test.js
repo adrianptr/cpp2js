@@ -115,3 +115,19 @@ test('a program refuses a standard library built for another platform or target 
   assert.throws(function () { runBoth(browserEs5.lib, nodeEs5.program); }, /built for \(platform\/target\) browser\/es5, but this program is node\/es5/);
   assert.throws(function () { runBoth(nodeEs6.lib, nodeEs5.program); }, /node\/es6/);
 });
+
+test('variadic functions of a separate standard library receive their arguments', function () {
+  var text = '#include <cstdio>\nint main() { char b[32]; snprintf(b, sizeof b, "%d-%d", 3, 4); printf("%s %.1f\\n", b, 2.5); return 0; }\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = [];
+    var context = vm.createContext({ process: { stdout: { write: function (s) { out.push(s); } } },
+      console: { log: function () {} }, Math: Math });
+    var r = compile({ inputs: ['main.cpp'], target: target, platform: 'node', stdOut: 'lib.js', output: 'p.js',
+      readFile: function (f) { return f === 'main.cpp' ? text : fs.readFileSync(f, 'utf8'); } });
+    assert.ok(r.success, r.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    ['lib.js', 'p.js'].forEach(function (path) {
+      vm.runInContext(r.files.filter(function (f) { return f.path === path; })[0].contents, context);
+    });
+    assert.equal(out.join(''), '3-4 2.5\n');
+  });
+});

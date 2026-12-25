@@ -211,8 +211,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `<ostream>`, `<iostream>`, `<iomanip>`, `<initializer_list>`, `<iterator>`, `<vector>`, `<functional>` (function
   objects), `<algorithm>`, `<numeric>`, `<istream>` (`cin`), `<sstream>`, `<map>`, `<set>`, `<array>`, `<deque>`, `<list>`, `<stack>`,
   `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. `<exception>`, `<stdexcept>`, `<string_view>`, `<fstream>` (D-123), `<cassert>`, `<optional>`, `<bitset>` (D-124), `<variant>`, `<ctime>`, `<regex>` (D-125). Next: `<thread>`/`<mutex>` ... (D-017 order).
-  Open: a braced list as a function argument (`f({1, 2})`) and `for (x : {1, 2})` do not use
-  `initializer_list` yet.
+  Open: `for (x : {1, 2})` does not use `initializer_list` yet. Braced lists as function arguments work (D-129).
 - [x] Exceptions: `throw`, `try`/`catch` (by type, base class, `...`, rethrow), unwinding through the destructor
   `finally` blocks, uncaught exceptions end the program like `std::terminate`; `<exception>`, `<stdexcept>`;
   `at()` of the containers throws `out_of_range` (D-112). Open: function-try-blocks, `noexcept` checks,
@@ -239,10 +238,11 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 
 ## Phase 11 — Quality, documentation, release
 
-- [ ] Examples in `examples/` as Markdown pages (D-072): `examples/README.md` is the index;
+- [x] Examples in `examples/` as Markdown pages (D-072, D-128): `examples/README.md` is the index;
   each example shows the original C++ source next to the generated JavaScript and explains
-  the differences. Added as soon as code generation produces output (Phase 7 onwards).
-- [ ] End-to-end tests over the `examples/` programs.
+  the differences.
+- [x] End-to-end tests over the `examples/` programs (D-128).
+- [ ] `dynamic_cast` (planned after the core, D-010; not available in the examples yet).
 - [ ] Usage guide for every CLI flag in `README.md`.
 - [ ] Documentation of the supported C++ subset and its limits.
 - [ ] Contribution guide (`CONTRIBUTING.md`).
@@ -360,3 +360,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — `<cassert>`, `<optional>`, `<bitset>` (D-124); front-end fixes: functional casts as initializers, assignment to class prvalues, partial ordering with non-template parameters, `__func__`.
 - **2026-12-25** — `<variant>`, `<ctime>`, `<regex>` (D-125); cooperative threads chosen for `<thread>` (D-126, new item).
 - **2026-12-25** — Cooperative threads (D-127): coroutine rewrite of the generated code; front-end fixes (member function pointers in deduction, template names after parenthesized return types, lambdas in initializers).
+- **2026-12-25** — Example pages and their end-to-end tests (D-128); fixes they exposed (D-129), among them `printf` of the separate standard library printing wrong arguments.

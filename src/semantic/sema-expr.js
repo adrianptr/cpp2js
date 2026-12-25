@@ -153,7 +153,7 @@ Sema.prototype.convertTo = function (expr, type, context, listInit) {
     return null;
   }
   // In list-initialization narrowing is an error, reported instead.
-  if (!listInit) {
+  if (!listInit && expr.type) {
     this._checkLiteralConversion(expr, type);
   }
   return conv.applyConversion(this, expr, conversion);
