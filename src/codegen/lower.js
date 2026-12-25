@@ -707,6 +707,9 @@ Lowering.prototype.plainStmt = function (s, out) {
     case 'RangeForStmt':
       this._rangeFor(s, out);
       return;
+    case 'TryStmt':
+      this._try(s, out);
+      return;
     case 'JsStmt':
       this.jsStatement(s, out);
       return;
@@ -959,6 +962,35 @@ Lowering.prototype._rangeFor = function (s, out) {
   loop = [J.forStmt(null, this.expr(s.condition), this.exprForEffect(s.increment),
     J.block(body))];
   out.push(J.block(pre.concat(this._guard([s.rangeVar], loop))));
+};
+
+/**
+ * `try { ... } catch (T e) { ... }`: one JavaScript `catch` that tests the type names of the
+ * exception in turn and rethrows it when no handler matches.
+ */
+Lowering.prototype._try = function (s, out) {
+  var self = this;
+  var name = '$e' + (this._exceptionCount = (this._exceptionCount || 0) + 1);
+  var body = J.block(this.compound(s.body));
+  var chain = J.throwStmt(J.id(name));
+  var i;
+  var handler;
+  var inner;
+  this._handlerNames = this._handlerNames || [];
+  for (i = s.handlers.length - 1; i >= 0; i--) {
+    handler = s.handlers[i];
+    handler.jsName = name;
+    this._handlerNames.push(name);
+    try {
+      inner = this.stmtList((handler.variable ? [{ kind: 'DeclStmt', decls: [handler.variable] }] :
+        []).concat([handler.body]));
+    } finally {
+      this._handlerNames.pop();
+    }
+    chain = handler.isAll ? J.block(inner) : J.ifStmt(J.call(J.id(self.helper('$catches')),
+      [J.id(name), J.literal(handler.key)]), J.block(inner), chain);
+  }
+  out.push(J.tryCatch(body, name, J.block([chain])));
 };
 
 /**

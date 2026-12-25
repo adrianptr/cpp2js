@@ -49,7 +49,16 @@ Parser.prototype.parseAssignmentExpression = function () {
   var op;
   var right;
   if (this.isKeyword('throw')) {
-    this.fail('exceptions are not supported yet');
+    this.next();
+    left = null;
+    if (!this.isPunct(')') && !this.isPunct(';') && !this.isPunct(',') && !this.isPunct(':') &&
+        !this.isPunct('}')) {
+      left = this.parseAssignmentExpression();
+      if (!left) {
+        return null;
+      }
+    }
+    return this.sema.actOnThrow(left, this.rangeFrom(start));
   }
   left = this.parseConditionalExpression();
   if (this.peek().kind === TokenKind.PUNCT && ASSIGNMENT_OPS[this.peek().value]) {

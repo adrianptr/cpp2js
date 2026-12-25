@@ -77,6 +77,8 @@ var NODE_KINDS = {
   ReturnStmt: { children: ['value'], props: [] },
   GotoStmt: { children: [], props: ['label', 'target'] },
   LabelStmt: { children: ['body'], props: ['name'] },
+  TryStmt: { children: ['body', 'handlers'], props: [] },
+  CatchHandler: { children: ['variable', 'body'], props: ['type', 'key', 'isAll', 'jsName'] },
   JsStmt: { children: ['outputs', 'inputs'], props: ['code', 'constraints'] },
 
   // Expressions ------------------------------------------------------------
@@ -115,6 +117,8 @@ var NODE_KINDS = {
     'valueCategory'] },
   InitListExpr: { children: ['inits'], props: ['type', 'valueCategory'] },
   ParenExpr: { children: ['expr'], props: ['type', 'valueCategory'] },
+  ThrowExpr: { children: ['operand'], props: ['keys', 'type', 'valueCategory'] },
+  CatchValueExpr: { children: [], props: ['handler', 'type', 'valueCategory'] },
   LambdaExpr: { children: ['captures', 'params', 'body'], props: ['captureDefault', 'isMutable',
     'returnType', 'closure', 'type', 'valueCategory'] },
   LambdaCapture: { children: ['init'], props: ['variable', 'byReference', 'isThis'] },

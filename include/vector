@@ -7,6 +7,7 @@
 #include <utility>
 #include <iterator>
 #include <type_traits>
+#include <string>
 
 namespace std {
 
@@ -118,8 +119,13 @@ public:
   // --- element access -----------------------------------------------
   T &operator[](size_t i) { return *__at(i); }
   const T &operator[](size_t i) const { return *__at(i); }
-  T &at(size_t i) { return *__at(i); }
-  const T &at(size_t i) const { return *__at(i); }
+  void __range_check(size_t i) const {
+    if (i >= size()) {
+      __throw_out_of_range(("vector::_M_range_check: __n (which is " + to_string(i) + ") >= this->size() (which is " + to_string(size()) + ")").c_str());
+    }
+  }
+  T &at(size_t i) { __range_check(i); return *__at(i); }
+  const T &at(size_t i) const { __range_check(i); return *__at(i); }
   T &front() { return *__at(0); }
   const T &front() const { return *__at(0); }
   T &back() { return *__at(size() - 1); }

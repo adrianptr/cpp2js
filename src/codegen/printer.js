@@ -454,9 +454,18 @@ Printer.prototype._stmt = function (s) {
     case 'TryStatement':
       this.line('try' + this.sp + '{');
       this._body(s.block.body);
-      this.line('}' + this.sp + 'finally' + this.sp + '{');
-      this._body(s.finalizer.body);
+      if (s.handler) {
+        this.line('}' + this.sp + 'catch' + this.sp + '(' + s.param.name + ')' + this.sp + '{');
+        this._body(s.handler.body);
+      }
+      if (s.finalizer) {
+        this.line('}' + this.sp + 'finally' + this.sp + '{');
+        this._body(s.finalizer.body);
+      }
       this.line('}');
+      return;
+    case 'ThrowStatement':
+      this.line('throw ' + this.expr(s.argument, 0) + ';');
       return;
     case 'WhileStatement':
       this._withBody('while' + this.sp + '(' + this.expr(s.test, 0) + ')', s.body);

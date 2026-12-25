@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
+  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
   $exportValue: [], $exportVar: []
 };
 
@@ -194,6 +194,43 @@ var HELPERS = {
     '}'
   ],
   // Destructors of objects of static storage duration, run in reverse order after `main` returns.
+  // Exceptions: a thrown C++ object travels in an `$Exc` with the names of its types (the class and
+  // its bases) so that a handler can test them; foreign JavaScript errors only match `catch (...)`.
+  $Exc: [
+    'function $Exc(v, k) {',
+    '  this.v = v;',
+    '  this.k = k;',
+    '}'
+  ],
+  $throw: [
+    'function $throw(v, k) {',
+    '  throw k === undefined ? v : new $Exc(v, k);',
+    '}'
+  ],
+  $catches: [
+    'function $catches(e, k) {',
+    '  return e instanceof $Exc && e.k.indexOf(k) >= 0;',
+    '}'
+  ],
+  // Runs `main`; an exception nobody caught ends the program as std::terminate does.
+  $run: [
+    'function $run(f) {',
+    '  try {',
+    '    return f();',
+    '  } catch (e) {',
+    '    if (!(e instanceof $Exc)) {',
+    '      throw e;',
+    '    }',
+    '    var m = \'terminate called after throwing an instance of \\\'\' + e.k[0] + \'\\\'\\n\';',
+    '    if (typeof process !== \'undefined\' && process.stderr) {',
+    '      process.stderr.write(m);',
+    '    } else if (typeof console !== \'undefined\') {',
+    '      console.error(m);',
+    '    }',
+    '    return 134;',
+    '  }',
+    '}'
+  ],
   $atexit: [
     'var $exits = [];',
     'function $atexit(f) {',

@@ -3,6 +3,7 @@
 #pragma once
 #include <__hashtable>
 #include <initializer_list>
+#include <string>
 namespace std {
 
 template<class K, class V, class H = hash<K>, class E = equal_to<K> > class unordered_map {
@@ -33,8 +34,8 @@ public:
     if (!n) { n = t.insert_unique(value_type(k, V())).first; }
     return n->value.second;
   }
-  V &at(const K &k) { return t.find(k)->value.second; }
-  const V &at(const K &k) const { return t.find(k)->value.second; }
+  V &at(const K &k) { node *n = t.find(k); if (!n) { __throw_out_of_range("_Map_base::at"); } return n->value.second; }
+  const V &at(const K &k) const { node *n = t.find(k); if (!n) { __throw_out_of_range("_Map_base::at"); } return n->value.second; }
   pair<iterator, bool> insert(const value_type &v) {
     pair<node *, bool> r = t.insert_unique(v);
     return pair<iterator, bool>(iterator(r.first), r.second);

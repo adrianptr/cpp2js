@@ -1,0 +1,33 @@
+// <stdexcept> for cpp2js: the standard exception classes.
+#pragma once
+#include <exception>
+#include <string>
+namespace std {
+class logic_error : public exception {
+  string msg;
+public:
+  explicit logic_error(const string &m) : msg(m) {}
+  explicit logic_error(const char *m) : msg(m) {}
+  virtual const char *what() const { return msg.c_str(); }
+};
+class runtime_error : public exception {
+  string msg;
+public:
+  explicit runtime_error(const string &m) : msg(m) {}
+  explicit runtime_error(const char *m) : msg(m) {}
+  virtual const char *what() const { return msg.c_str(); }
+};
+#define CPP2JS_EXCEPTION(NAME, BASE) \
+  class NAME : public BASE { public: \
+    explicit NAME(const string &m) : BASE(m) {} \
+    explicit NAME(const char *m) : BASE(m) {} };
+CPP2JS_EXCEPTION(domain_error, logic_error)
+CPP2JS_EXCEPTION(invalid_argument, logic_error)
+CPP2JS_EXCEPTION(length_error, logic_error)
+CPP2JS_EXCEPTION(out_of_range, logic_error)
+CPP2JS_EXCEPTION(range_error, runtime_error)
+CPP2JS_EXCEPTION(overflow_error, runtime_error)
+CPP2JS_EXCEPTION(underflow_error, runtime_error)
+#undef CPP2JS_EXCEPTION
+inline void __throw_out_of_range(const char *m) { throw out_of_range(m); }
+}

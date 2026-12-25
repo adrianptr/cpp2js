@@ -27,7 +27,7 @@ public:
   size_t size() const { return v.size(); }
   T &operator[](size_t i) { return v[i]; }
   const T &operator[](size_t i) const { return v[i]; }
-  T &at(size_t i) { return v[i]; }
+  T &at(size_t i) { return v.at(i); }
   T &front() { return v.front(); }
   T &back() { return v.back(); }
   const T &front() const { return v.front(); }

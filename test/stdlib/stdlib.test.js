@@ -118,7 +118,7 @@ test('extern "JS" declarations inside C++ namespaces use the foreign name', func
 });
 
 test('<string>: construction, modification, search, comparison and conversion (as g++)', function () {
-  assert.equal(code("#include <string>\n#include <cstring>\nint main() {\n  std::string a = \"hello\", b(\" world\");\n  std::string c = a + b + '!';\n  c[0] = 'H';\n  int r = c.size();                          // 12\n  r += c.find(\"wor\") * 100;                  // 6\n  r += (c == \"Hello world!\") ? 10000 : 0;\n  std::string d = c.substr(6, 5);\n  r += d.compare(\"world\") == 0 ? 20000 : 0;\n  c.insert(5, \",\");\n  c.erase(c.size() - 1);\n  r += c == \"Hello, world\" ? 40000 : 0;\n  r += std::stoi(\"42\") + std::to_string(123).size() * 1000;\n  std::string e; for (int i = 0; i < 3; ++i) e += 'a' + i;\n  r += e == \"abc\" ? 100000 : 0;\n  int n = 0; for (char ch : e) n += ch; r += n % 7;\n  r += strlen(c.c_str()) + (c < \"Hello\" ? 0 : 1000000) + (int)(a.rfind('l') == 3) * 2000000;\n  return r % 1000003;\n}\n"), 123657);
+  assert.equal(code("#include <string>\n#include <cstring>\nint main() {\n  std::string a = \"hello\", b(\" world\");\n  std::string c = a + b + '!';\n  c[0] = 'H';\n  int r = c.size();                          // 12\n  r += c.find(\"wor\") * 100;                  // 6\n  r += (c == \"Hello world!\") ? 10000 : 0;\n  std::string d = c.substr(6, 5);\n  r += d.compare(\"world\") == 0 ? 20000 : 0;\n  c.insert(5, \",\");\n  c.erase(c.size() - 1);\n  r += c == \"Hello, world\" ? 40000 : 0;\n  r += std::stoi(\"42\") + std::to_string(123).size() * 1000;\n  std::string e; for (int i = 0; i < 3; ++i) e += 'a' + i;\n  r += e == \"abc\" ? 100000 : 0;\n  int n = 0; for (char ch : e) n += ch; r += n % 7;\n  r += strlen(c.c_str()) + (c < \"Hello\" ? 0 : 1000000) + (int)(a.rfind('l') == 3) * 2000000;\n  return r % 1000003;\n}\n"), 173657);
 });
 
 test('<cstdarg>: variadic functions read their extra arguments', function () {
@@ -259,3 +259,29 @@ test('a parenthesized functional cast is not a C-style cast; constructor templat
   assert.equal(code('struct D { int v; D(int x) : v(x) {} template<class R> explicit D(const R &r) : v(r.v + 100) {} bool operator==(const D &o) const { return v == o.v; } };\n' +
     'int main() { D a(1); D b(a); return (D(1) == a) * 10 + (D(b).v == 1); }'), 11);
 });
+
+test('exceptions: throw, try/catch by type and base, rethrow, unwinding runs destructors (as g++)', function () {
+  var text = fs.readFileSync(__dirname + '/cases/exceptions.cpp', 'utf8');
+  assert.equal(code(text), 460);
+});
+
+test('<stdexcept>: standard exceptions, at() throws, an uncaught exception ends the program', function () {
+  var text = fs.readFileSync(__dirname + '/cases/exceptions-std.cpp', 'utf8');
+  var expected = fs.readFileSync(__dirname + '/cases/exceptions-std.out', 'utf8');
+  var r = exec(text, 'es5');
+  assert.equal(r.out, expected);
+  assert.equal(r.code, 134);
+  assert.equal(exec(text, 'es6').code, 134);
+  sameAsGppOut('at', 98);
+});
+
+/** Like sameAsGpp, for a program whose exit code matters too. */
+function sameAsGppOut(name, exitCode) {
+  var text = fs.readFileSync(__dirname + '/cases/' + name + '.cpp', 'utf8');
+  var expected = fs.readFileSync(__dirname + '/cases/' + name + '.out', 'utf8');
+  ['es5', 'es6'].forEach(function (target) {
+    var r = exec(text, target);
+    assert.equal(r.out, expected);
+    assert.equal(r.code, exitCode);
+  });
+}

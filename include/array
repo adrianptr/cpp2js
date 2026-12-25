@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <iterator>
 #include <algorithm>
+#include <string>
 namespace std {
 template<class T, size_t N> struct array {
   typedef T value_type;
@@ -16,8 +17,8 @@ template<class T, size_t N> struct array {
   T __e[N ? N : 1];
   T &operator[](size_t i) { return __e[i]; }
   const T &operator[](size_t i) const { return __e[i]; }
-  T &at(size_t i) { return __e[i]; }
-  const T &at(size_t i) const { return __e[i]; }
+  T &at(size_t i) { if (i >= N) { __throw_out_of_range("array::at"); } return __e[i]; }
+  const T &at(size_t i) const { if (i >= N) { __throw_out_of_range("array::at"); } return __e[i]; }
   T &front() { return __e[0]; }
   const T &front() const { return __e[0]; }
   T &back() { return __e[N - 1]; }

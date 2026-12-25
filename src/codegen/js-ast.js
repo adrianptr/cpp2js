@@ -202,6 +202,16 @@ function tryFinally(block, finalizer) {
   return node('TryStatement', { block: block, finalizer: finalizer });
 }
 
+/** `try { block } catch (param) { handler }`. */
+function tryCatch(block, param, handler) {
+  return node('TryStatement', { block: block, param: id(param), handler: handler, finalizer: null });
+}
+
+/** `throw argument;` */
+function throwStmt(argument) {
+  return node('ThrowStatement', { argument: argument });
+}
+
 function empty() {
   return node('EmptyStatement', {});
 }
@@ -255,6 +265,8 @@ module.exports = {
   switchStmt: switchStmt,
   switchCase: switchCase,
   tryFinally: tryFinally,
+  tryCatch: tryCatch,
+  throwStmt: throwStmt,
   empty: empty,
   rawStmt: rawStmt,
   comment: comment

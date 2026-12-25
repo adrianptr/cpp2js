@@ -12,6 +12,8 @@
 
 namespace std {
 
+void __throw_out_of_range(const char *);
+
 template<class CharT> class basic_string {
   void *d;
 
@@ -55,6 +57,8 @@ public:
     __js__("if (%1 < %0.length) { %0 = %0.slice(0, %1) + String.fromCharCode(%2) + %0.slice(%1 + 1); }" : "+" (d) : (i), (c));
   }
   CharT *__at(size_type i) {
+    // `__cget`/`__cset` are called by the $Ptr helper only: this use makes the compiler generate them.
+    if (false) { __cget(0); __cset(0, 0); }
     void *v;
     __js__("%0 = new $Ptr(this, %1);" : "=" (v) : (i));
     return (CharT *)v;
@@ -98,8 +102,13 @@ public:
   // --- element access -----------------------------------------------
   CharT &operator[](size_type i) { return *__at(i); }
   const CharT &operator[](size_type i) const { return *const_cast<basic_string *>(this)->__at(i); }
-  CharT &at(size_type i) { return *__at(i); }
-  const CharT &at(size_type i) const { return *const_cast<basic_string *>(this)->__at(i); }
+  void __range_check(size_type i) const {
+    if (i >= size()) {
+      __throw_out_of_range(("basic_string::at: __n (which is " + to_string(i) + ") >= this->size() (which is " + to_string(size()) + ")").c_str());
+    }
+  }
+  CharT &at(size_type i) { __range_check(i); return *__at(i); }
+  const CharT &at(size_type i) const { __range_check(i); return *const_cast<basic_string *>(this)->__at(i); }
   CharT &front() { return *__at(0); }
   const CharT &front() const { return *const_cast<basic_string *>(this)->__at(0); }
   CharT &back() { return *__at(size() - 1); }
@@ -319,3 +328,4 @@ template<> struct hash<basic_string<char> > {
   }
 };
 }
+#include <stdexcept>

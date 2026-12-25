@@ -145,6 +145,10 @@ function hoist(scope, stmt) {
       return;
     case 'TryStatement':
       hoist(scope, stmt.block);
+      if (stmt.param) {
+        scope.declare(stmt.param);
+        hoist(scope, stmt.handler);
+      }
       hoist(scope, stmt.finalizer);
       return;
     case 'WhileStatement':
@@ -249,6 +253,7 @@ function walk(node, scope) {
       });
       return;
     case 'ReturnStatement':
+    case 'ThrowStatement':
       walk(node.argument, scope);
       return;
     case 'BlockStatement':
@@ -261,6 +266,9 @@ function walk(node, scope) {
       return;
     case 'TryStatement':
       walk(node.block, scope);
+      if (node.param) {
+        walk(node.handler, scope);
+      }
       walk(node.finalizer, scope);
       return;
     case 'WhileStatement':

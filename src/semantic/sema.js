@@ -1161,5 +1161,6 @@ require('./sema-memptr');
 require('./sema-cxx11');
 require('./sema-lambda');
 require('./sema-js');
+require('./sema-except');
 require('./sema-template');
 require('./sema-warn');

@@ -23,8 +23,8 @@ var DEFAULT_EXPORTS = { node: 'exports', browser: 'global', mixed: 'both' };
  * Statements that run `main()`: on Node.js its result becomes the exit
  * code of the process.
  */
-function entryPoint(main, platform, runExit) {
-  var call = J.call(J.id('main'), []);
+function entryPoint(main, platform, runExit, guard) {
+  var call = guard ? J.call(J.id('$run'), [J.id('main')]) : J.call(J.id('main'), []);
   var exitCode = J.member(J.id('process'), 'exitCode');
   var exits = runExit ? [J.exprStmt(J.call(J.id('$runExit'), []))] : [];
   if (platform === 'node') {
@@ -65,6 +65,7 @@ function helpersNamed(paths, available) {
  */
 function program(lowering, body, exportStmts, options) {
   var runExit = !!lowering.helpers.$atexit;
+  var guard = !!lowering.helpers.$throw;
   var result;
   var needed;
   var entry;
@@ -77,11 +78,13 @@ function program(lowering, body, exportStmts, options) {
     return words;
   };
   for (;;) {
-    entry = entryPoint(lowering.main, options.platform, runExit);
+    entry = entryPoint(lowering.main, options.platform, runExit, guard);
     result = shaker.shake(body, exportStmts.concat(entry), settled);
     needed = helpersNamed(result.paths, helpers.HELPERS);
     if (runExit && !needed.$atexit) {
       runExit = false;
+    } else if (guard && !needed.$throw) {
+      guard = false;
     } else {
       break;
     }

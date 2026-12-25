@@ -2,6 +2,7 @@
 #pragma once
 #include <__tree>
 #include <initializer_list>
+#include <string>
 namespace std {
 
 template<class K, class V, class Cmp = less<K> > class map {
@@ -46,8 +47,8 @@ public:
     if (it == t.end()) { it = t.insert_unique(value_type(k, V())).first; }
     return it->second;
   }
-  V &at(const K &k) { return t.find(k)->second; }
-  const V &at(const K &k) const { return t.find(k)->second; }
+  V &at(const K &k) { iterator it = t.find(k); if (it == t.end()) { __throw_out_of_range("map::at"); } return it->second; }
+  const V &at(const K &k) const { const_iterator it = find(k); if (it == end()) { __throw_out_of_range("map::at"); } return it->second; }
   pair<iterator, bool> insert(const value_type &v) { return t.insert_unique(v); }
   template<class It> void insert(It first, It last) { for (; first != last; ++first) { t.insert_unique(*first); } }
   void insert(initializer_list<value_type> l) { for (const value_type *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }

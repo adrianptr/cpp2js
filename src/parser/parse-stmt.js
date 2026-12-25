@@ -50,6 +50,46 @@ Parser.prototype.parseCompoundStatement = function (newScope) {
   return node;
 };
 
+/**
+ * `try compound-statement handler+` (C++11 15): each handler has its own scope holding the
+ * exception declaration.
+ */
+Parser.prototype.parseTryStatement = function () {
+  var keyword = this.next();
+  var node = ast.createNode('TryStmt', null, { handlers: [] });
+  var open;
+  var handler;
+  var spec;
+  var declarator;
+  var start;
+  node.body = this.parseCompoundStatement(true);
+  if (!this.isKeyword('catch')) {
+    this.fail('expected \'catch\' after the try block');
+  }
+  while (this.isKeyword('catch')) {
+    start = this.next();
+    open = this.expectPunct('(');
+    handler = ast.createNode('CatchHandler', this.rangeFrom(start), { type: null, variable: null });
+    this.sema.pushScope(ScopeKind.BLOCK, null);
+    try {
+      if (this.acceptPunct('...')) {
+        handler.isAll = true;
+      } else {
+        spec = this.parseDeclSpecifiers();
+        declarator = this.parseDeclarator(true);
+        this.sema.actOnHandlerParameter(handler, spec, declarator, node);
+      }
+      this.expectPunct(')', '', open);
+      handler.body = this.parseCompoundStatement(true);
+    } finally {
+      this.sema.popScope();
+    }
+    node.handlers.push(handler);
+  }
+  node.range = this.rangeFrom(keyword);
+  return node;
+};
+
 /** Parses a substatement in its own block scope. */
 Parser.prototype.parseScopedStatement = function () {
   var stmt;
@@ -114,8 +154,9 @@ Parser.prototype.parseStatement = function () {
         }
         break;
       case 'try':
+        return this.parseTryStatement();
       case 'catch':
-        this.fail('exceptions are not supported yet');
+        this.fail('\'catch\' without a matching \'try\'');
         break;
       case 'else':
         this.fail('expected expression');

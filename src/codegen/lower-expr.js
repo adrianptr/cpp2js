@@ -234,6 +234,16 @@ Lowering.prototype._expr = function (e) {
   switch (e.kind) {
     case 'ParenExpr':
       return this.expr(e.expr);
+    case 'ThrowExpr':
+      // `throw;` passes the caught exception on; `throw v;` wraps the value with its type names.
+      if (!e.operand) {
+        return J.call(J.id(this.helper('$throw')), [J.id(this._handlerNames[this._handlerNames.length - 1] ||
+          '$e')]);
+      }
+      return J.call(J.id(this.helper('$throw')), [this.expr(e.operand),
+        J.array(e.keys.map(function (k) { return J.literal(k); }))]);
+    case 'CatchValueExpr':
+      return J.member(J.id(e.handler.jsName), 'v');
     case 'IntegerLiteral':
       if (this.isWide(e.type)) {
         return this.wideLiteral(e.value, e.type);

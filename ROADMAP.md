@@ -210,9 +210,13 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,
   `<ostream>`, `<iostream>`, `<iomanip>`, `<initializer_list>`, `<iterator>`, `<vector>`, `<functional>` (function
   objects), `<algorithm>`, `<numeric>`, `<istream>` (`cin`), `<sstream>`, `<map>`, `<set>`, `<array>`, `<deque>`, `<list>`, `<stack>`,
-  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. Next: `<stdexcept>`, `<fstream>`, `<string_view>` (`<stdexcept>` needs exceptions, which are not scheduled yet) ... (D-017 order).
+  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. `<exception>`, `<stdexcept>`. Next: `<fstream>`, `<string_view>` ... (D-017 order).
   Open: a braced list as a function argument (`f({1, 2})`) and `for (x : {1, 2})` do not use
   `initializer_list` yet.
+- [x] Exceptions: `throw`, `try`/`catch` (by type, base class, `...`, rethrow), unwinding through the destructor
+  `finally` blocks, uncaught exceptions end the program like `std::terminate`; `<exception>`, `<stdexcept>`;
+  `at()` of the containers throws `out_of_range` (D-112). Open: function-try-blocks, `noexcept` checks,
+  `exception_ptr`, `bad_alloc`.
 - [ ] Template features left for the standard library (D-066): template template
   parameters, non-type parameters of pointer type (`template<class T, T v>` done, D-103),
   conversion function templates,
@@ -345,3 +349,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — `std::function` (D-109); front-end: partial specializations on `R(A...)`, member `operator=` templates, explicit conversions in `static_cast`/C casts, rvalue-reference tie-break between user conversions.
 - **2026-12-25** — `<tuple>`, `std::bind` (D-110); front-end: packs nested in partial-specialization patterns and in deduction, `F<N-1>::x` through the injected class name.
 - **2026-12-25** — `<ratio>`, `<chrono>`, `<random>` (D-111); parenthesized functional casts, names of constructor template specializations.
+- **2026-12-25** — Exceptions and `<stdexcept>` added on the owner's request (D-112); a bug that made string element reads/writes through pointers return 0 is fixed.

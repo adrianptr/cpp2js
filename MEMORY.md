@@ -2516,3 +2516,22 @@ output matches g++; `normal_distribution` is the polar method (does not match li
 uses `Math.random`. Front-end: `(T(args) == x)` is no longer taken for a C-style cast (`_startsFunctionalCast`);
 constructor names carry the signature suffix when the class has constructor templates (specializations collided with
 `$init`). Open: static const `long long` members of templates computed from other templates are not folded.
+
+### D-112 — Exceptions (owner decision: add them now)
+
+`throw v` lowers to `$throw(v, [type names])`: the static type and all base class names of the thrown object; a
+lvalue of class type is copied. `try`/`catch` lowers to one JavaScript `catch ($eN)` with an `if` chain on
+`$catches($eN, 'type')`; a handler without match rethrows, `catch (...)` takes everything (also foreign JS errors),
+`throw;` rethrows `$eN`. The handler variable is copy-initialized from a `CatchValueExpr` (`$eN.v`), so by-value,
+by-reference and `const T&` handlers use the normal conversion code. Unwinding needs no new code: block-scoped
+objects already had `try/finally` destructor calls (they are what runs the destructors while an exception travels).
+An exception that nobody catches ends the program: `main` is wrapped by `$run`, which prints
+`terminate called after throwing an instance of 'T'` and returns 134 (only when the program throws).
+Handler matching is by type name: a pointer to a derived class does not match a handler for a pointer to its base.
+`<exception>`/`<stdexcept>` follow the standard names; `at()` of vector, string, array, map, unordered_map, deque
+throws `out_of_range` with libstdc++'s messages (the headers include `<stdexcept>`; `<string>` includes it at its end,
+so the include cycle works with `#pragma once`). Discarded: a thrown-object wrapper class hierarchy at run time
+(`instanceof`) — class names are not unique after minification and templates, strings are.
+Bug found on the way (pre-existing): `basic_string::__cget`/`__cset` are called by the `$Ptr` helper only, so
+nothing generated them and string element reads through pointers returned 0 and writes did nothing; the
+expectation of the `<string>` test (123657) had been wrong for that reason (g++ gives 173657).

@@ -397,6 +397,10 @@ Sema.prototype._canComplete = function (stmt) {
         this._containsBreak(stmt.body, stmt);
     case 'SwitchStmt':
       return true;
+    case 'TryStmt':
+      return this._canComplete(stmt.body) || stmt.handlers.some(function (h) {
+        return this._canComplete(h.body);
+      }, this);
     case 'LabelStmt':
     case 'CaseStmt':
     case 'DefaultStmt':
