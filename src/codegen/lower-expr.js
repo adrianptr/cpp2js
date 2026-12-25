@@ -85,6 +85,40 @@ Lowering.prototype.wrapInt = function (e, info) {
   return J.binary('&', e, J.literal(Math.pow(2, info.bits) - 1));
 };
 
+/**
+ * `value`, already of the declared type of a bit-field, reduced to the field's width: the
+ * stored value keeps only its low bits, sign-extended for a signed field.
+ */
+Lowering.prototype.truncateBits = function (value, field) {
+  var info = intInfo(field.type);
+  var type = field.type.unqualified || field.type;
+  var width = field.width;
+  var signed;
+  if (info.bool) {
+    return value;
+  }
+  if (width >= info.bits) {
+    // Only `++` and `--` leave the range of the type here.
+    return info.bits > 32 ? value : this.wrapInt(value, info);
+  }
+  signed = info.signed;
+  if (T.isEnum(type)) {
+    // An enumeration without negative enumerators is read back as unsigned, as GCC does.
+    signed = (type.decl.enumerators || []).some(function (en) {
+      return I.toNumber(en.value, true) < 0;
+    });
+  }
+  if (info.bits > 32) {
+    if (this.isBig()) {
+      return J.call(J.member(J.id('BigInt'), signed ? 'asIntN' : 'asUintN'),
+        [J.literal(width), value]);
+    }
+    return this.wideCall(signed ? 'shrS' : 'shrU', [this.wideCall('shl',
+      [value, J.literal(64 - width)], info.signed), J.literal(64 - width)], info.signed);
+  }
+  return this.wrapInt(value, { bits: width, signed: signed });
+};
+
 Lowering.prototype.imul = function (a, b) {
   return J.call(this.target === 'es6' ? J.member(J.id('Math'), 'imul') :
     J.id(this.helper('$imul')), [a, b]);
@@ -718,7 +752,7 @@ Lowering.prototype._incDec = function (e, discard) {
     return this.afterPlace(pl, discard || !e.isPostfix ? store :
       J.sequence([J.assign(J.id(temp = this.newTemp()), target), store, J.id(temp)]));
   }
-  if (info) {
+  if (info && !pl.bitField) {
     store = this.setPlace(pl, this.wrapInt(J.binary(delta, target, J.literal(1)), info));
     return this.afterPlace(pl, discard || !e.isPostfix ? store :
       this.wrapInt(J.binary(back, store, J.literal(1)), info));

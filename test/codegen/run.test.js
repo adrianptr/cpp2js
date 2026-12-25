@@ -1,6 +1,7 @@
 'use strict';
 
 var assert = require('assert');
+var fs = require('fs');
 var vm = require('vm');
 var test = require('../harness').test;
 var compile = require('../../src/index').compile;
@@ -1043,4 +1044,56 @@ test('temporaries in member initializers are destroyed; member arrays without de
     '';
   assert.equal(runLogged(body, 'es5').log, '1 2 300 400 -2 -1 1 1 -1 2 -2 100 200 -1');
   assert.equal(runLogged(body, 'es6').log, '1 2 300 400 -2 -1 1 1 -1 2 -2 100 200 -1');
+});
+
+test('bit-fields keep only the bits of their width, as g++ does', function () {
+  var cls = 'enum C { R, G, B, W };\n' +
+    'struct F { unsigned a : 3; int b : 4; long long e : 40; C g : 2; F() : a(9), b(9), e(0), g(R) {} };\n' +
+    'struct A { unsigned a : 3; int b : 4; };\n';
+  ['es5', 'es6'].forEach(function (target) {
+    assert.equal(run(cls + 'int main() { F f; return f.a * 100 - f.b; }', target), 107);
+    assert.equal(run(cls + 'int main() { F f; f.a = 7; int old = f.a++; return old * 10 + f.a; }', target), 70);
+    assert.equal(run(cls + 'int main() { F f; f.b = 7; ++f.b; f.a = 2; f.a -= 3; return f.a * 100 - f.b; }', target), 708);
+    assert.equal(run(cls + 'int main() { F f; f.g = W; f.e = 1LL << 39; return f.g * 10 + (f.e < 0); }', target), 31);
+    assert.equal(run(cls + 'int main() { A x = { 10, 15 }; return x.a * 10 - x.b; }', target), 21);
+  });
+});
+
+test('main receives argc and argv', function () {
+  var text = 'int main(int argc, char *argv[]) { argv[1][0] = argv[1][1];\n' +
+    ' return argc * 100 + argv[1][0] + (argv[argc] == nullptr) * 1000; }';
+  ['es5', 'es6'].forEach(function (target) {
+    var result = compile({ inputs: ['main.cpp'], target: target, platform: 'node',
+      readFile: function () { return text; } });
+    var sandbox = { process: { argv: ['node', 'app.js', 'ab'], exitCode: undefined } };
+    vm.runInNewContext(result.files[0].contents, sandbox);
+    assert.equal(sandbox.process.exitCode, 1200 + 98);
+  });
+});
+
+test('va_arg reads 64-bit integers', function () {
+  var text = '#include <cstdarg>\n' +
+    'int f(int n, ...) { va_list a; va_start(a, n); long long x = va_arg(a, long long); va_end(a);\n' +
+    ' return x == 5000000000LL; }\n' +
+    'int main() { return f(1, 5000000000LL); }';
+  ['es5', 'es6'].forEach(function (target) {
+    var result = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (file) { return file === 'main.cpp' ? text : fs.readFileSync(file, 'utf8'); } });
+    var sandbox = { process: { exitCode: undefined } };
+    vm.runInNewContext(result.files[0].contents, sandbox);
+    assert.equal(sandbox.process.exitCode, 1);
+  });
+});
+
+test('main with other parameters is rejected', function () {
+  ['int main(int argc) { return 0; }', 'int main(int argc, char *argv) { return 0; }'].forEach(function (text) {
+    var result = compile({ inputs: ['main.cpp'], check: true, readFile: function () { return text; } });
+    assert.ok(!result.success, text);
+  });
+});
+
+test('a program whose only pointer is null includes its definition', function () {
+  var text = 'struct S { int *p; S() : p(0) {} }; int main() { S s; return 3; }';
+  assert.equal(run(text, 'es5'), 3);
+  assert.equal(run(text, 'es6'), 3);
 });

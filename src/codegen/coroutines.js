@@ -735,14 +735,19 @@ function compile(fn) {
   fn.body = J.block(head.concat(machine.functions, [J.returnStmt(J.call(J.id('$coroutine'), [step]))]));
 }
 
-/** The calls of `main` in the entry statements run it under the scheduler. */
+/**
+ * The calls of `main` (or of the function `$argmain` makes of it) in the entry statements run
+ * under the scheduler.
+ */
 function schedule(n) {
   eachChild(n, function (child, set) {
-    if (child.type === 'CallExpression' && child.callee.type === 'Identifier' && child.callee.name === 'main') {
-      set(J.call(J.id('$sched'), [J.id('main')]));
-    } else if (child.type === 'CallExpression' && child.callee.type === 'Identifier' &&
-        child.callee.name === '$run') {
-      set(J.call(J.id('$run'), [J.raw('function () { return $sched(main); }')]));
+    var callee = child.type === 'CallExpression' && child.callee;
+    if (callee && (callee.type === 'Identifier' && callee.name === 'main' ||
+        callee.type === 'CallExpression' && callee.callee.name === '$argmain')) {
+      set(J.call(J.id('$sched'), [callee]));
+    } else if (callee && callee.type === 'Identifier' && callee.name === '$run') {
+      set(J.call(J.id('$run'), [J.functionExpr(null, [], J.block([J.returnStmt(
+        J.call(J.id('$sched'), child.arguments))]))]));
     } else {
       schedule(child);
     }

@@ -25,9 +25,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
 | 10  | Runtime, standard library, JS bindings  | In progress  | 16 / 20  |
-| 11  | Quality, documentation, release         | In progress  | 4 / 11   |
+| 11  | Quality, documentation, release         | In progress  | 5 / 12   |
 
-**Overall: 133 / 146 items done.**
+**Overall: 134 / 147 items done.**
 
 ---
 
@@ -245,9 +245,9 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [ ] `dynamic_cast` (planned after the core, D-010; not available in the examples yet).
 - [x] Usage guide for every CLI flag in `README.md`.
 - [x] Documentation of the supported C++ subset and its limits (`docs/cpp-support.md`, D-130).
-- [ ] Fix the silent differences found while documenting (D-130): bit-fields not truncated to their width,
-  rounding of ties in `printf` and streams.
-- [ ] Close the gaps found while documenting (D-130): parameters of `main`, assignment through `std::tie`,
+- [x] Truncate bit-fields to their width; `main(int argc, char **argv)`; 64-bit `va_arg` (D-131).
+- [ ] Rounding of ties in `printf` and streams (D-130).
+- [ ] Close the gaps found while documenting (D-130): the `v...` functions of `<cstdio>`, assignment through `std::tie`,
   `std::bind` with member functions, inheriting constructors, `obj.Base::member`, `malloc`/`free`/`qsort` and
   `scanf`, calls of `constexpr` functions in constant expressions.
 - [ ] Contribution guide (`CONTRIBUTING.md`).
@@ -368,3 +368,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — Example pages and their end-to-end tests (D-128); fixes they exposed (D-129), among them `printf` of the separate standard library printing wrong arguments.
 - **2026-12-25** — Usage guide for the CLI flags and documentation of the C++ subset and its limits (D-130); gaps
   found by probing added to Phase 11; write errors reported without a stack trace.
+- **2026-12-25** — Bit-field truncation, `main(argc, argv)`, 64-bit `va_arg` (D-131).

@@ -84,7 +84,9 @@ var DEFAULT_EXPORTS = { node: 'exports', browser: 'global', mixed: 'both' };
  * code of the process.
  */
 function entryPoint(main, platform, runExit, guard) {
-  var call = guard ? J.call(J.id('$run'), [J.id('main')]) : J.call(J.id('main'), []);
+  var start = main.params.length ?
+    J.call(J.id('$argmain'), [J.id('main'), J.literal(platform !== 'browser')]) : J.id('main');
+  var call = guard ? J.call(J.id('$run'), [start]) : J.call(start, []);
   var exitCode = J.member(J.id('process'), 'exitCode');
   var exits = runExit ? [J.exprStmt(J.call(J.id('$runExit'), []))] : [];
   if (platform === 'node') {
@@ -108,6 +110,13 @@ function entryPoint(main, platform, runExit, guard) {
 /** The runtime helpers (and their dependencies) that the words name. */
 function helpersNamed(paths, available) {
   var found = {};
+  if (paths.$nil) {
+    // The null pointer is defined with the pointer class and may be its only trace.
+    found.$Ptr = true;
+    helpers.dependencies('$Ptr').forEach(function (dep) {
+      found[dep] = true;
+    });
+  }
   Object.keys(paths).forEach(function (name) {
     if (available[name] && !found[name]) {
       found[name] = true;
@@ -331,7 +340,7 @@ function generate(units, options, diagnostics) {
   if (!lowering.main) {
     diagnostics.error('undefined reference to \'main\'');
   } else if (lowering.main.params.length) {
-    lowering.unsupported('the parameters of \'main\'', lowering.main.range);
+    lowering.helper('$argmain');
   }
   if (diagnostics.errorCount > errors) {
     return null;

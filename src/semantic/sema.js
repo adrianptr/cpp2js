@@ -688,6 +688,30 @@ Sema.prototype._checkMain = function (decl, spec) {
   if (spec.storage === 'static') {
     this.error('\'main\' is not allowed to be declared static', decl.range);
   }
+  this._checkMainParams(decl);
+};
+
+/** `main` takes nothing, or `int argc, char **argv` (C++11 3.6.1). */
+Sema.prototype._checkMainParams = function (decl) {
+  var params = decl.type.params;
+  var argv;
+  var chars;
+  if (!params.length && !decl.type.variadic) {
+    return;
+  }
+  if (params.length !== 2 || decl.type.variadic) {
+    this.error('\'main\' must take no parameters or \'int argc, char **argv\'', decl.range);
+    return;
+  }
+  if ((params[0].unqualified || params[0]) !== this.types.builtin('int')) {
+    this.error('first parameter of \'main\' must be of type \'int\'', decl.range);
+  }
+  argv = params[1].unqualified || params[1];
+  chars = T.isPointer(argv) && (argv.pointee.unqualified || argv.pointee);
+  if (!chars || !T.isPointer(chars) ||
+      (chars.pointee.unqualified || chars.pointee) !== this.types.builtin('char')) {
+    this.error('second parameter of \'main\' must be of type \'char **\'', decl.range);
+  }
 };
 
 /**

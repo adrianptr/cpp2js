@@ -2773,3 +2773,16 @@ a compile error. Workers may later be offered as a message-passing binding.
 - An output file that cannot be written is now a one-line `cannot write` error with exit code 1, not a Node.js
   stack trace. Missing directories are not created (as with C++ compilers).
 
+### D-131 — Bit-fields, parameters of `main`, 64-bit `va_arg`
+
+- **Status**: Accepted (owner request, 2026-12-25).
+- Bit-fields are truncated where a member is stored (assignment, `++`/`--`, member initializers, aggregate
+  initialization); reads are unchanged. An enumeration without negative enumerators is unsigned, as with GCC.
+  **Discarded**: accessor properties on the class (slower, less readable output). Known gap: a bit-field chosen by
+  a conditional or comma expression used as the target of an assignment is not truncated.
+- `main(argc, argv)` is started through the `$argmain` helper; each argument is a mutable NUL-terminated array of
+  UTF-16 units, like other runtime strings. `argv[0]` is the script path on Node.js; a browser gets one empty
+  argument. Other parameter lists are errors; `envp` is not supported.
+- `va_arg` of a 64-bit integer printed 0 (ES5) or threw (ES6): `$tolong` and `$tobig` now hand over a value that
+  is already 64-bit.
+

@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
+  $argmain: ['$Ptr'], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
   $exportValue: [], $exportVar: []
 };
 
@@ -36,17 +36,43 @@ var ERROR_REPORT = {
 };
 
 var HELPERS = {
+  // `main(argc, argv)`: the arguments of the process (or one empty name), each a mutable
+  // NUL-terminated array of characters, and a null pointer after the last one.
+  $argmain: [
+    'function $argmain(main, host) {',
+    '  return function () {',
+    '    var args = host && typeof process !== \'undefined\' && process.argv ? process.argv.slice(1) : [\'\'];',
+    '    var argv = args.map(function (arg) {',
+    '      var chars = [];',
+    '      var i;',
+    '      for (i = 0; i < arg.length; i++) {',
+    '        chars.push(arg.charCodeAt(i));',
+    '      }',
+    '      chars.push(0);',
+    '      return new $Ptr(chars, 0);',
+    '    });',
+    '    argv.push($nil);',
+    '    return main(args.length, new $Ptr(argv, 0));',
+    '  };',
+    '}'
+  ],
   // 64-bit integers: immutable Int64 values (two 32-bit halves) and their operations.
   $i64: int64Source(),
   // A floating-point number truncated to a BigInt (ES6 target); NaN and infinities give 0.
   $tobig: [
     'function $tobig(d) {',
+    '  if (typeof d === \'bigint\') {',
+    '    return d;',
+    '  }',
     '  return isFinite(d) ? BigInt(d < 0 ? Math.ceil(d) : Math.floor(d)) : 0n;',
     '}'
   ],
   // A floating-point number as a 64-bit integer, truncated toward zero.
   $tolong: [
     'function $tolong(d) {',
+    '  if (typeof d === \'object\') {',
+    '    return d;',
+    '  }',
     '  return $i64.fromNumber(d < 0 ? Math.ceil(d) : Math.floor(d));',
     '}'
   ],

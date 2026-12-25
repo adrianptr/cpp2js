@@ -17,7 +17,6 @@ first.
 
 | Area | cpp2js |
 | ---- | ------ |
-| Bit-fields | **Not truncated to their width**: `unsigned a : 3; s.a = 9;` keeps `9`, not `1`. |
 | Exception handlers | Handlers match by type name: `catch (Base *)` does not catch a thrown `Derived *`. Catching a base class by reference or value works. |
 | Rounding in output | Ties such as `2.25` with one decimal are rounded as JavaScript does (`2.3`; a native `printf` prints `2.2`). This affects `printf` and streams. |
 | `rand` | The generator is not the one of your native C library, so a seed gives a different sequence. |
@@ -51,7 +50,11 @@ Integers keep their width, signedness and wrap-around; `long long` is exact. `lo
   variadic templates, SFINAE.
 - `auto`, `decltype`, trailing return types, lambdas, range-based `for`, `nullptr`, raw strings, `noexcept`
   as an operator.
-- Exceptions, `goto`, `switch` with fall-through.
+- Exceptions, `goto`, `switch` with fall-through, bit-fields.
+- Variable arguments: variadic templates, variadic macros, and C functions with `...` read through `<cstdarg>`
+  (`va_list`, `va_start`, `va_arg`, `va_copy`, `va_end`).
+- `int main()` and `int main(int argc, char **argv)`. In Node.js `argv[0]` is the path of the running script; in a
+  browser there is one empty argument.
 
 ### Not supported
 
@@ -59,7 +62,6 @@ The compiler stops with an error on these.
 
 | Feature | Note or workaround |
 | ------- | ------------------ |
-| Parameters of `main` | Declare `int main()`. On Node.js, read `node::process::argv()` from `<node/process>`. |
 | `dynamic_cast`, `typeid` | Use virtual functions. |
 | `constexpr` function calls where a constant is required | `constexpr` variables work in array bounds; calls to `constexpr` functions do not (array bounds, template arguments). At run time they work. |
 | `auto x = {1, 2};`, `for (int v : {1, 2})` | Name the type: `std::vector<int>` or an array. |
@@ -101,6 +103,7 @@ Known gaps:
 - No `<atomic>`, `<complex>`, `<forward_list>`, `<future>`, `<new>`, `<typeinfo>`.
 - `<cstdlib>` has no `malloc`, `calloc`, `free`, `qsort`, `bsearch`, `atexit` or `getenv`: use `new`/`delete` and
   `std::sort`.
+- `<cstdio>` has no `vprintf`, `vsnprintf` or the other `v...` functions.
 - `<cstdio>` is for output: no `scanf`, `getchar`, `fgets` or `fopen`. Read with `std::cin`; use `<fstream>` for
   files.
 - `std::bind` takes up to three bound arguments and is called with up to three; it does not accept member function

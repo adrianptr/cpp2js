@@ -498,6 +498,9 @@ Lowering.prototype._classNodeOf = function (rec) {
 
 /** The statement `this.field = value;`. */
 Lowering.prototype._setField = function (field, value) {
+  if (typeof field.width === 'number') {
+    value = this.truncateBits(value, field);
+  }
   return J.exprStmt(J.assign(J.member(J.thisExpr(), this.names.dataMemberName(field)), value));
 };
 

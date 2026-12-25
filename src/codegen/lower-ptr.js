@@ -301,6 +301,9 @@ Lowering.prototype._placeMember = function (e, pl) {
   pl.base = obj;
   pl.key = J.literal(this.names.dataMemberName(m));
   pl.computed = false;
+  if (typeof m.width === 'number') {
+    pl.bitField = m;
+  }
   return pl;
 };
 
@@ -399,6 +402,9 @@ Lowering.prototype.getPlace = function (pl) {
 
 /** The JavaScript expression that stores `value` in a place and yields it. */
 Lowering.prototype.setPlace = function (pl, value) {
+  if (pl.bitField) {
+    value = this.truncateBits(value, pl.bitField);
+  }
   switch (pl.kind) {
     case 'var':
     case 'elem':
@@ -656,6 +662,9 @@ Lowering.prototype.aggregateValue = function (rec, list) {
 
 /** `object.field = value` for a data member. */
 Lowering.prototype._setFieldOn = function (object, field, value) {
+  if (typeof field.width === 'number') {
+    value = this.truncateBits(value, field);
+  }
   return J.assign(J.member(object, this.names.dataMemberName(field)), value);
 };
 
