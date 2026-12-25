@@ -210,7 +210,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   `<limits>`, `<cstdint>`, `<cctype>`, `<utility>`, `<cstring>`, `<string>`, `<cstdarg>`, `<cstdio>`, `<ios>`,
   `<ostream>`, `<iostream>`, `<iomanip>`, `<initializer_list>`, `<iterator>`, `<vector>`, `<functional>` (function
   objects), `<algorithm>`, `<numeric>`, `<istream>` (`cin`), `<sstream>`, `<map>`, `<set>`, `<array>`, `<deque>`, `<list>`, `<stack>`,
-  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. `<exception>`, `<stdexcept>`. Next: `<fstream>`, `<string_view>` ... (D-017 order).
+  `<queue>`, `<unordered_map>`, `<unordered_set>` (with `std::hash`), `<memory>`, `std::function`, `std::bind`, `<tuple>`, `<ratio>`, `<chrono>`, `<random>`. `<exception>`, `<stdexcept>`, `<string_view>`, `<fstream>` (D-123). Next: `<bitset>`, `<optional>`, `<variant>`, `<cassert>`, `<ctime>`, `<regex>`, `<thread>`/`<mutex>` ... (D-017 order).
   Open: a braced list as a function argument (`f({1, 2})`) and `for (x : {1, 2})` do not use
   `initializer_list` yet.
 - [x] Exceptions: `throw`, `try`/`catch` (by type, base class, `...`, rethrow), unwinding through the destructor

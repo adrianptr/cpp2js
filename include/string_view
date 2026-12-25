@@ -1,0 +1,93 @@
+// <string_view> for cpp2js: a read-only view of text (C++17). JavaScript strings are immutable, so the view holds
+// the selected text itself (cheap: no copy of the characters); it does not see later changes of the string it was
+// made from, which C++ leaves undefined for most changes anyway.
+#pragma once
+#include <string>
+#include <ostream>
+
+namespace std {
+
+template<class CharT> class basic_string_view {
+  basic_string<CharT> s;
+
+public:
+  typedef CharT value_type;
+  typedef unsigned int size_type;
+  typedef int difference_type;
+  typedef const CharT *pointer;
+  typedef const CharT *const_pointer;
+  typedef const CharT *iterator;
+  typedef const CharT *const_iterator;
+  static const size_type npos = (size_type)-1;
+
+  basic_string_view() {}
+  basic_string_view(const CharT *p) : s(p) {}
+  basic_string_view(const CharT *p, size_type n) : s(p, n) {}
+  basic_string_view(const basic_string<CharT> &str) : s(str) {}
+  // The text, as a string (for `std::string(view)`).
+  basic_string<CharT> str() const { return s; }
+  explicit operator basic_string<CharT>() const { return s; }
+
+  size_type size() const { return s.size(); }
+  size_type length() const { return s.size(); }
+  size_type max_size() const { return s.max_size(); }
+  bool empty() const { return s.empty(); }
+  const CharT &operator[](size_type i) const { return s[i]; }
+  const CharT &at(size_type i) const { return s.at(i); }
+  const CharT &front() const { return s.front(); }
+  const CharT &back() const { return s.back(); }
+  const CharT *data() const { return s.c_str(); }
+  const_iterator begin() const { return s.begin(); }
+  const_iterator end() const { return s.end(); }
+  const_iterator cbegin() const { return s.begin(); }
+  const_iterator cend() const { return s.end(); }
+
+  void remove_prefix(size_type n) { s = s.substr(n); }
+  void remove_suffix(size_type n) { s = s.substr(0, s.size() - n); }
+  void swap(basic_string_view &o) { basic_string<CharT> t = s; s = o.s; o.s = t; }
+  basic_string_view substr(size_type pos = 0, size_type n = npos) const { return basic_string_view(s.substr(pos, n)); }
+  size_type copy(CharT *dst, size_type n, size_type pos = 0) const { return s.copy(dst, n, pos); }
+
+  int compare(basic_string_view v) const { return s.compare(v.s); }
+  int compare(size_type pos, size_type n, basic_string_view v) const { return s.compare(pos, n, v.s); }
+  int compare(const CharT *p) const { return s.compare(p); }
+  size_type find(basic_string_view v, size_type pos = 0) const { return s.find(v.s, pos); }
+  size_type find(CharT c, size_type pos = 0) const { return s.find(c, pos); }
+  size_type find(const CharT *p, size_type pos = 0) const { return s.find(p, pos); }
+  size_type rfind(basic_string_view v, size_type pos = npos) const { return s.rfind(v.s, pos); }
+  size_type rfind(CharT c, size_type pos = npos) const { return s.rfind(c, pos); }
+  size_type find_first_of(basic_string_view v, size_type pos = 0) const { return s.find_first_of(v.s, pos); }
+  size_type find_last_of(basic_string_view v, size_type pos = npos) const { return s.find_last_of(v.s, pos); }
+  size_type find_first_not_of(basic_string_view v, size_type pos = 0) const { return s.find_first_not_of(v.s, pos); }
+  size_type find_last_not_of(basic_string_view v, size_type pos = npos) const { return s.find_last_not_of(v.s, pos); }
+  bool starts_with(basic_string_view v) const { return s.starts_with(v.s); }
+  bool starts_with(CharT c) const { return !s.empty() && s.front() == c; }
+  bool ends_with(basic_string_view v) const { return s.ends_with(v.s); }
+  bool ends_with(CharT c) const { return !s.empty() && s.back() == c; }
+};
+
+typedef basic_string_view<char> string_view;
+
+template<class C> inline bool operator==(basic_string_view<C> a, basic_string_view<C> b) { return a.compare(b) == 0; }
+template<class C> inline bool operator!=(basic_string_view<C> a, basic_string_view<C> b) { return a.compare(b) != 0; }
+template<class C> inline bool operator<(basic_string_view<C> a, basic_string_view<C> b) { return a.compare(b) < 0; }
+template<class C> inline bool operator<=(basic_string_view<C> a, basic_string_view<C> b) { return a.compare(b) <= 0; }
+template<class C> inline bool operator>(basic_string_view<C> a, basic_string_view<C> b) { return a.compare(b) > 0; }
+template<class C> inline bool operator>=(basic_string_view<C> a, basic_string_view<C> b) { return a.compare(b) >= 0; }
+inline bool operator==(string_view a, const char *b) { return a.compare(b) == 0; }
+inline bool operator==(const char *a, string_view b) { return b.compare(a) == 0; }
+inline bool operator==(string_view a, const string &b) { return a.compare(string_view(b)) == 0; }
+inline bool operator==(const string &a, string_view b) { return b.compare(string_view(a)) == 0; }
+inline bool operator!=(string_view a, const char *b) { return a.compare(b) != 0; }
+inline bool operator!=(string_view a, const string &b) { return a.compare(string_view(b)) != 0; }
+
+inline ostream &operator<<(ostream &os, string_view v) { os << v.str(); return os; }
+inline string &operator+=(string &a, string_view v) { a += v.str(); return a; }
+inline string operator+(const string &a, string_view v) { return a + v.str(); }
+inline string operator+(string_view v, const string &a) { return v.str() + a; }
+
+template<> struct hash<basic_string_view<char> > {
+  size_t operator()(basic_string_view<char> v) const { return hash<basic_string<char> >()(v.str()); }
+};
+
+}  // namespace std

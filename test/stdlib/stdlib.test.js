@@ -34,7 +34,7 @@ function exec(text, target, extra) {
   var result = build(text, target, extra);
   var out = [];
   var sandbox = { process: { exitCode: undefined, hrtime: process.hrtime, stdout: { write: function (s) { out.push(s); } }, stderr: { write: function () {} } },
-    Math: Math, parseInt: parseInt, parseFloat: parseFloat, console: { log: function (s) { out.push(s + '\n'); }, error: function (s) { out.push(s + '\n'); } } };
+    Math: Math, parseInt: parseInt, parseFloat: parseFloat, require: require, console: { log: function (s) { out.push(s + '\n'); }, error: function (s) { out.push(s + '\n'); } } };
   assert.ok(result.success, report(result));
   vm.runInNewContext(result.files[0].contents, sandbox);
   return { code: sandbox.process.exitCode, out: out.join(''), js: result.files[0].contents };
@@ -419,4 +419,15 @@ test('integer arithmetic of every width, signed and unsigned, 64-bit and convers
 
 test('memory model: pointers, references, arrays, lists, unions and arrays of aggregates give the results of g++', function () {
   sameAsGpp('memory-model');
+});
+
+test('<string_view>: views of strings and literals (as g++)', function () {
+  sameAsGpp('string-view');
+});
+
+test('<fstream>: ofstream, ifstream and fstream on real files (as g++); an error on a browser (D-017)', function () {
+  var bad = build('#include <fstream>\nint main() { std::ofstream f("x"); return 0; }\n', 'es5', { platform: 'browser' });
+  assert.ok(!bad.success);
+  assert.ok(/needs --platform node or mixed/.test(report(bad)));
+  sameAsGpp('fstream');
 });

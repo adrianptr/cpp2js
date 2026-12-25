@@ -530,6 +530,7 @@ Sema.prototype.actOnFinishMemberInitializers = function (ctor) {
  */
 Sema.prototype.construct = function (type, args, style, range) {
   var record = type.decl;
+  var conversion;
   var candidates;
   var chosen;
   var list;
@@ -555,6 +556,16 @@ Sema.prototype.construct = function (type, args, style, range) {
       args[0].type.unqualified === type && args[0].valueCategory === 'prvalue') {
     // A prvalue of the same class initializes the object directly.
     return args[0];
+  }
+  if (style === 'direct' && args.length === 1 && args[0].type && T.isRecord(T.removeReference(args[0].type)) &&
+      T.removeReference(args[0].type).unqualified !== type) {
+    // `std::string(view)`: an explicit conversion function of the argument is a candidate in direct-initialization
+    // (C++11 13.3.1.4/1).
+    conversion = this.userConversion(args[0], type, true);
+    if (conversion && conversion.userFunction && conversion.userFunction.methodKind === 'conversion' &&
+        conversion.userFunction.isExplicit) {
+      return this.applyUserConversion(args[0], conversion.steps[0]);
+    }
   }
   candidates = (record.constructors || []).concat(record.constructorTemplates ?
     this._withTemplateCandidates({ candidates: [], templateCandidates:

@@ -2670,3 +2670,19 @@ slow every access for a rare idiom).
 The library registers `cpp2jsStd.p = 'platform/target'`; the program compares it with its own at start-up and throws
 `cpp2js: the standard library was built for (platform/target) X, but this program is Y`. Discarded: a compile-time check
 (the library is a separate file the compiler may not see).
+
+### D-123 — `<string_view>` and `<fstream>`; the remote moved to `adrianptr/cpp2js`
+- `<string_view>`: `basic_string_view<CharT>` holds the selected text as a string (JavaScript strings are immutable, so
+  it is cheap) and delegates to `basic_string`; it does not see later changes of the original. Full read API of C++17/20
+  (`substr` throws `out_of_range`, `find*`, `compare`, `starts_with/ends_with`, `copy`, comparisons, `<<`, `hash`),
+  `std::string(view)` through an explicit conversion function `str()`/`operator string`, `string += view`.
+  The C++ rule that makes `std::string(view)` work is now in the compiler: in direct-initialization an explicit
+  conversion function of the argument is a candidate (`construct` in `sema-special.js`). `string::substr` now throws
+  `out_of_range` when `pos > size()`.
+- `<fstream>`: `ifstream`, `ofstream`, `fstream` over Node's `fs`: the file is read whole on `open` and written whole on
+  `flush`/`close`/destruction (append mode appends), `is_open`, `fail` state when the file does not exist, `std::ios::in/
+  out/app/trunc`. Needs `--platform node` or `mixed`; on `browser` the header is an `#error` and the browser build of the
+  shared library (`--std-out`) leaves it out. Limit: a stream is not a live view of the file (other writers are not seen
+  while it is open); `fstream` has one buffer and `seekg` for reading back after writing.
+- Origin: GitHub moved the repository; `origin` is now `git@github.com:adrianptr/cpp2js.git` (owner confirmed). The URLs in
+  `package.json` and `README.md` still say `aptecstudio/cpp2js` (to update when the owner wants).

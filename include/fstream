@@ -1,0 +1,101 @@
+// <fstream> for cpp2js: file streams over the Node.js `fs` module (D-017). A file is read whole when it is opened and
+// written whole when the stream is flushed or closed, so the streams work like string streams over the file text.
+// A browser has no file system: using <fstream> there is an error.
+#pragma once
+#if defined(__CPP2JS_PLATFORM_BROWSER__)
+#error "<fstream> needs --platform node or mixed (a browser has no file system)"
+#endif
+#include <sstream>
+#include <string>
+
+namespace std {
+
+class __file {
+protected:
+  string __path;
+  ios_base::openmode __mode;
+  bool __open;
+  bool __dirty;
+
+  static bool __exists(const char *path) { return __js__<bool>("require('fs').existsSync(%0)" : (path)); }
+  static void *__read(const char *path) {
+    return __js__<void *>("(function () { try { return require('fs').readFileSync(%0, 'utf8'); } catch (e) { return null; } })()" : (path));
+  }
+  static bool __write(const char *path, void *text, bool append) {
+    return __js__<bool>("(function () { try { require('fs')[%2 ? 'appendFileSync' : 'writeFileSync'](%0, %1); return true; } catch (e) { return false; } })()"
+                        : (path), (text), (append));
+  }
+  __file() : __mode(0), __open(false), __dirty(false) {}
+public:
+  bool is_open() const { return __open; }
+};
+
+class ifstream : public istream, public __file {
+public:
+  ifstream() {}
+  explicit ifstream(const char *path, openmode mode = in) { open(path, mode); }
+  explicit ifstream(const string &path, openmode mode = in) { open(path.c_str(), mode); }
+  void open(const char *path, openmode mode = in) {
+    void *text = __file::__read(path);
+    __state = 0; __pos = 0;
+    if (__js__<bool>("%0 === null" : (text))) { __state = failbit; __open = false; return; }
+    __buf = text; __path = path; __mode = mode; __open = true;
+  }
+  void open(const string &path, openmode mode = in) { open(path.c_str(), mode); }
+  void close() {
+    if (__open) { __open = false; } else { __state |= failbit; }
+  }
+};
+
+class ofstream : public ostream, public __file {
+public:
+  ofstream() {}
+  explicit ofstream(const char *path, openmode mode = out) { open(path, mode); }
+  explicit ofstream(const string &path, openmode mode = out) { open(path.c_str(), mode); }
+  ~ofstream() { if (__open) { close(); } }
+  void open(const char *path, openmode mode = out) {
+    __state = 0;
+    __buf = __js__<void *>("''");
+    __path = path; __mode = mode; __dirty = true;
+    // The file is created (or emptied) when it is opened, as the operating system does.
+    __open = __file::__write(path, __buf, (mode & app) != 0);
+    if (!__open) { __state = failbit; }
+  }
+  void open(const string &path, openmode mode = out) { open(path.c_str(), mode); }
+  ostream &flush() {
+    if (__open && __dirty) { __file::__write(__path.c_str(), __buf, false); }
+    return *this;
+  }
+  void close() {
+    if (!__open) { __state |= failbit; return; }
+    // Append mode adds to the file; the buffer holds only what this stream wrote, so write it as an append.
+    if ((__mode & app) != 0) { __file::__write(__path.c_str(), __buf, true); }
+    else { __file::__write(__path.c_str(), __buf, false); }
+    __open = false;
+  }
+};
+
+class fstream : public iostream, public __file {
+public:
+  fstream() {}
+  explicit fstream(const char *path, openmode mode = in | out) { open(path, mode); }
+  explicit fstream(const string &path, openmode mode = in | out) { open(path.c_str(), mode); }
+  ~fstream() { if (__open && (__mode & out)) { close(); } }
+  void open(const char *path, openmode mode = in | out) {
+    void *text = ((mode & in) && !(mode & trunc)) ? __file::__read(path) : __js__<void *>("''");
+    __state = 0; __pos = 0;
+    if (__js__<bool>("%0 === null" : (text))) {
+      if (mode & out) { text = __js__<void *>("''"); }
+      else { __state = failbit; __open = false; return; }
+    }
+    __buf = text; __path = path; __mode = mode; __open = true; __dirty = true;
+  }
+  void open(const string &path, openmode mode = in | out) { open(path.c_str(), mode); }
+  void close() {
+    if (!__open) { __state |= failbit; return; }
+    if (__mode & out) { __file::__write(__path.c_str(), __buf, false); }
+    __open = false;
+  }
+};
+
+}  // namespace std

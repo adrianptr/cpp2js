@@ -143,8 +143,8 @@ function separateLibrary(options, diagnostics, readFile, files) {
     return null;
   }
   fs.readdirSync(SYSTEM_INCLUDE_DIR).sort().forEach(function (name) {
-    // The base binding header <js> belongs to the host bindings (D-118) and stays in the program.
-    if (name.charAt(0) !== '_' && name !== 'js') {
+    // <fstream> needs a file system, so a browser library leaves it out (D-017). The base binding header <js> belongs to the host bindings (D-118) and stays in the program.
+    if (name.charAt(0) !== '_' && name !== 'js' && !(name === 'fstream' && options.platform === 'browser')) {
       text += '#include <' + name + '>\n';
     }
   });
