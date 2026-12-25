@@ -405,7 +405,9 @@ Sema.prototype.userConversion = function (expr, toType, allowExplicit, out) {
   this._inUserConversion = true;
   try {
     if (T.isRecord(target) && target.decl.complete) {
-      (target.decl.constructors || []).forEach(function (ctor) {
+      (target.decl.constructors || []).concat(target.decl.constructorTemplates ?
+        self._withTemplateCandidates({ candidates: [], templateCandidates:
+          target.decl.constructorTemplates }, [expr], []) : []).forEach(function (ctor) {
         var params = ctor.type.params;
         var second;
         var required = ctor.params.length;

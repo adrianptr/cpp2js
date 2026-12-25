@@ -4,13 +4,10 @@
 #include <string>
 #include <cstdio>
 namespace std {
-class ostream : public ios_base {
+class ostream : virtual public ios_base {
 public:
-  // fd >= 0: a console stream (1 output, 2 error); fd < 0: the text accumulates in `__buf`.
-  int __fd;
-  void *__buf;
-
-  explicit ostream(int fd = -1) : __fd(fd), __buf(0) { __js__("%0 = '';" : "=" (__buf)); }
+  // fd >= 0 (in ios_base): a console stream (1 output, 2 error); fd < 0: the text accumulates in `__buf`.
+  explicit ostream(int fd = -1) { __fd = fd; }
 
   void __emit(void *s) {
     if (__fd >= 0) { __io::write(__fd, s); }

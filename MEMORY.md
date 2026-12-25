@@ -2454,3 +2454,16 @@ To be asked through interactive polls (D-027).
   assignment when an enclosing class gets its implicit assignment (`methodKind` was missing); (4) the constructors,
   assignment operators and destructors of subobject classes that come from templates are generated when the
   enclosing class gets implicit special members and when a user-defined conversion uses them.
+
+### D-106 — Library: input streams, string streams, ordered containers; nested class fixes
+
+`<istream>` (`cin`, `operator>>`, `get`, `getline`, `ignore`, `peek`, `read`, `ws`) reads stdin once with
+`require('fs').readFileSync(0)` (node platform) into the stream buffer; `ios_base` now holds `__fd`, `__buf`,
+`__pos` and is a virtual base of `ostream`/`istream`, so `iostream`, `stringstream` work. `<sstream>` has
+`istringstream`, `ostringstream`, `stringstream`. `<map>`/`<set>` (and multi variants) sit on `<__tree>`, an AVL tree
+with parent links (`erase` and iterators stay valid as in the standard); alternative discarded: red-black tree
+(more code, no benefit here). Core fixes found by these headers: (1) a nested class was never added to the
+`members` of its enclosing class, so it was never lowered (parse-class now records it); (2) the `once` keys of
+classes, methods and statics used only the nested class name, so `set<int>::KeyOf` and `multiset<int>::KeyOf` collided
+(`_recordPath`); (3) user-defined conversions also consider constructor templates (`pair<A,B>` to `pair<const A,B>`).
+Tests compare against output recorded from g++ (`test/stdlib/cases/`).

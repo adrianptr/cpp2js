@@ -1,0 +1,89 @@
+// <set> for cpp2js: set and multiset over the AVL tree of <__tree>.
+#pragma once
+#include <__tree>
+#include <initializer_list>
+namespace std {
+
+template<class K, class Cmp = less<K> > class set {
+public:
+  typedef K key_type;
+  typedef K value_type;
+  typedef Cmp key_compare;
+  typedef size_t size_type;
+private:
+  struct KeyOf { const K &operator()(const K &v) const { return v; } };
+  typedef __tree<K, K, KeyOf, Cmp> tree_type;
+  tree_type t;
+public:
+  typedef __tree_iterator<const K, tree_type> iterator;
+  typedef iterator const_iterator;
+  typedef std::reverse_iterator<iterator> reverse_iterator;
+
+  set() {}
+  explicit set(const Cmp &c) : t(c) {}
+  set(initializer_list<K> l) { for (const K *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }
+  template<class It> set(It first, It last) { for (; first != last; ++first) { t.insert_unique(*first); } }
+
+  iterator begin() const { return iterator(t.first(), &t); }
+  iterator end() const { return iterator(0, &t); }
+  iterator cbegin() const { return begin(); }
+  iterator cend() const { return end(); }
+  reverse_iterator rbegin() const { return reverse_iterator(end()); }
+  reverse_iterator rend() const { return reverse_iterator(begin()); }
+  bool empty() const { return t.size() == 0; }
+  size_t size() const { return t.size(); }
+  size_t max_size() const { return 536870911; }
+
+  pair<iterator, bool> insert(const K &v) {
+    pair<typename tree_type::iterator, bool> r = t.insert_unique(v);
+    return pair<iterator, bool>(iterator(r.first.n, &t), r.second);
+  }
+  template<class It> void insert(It first, It last) { for (; first != last; ++first) { t.insert_unique(*first); } }
+  void insert(initializer_list<K> l) { for (const K *p = l.begin(); p != l.end(); ++p) { t.insert_unique(*p); } }
+  template<class... Args> pair<iterator, bool> emplace(Args &&... args) { return insert(K(static_cast<Args &&>(args)...)); }
+  iterator erase(iterator it) { typename tree_type::node *n = tree_type::next(const_cast<typename tree_type::node *>(it.n)); t.erase_node(const_cast<typename tree_type::node *>(it.n)); return iterator(n, &t); }
+  size_t erase(const K &k) { return t.erase_key(k); }
+  void clear() { t.clear(); }
+  void swap(set &o) { t.swap(o.t); }
+  iterator find(const K &k) const { return iterator(t.find(k).n, &t); }
+  size_t count(const K &k) const { return t.count_of(k); }
+  iterator lower_bound(const K &k) const { return iterator(t.lower(k), &t); }
+  iterator upper_bound(const K &k) const { return iterator(t.upper(k), &t); }
+  pair<iterator, iterator> equal_range(const K &k) const { return pair<iterator, iterator>(lower_bound(k), upper_bound(k)); }
+  key_compare key_comp() const { return t.comp; }
+};
+template<class K, class C> inline bool operator==(const set<K, C> &a, const set<K, C> &b) {
+  if (a.size() != b.size()) { return false; }
+  typename set<K, C>::iterator i = a.begin(), j = b.begin();
+  for (; i != a.end(); ++i, ++j) { if (!(*i == *j)) { return false; } }
+  return true;
+}
+template<class K, class C> inline bool operator!=(const set<K, C> &a, const set<K, C> &b) { return !(a == b); }
+
+template<class K, class Cmp = less<K> > class multiset {
+public:
+  typedef K key_type;
+  typedef K value_type;
+private:
+  struct KeyOf { const K &operator()(const K &v) const { return v; } };
+  typedef __tree<K, K, KeyOf, Cmp> tree_type;
+  tree_type t;
+public:
+  typedef __tree_iterator<const K, tree_type> iterator;
+  typedef iterator const_iterator;
+  multiset() {}
+  multiset(initializer_list<K> l) { for (const K *p = l.begin(); p != l.end(); ++p) { t.insert_equal(*p); } }
+  iterator begin() const { return iterator(t.first(), &t); }
+  iterator end() const { return iterator(0, &t); }
+  bool empty() const { return t.size() == 0; }
+  size_t size() const { return t.size(); }
+  iterator insert(const K &v) { return iterator(t.insert_equal(v).n, &t); }
+  size_t erase(const K &k) { return t.erase_key(k); }
+  void clear() { t.clear(); }
+  iterator find(const K &k) const { return iterator(t.find(k).n, &t); }
+  size_t count(const K &k) const { return t.count_of(k); }
+  iterator lower_bound(const K &k) const { return iterator(t.lower(k), &t); }
+  iterator upper_bound(const K &k) const { return iterator(t.upper(k), &t); }
+  pair<iterator, iterator> equal_range(const K &k) const { return pair<iterator, iterator>(lower_bound(k), upper_bound(k)); }
+};
+}

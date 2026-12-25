@@ -188,3 +188,30 @@ test('member operator templates and user-declared assignment operators of member
     'struct P { S s; int k; };\n' +
     'int main() { L<void> l; P a, b; a.s.v = 5; b = a; return l(1, 2) + L<int>()(3, 2) * 2 + b.s.v * 10; }'), 61);
 });
+
+/** Compiles test/stdlib/cases/<name>.cpp on both targets; the output must be the one recorded from g++. */
+function sameAsGpp(name) {
+  var dir = __dirname + '/cases/';
+  var text = fs.readFileSync(dir + name + '.cpp', 'utf8');
+  var expected = fs.readFileSync(dir + name + '.out', 'utf8');
+  assert.equal(exec(text, 'es5').out, expected);
+  assert.equal(exec(text, 'es6').out, expected);
+}
+
+test('<map>, <set>: ordered containers, balanced after many inserts and erases (as g++)', function () {
+  sameAsGpp('map-set');
+});
+
+test('<sstream>, <istream>: formatted extraction and string streams (as g++)', function () {
+  sameAsGpp('sstream');
+});
+
+test('nested classes of class templates are lowered once per instantiation', function () {
+  assert.equal(code('template<class K> struct A { struct F { int operator()(const K &k) const { return k + 1; } }; int g(const K &k) { return F()(k); } };\n' +
+    'template<class K> struct B { struct F { int operator()(const K &k) const { return k * 2; } }; int g(const K &k) { return F()(k); } };\n' +
+    'int main() { A<int> a; B<int> b; A<long> c; return a.g(4) * 100 + b.g(4) * 10 + c.g(1); }'), 582);
+});
+
+test('implicit conversion through a constructor template (pair<A,B> to pair<const A,B>)', function () {
+  assert.equal(code('#include <utility>\nint f(const std::pair<const int, int> &p) { return p.first + p.second; }\nint main() { std::pair<int, int> a(3, 4); return f(a) + f(std::make_pair(1, 1)); }'), 9);
+});

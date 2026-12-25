@@ -1,0 +1,35 @@
+// <sstream> for cpp2js: string streams over the JavaScript string of ios_base.
+#pragma once
+#include <istream>
+#include <ostream>
+#include <string>
+namespace std {
+class iostream : public istream, public ostream {
+public:
+  iostream() {}
+};
+
+class ostringstream : public ostream {
+public:
+  ostringstream() {}
+  explicit ostringstream(const string &s) { __buf = s.__js(); }
+  string str() const { string r; r.__setjs(__buf); return r; }
+  void str(const string &s) { __buf = s.__js(); }
+};
+
+class istringstream : public istream {
+public:
+  istringstream() {}
+  explicit istringstream(const string &s) { __buf = s.__js(); }
+  string str() const { string r; r.__setjs(__buf); return r; }
+  void str(const string &s) { __buf = s.__js(); __pos = 0; __state = 0; }
+};
+
+class stringstream : public iostream {
+public:
+  stringstream() {}
+  explicit stringstream(const string &s) { __buf = s.__js(); }
+  string str() const { string r; r.__setjs(__buf); return r; }
+  void str(const string &s) { __buf = s.__js(); __pos = 0; __state = 0; }
+};
+}

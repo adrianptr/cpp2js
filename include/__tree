@@ -1,0 +1,208 @@
+// The balanced tree (AVL) under map, set, multimap and multiset (cpp2js internal header).
+#pragma once
+#include <cstddef>
+#include <functional>
+#include <iterator>
+#include <utility>
+namespace std {
+
+template<class V> struct __tnode {
+  V value;
+  __tnode *l;
+  __tnode *r;
+  __tnode *p;
+  int h;
+  __tnode(const V &v) : value(v), l(0), r(0), p(0), h(1) {}
+};
+
+template<class V, class Tree> class __tree_iterator {
+public:
+  typedef V value_type;
+  typedef int difference_type;
+  typedef V *pointer;
+  typedef V &reference;
+  typedef bidirectional_iterator_tag iterator_category;
+  typedef __tnode<typename remove_const<V>::type> node;
+  node *n;
+  const Tree *t;
+  __tree_iterator() : n(0), t(0) {}
+  __tree_iterator(node *nn, const Tree *tt) : n(nn), t(tt) {}
+  template<class U> __tree_iterator(const __tree_iterator<U, Tree> &o) : n(o.n), t(o.t) {}
+  V &operator*() const { return n->value; }
+  V *operator->() const { return &n->value; }
+  __tree_iterator &operator++() { n = Tree::next(n); return *this; }
+  __tree_iterator operator++(int) { __tree_iterator c = *this; n = Tree::next(n); return c; }
+  __tree_iterator &operator--() { n = n ? Tree::prev(n) : t->last(); return *this; }
+  __tree_iterator operator--(int) { __tree_iterator c = *this; --*this; return c; }
+  bool operator==(const __tree_iterator &o) const { return n == o.n; }
+  bool operator!=(const __tree_iterator &o) const { return n != o.n; }
+};
+
+// V: the stored value; KeyOf: V -> key; Cmp: key comparison.
+template<class K, class V, class KeyOf, class Cmp> class __tree {
+public:
+  typedef __tnode<V> node;
+  typedef __tree_iterator<V, __tree> iterator;
+  typedef __tree_iterator<const V, __tree> const_iterator;
+  node *root;
+  size_t count;
+  Cmp comp;
+
+  __tree() : root(0), count(0), comp() {}
+  __tree(const Cmp &c) : root(0), count(0), comp(c) {}
+  __tree(const __tree &o) : root(0), count(0), comp(o.comp) { copy_from(o); }
+  ~__tree() { clear(); }
+  __tree &operator=(const __tree &o) {
+    if (this != &o) { clear(); comp = o.comp; copy_from(o); }
+    return *this;
+  }
+  void copy_from(const __tree &o) {
+    for (node *n = o.first(); n; n = next(n)) { insert_equal(n->value); }
+  }
+
+  static int height(node *n) { return n ? n->h : 0; }
+  static void update(node *n) { int a = height(n->l), b = height(n->r); n->h = 1 + (a > b ? a : b); }
+  static node *minimum(node *n) { while (n->l) { n = n->l; } return n; }
+  static node *maximum(node *n) { while (n->r) { n = n->r; } return n; }
+  static node *next(node *n) {
+    if (n->r) { return minimum(n->r); }
+    while (n->p && n == n->p->r) { n = n->p; }
+    return n->p;
+  }
+  static node *prev(node *n) {
+    if (n->l) { return maximum(n->l); }
+    while (n->p && n == n->p->l) { n = n->p; }
+    return n->p;
+  }
+  node *first() const { return root ? minimum(root) : 0; }
+  node *last() const { return root ? maximum(root) : 0; }
+
+  void rotate_left(node *x) {
+    node *y = x->r;
+    x->r = y->l; if (y->l) { y->l->p = x; }
+    y->p = x->p;
+    if (!x->p) { root = y; } else if (x == x->p->l) { x->p->l = y; } else { x->p->r = y; }
+    y->l = x; x->p = y;
+    update(x); update(y);
+  }
+  void rotate_right(node *x) {
+    node *y = x->l;
+    x->l = y->r; if (y->r) { y->r->p = x; }
+    y->p = x->p;
+    if (!x->p) { root = y; } else if (x == x->p->r) { x->p->r = y; } else { x->p->l = y; }
+    y->r = x; x->p = y;
+    update(x); update(y);
+  }
+  void rebalance(node *n) {
+    while (n) {
+      update(n);
+      int bf = height(n->l) - height(n->r);
+      if (bf > 1) {
+        if (height(n->l->l) < height(n->l->r)) { rotate_left(n->l); }
+        rotate_right(n);
+        n = n->p;
+      } else if (bf < -1) {
+        if (height(n->r->r) < height(n->r->l)) { rotate_right(n->r); }
+        rotate_left(n);
+        n = n->p;
+      }
+      n = n->p;
+    }
+  }
+  void transplant(node *u, node *v) {
+    if (!u->p) { root = v; } else if (u == u->p->l) { u->p->l = v; } else { u->p->r = v; }
+    if (v) { v->p = u->p; }
+  }
+
+  iterator begin() const { return iterator(first(), this); }
+  iterator end() const { return iterator(0, this); }
+  size_t size() const { return count; }
+
+  // The first node whose key is not less than k.
+  node *lower(const K &k) const {
+    node *n = root, *r = 0;
+    while (n) { if (!comp(KeyOf()(n->value), k)) { r = n; n = n->l; } else { n = n->r; } }
+    return r;
+  }
+  // The first node whose key is greater than k.
+  node *upper(const K &k) const {
+    node *n = root, *r = 0;
+    while (n) { if (comp(k, KeyOf()(n->value))) { r = n; n = n->l; } else { n = n->r; } }
+    return r;
+  }
+  iterator find(const K &k) const {
+    node *n = lower(k);
+    return iterator(n && !comp(k, KeyOf()(n->value)) ? n : 0, this);
+  }
+  size_t count_of(const K &k) const {
+    size_t c = 0;
+    for (node *n = lower(k); n && !comp(k, KeyOf()(n->value)); n = next(n)) { ++c; }
+    return c;
+  }
+
+  pair<iterator, bool> insert_unique(const V &v) {
+    node *n = root, *parent = 0;
+    bool left = false;
+    const K &k = KeyOf()(v);
+    while (n) {
+      parent = n;
+      if (comp(k, KeyOf()(n->value))) { left = true; n = n->l; }
+      else if (comp(KeyOf()(n->value), k)) { left = false; n = n->r; }
+      else { return pair<iterator, bool>(iterator(n, this), false); }
+    }
+    return pair<iterator, bool>(attach(parent, left, v), true);
+  }
+  iterator insert_equal(const V &v) {
+    node *n = root, *parent = 0;
+    bool left = false;
+    const K &k = KeyOf()(v);
+    while (n) {
+      parent = n;
+      if (comp(k, KeyOf()(n->value))) { left = true; n = n->l; } else { left = false; n = n->r; }
+    }
+    return attach(parent, left, v);
+  }
+  iterator attach(node *parent, bool left, const V &v) {
+    node *z = new node(v);
+    z->p = parent;
+    if (!parent) { root = z; } else if (left) { parent->l = z; } else { parent->r = z; }
+    ++count;
+    rebalance(parent);
+    return iterator(z, this);
+  }
+  void erase_node(node *z) {
+    node *from;
+    if (!z->l) { from = z->p; transplant(z, z->r); }
+    else if (!z->r) { from = z->p; transplant(z, z->l); }
+    else {
+      node *s = minimum(z->r);
+      if (s->p != z) { from = s->p; transplant(s, s->r); s->r = z->r; s->r->p = s; }
+      else { from = s; }
+      transplant(z, s);
+      s->l = z->l; s->l->p = s;
+    }
+    rebalance(from);
+    --count;
+    delete z;
+  }
+  iterator erase(iterator it) {
+    node *n = next(it.n);
+    erase_node(it.n);
+    return iterator(n, this);
+  }
+  size_t erase_key(const K &k) {
+    size_t c = 0;
+    node *n = lower(k);
+    while (n && !comp(k, KeyOf()(n->value))) { node *m = next(n); erase_node(n); n = m; ++c; }
+    return c;
+  }
+  void clear() {
+    while (root) { erase_node(minimum(root)); }
+  }
+  void swap(__tree &o) {
+    node *r = root; root = o.root; o.root = r;
+    size_t c = count; count = o.count; o.count = c;
+    Cmp k = comp; comp = o.comp; o.comp = k;
+  }
+};
+}

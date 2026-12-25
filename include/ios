@@ -16,7 +16,9 @@ public:
   static const iostate goodbit = 0, badbit = 1, eofbit = 2, failbit = 4;
   static const openmode app = 1, ate = 2, binary = 4, in = 8, out = 16, trunc = 32;
 
-  ios_base() : __flags(dec | skipws), __prec(6), __width(0), __fill(' '), __state(0) {}
+  ios_base() : __flags(dec | skipws), __prec(6), __width(0), __fill(' '), __state(0), __fd(-1), __pos(0), __gcount(0) {
+    __js__("%0 = '';" : "=" (__buf));
+  }
   fmtflags flags() const { return __flags; }
   fmtflags flags(fmtflags f) { fmtflags o = __flags; __flags = f; return o; }
   fmtflags setf(fmtflags f) { fmtflags o = __flags; __flags |= f; return o; }
@@ -42,6 +44,11 @@ public:
   streamsize __width;
   char __fill;
   iostate __state;
+  // The text of a string stream, or the descriptor of a console stream (`__fd` >= 0).
+  int __fd;
+  void *__buf;
+  int __pos;
+  int __gcount;
 };
 typedef ios_base ios;
 

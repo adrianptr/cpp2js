@@ -198,6 +198,17 @@ Lowering.prototype.newObject = function (rec) {
 // ---------------------------------------------------------------------------
 // Classes.
 
+/** A key that tells records apart even when nested classes of different classes share a name. */
+Lowering.prototype._recordPath = function (rec) {
+  var name = this.names.recordName(rec);
+  var parent = rec.parent;
+  while (parent && parent.kind === 'RecordDecl') {
+    name = this.names.recordName(parent) + '.' + name;
+    parent = parent.parent;
+  }
+  return name;
+};
+
 Lowering.prototype._record = function (rec) {
   var self = this;
   var fields;
@@ -211,7 +222,7 @@ Lowering.prototype._record = function (rec) {
   var virt;
   var union = null;
   if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered') ||
-      !this.once('R:' + this.names.recordName(rec))) {
+      !this.once('R:' + this._recordPath(rec))) {
     return;
   }
   base = primaryIndex(rec) >= 0 ? recordOf(rec.bases[primaryIndex(rec)].type) : null;
@@ -410,7 +421,7 @@ Lowering.prototype._staticDefinition = function (decl) {
     inClass = !!(first.init && first.parent === decl.parent);
   }
   if (inClass || this.seen(decl, 'emitted') ||
-      !this.once('S:' + this.names.recordName(root.parent) + '.' + this.names.dataMemberName(root))) {
+      !this.once('S:' + this._recordPath(root.parent) + '.' + this.names.dataMemberName(root))) {
     return;
   }
   this.variables.push(this._defineStatic(root, this.recordRef(root.parent),
@@ -448,7 +459,7 @@ Lowering.prototype._addMethod = function (decl, params, body) {
     J.member(this.recordRef(rec), 'prototype');
   var fn = J.functionExpr(null, params, body);
   var classNode;
-  if (!this.once('M:' + this.names.recordName(rec) + (decl.isStatic ? '::' : '.') + name)) {
+  if (!this.once('M:' + this._recordPath(rec) + (decl.isStatic ? '::' : '.') + name)) {
     return;
   }
   classNode = this.target === 'es6' ? this._classNodeOf(rec) : null;

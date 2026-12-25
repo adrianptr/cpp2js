@@ -256,6 +256,11 @@ Parser.prototype.parseMemberDeclaration = function (record) {
     this._parseFriend(record, spec);
     return;
   }
+  if (spec.tagDecl && spec.tagDecl.kind === 'RecordDecl' && spec.tagDecl.name &&
+      spec.tagDecl.parent === record && record.members.indexOf(spec.tagDecl) === -1) {
+    // A nested class is lowered with its enclosing class.
+    record.members.push(spec.tagDecl);
+  }
   if (spec.missingSemi || this.acceptPunct(';')) {
     if (spec.tagDecl && !spec.tagDecl.name && spec.tagDecl.kind === 'RecordDecl') {
       this.sema.actOnAnonymousMember(record, spec.tagDecl);

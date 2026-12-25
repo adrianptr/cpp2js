@@ -1,10 +1,157 @@
-// <istream> for cpp2js: placeholder, filled in by the input stream step.
+// <istream> for cpp2js: input from a JavaScript string (string streams) or from the standard input
+// (read whole, on first use, with Node.js; empty in a browser).
 #pragma once
 #include <ios>
 #include <string>
+#include <ostream>
 namespace std {
-class istream : public ios_base {
+class istream : virtual public ios_base {
+  bool __loaded;
 public:
-  explicit istream(int fd = -1) {}
+  explicit istream(int fd = -1) : __loaded(false) { __fd = fd; }
+
+  void __load() {
+    if (__fd == 0 && !__loaded) {
+      __loaded = true;
+      __js__("%0 = (typeof require === 'function') ? (function () { try { return require('fs').readFileSync(0, 'utf8'); } catch (e) { return ''; } })() : '';" : "=" (__buf));
+    }
+  }
+  // The code of the next character, or -1 at the end.
+  int __peek() {
+    __load();
+    return __js__<int>("%1 < %0.length ? %0.charCodeAt(%1) : -1" : (__buf), (__pos));
+  }
+  void __skip_ws() {
+    int c;
+    for (;;) {
+      c = __peek();
+      if (c == 32 || (c >= 9 && c <= 13)) { ++__pos; } else { break; }
+    }
+  }
+  // The text of a number or word at the position, or null; the position moves past it.
+  void *__token(int kind) {
+    void *t;
+    __skip_ws();
+    if (__peek() < 0) { __state |= eofbit | failbit; return 0; }
+    __js__("var m = (%3 === 0 ? /^[+-]?(0[xX][0-9a-fA-F]+|\\d+)/ : (%3 === 1 ? /^[+-]?(\\d+\\.?\\d*([eE][+-]?\\d+)?|\\.\\d+([eE][+-]?\\d+)?|inf|nan)/i : /^\\S+/)).exec(%2.slice(%1));"
+           "if (m) { %1 += m[0].length; %0 = m[0]; } else { %0 = null; }" : "=" (t), "+" (__pos) : (__buf), (kind));
+    if (__peek() < 0) { __state |= eofbit; }
+    return t;
+  }
+  bool __null(void *t) { return __js__<bool>("%0 === null" : (t)); }
+
+  istream &operator>>(int &v) {
+    void *t = __token(0);
+    if (!t || __null(t)) { __state |= failbit; return *this; }
+    v = __js__<int>("parseInt(%0, %1) | 0" : (t), ((__flags & basefield) == hex ? 16 : (__flags & basefield) == oct ? 8 : 10));
+    return *this;
+  }
+  istream &operator>>(unsigned int &v) {
+    void *t = __token(0);
+    if (!t || __null(t)) { __state |= failbit; return *this; }
+    v = __js__<unsigned int>("parseInt(%0, 10) >>> 0" : (t));
+    return *this;
+  }
+  istream &operator>>(short &v) { int x = v; *this >> x; v = (short)x; return *this; }
+  istream &operator>>(unsigned short &v) { unsigned int x = v; *this >> x; v = (unsigned short)x; return *this; }
+  istream &operator>>(long &v) { int x = v; *this >> x; v = x; return *this; }
+  istream &operator>>(unsigned long &v) { unsigned int x = v; *this >> x; v = x; return *this; }
+  istream &operator>>(long long &v) {
+    void *t = __token(0);
+    if (!t || __null(t)) { __state |= failbit; return *this; }
+    v = __js__<long long>("parseInt(%0, 10)" : (t));
+    return *this;
+  }
+  istream &operator>>(unsigned long long &v) { long long x = (long long)v; *this >> x; v = (unsigned long long)x; return *this; }
+  istream &operator>>(double &v) {
+    void *t = __token(1);
+    if (!t || __null(t)) { __state |= failbit; return *this; }
+    v = __js__<double>("parseFloat(%0)" : (t));
+    return *this;
+  }
+  istream &operator>>(float &v) { double x = v; *this >> x; v = (float)x; return *this; }
+  istream &operator>>(bool &v) { int x = 0; *this >> x; v = x != 0; return *this; }
+  istream &operator>>(char &c) {
+    __skip_ws();
+    int p = __peek();
+    if (p < 0) { __state |= eofbit | failbit; } else { c = (char)p; ++__pos; }
+    return *this;
+  }
+  istream &operator>>(char *s) {
+    void *t = __token(2);
+    if (!t || __null(t)) { __state |= failbit; return *this; }
+    int n = __js__<int>("%0.length" : (t));
+    for (int i = 0; i < n; ++i) { s[i] = (char)__js__<int>("%0.charCodeAt(%1)" : (t), (i)); }
+    s[n] = 0;
+    return *this;
+  }
+  istream &operator>>(string &s) {
+    void *t = __token(2);
+    if (!t || __null(t)) { __state |= failbit; return *this; }
+    s.__setjs(t);
+    return *this;
+  }
+  istream &operator>>(istream &(*f)(istream &)) { return f(*this); }
+  istream &operator>>(ios_base &(*f)(ios_base &)) { f(*this); return *this; }
+
+  int get() {
+    int c = __peek();
+    __gcount = 0;
+    if (c < 0) { __state |= eofbit | failbit; return -1; }
+    ++__pos; __gcount = 1;
+    return c;
+  }
+  istream &get(char &c) { int x = get(); if (x >= 0) { c = (char)x; } return *this; }
+  int peek() { int c = __peek(); if (c < 0) { __state |= eofbit; } return c; }
+  istream &unget() { if (__pos > 0) { --__pos; } return *this; }
+  istream &putback(char) { return unget(); }
+  istream &ignore(int n = 1, int delim = -1) {
+    __gcount = 0;
+    while (n-- > 0) {
+      int c = __peek();
+      if (c < 0) { __state |= eofbit; break; }
+      ++__pos; ++__gcount;
+      if (c == delim) { break; }
+    }
+    return *this;
+  }
+  istream &getline(char *s, int n, char delim = '\n') {
+    __gcount = 0;
+    int i = 0;
+    for (;;) {
+      int c = __peek();
+      if (c < 0) { __state |= eofbit; if (i == 0) { __state |= failbit; } break; }
+      ++__pos; ++__gcount;
+      if (c == delim) { break; }
+      if (i + 1 < n) { s[i++] = (char)c; } else { __state |= failbit; break; }
+    }
+    if (n > 0) { s[i] = 0; }
+    return *this;
+  }
+  istream &read(char *s, int n) {
+    __gcount = 0;
+    for (int i = 0; i < n; ++i) {
+      int c = __peek();
+      if (c < 0) { __state |= eofbit | failbit; break; }
+      s[i] = (char)c; ++__pos; ++__gcount;
+    }
+    return *this;
+  }
+  int gcount() const { return __gcount; }
+  int tellg() { return __pos; }
+  istream &seekg(int p) { __pos = p; __state &= ~eofbit; return *this; }
 };
+
+inline istream &ws(istream &s) { s.__skip_ws(); return s; }
+
+// Reads a line (without the delimiter) into a string.
+inline istream &getline(istream &is, string &str, char delim = '\n') {
+  int c = is.__peek();
+  if (c < 0) { is.setstate(ios_base::eofbit | ios_base::failbit); return is; }
+  void *line;
+  __js__("var s = %2, i = %1, j = s.indexOf(String.fromCharCode(%3), i); if (j < 0) { %0 = s.slice(i); %1 = s.length; } else { %0 = s.slice(i, j); %1 = j + 1; }"
+         : "=" (line), "+" (is.__pos) : (is.__buf), ((int)delim));
+  str.__setjs(line);
+  return is;
+}
 }
