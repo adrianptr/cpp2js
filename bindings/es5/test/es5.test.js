@@ -52,6 +52,7 @@ test('<es5>: the typed DOM works on a browser and is an error on Node.js (D-025,
 test('<es5>: every function and method of the header compiles', function () {
   support.checkDeclarations([
     { file: path.join(__dirname, '../include/dom/core'), include: 'es5', min: 150 },
+    { file: path.join(__dirname, '../include/dom/html'), include: 'es5', min: 50 },
     { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 30 }
   ], ['es5', 'es6'], 'browser');
 });
@@ -149,4 +150,33 @@ test('<es5>: the nodes, events, ranges and observers of the DOM work (D-146)', f
     notify([{ type: 'childList', addedNodes: [{ nodeName: 'P' }] }]);
     assert.deepEqual(logs, ['selected true 12.5 true true', '3 DIV true', '1 childList P']);
   });
+});
+
+var ELEMENTS = '#include <es5>\n' +
+  'int main() {\n' +
+  '  dom::HTMLInputElement *in = static_cast<dom::HTMLInputElement *>(dom::document()->getElementById("in"));\n' +
+  '  in->setValue("7"); in->setMaxLength(4);\n' +
+  '  dom::HTMLTableElement *table = static_cast<dom::HTMLTableElement *>(dom::document()->getElementById("t"));\n' +
+  '  dom::HTMLTableCellElement *cell = table->insertRow()->insertCell();\n' +
+  '  cell->setColSpan(2);\n' +
+  '  dom::console()->log(in->value(), in->checkValidity(), in->validity()->valueMissing(), in->form() == nullptr, (int)table->rows().size());\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es5>: the elements of HTML have their own interfaces (D-146)', function () {
+  var logs = [];
+  var cell = {};
+  var input = { checkValidity: function () { return false; }, validity: { valueMissing: true }, form: null };
+  var table = { rows: [], insertRow: function (at) {
+    var row = { at: at, insertCell: function () { return cell; } };
+    this.rows.push(row);
+    return row;
+  } };
+  support.run(ELEMENTS, {}, {
+    document: { getElementById: function (id) { return id === 'in' ? input : table; } },
+    console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+  assert.deepEqual(logs, ['7 false true true 1']);
+  assert.strictEqual(input.maxLength, 4);
+  assert.strictEqual(cell.colSpan, 2);
+  assert.strictEqual(table.rows[0].at, -1);
 });

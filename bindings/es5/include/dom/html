@@ -1,0 +1,1322 @@
+// <dom/html> — the elements of HTML (part of <es5>): the interfaces IE11 has (D-146).
+#pragma once
+#include <dom/core>
+
+namespace dom {
+
+extern "JS" {
+
+class ValidityState;
+class HTMLAnchorElement;
+class HTMLAreaElement;
+class HTMLBaseElement;
+class HTMLBodyElement;
+class HTMLBRElement;
+class HTMLButtonElement;
+class HTMLDataListElement;
+class HTMLDListElement;
+class HTMLDivElement;
+class HTMLEmbedElement;
+class HTMLFieldSetElement;
+class HTMLFormElement;
+class HTMLHeadElement;
+class HTMLHeadingElement;
+class HTMLHRElement;
+class HTMLHtmlElement;
+class HTMLIFrameElement;
+class HTMLImageElement;
+class HTMLInputElement;
+class HTMLLabelElement;
+class HTMLLegendElement;
+class HTMLLIElement;
+class HTMLLinkElement;
+class HTMLMapElement;
+class HTMLMenuElement;
+class HTMLMetaElement;
+class HTMLModElement;
+class HTMLObjectElement;
+class HTMLOListElement;
+class HTMLOptGroupElement;
+class HTMLOptionElement;
+class HTMLParagraphElement;
+class HTMLParamElement;
+class HTMLPreElement;
+class HTMLProgressElement;
+class HTMLQuoteElement;
+class HTMLScriptElement;
+class HTMLSelectElement;
+class HTMLSourceElement;
+class HTMLSpanElement;
+class HTMLStyleElement;
+class HTMLTableCaptionElement;
+class HTMLTableCellElement;
+class HTMLTableColElement;
+class HTMLTableElement;
+class HTMLTableRowElement;
+class HTMLTableSectionElement;
+class HTMLTextAreaElement;
+class HTMLTitleElement;
+class HTMLTrackElement;
+class HTMLUListElement;
+class HTMLUnknownElement;
+
+class ValidityState : public js::reference {
+ public:
+  [[js::name("valueMissing")]] bool __valueMissing;
+  bool valueMissing() const { return __valueMissing; }
+  [[js::name("typeMismatch")]] bool __typeMismatch;
+  bool typeMismatch() const { return __typeMismatch; }
+  [[js::name("patternMismatch")]] bool __patternMismatch;
+  bool patternMismatch() const { return __patternMismatch; }
+  [[js::name("tooLong")]] bool __tooLong;
+  bool tooLong() const { return __tooLong; }
+  [[js::name("rangeUnderflow")]] bool __rangeUnderflow;
+  bool rangeUnderflow() const { return __rangeUnderflow; }
+  [[js::name("rangeOverflow")]] bool __rangeOverflow;
+  bool rangeOverflow() const { return __rangeOverflow; }
+  [[js::name("stepMismatch")]] bool __stepMismatch;
+  bool stepMismatch() const { return __stepMismatch; }
+  [[js::name("badInput")]] bool __badInput;
+  bool badInput() const { return __badInput; }
+  [[js::name("customError")]] bool __customError;
+  bool customError() const { return __customError; }
+  [[js::name("valid")]] bool __valid;
+  bool valid() const { return __valid; }
+};
+
+class HTMLAnchorElement : public HTMLElement {
+ public:
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  void setHref(const char *v) { __href = v; }
+  [[js::name("target")]] std::string __target;
+  std::string target() const { return __target; }
+  void setTarget(const char *v) { __target = v; }
+  [[js::name("rel")]] std::string __rel;
+  std::string rel() const { return __rel; }
+  void setRel(const char *v) { __rel = v; }
+  [[js::name("rev")]] std::string __rev;
+  std::string rev() const { return __rev; }
+  void setRev(const char *v) { __rev = v; }
+  [[js::name("charset")]] std::string __charset;
+  std::string charset() const { return __charset; }
+  void setCharset(const char *v) { __charset = v; }
+  [[js::name("coords")]] std::string __coords;
+  std::string coords() const { return __coords; }
+  void setCoords(const char *v) { __coords = v; }
+  [[js::name("hreflang")]] std::string __hreflang;
+  std::string hreflang() const { return __hreflang; }
+  void setHreflang(const char *v) { __hreflang = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("shape")]] std::string __shape;
+  std::string shape() const { return __shape; }
+  void setShape(const char *v) { __shape = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("text")]] std::string __text;
+  std::string text() const { return __text; }
+  void setText(const char *v) { __text = v; }
+  [[js::name("hash")]] std::string __hash;
+  std::string hash() const { return __hash; }
+  void setHash(const char *v) { __hash = v; }
+  [[js::name("host")]] std::string __host;
+  std::string host() const { return __host; }
+  void setHost(const char *v) { __host = v; }
+  [[js::name("hostname")]] std::string __hostname;
+  std::string hostName() const { return __hostname; }
+  void setHostName(const char *v) { __hostname = v; }
+  [[js::name("pathname")]] std::string __pathname;
+  std::string pathName() const { return __pathname; }
+  void setPathName(const char *v) { __pathname = v; }
+  [[js::name("port")]] std::string __port;
+  std::string port() const { return __port; }
+  void setPort(const char *v) { __port = v; }
+  [[js::name("protocol")]] std::string __protocol;
+  std::string protocol() const { return __protocol; }
+  void setProtocol(const char *v) { __protocol = v; }
+  [[js::name("search")]] std::string __search;
+  std::string search() const { return __search; }
+  void setSearch(const char *v) { __search = v; }
+  std::string toString() const;
+};
+
+class HTMLAreaElement : public HTMLElement {
+ public:
+  [[js::name("alt")]] std::string __alt;
+  std::string alt() const { return __alt; }
+  void setAlt(const char *v) { __alt = v; }
+  [[js::name("coords")]] std::string __coords;
+  std::string coords() const { return __coords; }
+  void setCoords(const char *v) { __coords = v; }
+  [[js::name("shape")]] std::string __shape;
+  std::string shape() const { return __shape; }
+  void setShape(const char *v) { __shape = v; }
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  void setHref(const char *v) { __href = v; }
+  [[js::name("target")]] std::string __target;
+  std::string target() const { return __target; }
+  void setTarget(const char *v) { __target = v; }
+  [[js::name("hash")]] std::string __hash;
+  std::string hash() const { return __hash; }
+  void setHash(const char *v) { __hash = v; }
+  [[js::name("host")]] std::string __host;
+  std::string host() const { return __host; }
+  void setHost(const char *v) { __host = v; }
+  [[js::name("hostname")]] std::string __hostname;
+  std::string hostName() const { return __hostname; }
+  void setHostName(const char *v) { __hostname = v; }
+  [[js::name("pathname")]] std::string __pathname;
+  std::string pathName() const { return __pathname; }
+  void setPathName(const char *v) { __pathname = v; }
+  [[js::name("port")]] std::string __port;
+  std::string port() const { return __port; }
+  void setPort(const char *v) { __port = v; }
+  [[js::name("protocol")]] std::string __protocol;
+  std::string protocol() const { return __protocol; }
+  void setProtocol(const char *v) { __protocol = v; }
+  [[js::name("search")]] std::string __search;
+  std::string search() const { return __search; }
+  void setSearch(const char *v) { __search = v; }
+  [[js::name("noHref")]] bool __noHref;
+  bool noHref() const { return __noHref; }
+  void setNoHref(bool v) { __noHref = v; }
+  std::string toString() const;
+};
+
+class HTMLBaseElement : public HTMLElement {
+ public:
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  void setHref(const char *v) { __href = v; }
+  [[js::name("target")]] std::string __target;
+  std::string target() const { return __target; }
+  void setTarget(const char *v) { __target = v; }
+};
+
+class HTMLBodyElement : public HTMLElement {
+ public:
+  [[js::name("text")]] std::string __text;
+  std::string text() const { return __text; }
+  void setText(const char *v) { __text = v; }
+  [[js::name("link")]] std::string __link;
+  std::string link() const { return __link; }
+  void setLink(const char *v) { __link = v; }
+  [[js::name("vLink")]] std::string __vLink;
+  std::string vLink() const { return __vLink; }
+  void setVLink(const char *v) { __vLink = v; }
+  [[js::name("aLink")]] std::string __aLink;
+  std::string aLink() const { return __aLink; }
+  void setALink(const char *v) { __aLink = v; }
+  [[js::name("bgColor")]] std::string __bgColor;
+  std::string bgColor() const { return __bgColor; }
+  void setBgColor(const char *v) { __bgColor = v; }
+  [[js::name("background")]] std::string __background;
+  std::string background() const { return __background; }
+  void setBackground(const char *v) { __background = v; }
+  [[js::name("onbeforeunload")]] EventHandler __onbeforeunload;
+  void setOnBeforeUnload(const EventHandler &f) { __onbeforeunload = f; }
+  [[js::name("onhashchange")]] EventHandler __onhashchange;
+  void setOnHashChange(const EventHandler &f) { __onhashchange = f; }
+  [[js::name("onmessage")]] EventHandler __onmessage;
+  void setOnMessage(const EventHandler &f) { __onmessage = f; }
+  [[js::name("onoffline")]] EventHandler __onoffline;
+  void setOnOffline(const EventHandler &f) { __onoffline = f; }
+  [[js::name("ononline")]] EventHandler __ononline;
+  void setOnOnline(const EventHandler &f) { __ononline = f; }
+  [[js::name("onpagehide")]] EventHandler __onpagehide;
+  void setOnPageHide(const EventHandler &f) { __onpagehide = f; }
+  [[js::name("onpageshow")]] EventHandler __onpageshow;
+  void setOnPageShow(const EventHandler &f) { __onpageshow = f; }
+  [[js::name("onpopstate")]] EventHandler __onpopstate;
+  void setOnPopState(const EventHandler &f) { __onpopstate = f; }
+  [[js::name("onresize")]] EventHandler __onresize;
+  void setOnResize(const EventHandler &f) { __onresize = f; }
+  [[js::name("onstorage")]] EventHandler __onstorage;
+  void setOnStorage(const EventHandler &f) { __onstorage = f; }
+  [[js::name("onunload")]] EventHandler __onunload;
+  void setOnUnload(const EventHandler &f) { __onunload = f; }
+};
+
+class HTMLBRElement : public HTMLElement {
+ public:
+  [[js::name("clear")]] std::string __clear;
+  std::string clear() const { return __clear; }
+  void setClear(const char *v) { __clear = v; }
+};
+
+class HTMLButtonElement : public HTMLElement {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("formAction")]] std::string __formAction;
+  std::string formAction() const { return __formAction; }
+  void setFormAction(const char *v) { __formAction = v; }
+  [[js::name("formEnctype")]] std::string __formEnctype;
+  std::string formEnctype() const { return __formEnctype; }
+  void setFormEnctype(const char *v) { __formEnctype = v; }
+  [[js::name("formMethod")]] std::string __formMethod;
+  std::string formMethod() const { return __formMethod; }
+  void setFormMethod(const char *v) { __formMethod = v; }
+  [[js::name("formTarget")]] std::string __formTarget;
+  std::string formTarget() const { return __formTarget; }
+  void setFormTarget(const char *v) { __formTarget = v; }
+  [[js::name("autofocus")]] bool __autofocus;
+  bool autofocus() const { return __autofocus; }
+  void setAutofocus(bool v) { __autofocus = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("formNoValidate")]] bool __formNoValidate;
+  bool formNoValidate() const { return __formNoValidate; }
+  void setFormNoValidate(bool v) { __formNoValidate = v; }
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+  [[js::name("validity")]] ValidityState *__validity;
+  inline ValidityState *validity() const;
+  [[js::name("validationMessage")]] std::string __validationMessage;
+  std::string validationMessage() const { return __validationMessage; }
+  [[js::name("willValidate")]] bool __willValidate;
+  bool willValidate() const { return __willValidate; }
+  bool checkValidity();
+  void setCustomValidity(const char *message);
+};
+
+class HTMLDataListElement : public HTMLElement {
+ public:
+  [[js::name("options")]] js::array<HTMLOptionElement *> __options;
+  inline js::array<HTMLOptionElement *> options() const;
+};
+
+class HTMLDListElement : public HTMLElement {
+ public:
+  [[js::name("compact")]] bool __compact;
+  bool compact() const { return __compact; }
+  void setCompact(bool v) { __compact = v; }
+};
+
+class HTMLDivElement : public HTMLElement {
+ public:
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+};
+
+class HTMLEmbedElement : public HTMLElement {
+ public:
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("width")]] std::string __width;
+  std::string width() const { return __width; }
+  void setWidth(const char *v) { __width = v; }
+  [[js::name("height")]] std::string __height;
+  std::string height() const { return __height; }
+  void setHeight(const char *v) { __height = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+};
+
+class HTMLFieldSetElement : public HTMLElement {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  [[js::name("validationMessage")]] std::string __validationMessage;
+  std::string validationMessage() const { return __validationMessage; }
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+  [[js::name("elements")]] js::array<Element *> __elements;
+  inline js::array<Element *> elements() const;
+  [[js::name("validity")]] ValidityState *__validity;
+  inline ValidityState *validity() const;
+  [[js::name("willValidate")]] bool __willValidate;
+  bool willValidate() const { return __willValidate; }
+  bool checkValidity();
+  void setCustomValidity(const char *message);
+};
+
+class HTMLFormElement : public HTMLElement {
+ public:
+  [[js::name("acceptCharset")]] std::string __acceptCharset;
+  std::string acceptCharset() const { return __acceptCharset; }
+  void setAcceptCharset(const char *v) { __acceptCharset = v; }
+  [[js::name("action")]] std::string __action;
+  std::string action() const { return __action; }
+  void setAction(const char *v) { __action = v; }
+  [[js::name("autocomplete")]] std::string __autocomplete;
+  std::string autocomplete() const { return __autocomplete; }
+  void setAutocomplete(const char *v) { __autocomplete = v; }
+  [[js::name("encoding")]] std::string __encoding;
+  std::string encoding() const { return __encoding; }
+  void setEncoding(const char *v) { __encoding = v; }
+  [[js::name("enctype")]] std::string __enctype;
+  std::string enctype() const { return __enctype; }
+  void setEnctype(const char *v) { __enctype = v; }
+  [[js::name("method")]] std::string __method;
+  std::string method() const { return __method; }
+  void setMethod(const char *v) { __method = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("target")]] std::string __target;
+  std::string target() const { return __target; }
+  void setTarget(const char *v) { __target = v; }
+  [[js::name("noValidate")]] bool __noValidate;
+  bool noValidate() const { return __noValidate; }
+  void setNoValidate(bool v) { __noValidate = v; }
+  [[js::name("length")]] double __length;
+  int length() const { return (int)__length; }
+  [[js::name("elements")]] js::array<Element *> __elements;
+  inline js::array<Element *> elements() const;
+  void submit();
+  void reset();
+  bool checkValidity();
+  Element *item(int index) const;
+  Element *namedItem(const char *name) const;
+};
+
+class HTMLHeadElement : public HTMLElement {
+ public:
+};
+
+class HTMLHeadingElement : public HTMLElement {
+ public:
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+};
+
+class HTMLHRElement : public HTMLElement {
+ public:
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("color")]] std::string __color;
+  std::string color() const { return __color; }
+  void setColor(const char *v) { __color = v; }
+  [[js::name("width")]] std::string __width;
+  std::string width() const { return __width; }
+  void setWidth(const char *v) { __width = v; }
+  [[js::name("size")]] double __size;
+  int size() const { return (int)__size; }
+  void setSize(int v) { __size = v; }
+  [[js::name("noShade")]] bool __noShade;
+  bool noShade() const { return __noShade; }
+  void setNoShade(bool v) { __noShade = v; }
+};
+
+class HTMLHtmlElement : public HTMLElement {
+ public:
+  [[js::name("version")]] std::string __version;
+  std::string version() const { return __version; }
+  void setVersion(const char *v) { __version = v; }
+};
+
+class HTMLIFrameElement : public HTMLElement {
+ public:
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("width")]] std::string __width;
+  std::string width() const { return __width; }
+  void setWidth(const char *v) { __width = v; }
+  [[js::name("height")]] std::string __height;
+  std::string height() const { return __height; }
+  void setHeight(const char *v) { __height = v; }
+  [[js::name("frameBorder")]] std::string __frameBorder;
+  std::string frameBorder() const { return __frameBorder; }
+  void setFrameBorder(const char *v) { __frameBorder = v; }
+  [[js::name("scrolling")]] std::string __scrolling;
+  std::string scrolling() const { return __scrolling; }
+  void setScrolling(const char *v) { __scrolling = v; }
+  [[js::name("marginWidth")]] std::string __marginWidth;
+  std::string marginWidth() const { return __marginWidth; }
+  void setMarginWidth(const char *v) { __marginWidth = v; }
+  [[js::name("marginHeight")]] std::string __marginHeight;
+  std::string marginHeight() const { return __marginHeight; }
+  void setMarginHeight(const char *v) { __marginHeight = v; }
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("longDesc")]] std::string __longDesc;
+  std::string longDesc() const { return __longDesc; }
+  void setLongDesc(const char *v) { __longDesc = v; }
+  [[js::name("allowFullscreen")]] bool __allowFullscreen;
+  bool allowFullscreen() const { return __allowFullscreen; }
+  void setAllowFullscreen(bool v) { __allowFullscreen = v; }
+  [[js::name("sandbox")]] DOMTokenList *__sandbox;
+  inline DOMTokenList *sandbox() const;
+  [[js::name("contentDocument")]] Document *__contentDocument;
+  inline Document *contentDocument() const;
+  [[js::name("contentWindow")]] Window *__contentWindow;
+  inline Window *contentWindow() const;
+};
+
+class HTMLImageElement : public HTMLElement {
+ public:
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("alt")]] std::string __alt;
+  std::string alt() const { return __alt; }
+  void setAlt(const char *v) { __alt = v; }
+  [[js::name("crossOrigin")]] std::string __crossOrigin;
+  std::string crossOrigin() const { return __crossOrigin; }
+  void setCrossOrigin(const char *v) { __crossOrigin = v; }
+  [[js::name("useMap")]] std::string __useMap;
+  std::string useMap() const { return __useMap; }
+  void setUseMap(const char *v) { __useMap = v; }
+  [[js::name("longDesc")]] std::string __longDesc;
+  std::string longDesc() const { return __longDesc; }
+  void setLongDesc(const char *v) { __longDesc = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("border")]] std::string __border;
+  std::string border() const { return __border; }
+  void setBorder(const char *v) { __border = v; }
+  [[js::name("width")]] double __width;
+  int width() const { return (int)__width; }
+  void setWidth(int v) { __width = v; }
+  [[js::name("height")]] double __height;
+  int height() const { return (int)__height; }
+  void setHeight(int v) { __height = v; }
+  [[js::name("hspace")]] double __hspace;
+  int hspace() const { return (int)__hspace; }
+  void setHspace(int v) { __hspace = v; }
+  [[js::name("vspace")]] double __vspace;
+  int vspace() const { return (int)__vspace; }
+  void setVspace(int v) { __vspace = v; }
+  [[js::name("isMap")]] bool __isMap;
+  bool isMap() const { return __isMap; }
+  void setIsMap(bool v) { __isMap = v; }
+  [[js::name("naturalWidth")]] double __naturalWidth;
+  int naturalWidth() const { return (int)__naturalWidth; }
+  [[js::name("naturalHeight")]] double __naturalHeight;
+  int naturalHeight() const { return (int)__naturalHeight; }
+  [[js::name("complete")]] bool __complete;
+  bool complete() const { return __complete; }
+};
+
+class HTMLInputElement : public HTMLElement {
+ public:
+  [[js::name("accept")]] std::string __accept;
+  std::string accept() const { return __accept; }
+  void setAccept(const char *v) { __accept = v; }
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("alt")]] std::string __alt;
+  std::string alt() const { return __alt; }
+  void setAlt(const char *v) { __alt = v; }
+  [[js::name("autocomplete")]] std::string __autocomplete;
+  std::string autocomplete() const { return __autocomplete; }
+  void setAutocomplete(const char *v) { __autocomplete = v; }
+  [[js::name("defaultValue")]] std::string __defaultValue;
+  std::string defaultValue() const { return __defaultValue; }
+  void setDefaultValue(const char *v) { __defaultValue = v; }
+  [[js::name("formAction")]] std::string __formAction;
+  std::string formAction() const { return __formAction; }
+  void setFormAction(const char *v) { __formAction = v; }
+  [[js::name("formEnctype")]] std::string __formEnctype;
+  std::string formEnctype() const { return __formEnctype; }
+  void setFormEnctype(const char *v) { __formEnctype = v; }
+  [[js::name("formMethod")]] std::string __formMethod;
+  std::string formMethod() const { return __formMethod; }
+  void setFormMethod(const char *v) { __formMethod = v; }
+  [[js::name("formTarget")]] std::string __formTarget;
+  std::string formTarget() const { return __formTarget; }
+  void setFormTarget(const char *v) { __formTarget = v; }
+  [[js::name("max")]] std::string __max;
+  std::string max() const { return __max; }
+  void setMax(const char *v) { __max = v; }
+  [[js::name("min")]] std::string __min;
+  std::string min() const { return __min; }
+  void setMin(const char *v) { __min = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("pattern")]] std::string __pattern;
+  std::string pattern() const { return __pattern; }
+  void setPattern(const char *v) { __pattern = v; }
+  [[js::name("placeholder")]] std::string __placeholder;
+  std::string placeholder() const { return __placeholder; }
+  void setPlaceholder(const char *v) { __placeholder = v; }
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("step")]] std::string __step;
+  std::string step() const { return __step; }
+  void setStep(const char *v) { __step = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("useMap")]] std::string __useMap;
+  std::string useMap() const { return __useMap; }
+  void setUseMap(const char *v) { __useMap = v; }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("autofocus")]] bool __autofocus;
+  bool autofocus() const { return __autofocus; }
+  void setAutofocus(bool v) { __autofocus = v; }
+  [[js::name("checked")]] bool __checked;
+  bool checked() const { return __checked; }
+  void setChecked(bool v) { __checked = v; }
+  [[js::name("defaultChecked")]] bool __defaultChecked;
+  bool defaultChecked() const { return __defaultChecked; }
+  void setDefaultChecked(bool v) { __defaultChecked = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("formNoValidate")]] bool __formNoValidate;
+  bool formNoValidate() const { return __formNoValidate; }
+  void setFormNoValidate(bool v) { __formNoValidate = v; }
+  [[js::name("indeterminate")]] bool __indeterminate;
+  bool indeterminate() const { return __indeterminate; }
+  void setIndeterminate(bool v) { __indeterminate = v; }
+  [[js::name("multiple")]] bool __multiple;
+  bool multiple() const { return __multiple; }
+  void setMultiple(bool v) { __multiple = v; }
+  [[js::name("readOnly")]] bool __readOnly;
+  bool readOnly() const { return __readOnly; }
+  void setReadOnly(bool v) { __readOnly = v; }
+  [[js::name("required")]] bool __required;
+  bool required() const { return __required; }
+  void setRequired(bool v) { __required = v; }
+  [[js::name("height")]] double __height;
+  int height() const { return (int)__height; }
+  void setHeight(int v) { __height = v; }
+  [[js::name("width")]] double __width;
+  int width() const { return (int)__width; }
+  void setWidth(int v) { __width = v; }
+  [[js::name("maxLength")]] double __maxLength;
+  int maxLength() const { return (int)__maxLength; }
+  void setMaxLength(int v) { __maxLength = v; }
+  [[js::name("size")]] double __size;
+  int size() const { return (int)__size; }
+  void setSize(int v) { __size = v; }
+  [[js::name("selectionStart")]] double __selectionStart;
+  int selectionStart() const { return (int)__selectionStart; }
+  void setSelectionStart(int v) { __selectionStart = v; }
+  [[js::name("selectionEnd")]] double __selectionEnd;
+  int selectionEnd() const { return (int)__selectionEnd; }
+  void setSelectionEnd(int v) { __selectionEnd = v; }
+  [[js::name("valueAsNumber")]] double __valueAsNumber;
+  double valueAsNumber() const { return __valueAsNumber; }
+  void setValueAsNumber(double v) { __valueAsNumber = v; }
+  [[js::name("valueAsDate")]] js::value __valueAsDate;
+  js::value valueAsDate() const { return __valueAsDate; }
+  void setValueAsDate(const js::value &v) { __valueAsDate = v; }
+  [[js::name("files")]] js::value __files;
+  js::value files() const { return __files; }
+  [[js::name("list")]] Element *__list;
+  inline Element *list() const;
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+  [[js::name("validity")]] ValidityState *__validity;
+  inline ValidityState *validity() const;
+  [[js::name("validationMessage")]] std::string __validationMessage;
+  std::string validationMessage() const { return __validationMessage; }
+  [[js::name("willValidate")]] bool __willValidate;
+  bool willValidate() const { return __willValidate; }
+  void select();
+  void setSelectionRange(int start, int end);
+  bool checkValidity();
+  void setCustomValidity(const char *message);
+  void stepUp(int n = 1);
+  void stepDown(int n = 1);
+};
+
+class HTMLLabelElement : public HTMLElement {
+ public:
+  [[js::name("htmlFor")]] std::string __htmlFor;
+  std::string htmlFor() const { return __htmlFor; }
+  void setHtmlFor(const char *v) { __htmlFor = v; }
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+};
+
+class HTMLLegendElement : public HTMLElement {
+ public:
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+};
+
+class HTMLLIElement : public HTMLElement {
+ public:
+  [[js::name("value")]] double __value;
+  int value() const { return (int)__value; }
+  void setValue(int v) { __value = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+};
+
+class HTMLLinkElement : public HTMLElement {
+ public:
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  void setHref(const char *v) { __href = v; }
+  [[js::name("rel")]] std::string __rel;
+  std::string rel() const { return __rel; }
+  void setRel(const char *v) { __rel = v; }
+  [[js::name("rev")]] std::string __rev;
+  std::string rev() const { return __rev; }
+  void setRev(const char *v) { __rev = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("media")]] std::string __media;
+  std::string media() const { return __media; }
+  void setMedia(const char *v) { __media = v; }
+  [[js::name("charset")]] std::string __charset;
+  std::string charset() const { return __charset; }
+  void setCharset(const char *v) { __charset = v; }
+  [[js::name("hreflang")]] std::string __hreflang;
+  std::string hreflang() const { return __hreflang; }
+  void setHreflang(const char *v) { __hreflang = v; }
+  [[js::name("target")]] std::string __target;
+  std::string target() const { return __target; }
+  void setTarget(const char *v) { __target = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("sheet")]] js::value __sheet;
+  js::value sheet() const { return __sheet; }
+};
+
+class HTMLMapElement : public HTMLElement {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("areas")]] js::array<HTMLAreaElement *> __areas;
+  inline js::array<HTMLAreaElement *> areas() const;
+};
+
+class HTMLMenuElement : public HTMLElement {
+ public:
+  [[js::name("compact")]] bool __compact;
+  bool compact() const { return __compact; }
+  void setCompact(bool v) { __compact = v; }
+};
+
+class HTMLMetaElement : public HTMLElement {
+ public:
+  [[js::name("content")]] std::string __content;
+  std::string content() const { return __content; }
+  void setContent(const char *v) { __content = v; }
+  [[js::name("httpEquiv")]] std::string __httpEquiv;
+  std::string httpEquiv() const { return __httpEquiv; }
+  void setHttpEquiv(const char *v) { __httpEquiv = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("scheme")]] std::string __scheme;
+  std::string scheme() const { return __scheme; }
+  void setScheme(const char *v) { __scheme = v; }
+};
+
+class HTMLModElement : public HTMLElement {
+ public:
+  [[js::name("cite")]] std::string __cite;
+  std::string cite() const { return __cite; }
+  void setCite(const char *v) { __cite = v; }
+  [[js::name("dateTime")]] std::string __dateTime;
+  std::string dateTime() const { return __dateTime; }
+  void setDateTime(const char *v) { __dateTime = v; }
+};
+
+class HTMLObjectElement : public HTMLElement {
+ public:
+  [[js::name("data")]] std::string __data;
+  std::string data() const { return __data; }
+  void setData(const char *v) { __data = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("useMap")]] std::string __useMap;
+  std::string useMap() const { return __useMap; }
+  void setUseMap(const char *v) { __useMap = v; }
+  [[js::name("width")]] std::string __width;
+  std::string width() const { return __width; }
+  void setWidth(const char *v) { __width = v; }
+  [[js::name("height")]] std::string __height;
+  std::string height() const { return __height; }
+  void setHeight(const char *v) { __height = v; }
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("archive")]] std::string __archive;
+  std::string archive() const { return __archive; }
+  void setArchive(const char *v) { __archive = v; }
+  [[js::name("code")]] std::string __code;
+  std::string code() const { return __code; }
+  void setCode(const char *v) { __code = v; }
+  [[js::name("codeBase")]] std::string __codeBase;
+  std::string codeBase() const { return __codeBase; }
+  void setCodeBase(const char *v) { __codeBase = v; }
+  [[js::name("codeType")]] std::string __codeType;
+  std::string codeType() const { return __codeType; }
+  void setCodeType(const char *v) { __codeType = v; }
+  [[js::name("standby")]] std::string __standby;
+  std::string standby() const { return __standby; }
+  void setStandby(const char *v) { __standby = v; }
+  [[js::name("border")]] std::string __border;
+  std::string border() const { return __border; }
+  void setBorder(const char *v) { __border = v; }
+  [[js::name("declare")]] bool __declare;
+  bool declare() const { return __declare; }
+  void setDeclare(bool v) { __declare = v; }
+  [[js::name("contentDocument")]] Document *__contentDocument;
+  inline Document *contentDocument() const;
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+  [[js::name("validity")]] ValidityState *__validity;
+  inline ValidityState *validity() const;
+  [[js::name("validationMessage")]] std::string __validationMessage;
+  std::string validationMessage() const { return __validationMessage; }
+  [[js::name("willValidate")]] bool __willValidate;
+  bool willValidate() const { return __willValidate; }
+  bool checkValidity();
+  void setCustomValidity(const char *message);
+};
+
+class HTMLOListElement : public HTMLElement {
+ public:
+  [[js::name("start")]] double __start;
+  int start() const { return (int)__start; }
+  void setStart(int v) { __start = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("compact")]] bool __compact;
+  bool compact() const { return __compact; }
+  void setCompact(bool v) { __compact = v; }
+};
+
+class HTMLOptGroupElement : public HTMLElement {
+ public:
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("label")]] std::string __label;
+  std::string label() const { return __label; }
+  void setLabel(const char *v) { __label = v; }
+};
+
+class HTMLOptionElement : public HTMLElement {
+ public:
+  [[js::name("defaultSelected")]] bool __defaultSelected;
+  bool defaultSelected() const { return __defaultSelected; }
+  void setDefaultSelected(bool v) { __defaultSelected = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("selected")]] bool __selected;
+  bool selected() const { return __selected; }
+  void setSelected(bool v) { __selected = v; }
+  [[js::name("label")]] std::string __label;
+  std::string label() const { return __label; }
+  void setLabel(const char *v) { __label = v; }
+  [[js::name("text")]] std::string __text;
+  std::string text() const { return __text; }
+  void setText(const char *v) { __text = v; }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("index")]] double __index;
+  int index() const { return (int)__index; }
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+};
+
+class HTMLParagraphElement : public HTMLElement {
+ public:
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+};
+
+class HTMLParamElement : public HTMLElement {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("valueType")]] std::string __valueType;
+  std::string valueType() const { return __valueType; }
+  void setValueType(const char *v) { __valueType = v; }
+};
+
+class HTMLPreElement : public HTMLElement {
+ public:
+  [[js::name("width")]] double __width;
+  int width() const { return (int)__width; }
+  void setWidth(int v) { __width = v; }
+};
+
+class HTMLProgressElement : public HTMLElement {
+ public:
+  [[js::name("value")]] double __value;
+  double value() const { return __value; }
+  void setValue(double v) { __value = v; }
+  [[js::name("max")]] double __max;
+  double max() const { return __max; }
+  void setMax(double v) { __max = v; }
+  [[js::name("position")]] double __position;
+  double position() const { return __position; }
+};
+
+class HTMLQuoteElement : public HTMLElement {
+ public:
+  [[js::name("cite")]] std::string __cite;
+  std::string cite() const { return __cite; }
+  void setCite(const char *v) { __cite = v; }
+};
+
+class HTMLScriptElement : public HTMLElement {
+ public:
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("charset")]] std::string __charset;
+  std::string charset() const { return __charset; }
+  void setCharset(const char *v) { __charset = v; }
+  [[js::name("text")]] std::string __text;
+  std::string text() const { return __text; }
+  void setText(const char *v) { __text = v; }
+  [[js::name("crossOrigin")]] std::string __crossOrigin;
+  std::string crossOrigin() const { return __crossOrigin; }
+  void setCrossOrigin(const char *v) { __crossOrigin = v; }
+  [[js::name("htmlFor")]] std::string __htmlFor;
+  std::string htmlFor() const { return __htmlFor; }
+  void setHtmlFor(const char *v) { __htmlFor = v; }
+  [[js::name("event")]] std::string __event;
+  std::string event() const { return __event; }
+  void setEvent(const char *v) { __event = v; }
+  [[js::name("async")]] bool __async;
+  bool async() const { return __async; }
+  void setAsync(bool v) { __async = v; }
+  [[js::name("defer")]] bool __defer;
+  bool defer() const { return __defer; }
+  void setDefer(bool v) { __defer = v; }
+};
+
+class HTMLSelectElement : public HTMLElement {
+ public:
+  [[js::name("autofocus")]] bool __autofocus;
+  bool autofocus() const { return __autofocus; }
+  void setAutofocus(bool v) { __autofocus = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("multiple")]] bool __multiple;
+  bool multiple() const { return __multiple; }
+  void setMultiple(bool v) { __multiple = v; }
+  [[js::name("required")]] bool __required;
+  bool required() const { return __required; }
+  void setRequired(bool v) { __required = v; }
+  [[js::name("length")]] double __length;
+  int length() const { return (int)__length; }
+  void setLength(int v) { __length = v; }
+  [[js::name("selectedIndex")]] double __selectedIndex;
+  int selectedIndex() const { return (int)__selectedIndex; }
+  void setSelectedIndex(int v) { __selectedIndex = v; }
+  [[js::name("size")]] double __size;
+  int size() const { return (int)__size; }
+  void setSize(int v) { __size = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  [[js::name("validationMessage")]] std::string __validationMessage;
+  std::string validationMessage() const { return __validationMessage; }
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+  [[js::name("options")]] js::array<HTMLOptionElement *> __options;
+  inline js::array<HTMLOptionElement *> options() const;
+  [[js::name("validity")]] ValidityState *__validity;
+  inline ValidityState *validity() const;
+  [[js::name("willValidate")]] bool __willValidate;
+  bool willValidate() const { return __willValidate; }
+  void add(HTMLElement *element);
+  void add(HTMLElement *element, HTMLElement *before);
+  void add(HTMLElement *element, int before);
+  void remove();
+  void remove(int index);
+  Element *item(int index) const;
+  Element *namedItem(const char *name) const;
+  bool checkValidity();
+  void setCustomValidity(const char *message);
+};
+
+class HTMLSourceElement : public HTMLElement {
+ public:
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("media")]] std::string __media;
+  std::string media() const { return __media; }
+  void setMedia(const char *v) { __media = v; }
+};
+
+class HTMLSpanElement : public HTMLElement {
+ public:
+};
+
+class HTMLStyleElement : public HTMLElement {
+ public:
+  [[js::name("media")]] std::string __media;
+  std::string media() const { return __media; }
+  void setMedia(const char *v) { __media = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("sheet")]] js::value __sheet;
+  js::value sheet() const { return __sheet; }
+};
+
+class HTMLTableCaptionElement : public HTMLElement {
+ public:
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+};
+
+class HTMLTableCellElement : public HTMLElement {
+ public:
+  [[js::name("colSpan")]] double __colSpan;
+  int colSpan() const { return (int)__colSpan; }
+  void setColSpan(int v) { __colSpan = v; }
+  [[js::name("rowSpan")]] double __rowSpan;
+  int rowSpan() const { return (int)__rowSpan; }
+  void setRowSpan(int v) { __rowSpan = v; }
+  [[js::name("headers")]] std::string __headers;
+  std::string headers() const { return __headers; }
+  void setHeaders(const char *v) { __headers = v; }
+  [[js::name("abbr")]] std::string __abbr;
+  std::string abbr() const { return __abbr; }
+  void setAbbr(const char *v) { __abbr = v; }
+  [[js::name("axis")]] std::string __axis;
+  std::string axis() const { return __axis; }
+  void setAxis(const char *v) { __axis = v; }
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("vAlign")]] std::string __vAlign;
+  std::string vAlign() const { return __vAlign; }
+  void setVAlign(const char *v) { __vAlign = v; }
+  [[js::name("bgColor")]] std::string __bgColor;
+  std::string bgColor() const { return __bgColor; }
+  void setBgColor(const char *v) { __bgColor = v; }
+  [[js::name("width")]] std::string __width;
+  std::string width() const { return __width; }
+  void setWidth(const char *v) { __width = v; }
+  [[js::name("height")]] std::string __height;
+  std::string height() const { return __height; }
+  void setHeight(const char *v) { __height = v; }
+  [[js::name("noWrap")]] bool __noWrap;
+  bool noWrap() const { return __noWrap; }
+  void setNoWrap(bool v) { __noWrap = v; }
+  [[js::name("cellIndex")]] double __cellIndex;
+  int cellIndex() const { return (int)__cellIndex; }
+};
+
+class HTMLTableColElement : public HTMLElement {
+ public:
+  [[js::name("span")]] double __span;
+  int span() const { return (int)__span; }
+  void setSpan(int v) { __span = v; }
+  [[js::name("width")]] std::string __width;
+  std::string width() const { return __width; }
+  void setWidth(const char *v) { __width = v; }
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("vAlign")]] std::string __vAlign;
+  std::string vAlign() const { return __vAlign; }
+  void setVAlign(const char *v) { __vAlign = v; }
+};
+
+class HTMLTableElement : public HTMLElement {
+ public:
+  [[js::name("caption")]] HTMLTableCaptionElement *__caption;
+  inline HTMLTableCaptionElement *caption() const;
+  void setCaption(HTMLTableCaptionElement *v) { __caption = v; }
+  [[js::name("tHead")]] HTMLTableSectionElement *__tHead;
+  inline HTMLTableSectionElement *tHead() const;
+  void setTHead(HTMLTableSectionElement *v) { __tHead = v; }
+  [[js::name("tFoot")]] HTMLTableSectionElement *__tFoot;
+  inline HTMLTableSectionElement *tFoot() const;
+  void setTFoot(HTMLTableSectionElement *v) { __tFoot = v; }
+  [[js::name("rows")]] js::array<HTMLTableRowElement *> __rows;
+  inline js::array<HTMLTableRowElement *> rows() const;
+  [[js::name("tBodies")]] js::array<HTMLTableSectionElement *> __tBodies;
+  inline js::array<HTMLTableSectionElement *> tBodies() const;
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("bgColor")]] std::string __bgColor;
+  std::string bgColor() const { return __bgColor; }
+  void setBgColor(const char *v) { __bgColor = v; }
+  [[js::name("border")]] std::string __border;
+  std::string border() const { return __border; }
+  void setBorder(const char *v) { __border = v; }
+  [[js::name("cellPadding")]] std::string __cellPadding;
+  std::string cellPadding() const { return __cellPadding; }
+  void setCellPadding(const char *v) { __cellPadding = v; }
+  [[js::name("cellSpacing")]] std::string __cellSpacing;
+  std::string cellSpacing() const { return __cellSpacing; }
+  void setCellSpacing(const char *v) { __cellSpacing = v; }
+  [[js::name("frame")]] std::string __frame;
+  std::string frame() const { return __frame; }
+  void setFrame(const char *v) { __frame = v; }
+  [[js::name("rules")]] std::string __rules;
+  std::string rules() const { return __rules; }
+  void setRules(const char *v) { __rules = v; }
+  [[js::name("summary")]] std::string __summary;
+  std::string summary() const { return __summary; }
+  void setSummary(const char *v) { __summary = v; }
+  [[js::name("width")]] std::string __width;
+  std::string width() const { return __width; }
+  void setWidth(const char *v) { __width = v; }
+  HTMLTableCaptionElement *createCaption();
+  void deleteCaption();
+  HTMLTableSectionElement *createTHead();
+  void deleteTHead();
+  HTMLTableSectionElement *createTFoot();
+  void deleteTFoot();
+  HTMLTableSectionElement *createTBody();
+  HTMLTableRowElement *insertRow(int index = -1);
+  void deleteRow(int index);
+};
+
+class HTMLTableRowElement : public HTMLElement {
+ public:
+  [[js::name("rowIndex")]] double __rowIndex;
+  int rowIndex() const { return (int)__rowIndex; }
+  [[js::name("sectionRowIndex")]] double __sectionRowIndex;
+  int sectionRowIndex() const { return (int)__sectionRowIndex; }
+  [[js::name("cells")]] js::array<HTMLTableCellElement *> __cells;
+  inline js::array<HTMLTableCellElement *> cells() const;
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("vAlign")]] std::string __vAlign;
+  std::string vAlign() const { return __vAlign; }
+  void setVAlign(const char *v) { __vAlign = v; }
+  [[js::name("bgColor")]] std::string __bgColor;
+  std::string bgColor() const { return __bgColor; }
+  void setBgColor(const char *v) { __bgColor = v; }
+  HTMLTableCellElement *insertCell(int index = -1);
+  void deleteCell(int index);
+};
+
+class HTMLTableSectionElement : public HTMLElement {
+ public:
+  [[js::name("rows")]] js::array<HTMLTableRowElement *> __rows;
+  inline js::array<HTMLTableRowElement *> rows() const;
+  [[js::name("align")]] std::string __align;
+  std::string align() const { return __align; }
+  void setAlign(const char *v) { __align = v; }
+  [[js::name("vAlign")]] std::string __vAlign;
+  std::string vAlign() const { return __vAlign; }
+  void setVAlign(const char *v) { __vAlign = v; }
+  HTMLTableRowElement *insertRow(int index = -1);
+  void deleteRow(int index);
+};
+
+class HTMLTextAreaElement : public HTMLElement {
+ public:
+  [[js::name("defaultValue")]] std::string __defaultValue;
+  std::string defaultValue() const { return __defaultValue; }
+  void setDefaultValue(const char *v) { __defaultValue = v; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  [[js::name("placeholder")]] std::string __placeholder;
+  std::string placeholder() const { return __placeholder; }
+  void setPlaceholder(const char *v) { __placeholder = v; }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("wrap")]] std::string __wrap;
+  std::string wrap() const { return __wrap; }
+  void setWrap(const char *v) { __wrap = v; }
+  [[js::name("autofocus")]] bool __autofocus;
+  bool autofocus() const { return __autofocus; }
+  void setAutofocus(bool v) { __autofocus = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+  [[js::name("readOnly")]] bool __readOnly;
+  bool readOnly() const { return __readOnly; }
+  void setReadOnly(bool v) { __readOnly = v; }
+  [[js::name("required")]] bool __required;
+  bool required() const { return __required; }
+  void setRequired(bool v) { __required = v; }
+  [[js::name("cols")]] double __cols;
+  int cols() const { return (int)__cols; }
+  void setCols(int v) { __cols = v; }
+  [[js::name("rows")]] double __rows;
+  int rows() const { return (int)__rows; }
+  void setRows(int v) { __rows = v; }
+  [[js::name("maxLength")]] double __maxLength;
+  int maxLength() const { return (int)__maxLength; }
+  void setMaxLength(int v) { __maxLength = v; }
+  [[js::name("selectionStart")]] double __selectionStart;
+  int selectionStart() const { return (int)__selectionStart; }
+  void setSelectionStart(int v) { __selectionStart = v; }
+  [[js::name("selectionEnd")]] double __selectionEnd;
+  int selectionEnd() const { return (int)__selectionEnd; }
+  void setSelectionEnd(int v) { __selectionEnd = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  [[js::name("validationMessage")]] std::string __validationMessage;
+  std::string validationMessage() const { return __validationMessage; }
+  [[js::name("textLength")]] double __textLength;
+  int textLength() const { return (int)__textLength; }
+  [[js::name("form")]] HTMLFormElement *__form;
+  inline HTMLFormElement *form() const;
+  [[js::name("validity")]] ValidityState *__validity;
+  inline ValidityState *validity() const;
+  [[js::name("willValidate")]] bool __willValidate;
+  bool willValidate() const { return __willValidate; }
+  void select();
+  void setSelectionRange(int start, int end);
+  bool checkValidity();
+  void setCustomValidity(const char *message);
+};
+
+class HTMLTitleElement : public HTMLElement {
+ public:
+  [[js::name("text")]] std::string __text;
+  std::string text() const { return __text; }
+  void setText(const char *v) { __text = v; }
+};
+
+class HTMLTrackElement : public HTMLElement {
+ public:
+  [[js::name("kind")]] std::string __kind;
+  std::string kind() const { return __kind; }
+  void setKind(const char *v) { __kind = v; }
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("srclang")]] std::string __srclang;
+  std::string srcLang() const { return __srclang; }
+  void setSrcLang(const char *v) { __srclang = v; }
+  [[js::name("label")]] std::string __label;
+  std::string label() const { return __label; }
+  void setLabel(const char *v) { __label = v; }
+  [[js::name("default")]] bool __default;
+  bool isDefault() const { return __default; }
+  void setIsDefault(bool v) { __default = v; }
+  [[js::name("readyState")]] double __readyState;
+  int readyState() const { return (int)__readyState; }
+  [[js::name("track")]] js::value __track;
+  js::value track() const { return __track; }
+};
+
+class HTMLUListElement : public HTMLElement {
+ public:
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("compact")]] bool __compact;
+  bool compact() const { return __compact; }
+  void setCompact(bool v) { __compact = v; }
+};
+
+class HTMLUnknownElement : public HTMLElement {
+ public:
+};
+
+}  // extern "JS"
+
+inline HTMLFormElement *HTMLButtonElement::form() const { return __form; }
+inline ValidityState *HTMLButtonElement::validity() const { return __validity; }
+inline js::array<HTMLOptionElement *> HTMLDataListElement::options() const { return __options; }
+inline HTMLFormElement *HTMLFieldSetElement::form() const { return __form; }
+inline js::array<Element *> HTMLFieldSetElement::elements() const { return __elements; }
+inline ValidityState *HTMLFieldSetElement::validity() const { return __validity; }
+inline js::array<Element *> HTMLFormElement::elements() const { return __elements; }
+inline DOMTokenList *HTMLIFrameElement::sandbox() const { return __sandbox; }
+inline Document *HTMLIFrameElement::contentDocument() const { return __contentDocument; }
+inline Window *HTMLIFrameElement::contentWindow() const { return __contentWindow; }
+inline Element *HTMLInputElement::list() const { return __list; }
+inline HTMLFormElement *HTMLInputElement::form() const { return __form; }
+inline ValidityState *HTMLInputElement::validity() const { return __validity; }
+inline HTMLFormElement *HTMLLabelElement::form() const { return __form; }
+inline HTMLFormElement *HTMLLegendElement::form() const { return __form; }
+inline js::array<HTMLAreaElement *> HTMLMapElement::areas() const { return __areas; }
+inline Document *HTMLObjectElement::contentDocument() const { return __contentDocument; }
+inline HTMLFormElement *HTMLObjectElement::form() const { return __form; }
+inline ValidityState *HTMLObjectElement::validity() const { return __validity; }
+inline HTMLFormElement *HTMLOptionElement::form() const { return __form; }
+inline HTMLFormElement *HTMLSelectElement::form() const { return __form; }
+inline js::array<HTMLOptionElement *> HTMLSelectElement::options() const { return __options; }
+inline ValidityState *HTMLSelectElement::validity() const { return __validity; }
+inline HTMLTableCaptionElement *HTMLTableElement::caption() const { return __caption; }
+inline HTMLTableSectionElement *HTMLTableElement::tHead() const { return __tHead; }
+inline HTMLTableSectionElement *HTMLTableElement::tFoot() const { return __tFoot; }
+inline js::array<HTMLTableRowElement *> HTMLTableElement::rows() const { return __rows; }
+inline js::array<HTMLTableSectionElement *> HTMLTableElement::tBodies() const { return __tBodies; }
+inline js::array<HTMLTableCellElement *> HTMLTableRowElement::cells() const { return __cells; }
+inline js::array<HTMLTableRowElement *> HTMLTableSectionElement::rows() const { return __rows; }
+inline HTMLFormElement *HTMLTextAreaElement::form() const { return __form; }
+inline ValidityState *HTMLTextAreaElement::validity() const { return __validity; }
+
+}  // namespace dom

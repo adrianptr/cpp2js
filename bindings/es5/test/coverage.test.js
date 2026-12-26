@@ -54,6 +54,61 @@ var INTERFACES = {
     MutationObserver: 'observe disconnect takeRecords',
     DOMParser: 'parseFromString',
     XMLSerializer: 'serializeToString'
+  },
+  'dom/html': {
+    ValidityState: 'valueMissing typeMismatch patternMismatch tooLong rangeUnderflow rangeOverflow stepMismatch badInput customError valid',
+    HTMLAnchorElement: 'href target rel rev charset coords hreflang name shape type text hash host hostname pathname port protocol search toString',
+    HTMLAreaElement: 'alt coords shape href target hash host hostname pathname port protocol search noHref toString',
+    HTMLBaseElement: 'href target',
+    HTMLBodyElement: 'text link vLink aLink bgColor background onbeforeunload onhashchange onmessage onoffline ononline onpagehide onpageshow onpopstate onresize onstorage onunload',
+    HTMLBRElement: 'clear',
+    HTMLButtonElement: 'name type value formAction formEnctype formMethod formTarget autofocus disabled formNoValidate form validity validationMessage willValidate checkValidity setCustomValidity',
+    HTMLDataListElement: 'options',
+    HTMLDListElement: 'compact',
+    HTMLDivElement: 'align',
+    HTMLEmbedElement: 'src type width height name',
+    HTMLFieldSetElement: 'name disabled type validationMessage form elements validity willValidate checkValidity setCustomValidity',
+    HTMLFormElement: 'acceptCharset action autocomplete encoding enctype method name target noValidate length elements submit reset checkValidity',
+    HTMLHeadElement: '',
+    HTMLHeadingElement: 'align',
+    HTMLHRElement: 'align color width size noShade',
+    HTMLHtmlElement: 'version',
+    HTMLIFrameElement: 'src name width height frameBorder scrolling marginWidth marginHeight align longDesc allowFullscreen sandbox contentDocument contentWindow',
+    HTMLImageElement: 'src alt crossOrigin useMap longDesc name align border width height hspace vspace isMap naturalWidth naturalHeight complete',
+    HTMLInputElement: 'accept align alt autocomplete defaultValue formAction formEnctype formMethod formTarget max min name pattern placeholder src step type useMap value autofocus checked defaultChecked disabled formNoValidate indeterminate multiple readOnly required height width maxLength size selectionStart selectionEnd valueAsNumber valueAsDate files list form validity validationMessage willValidate select setSelectionRange checkValidity setCustomValidity stepUp stepDown',
+    HTMLLabelElement: 'htmlFor form',
+    HTMLLegendElement: 'align form',
+    HTMLLIElement: 'value type',
+    HTMLLinkElement: 'href rel rev type media charset hreflang target disabled sheet',
+    HTMLMapElement: 'name areas',
+    HTMLMenuElement: 'compact',
+    HTMLMetaElement: 'content httpEquiv name scheme',
+    HTMLModElement: 'cite dateTime',
+    HTMLObjectElement: 'data type name useMap width height align archive code codeBase codeType standby border declare contentDocument form validity validationMessage willValidate checkValidity setCustomValidity',
+    HTMLOListElement: 'start type compact',
+    HTMLOptGroupElement: 'disabled label',
+    HTMLOptionElement: 'defaultSelected disabled selected label text value index form',
+    HTMLParagraphElement: 'align',
+    HTMLParamElement: 'name value type valueType',
+    HTMLPreElement: 'width',
+    HTMLProgressElement: 'value max position',
+    HTMLQuoteElement: 'cite',
+    HTMLScriptElement: 'src type charset text crossOrigin htmlFor event async defer',
+    HTMLSelectElement: 'autofocus disabled multiple required length selectedIndex size name value type validationMessage form options validity willValidate add remove item namedItem checkValidity setCustomValidity',
+    HTMLSourceElement: 'src type media',
+    HTMLSpanElement: '',
+    HTMLStyleElement: 'media type disabled sheet',
+    HTMLTableCaptionElement: 'align',
+    HTMLTableCellElement: 'colSpan rowSpan headers abbr axis align vAlign bgColor width height noWrap cellIndex',
+    HTMLTableColElement: 'span width align vAlign',
+    HTMLTableElement: 'caption tHead tFoot rows tBodies align bgColor border cellPadding cellSpacing frame rules summary width createCaption deleteCaption createTHead deleteTHead createTFoot deleteTFoot createTBody insertRow deleteRow',
+    HTMLTableRowElement: 'rowIndex sectionRowIndex cells align vAlign bgColor insertCell deleteCell',
+    HTMLTableSectionElement: 'rows align vAlign insertRow deleteRow',
+    HTMLTextAreaElement: 'defaultValue name placeholder value wrap autofocus disabled readOnly required cols rows maxLength selectionStart selectionEnd type validationMessage textLength form validity willValidate select setSelectionRange checkValidity setCustomValidity',
+    HTMLTitleElement: 'text',
+    HTMLTrackElement: 'kind src srclang label default readyState track',
+    HTMLUListElement: 'type compact',
+    HTMLUnknownElement: ''
   }
 };
 
@@ -63,7 +118,7 @@ test('<es5>: every member of the IE11 interfaces has a binding (D-146)', functio
     Object.keys(INTERFACES[header]).forEach(function (name) {
       var found = new RegExp('^class ' + name + ' : public [\\w:]+ \\{$([^]*?)^\\};$', 'm').exec(text);
       assert.ok(found, name);
-      assert.deepEqual(INTERFACES[header][name].split(' ').filter(function (member) {
+      assert.deepEqual(INTERFACES[header][name].split(' ').filter(Boolean).filter(function (member) {
         return !new RegExp('js::name\\("' + member + '"\\)|[ *]' + member + '\\(').test(found[1]);
       }), [], name);
     });

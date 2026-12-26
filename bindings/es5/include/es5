@@ -9,6 +9,7 @@
 #include <js>
 #include <string>
 #include <dom/core>
+#include <dom/html>
 
 namespace dom {
 
