@@ -28,6 +28,7 @@ const unsigned int SHOW_DOCUMENT = 256;
 
 extern "JS" {
 
+class File;
 class EventTarget;
 class Event;
 class CSSStyleSheet;
@@ -248,8 +249,8 @@ class DataTransfer : public js::reference {
   void setEffectAllowed(const char *v) { __effectAllowed = v; }
   [[js::name("types")]] js::array<std::string> __types;
   js::array<std::string> types() const { return __types; }
-  [[js::name("files")]] js::value __files;
-  js::value files() const { return __files; }
+  [[js::name("files")]] js::array<File *> __files;
+  inline js::array<File *> files() const;
   std::string getData(const char *format) const;
   bool setData(const char *format, const char *data);
   bool clearData();
@@ -1087,5 +1088,6 @@ inline Node *MutationRecord::nextSibling() const { return __nextSibling; }
 inline js::array<Node *> MutationRecord::addedNodes() const { return __addedNodes; }
 inline js::array<Node *> MutationRecord::removedNodes() const { return __removedNodes; }
 inline js::array<CSSStyleSheet *> Document::styleSheets() const { return __styleSheets; }
+inline js::array<File *> DataTransfer::files() const { return __files; }
 
 }  // namespace dom

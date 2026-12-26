@@ -125,7 +125,7 @@ var INTERFACES = {
     Performance: 'timing navigation now mark measure getEntries getEntriesByName getEntriesByType clearMarks clearMeasures clearResourceTimings',
     MediaQueryList: 'media matches addListener removeListener',
     Console: 'dir dirxml clear count group groupCollapsed groupEnd time timeEnd profile profileEnd',
-    Window: 'document location history navigator screen performance console localStorage sessionStorage window self frames parent top opener frameElement length innerWidth innerHeight outerWidth outerHeight screenX screenY screenLeft screenTop pageXOffset pageYOffset devicePixelRatio closed name status alert confirm prompt print open close focus blur postMessage scroll scrollTo scrollBy moveTo moveBy resizeTo resizeBy setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame getComputedStyle matchMedia getSelection atob btoa onload onunload onbeforeunload onresize onscroll onhashchange onpopstate onmessage onstorage ononline onoffline onerror onfocus onblur onpagehide onpageshow ondevicemotion ondeviceorientation onclick onkeydown onkeyup onmousemove onmousedown onmouseup'
+    Window: 'indexedDB document location history navigator screen performance console localStorage sessionStorage window self frames parent top opener frameElement length innerWidth innerHeight outerWidth outerHeight screenX screenY screenLeft screenTop pageXOffset pageYOffset devicePixelRatio closed name status alert confirm prompt print open close focus blur postMessage scroll scrollTo scrollBy moveTo moveBy resizeTo resizeBy setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame getComputedStyle matchMedia getSelection atob btoa onload onunload onbeforeunload onresize onscroll onhashchange onpopstate onmessage onstorage ononline onoffline onerror onfocus onblur onpagehide onpageshow ondevicemotion ondeviceorientation onclick onkeydown onkeyup onmousemove onmousedown onmouseup'
   },
   'dom/css': {
     CSSStyleDeclaration: 'alignContent alignItems alignSelf animation animationDelay animationDirection animationDuration animationFillMode animationIterationCount animationName animationPlayState animationTimingFunction backfaceVisibility background backgroundAttachment backgroundClip backgroundColor backgroundImage backgroundOrigin backgroundPosition backgroundRepeat backgroundSize border borderBottom borderBottomColor borderBottomLeftRadius borderBottomRightRadius borderBottomStyle borderBottomWidth borderCollapse borderColor borderImage borderImageOutset borderImageRepeat borderImageSlice borderImageSource borderImageWidth borderLeft borderLeftColor borderLeftStyle borderLeftWidth borderRadius borderRight borderRightColor borderRightStyle borderRightWidth borderSpacing borderStyle borderTop borderTopColor borderTopLeftRadius borderTopRightRadius borderTopStyle borderTopWidth borderWidth bottom boxShadow boxSizing breakAfter breakBefore breakInside captionSide clear clip clipPath clipRule color columnCount columnFill columnGap columnRule columnRuleColor columnRuleStyle columnRuleWidth columns columnSpan columnWidth content counterIncrement counterReset cssFloat cssText cursor direction display dominantBaseline emptyCells enableBackground fill fillOpacity fillRule filter flex flexBasis flexDirection flexFlow flexGrow flexShrink flexWrap floodColor floodOpacity font fontFamily fontFeatureSettings fontSize fontSizeAdjust fontStretch fontStyle fontVariant fontWeight glyphOrientationHorizontal glyphOrientationVertical height justifyContent left letterSpacing lightingColor lineHeight listStyle listStyleImage listStylePosition listStyleType margin marginBottom marginLeft marginRight marginTop marker markerEnd markerMid markerStart mask maxHeight maxWidth minHeight minWidth opacity order orphans outline outlineColor outlineStyle outlineWidth overflow overflowX overflowY padding paddingBottom paddingLeft paddingRight paddingTop pageBreakAfter pageBreakBefore pageBreakInside perspective perspectiveOrigin pointerEvents position quotes right rubyAlign rubyOverhang rubyPosition stopColor stopOpacity stroke strokeDasharray strokeDashoffset strokeLinecap strokeLinejoin strokeMiterlimit strokeOpacity strokeWidth tableLayout textAlign textAlignLast textAnchor textDecoration textIndent textJustify textOverflow textShadow textTransform textUnderlinePosition top touchAction transform transformOrigin transformStyle transition transitionDelay transitionDuration transitionProperty transitionTimingFunction unicodeBidi verticalAlign visibility whiteSpace widows width wordBreak wordSpacing wordWrap writingMode zIndex zoom length parentRule item getPropertyValue getPropertyPriority setProperty removeProperty',
@@ -158,6 +158,30 @@ var INTERFACES = {
     HTMLMediaElement: 'src crossOrigin preload currentSrc networkState readyState seeking paused ended duration currentTime defaultPlaybackRate playbackRate volume autoplay loop controls muted defaultMuted buffered played seekable error audioTracks videoTracks textTracks load canPlayType play pause addTextTrack onplay onpause onplaying onended ontimeupdate onvolumechange oncanplay oncanplaythrough onloadeddata onloadedmetadata onloadstart onprogress onseeking onseeked onstalled onsuspend onwaiting ondurationchange onratechange onemptied onabort',
     HTMLAudioElement: '',
     HTMLVideoElement: 'width height videoWidth videoHeight poster'
+  },
+  'dom/io': {
+    Blob: 'size type slice',
+    File: 'name lastModified lastModifiedDate',
+    FileReader: 'readyState result error readAsText readAsDataURL readAsArrayBuffer readAsBinaryString abort onloadstart onprogress onload onabort onerror onloadend',
+    FormData: 'append',
+    XMLHttpRequestUpload: 'onloadstart onprogress onabort onerror onload ontimeout onloadend',
+    XMLHttpRequest: 'readyState status statusText responseText responseXML response responseType timeout withCredentials upload open send setRequestHeader getResponseHeader getAllResponseHeaders overrideMimeType abort onreadystatechange onload onerror onabort ontimeout onloadstart onloadend onprogress',
+    WebSocket: 'url protocol extensions readyState bufferedAmount binaryType send close onopen onmessage onerror onclose',
+    MessagePort: 'postMessage start close onmessage',
+    MessageChannel: 'port1 port2',
+    Worker: 'postMessage terminate onmessage onerror',
+    DedicatedWorkerGlobalScope: 'postMessage close importScripts onmessage onerror',
+    IDBRequest: 'result error source transaction readyState onsuccess onerror',
+    IDBOpenDBRequest: 'onupgradeneeded onblocked',
+    IDBVersionChangeEvent: 'oldVersion newVersion',
+    IDBFactory: 'open deleteDatabase cmp',
+    IDBDatabase: 'name version objectStoreNames createObjectStore deleteObjectStore transaction close onabort onerror onversionchange',
+    IDBTransaction: 'mode db error objectStore abort oncomplete onerror onabort',
+    IDBObjectStore: 'name keyPath indexNames transaction autoIncrement add put delete get clear count openCursor createIndex index deleteIndex',
+    IDBIndex: 'name keyPath unique multiEntry objectStore get getKey count openCursor openKeyCursor',
+    IDBCursor: 'source key primaryKey direction advance continue update delete',
+    IDBCursorWithValue: 'value',
+    IDBKeyRange: 'lower upper lowerOpen upperOpen'
   }
 };
 

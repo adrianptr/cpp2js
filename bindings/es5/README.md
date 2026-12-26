@@ -2,7 +2,7 @@
 
 `#include <es5>`, namespace `dom::` (`Document`, `Element`, `Event`, `Window`, `Storage`, `XMLHttpRequest`, ...).
 The aim is every interface of IE11, one part at a time. Complete so far: events, nodes and documents, ranges,
-selections, tree walkers, mutation observers, parsers (`<dom/core>`), the elements of HTML (`<dom/html>`), and the window with its location, history, navigator, geolocation, performance, storage and console (`<dom/window>`), the CSS object model (`<dom/css>`), and canvas 2D, audio and video (`<dom/graphics>`; WebGL is not part of it). An element of a more
+selections, tree walkers, mutation observers, parsers (`<dom/core>`), the elements of HTML (`<dom/html>`), and the window with its location, history, navigator, geolocation, performance, storage and console (`<dom/window>`), the CSS object model (`<dom/css>`), canvas 2D, audio and video (`<dom/graphics>`; WebGL is not part of it), and files, `XMLHttpRequest`, `FormData`, sockets, workers, messages and IndexedDB (`<dom/io>`). An element of a more
 specific interface is taken with a cast: `static_cast<dom::HTMLElement *>(document->getElementById("x"))`.
 Members that only IE11 or old browsers have (`KeyboardEvent::locale`, `Node::isSupported`) do not work elsewhere.
 Properties are read with `x->pathName()` and written with `x->setPathName(v)`, in camelCase.

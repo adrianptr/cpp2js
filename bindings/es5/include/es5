@@ -13,36 +13,4 @@
 #include <dom/window>
 #include <dom/css>
 #include <dom/graphics>
-
-namespace dom {
-
-extern "JS" {
-
-class XMLHttpRequest : public EventTarget {
- public:
-  XMLHttpRequest();
-  void open(const char *method, const char *url, bool async = true);
-  void send();
-  void send(const char *body);
-  void setRequestHeader(const char *name, const char *v);
-  void abort();
-  [[js::name("readyState")]] double __readyState;
-  int readyState() const { return (int)__readyState; }
-  [[js::name("status")]] double __status;
-  int status() const { return (int)__status; }
-  [[js::name("statusText")]] std::string __statusText;
-  std::string statusText() const { return __statusText; }
-  [[js::name("responseText")]] std::string __responseText;
-  std::string responseText() const { return __responseText; }
-  std::string getResponseHeader(const char *name) const;
-  [[js::name("onreadystatechange")]] Callback __onreadystatechange;
-  void setOnReadyStateChange(const Callback &f) { __onreadystatechange = f; }
-  [[js::name("onload")]] Callback __onload;
-  void setOnLoad(const Callback &f) { __onload = f; }
-  [[js::name("onerror")]] Callback __onerror;
-  void setOnError(const Callback &f) { __onerror = f; }
-};
-
-}  // extern "JS"
-
-}  // namespace dom
+#include <dom/io>

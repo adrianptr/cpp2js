@@ -6,6 +6,7 @@ namespace dom {
 
 extern "JS" {
 
+class IDBFactory;
 class Storage;
 class Location;
 class History;
@@ -322,6 +323,8 @@ class Window : public EventTarget {
   inline Navigator *navigator() const;
   [[js::name("screen")]] Screen *__screen;
   inline Screen *screen() const;
+  [[js::name("indexedDB")]] IDBFactory *__indexedDB;
+  inline IDBFactory *indexedDB() const;
   [[js::name("performance")]] Performance *__performance;
   inline Performance *performance() const;
   [[js::name("console")]] Console *__console;
@@ -487,5 +490,6 @@ inline Window *Window::parent() const { return __parent; }
 inline Window *Window::top() const { return __top; }
 inline Window *Window::opener() const { return __opener; }
 inline Element *Window::frameElement() const { return __frameElement; }
+inline IDBFactory *Window::indexedDB() const { return __indexedDB; }
 
 }  // namespace dom

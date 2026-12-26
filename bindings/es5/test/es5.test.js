@@ -55,8 +55,7 @@ test('<es5>: every function and method of the header compiles', function () {
     { file: path.join(__dirname, '../include/dom/html'), include: 'es5', min: 50 },
     { file: path.join(__dirname, '../include/dom/window'), include: 'es5', min: 60 },
     { file: path.join(__dirname, '../include/dom/css'), include: 'es5', min: 200 },
-    { file: path.join(__dirname, '../include/dom/graphics'), include: 'es5', min: 70 },
-    { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 8 }
+    { file: path.join(__dirname, '../include/dom/graphics'), include: 'es5', min: 70 }
   ], ['es5', 'es6'], 'browser');
 });
 
@@ -273,4 +272,45 @@ test('<es5>: canvas 2D, images and audio (D-146)', function () {
   assert.strictEqual(context.lineWidth, 1.5);
   assert.deepEqual(drawn, [true, 'a.png 1 2', 'play a.mp3']);
   assert.deepEqual(logs, ['5 10']);
+});
+
+var IO = '#include <es5>\n' +
+  'int main() {\n' +
+  '  dom::FileReader *reader = new dom::FileReader();\n' +
+  '  dom::HTMLInputElement *input = static_cast<dom::HTMLInputElement *>(dom::document()->getElementById("f"));\n' +
+  '  dom::File *file = input->files()[0];\n' +
+  '  reader->setOnLoad([reader]() { dom::console()->log(reader->result().to_string()); });\n' +
+  '  reader->readAsText(file);\n' +
+  '  dom::console()->log(file->name(), file->size(), dom::URL::createObjectURL(file));\n' +
+  '  dom::Worker *worker = new dom::Worker("w.js");\n' +
+  '  worker->setOnMessage([](dom::MessageEvent *e) { dom::console()->log(e->data().to_int()); });\n' +
+  '  worker->postMessage(2);\n' +
+  '  dom::IDBOpenDBRequest *open = dom::window()->indexedDB()->open("db", 1);\n' +
+  '  open->setOnUpgradeNeeded([](dom::IDBVersionChangeEvent *e) { dom::console()->log(e->newVersion()); });\n' +
+  '  dom::keyRange()->only(3);\n' +
+  '  dom::workerScope()->postMessage("up");\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es5>: files, workers and IndexedDB (D-146)', function () {
+  var logs = [];
+  var sent = [];
+  var worker;
+  var request = {};
+  var file = { name: 'a.txt', size: 3 };
+  support.run(IO, {}, {
+    FileReader: function () {
+      this.readAsText = function (blob) { this.result = blob.name + ' text'; this.onload(); };
+    },
+    Worker: function (url) { worker = this; this.postMessage = function (m) { sent.push(url + ' ' + m); }; },
+    URL: { createObjectURL: function () { return 'blob:1'; } },
+    IDBKeyRange: { only: function (v) { sent.push('only ' + v); return {}; } },
+    self: { postMessage: function (m) { sent.push(m); } },
+    window: { indexedDB: { open: function (name, version) { sent.push(name + version); return request; } } },
+    document: { getElementById: function () { return { files: [file] }; } },
+    console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+  worker.onmessage({ data: 7 });
+  request.onupgradeneeded({ newVersion: 1 });
+  assert.deepEqual(sent, ['w.js 2', 'db1', 'only 3', 'up']);
+  assert.deepEqual(logs, ['a.txt text', 'a.txt 3 blob:1', '7', '1']);
 });

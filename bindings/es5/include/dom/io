@@ -1,0 +1,451 @@
+// <dom/io> — files, requests, sockets, workers, messages and IndexedDB (part of <es5>): the interfaces IE11 has (D-146).
+#pragma once
+#include <dom/core>
+#include <dom/html>
+
+namespace dom {
+
+extern "JS" {
+
+class Blob;
+class File;
+class FileReader;
+class FormData;
+class XMLHttpRequestUpload;
+class XMLHttpRequest;
+class WebSocket;
+class MessagePort;
+class MessageChannel;
+class Worker;
+class DedicatedWorkerGlobalScope;
+class IDBRequest;
+class IDBOpenDBRequest;
+class IDBVersionChangeEvent;
+class IDBFactory;
+class IDBDatabase;
+class IDBTransaction;
+class IDBObjectStore;
+class IDBIndex;
+class IDBCursor;
+class IDBCursorWithValue;
+class IDBKeyRange;
+typedef js::function<void(MessageEvent *)> MessageHandler;
+typedef js::function<void(IDBVersionChangeEvent *)> UpgradeHandler;
+
+class Blob : public js::reference {
+ public:
+  [[js::name("size")]] double __size;
+  double size() const { return __size; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  Blob *slice() const;
+  Blob *slice(double start) const;
+  Blob *slice(double start, double end) const;
+  Blob *slice(double start, double end, const char *contentType) const;
+};
+
+class File : public Blob {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("lastModified")]] double __lastModified;
+  double lastModified() const { return __lastModified; }
+  [[js::name("lastModifiedDate")]] js::value __lastModifiedDate;
+  js::value lastModifiedDate() const { return __lastModifiedDate; }
+};
+
+class FileReader : public EventTarget {
+ public:
+  FileReader();
+  [[js::name("readyState")]] double __readyState;
+  int readyState() const { return (int)__readyState; }
+  [[js::name("result")]] js::value __result;
+  js::value result() const { return __result; }
+  [[js::name("error")]] js::value __error;
+  js::value error() const { return __error; }
+  void readAsText(Blob *blob);
+  void readAsText(Blob *blob, const char *encoding);
+  void readAsDataURL(Blob *blob);
+  void readAsArrayBuffer(Blob *blob);
+  void readAsBinaryString(Blob *blob);
+  void abort();
+  [[js::name("onloadstart")]] Callback __onloadstart;
+  void setOnLoadStart(const Callback &f) { __onloadstart = f; }
+  [[js::name("onprogress")]] Callback __onprogress;
+  void setOnProgress(const Callback &f) { __onprogress = f; }
+  [[js::name("onload")]] Callback __onload;
+  void setOnLoad(const Callback &f) { __onload = f; }
+  [[js::name("onabort")]] Callback __onabort;
+  void setOnAbort(const Callback &f) { __onabort = f; }
+  [[js::name("onerror")]] Callback __onerror;
+  void setOnError(const Callback &f) { __onerror = f; }
+  [[js::name("onloadend")]] Callback __onloadend;
+  void setOnLoadEnd(const Callback &f) { __onloadend = f; }
+};
+
+class FormData : public js::reference {
+ public:
+  FormData();
+  FormData(HTMLFormElement *form);
+  void append(const char *name, const char *value);
+  void append(const char *name, Blob *blob);
+  void append(const char *name, Blob *blob, const char *fileName);
+};
+
+class XMLHttpRequestUpload : public EventTarget {
+ public:
+  [[js::name("onloadstart")]] EventHandler __onloadstart;
+  void setOnLoadStart(const EventHandler &f) { __onloadstart = f; }
+  [[js::name("onprogress")]] EventHandler __onprogress;
+  void setOnProgress(const EventHandler &f) { __onprogress = f; }
+  [[js::name("onabort")]] EventHandler __onabort;
+  void setOnAbort(const EventHandler &f) { __onabort = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+  [[js::name("onload")]] EventHandler __onload;
+  void setOnLoad(const EventHandler &f) { __onload = f; }
+  [[js::name("ontimeout")]] EventHandler __ontimeout;
+  void setOnTimeout(const EventHandler &f) { __ontimeout = f; }
+  [[js::name("onloadend")]] EventHandler __onloadend;
+  void setOnLoadEnd(const EventHandler &f) { __onloadend = f; }
+};
+
+class XMLHttpRequest : public EventTarget {
+ public:
+  XMLHttpRequest();
+  [[js::name("readyState")]] double __readyState;
+  int readyState() const { return (int)__readyState; }
+  [[js::name("status")]] double __status;
+  int status() const { return (int)__status; }
+  [[js::name("statusText")]] std::string __statusText;
+  std::string statusText() const { return __statusText; }
+  [[js::name("responseText")]] std::string __responseText;
+  std::string responseText() const { return __responseText; }
+  [[js::name("responseXML")]] Document *__responseXML;
+  inline Document *responseXML() const;
+  [[js::name("response")]] js::value __response;
+  js::value response() const { return __response; }
+  [[js::name("responseType")]] std::string __responseType;
+  std::string responseType() const { return __responseType; }
+  void setResponseType(const char *v) { __responseType = v; }
+  [[js::name("timeout")]] double __timeout;
+  int timeout() const { return (int)__timeout; }
+  void setTimeout(int v) { __timeout = v; }
+  [[js::name("withCredentials")]] bool __withCredentials;
+  bool withCredentials() const { return __withCredentials; }
+  void setWithCredentials(bool v) { __withCredentials = v; }
+  [[js::name("upload")]] XMLHttpRequestUpload *__upload;
+  inline XMLHttpRequestUpload *upload() const;
+  void open(const char *method, const char *url, bool async = true);
+  void open(const char *method, const char *url, bool async, const char *user, const char *password);
+  void send();
+  void send(const char *body);
+  void send(FormData *body);
+  void send(Blob *body);
+  void send(Document *body);
+  void send(const js::value &body);
+  void setRequestHeader(const char *name, const char *value);
+  std::string getResponseHeader(const char *name) const;
+  std::string getAllResponseHeaders() const;
+  void overrideMimeType(const char *type);
+  void abort();
+  [[js::name("onreadystatechange")]] Callback __onreadystatechange;
+  void setOnReadyStateChange(const Callback &f) { __onreadystatechange = f; }
+  [[js::name("onload")]] Callback __onload;
+  void setOnLoad(const Callback &f) { __onload = f; }
+  [[js::name("onerror")]] Callback __onerror;
+  void setOnError(const Callback &f) { __onerror = f; }
+  [[js::name("onabort")]] Callback __onabort;
+  void setOnAbort(const Callback &f) { __onabort = f; }
+  [[js::name("ontimeout")]] Callback __ontimeout;
+  void setOnTimeout(const Callback &f) { __ontimeout = f; }
+  [[js::name("onloadstart")]] Callback __onloadstart;
+  void setOnLoadStart(const Callback &f) { __onloadstart = f; }
+  [[js::name("onloadend")]] Callback __onloadend;
+  void setOnLoadEnd(const Callback &f) { __onloadend = f; }
+  [[js::name("onprogress")]] EventHandler __onprogress;
+  void setOnProgress(const EventHandler &f) { __onprogress = f; }
+};
+
+class WebSocket : public EventTarget {
+ public:
+  WebSocket(const char *url);
+  WebSocket(const char *url, const char *protocol);
+  [[js::name("url")]] std::string __url;
+  std::string url() const { return __url; }
+  [[js::name("protocol")]] std::string __protocol;
+  std::string protocol() const { return __protocol; }
+  [[js::name("extensions")]] std::string __extensions;
+  std::string extensions() const { return __extensions; }
+  [[js::name("readyState")]] double __readyState;
+  int readyState() const { return (int)__readyState; }
+  [[js::name("bufferedAmount")]] double __bufferedAmount;
+  double bufferedAmount() const { return __bufferedAmount; }
+  [[js::name("binaryType")]] std::string __binaryType;
+  std::string binaryType() const { return __binaryType; }
+  void setBinaryType(const char *v) { __binaryType = v; }
+  void send(const char *data);
+  void send(Blob *data);
+  void send(const js::value &data);
+  void close();
+  void close(int code);
+  void close(int code, const char *reason);
+  [[js::name("onopen")]] EventHandler __onopen;
+  void setOnOpen(const EventHandler &f) { __onopen = f; }
+  [[js::name("onmessage")]] EventHandler __onmessage;
+  void setOnMessage(const EventHandler &f) { __onmessage = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+  [[js::name("onclose")]] EventHandler __onclose;
+  void setOnClose(const EventHandler &f) { __onclose = f; }
+};
+
+class MessagePort : public EventTarget {
+ public:
+  void postMessage(const js::value &message);
+  void postMessage(const js::value &message, const js::array<MessagePort *> &transfer);
+  void start();
+  void close();
+  [[js::name("onmessage")]] MessageHandler __onmessage;
+  void setOnMessage(const MessageHandler &f) { __onmessage = f; }
+};
+
+class MessageChannel : public js::reference {
+ public:
+  MessageChannel();
+  [[js::name("port1")]] MessagePort *__port1;
+  inline MessagePort *port1() const;
+  [[js::name("port2")]] MessagePort *__port2;
+  inline MessagePort *port2() const;
+};
+
+class Worker : public EventTarget {
+ public:
+  Worker(const char *url);
+  void postMessage(const js::value &message);
+  void postMessage(const js::value &message, const js::array<MessagePort *> &transfer);
+  void terminate();
+  [[js::name("onmessage")]] MessageHandler __onmessage;
+  void setOnMessage(const MessageHandler &f) { __onmessage = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+  // The global object inside a worker: `dom::workerScope()`.
+};
+
+class DedicatedWorkerGlobalScope : public EventTarget {
+ public:
+  void postMessage(const js::value &message);
+  void postMessage(const js::value &message, const js::array<MessagePort *> &transfer);
+  void close();
+  void importScripts(const char *url);
+  [[js::name("onmessage")]] MessageHandler __onmessage;
+  void setOnMessage(const MessageHandler &f) { __onmessage = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+};
+
+class IDBRequest : public EventTarget {
+ public:
+  [[js::name("result")]] js::value __result;
+  js::value result() const { return __result; }
+  [[js::name("error")]] js::value __error;
+  js::value error() const { return __error; }
+  [[js::name("source")]] js::value __source;
+  js::value source() const { return __source; }
+  [[js::name("transaction")]] IDBTransaction *__transaction;
+  inline IDBTransaction *transaction() const;
+  [[js::name("readyState")]] std::string __readyState;
+  std::string readyState() const { return __readyState; }
+  [[js::name("onsuccess")]] EventHandler __onsuccess;
+  void setOnSuccess(const EventHandler &f) { __onsuccess = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+};
+
+class IDBOpenDBRequest : public IDBRequest {
+ public:
+  [[js::name("onupgradeneeded")]] UpgradeHandler __onupgradeneeded;
+  void setOnUpgradeNeeded(const UpgradeHandler &f) { __onupgradeneeded = f; }
+  [[js::name("onblocked")]] EventHandler __onblocked;
+  void setOnBlocked(const EventHandler &f) { __onblocked = f; }
+};
+
+class IDBVersionChangeEvent : public Event {
+ public:
+  [[js::name("oldVersion")]] double __oldVersion;
+  double oldVersion() const { return __oldVersion; }
+  [[js::name("newVersion")]] double __newVersion;
+  double newVersion() const { return __newVersion; }
+};
+
+class IDBFactory : public js::reference {
+ public:
+  IDBOpenDBRequest *open(const char *name);
+  IDBOpenDBRequest *open(const char *name, double version);
+  IDBOpenDBRequest *deleteDatabase(const char *name);
+  int cmp(const js::value &first, const js::value &second) const;
+};
+
+class IDBDatabase : public EventTarget {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("version")]] double __version;
+  double version() const { return __version; }
+  [[js::name("objectStoreNames")]] js::array<std::string> __objectStoreNames;
+  js::array<std::string> objectStoreNames() const { return __objectStoreNames; }
+  IDBObjectStore *createObjectStore(const char *name);
+  IDBObjectStore *createObjectStore(const char *name, const js::object &options);
+  void deleteObjectStore(const char *name);
+  IDBTransaction *transaction(const char *store, const char *mode = "readonly");
+  IDBTransaction *transaction(const js::array<std::string> &stores, const char *mode);
+  void close();
+  [[js::name("onabort")]] EventHandler __onabort;
+  void setOnAbort(const EventHandler &f) { __onabort = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+  [[js::name("onversionchange")]] EventHandler __onversionchange;
+  void setOnVersionChange(const EventHandler &f) { __onversionchange = f; }
+};
+
+class IDBTransaction : public EventTarget {
+ public:
+  [[js::name("mode")]] std::string __mode;
+  std::string mode() const { return __mode; }
+  [[js::name("db")]] IDBDatabase *__db;
+  inline IDBDatabase *db() const;
+  [[js::name("error")]] js::value __error;
+  js::value error() const { return __error; }
+  IDBObjectStore *objectStore(const char *name) const;
+  void abort();
+  [[js::name("oncomplete")]] EventHandler __oncomplete;
+  void setOnComplete(const EventHandler &f) { __oncomplete = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+  [[js::name("onabort")]] EventHandler __onabort;
+  void setOnAbort(const EventHandler &f) { __onabort = f; }
+};
+
+class IDBObjectStore : public js::reference {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("keyPath")]] js::value __keyPath;
+  js::value keyPath() const { return __keyPath; }
+  [[js::name("indexNames")]] js::array<std::string> __indexNames;
+  js::array<std::string> indexNames() const { return __indexNames; }
+  [[js::name("transaction")]] IDBTransaction *__transaction;
+  inline IDBTransaction *transaction() const;
+  [[js::name("autoIncrement")]] bool __autoIncrement;
+  bool autoIncrement() const { return __autoIncrement; }
+  IDBRequest *add(const js::value &value);
+  IDBRequest *add(const js::value &value, const js::value &key);
+  IDBRequest *put(const js::value &value);
+  IDBRequest *put(const js::value &value, const js::value &key);
+  [[js::name("delete")]] IDBRequest *remove(const js::value &key);
+  IDBRequest *get(const js::value &key) const;
+  IDBRequest *clear();
+  IDBRequest *count() const;
+  IDBRequest *count(const js::value &key) const;
+  IDBRequest *openCursor() const;
+  IDBRequest *openCursor(const js::value &range) const;
+  IDBRequest *openCursor(const js::value &range, const char *direction) const;
+  IDBIndex *createIndex(const char *name, const char *keyPath);
+  IDBIndex *createIndex(const char *name, const char *keyPath, const js::object &options);
+  IDBIndex *index(const char *name) const;
+  void deleteIndex(const char *name);
+};
+
+class IDBIndex : public js::reference {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("keyPath")]] js::value __keyPath;
+  js::value keyPath() const { return __keyPath; }
+  [[js::name("unique")]] bool __unique;
+  bool unique() const { return __unique; }
+  [[js::name("multiEntry")]] bool __multiEntry;
+  bool multiEntry() const { return __multiEntry; }
+  [[js::name("objectStore")]] IDBObjectStore *__objectStore;
+  inline IDBObjectStore *objectStore() const;
+  IDBRequest *get(const js::value &key) const;
+  IDBRequest *getKey(const js::value &key) const;
+  IDBRequest *count() const;
+  IDBRequest *count(const js::value &key) const;
+  IDBRequest *openCursor() const;
+  IDBRequest *openCursor(const js::value &range) const;
+  IDBRequest *openCursor(const js::value &range, const char *direction) const;
+  IDBRequest *openKeyCursor() const;
+  IDBRequest *openKeyCursor(const js::value &range) const;
+  IDBRequest *openKeyCursor(const js::value &range, const char *direction) const;
+};
+
+class IDBCursor : public js::reference {
+ public:
+  [[js::name("source")]] js::value __source;
+  js::value source() const { return __source; }
+  [[js::name("key")]] js::value __key;
+  js::value key() const { return __key; }
+  [[js::name("primaryKey")]] js::value __primaryKey;
+  js::value primaryKey() const { return __primaryKey; }
+  [[js::name("direction")]] std::string __direction;
+  std::string direction() const { return __direction; }
+  void advance(int count);
+  [[js::name("continue")]] void next();
+  [[js::name("continue")]] void next(const js::value &key);
+  IDBRequest *update(const js::value &value);
+  [[js::name("delete")]] IDBRequest *remove();
+};
+
+class IDBCursorWithValue : public IDBCursor {
+ public:
+  [[js::name("value")]] js::value __value;
+  js::value value() const { return __value; }
+};
+
+class IDBKeyRange : public js::reference {
+ public:
+  [[js::name("lower")]] js::value __lower;
+  js::value lower() const { return __lower; }
+  [[js::name("upper")]] js::value __upper;
+  js::value upper() const { return __upper; }
+  [[js::name("lowerOpen")]] bool __lowerOpen;
+  bool lowerOpen() const { return __lowerOpen; }
+  [[js::name("upperOpen")]] bool __upperOpen;
+  bool upperOpen() const { return __upperOpen; }
+};
+
+// `URL.createObjectURL` and `revokeObjectURL`.
+namespace URL {
+std::string createObjectURL(Blob *blob);
+void revokeObjectURL(const char *url);
+}
+
+// The ranges of keys of IndexedDB: `dom::keyRange()->only(1)`.
+class IDBKeyRangeFactory : public js::reference {
+ public:
+  IDBKeyRange *only(const js::value &value);
+  IDBKeyRange *lowerBound(const js::value &lower, bool open = false);
+  IDBKeyRange *upperBound(const js::value &upper, bool open = false);
+  IDBKeyRange *bound(const js::value &lower, const js::value &upper, bool lowerOpen = false, bool upperOpen = false);
+};
+
+[[js::name("IDBKeyRange")]] extern IDBKeyRangeFactory *__keyRange;
+[[js::name("self")]] extern DedicatedWorkerGlobalScope *__workerScope;
+
+}  // extern "JS"
+
+inline DedicatedWorkerGlobalScope *workerScope() { return __workerScope; }
+inline IDBKeyRangeFactory *keyRange() { return __keyRange; }
+
+
+inline Document *XMLHttpRequest::responseXML() const { return __responseXML; }
+inline XMLHttpRequestUpload *XMLHttpRequest::upload() const { return __upload; }
+inline MessagePort *MessageChannel::port1() const { return __port1; }
+inline MessagePort *MessageChannel::port2() const { return __port2; }
+inline IDBTransaction *IDBRequest::transaction() const { return __transaction; }
+inline IDBDatabase *IDBTransaction::db() const { return __db; }
+inline IDBTransaction *IDBObjectStore::transaction() const { return __transaction; }
+inline IDBObjectStore *IDBIndex::objectStore() const { return __objectStore; }
+
+}  // namespace dom

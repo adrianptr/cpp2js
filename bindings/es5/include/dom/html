@@ -6,6 +6,7 @@ namespace dom {
 
 extern "JS" {
 
+class File;
 class CSSStyleSheet;
 class TextTrack;
 class ValidityState;
@@ -636,8 +637,8 @@ class HTMLInputElement : public HTMLElement {
   [[js::name("valueAsDate")]] js::value __valueAsDate;
   js::value valueAsDate() const { return __valueAsDate; }
   void setValueAsDate(const js::value &v) { __valueAsDate = v; }
-  [[js::name("files")]] js::value __files;
-  js::value files() const { return __files; }
+  [[js::name("files")]] js::array<File *> __files;
+  inline js::array<File *> files() const;
   [[js::name("list")]] Element *__list;
   inline Element *list() const;
   [[js::name("form")]] HTMLFormElement *__form;
@@ -1323,5 +1324,6 @@ inline ValidityState *HTMLTextAreaElement::validity() const { return __validity;
 inline CSSStyleSheet *HTMLLinkElement::sheet() const { return __sheet; }
 inline CSSStyleSheet *HTMLStyleElement::sheet() const { return __sheet; }
 inline TextTrack *HTMLTrackElement::track() const { return __track; }
+inline js::array<File *> HTMLInputElement::files() const { return __files; }
 
 }  // namespace dom
