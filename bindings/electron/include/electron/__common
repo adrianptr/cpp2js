@@ -1,19 +1,17 @@
-// Shared by the <electron/...> headers: the module object and the common types (D-118).
+// Shared by the <electron/...> headers: the module and the common types (D-118, D-138).
 #pragma once
 #include <js>
 #include <string>
 
-namespace electron {
-
-inline js::value __module() { return js::value::require("electron"); }
+extern "JS" {
+namespace [[js::module("electron")]] electron {
 
 // The event object handed to IPC listeners.
-class IpcEvent : public js::value {
+class IpcEvent : public js::reference {
  public:
-  IpcEvent() {}
-  IpcEvent(const js::value &v) : js::value(v) {}
   // Answers the message that is being handled (main process side).
-  void reply(const char *channel, const js::value &data) { call("reply", channel, data); }
+  void reply(const char *channel, const js::value &data);
 };
 
 }  // namespace electron
+}  // extern "JS"

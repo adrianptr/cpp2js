@@ -1,6 +1,7 @@
-// <es5> — the DOM of ES5 browsers, typed (D-025). Namespace dom::. Every class is a view of a JavaScript object
-// (a js::value), so DOM objects can also be used with the dynamic API of <js>.
-// Properties are read with `x.name()` and written with `x.name(v)`.
+// <es5> — the DOM of ES5 browsers, typed (D-025). Namespace dom::. Every class describes a JavaScript object
+// (D-138): a variable is a reference to it, and `x.name()` / `x.name(v)` read and write its properties.
+// Every class is a js::reference, with get, set, call, is_null, ... for what is not declared here;
+// an object converts to js::value by itself, and `static_cast<C>(value)` goes back.
 #pragma once
 #if !defined(__CPP2JS_PLATFORM_BROWSER__) && !defined(__CPP2JS_PLATFORM_MIXED__)
 #error "<es5> needs --platform browser or mixed"
@@ -10,237 +11,263 @@
 
 namespace dom {
 
+extern "JS" {
+
 class Node;
 class Element;
+class Document;
 class Event;
 
-typedef js::function<void(Event)> EventHandler;
 typedef js::function<void()> Callback;
 
-class EventTarget : public js::value {
+class Event : public js::reference {
  public:
-  EventTarget() {}
-  EventTarget(const js::value &v) : js::value(v) {}
-  void addEventListener(const char *type, const EventHandler &h, bool capture = false) { call("addEventListener", type, h, capture); }
-  void removeEventListener(const char *type, const EventHandler &h, bool capture = false) { call("removeEventListener", type, h, capture); }
-};
-
-class Event : public js::value {
- public:
-  Event() {}
-  Event(const js::value &v) : js::value(v) {}
-  std::string type() const { return get("type").to_string(); }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  [[js::name("target")]] Node __target;
+  [[js::name("currentTarget")]] Node __currentTarget;
   inline Node target() const;
   inline Node currentTarget() const;
-  void preventDefault() { call("preventDefault"); }
-  void stopPropagation() { call("stopPropagation"); }
-  bool bubbles() const { return get("bubbles").to_bool(); }
-  bool defaultPrevented() const { return get("defaultPrevented").to_bool(); }
+  void preventDefault();
+  void stopPropagation();
+  [[js::name("bubbles")]] bool __bubbles;
+  bool bubbles() const { return __bubbles; }
+  [[js::name("defaultPrevented")]] bool __defaultPrevented;
+  bool defaultPrevented() const { return __defaultPrevented; }
   // Mouse and keyboard events.
-  int clientX() const { return get("clientX").to_int(); }
-  int clientY() const { return get("clientY").to_int(); }
-  int button() const { return get("button").to_int(); }
-  int keyCode() const { return get("keyCode").to_int(); }
-  std::string key() const { return get("key").to_string(); }
-  bool shiftKey() const { return get("shiftKey").to_bool(); }
-  bool ctrlKey() const { return get("ctrlKey").to_bool(); }
-  bool altKey() const { return get("altKey").to_bool(); }
+  [[js::name("clientX")]] double __clientX;
+  int clientX() const { return (int)__clientX; }
+  [[js::name("clientY")]] double __clientY;
+  int clientY() const { return (int)__clientY; }
+  [[js::name("button")]] double __button;
+  int button() const { return (int)__button; }
+  [[js::name("keyCode")]] double __keyCode;
+  int keyCode() const { return (int)__keyCode; }
+  [[js::name("key")]] std::string __key;
+  std::string key() const { return __key; }
+  [[js::name("shiftKey")]] bool __shiftKey;
+  bool shiftKey() const { return __shiftKey; }
+  [[js::name("ctrlKey")]] bool __ctrlKey;
+  bool ctrlKey() const { return __ctrlKey; }
+  [[js::name("altKey")]] bool __altKey;
+  bool altKey() const { return __altKey; }
+};
+
+typedef js::function<void(Event)> EventHandler;
+
+class EventTarget : public js::reference {
+ public:
+  void addEventListener(const char *type, const EventHandler &h, bool capture = false);
+  void removeEventListener(const char *type, const EventHandler &h, bool capture = false);
 };
 
 class Node : public EventTarget {
  public:
-  Node() {}
-  Node(const js::value &v) : EventTarget(v) {}
-  int nodeType() const { return get("nodeType").to_int(); }
-  std::string nodeName() const { return get("nodeName").to_string(); }
-  std::string textContent() const { return get("textContent").to_string(); }
-  void textContent(const char *t) { set("textContent", t); }
-  inline Node parentNode() const;
-  inline Node firstChild() const;
-  inline Node lastChild() const;
-  inline Node nextSibling() const;
-  inline Node previousSibling() const;
-  inline js::array<Node> childNodes() const;
-  bool hasChildNodes() const { return call("hasChildNodes").to_bool(); }
-  inline Node appendChild(const Node &child);
-  inline Node removeChild(const Node &child);
-  inline Node insertBefore(const Node &child, const Node &before);
-  inline Node replaceChild(const Node &child, const Node &old);
-  inline Node cloneNode(bool deep = true) const;
-  bool contains(const Node &other) const { return call("contains", other).to_bool(); }
+  [[js::name("nodeType")]] double __nodeType;
+  int nodeType() const { return (int)__nodeType; }
+  [[js::name("nodeName")]] std::string __nodeName;
+  std::string nodeName() const { return __nodeName; }
+  [[js::name("textContent")]] std::string __textContent;
+  std::string textContent() const { return __textContent; }
+  void textContent(const char * v) { __textContent = v; }
+  [[js::name("parentNode")]] Node __parentNode;
+  Node parentNode() const { return __parentNode; }
+  [[js::name("firstChild")]] Node __firstChild;
+  Node firstChild() const { return __firstChild; }
+  [[js::name("lastChild")]] Node __lastChild;
+  Node lastChild() const { return __lastChild; }
+  [[js::name("nextSibling")]] Node __nextSibling;
+  Node nextSibling() const { return __nextSibling; }
+  [[js::name("previousSibling")]] Node __previousSibling;
+  Node previousSibling() const { return __previousSibling; }
+  [[js::name("childNodes")]] js::array<Node> __childNodes;
+  js::array<Node> childNodes() const { return __childNodes; }
+  bool hasChildNodes() const;
+  Node appendChild(const Node &child);
+  Node removeChild(const Node &child);
+  Node insertBefore(const Node &child, const Node &before);
+  Node replaceChild(const Node &child, const Node &old);
+  Node cloneNode(bool deep = true) const;
+  bool contains(const Node &other) const;
 };
 
-class CSSStyleDeclaration : public js::object {
+class CSSStyleDeclaration : public js::reference {
  public:
-  CSSStyleDeclaration() {}
-  CSSStyleDeclaration(const js::value &v) : js::object(v) {}
-  std::string getPropertyValue(const char *name) const { return call("getPropertyValue", name).to_string(); }
-  void setProperty(const char *name, const char *v) { call("setProperty", name, v); }
-  void removeProperty(const char *name) { call("removeProperty", name); }
+  std::string getPropertyValue(const char *name) const;
+  void setProperty(const char *name, const char *v);
+  void removeProperty(const char *name);
+  js::value operator[](const char *name) const { return get(name); }
 };
 
 class Element : public Node {
  public:
-  Element() {}
-  Element(const js::value &v) : Node(v) {}
-  std::string tagName() const { return get("tagName").to_string(); }
-  std::string id() const { return get("id").to_string(); }
-  void id(const char *v) { set("id", v); }
-  std::string className() const { return get("className").to_string(); }
-  void className(const char *v) { set("className", v); }
-  std::string innerHTML() const { return get("innerHTML").to_string(); }
-  void innerHTML(const char *v) { set("innerHTML", v); }
-  std::string getAttribute(const char *name) const { return call("getAttribute", name).to_string(); }
-  void setAttribute(const char *name, const char *v) { call("setAttribute", name, v); }
-  void removeAttribute(const char *name) { call("removeAttribute", name); }
-  bool hasAttribute(const char *name) const { return call("hasAttribute", name).to_bool(); }
-  inline Element querySelector(const char *selector) const;
-  inline js::array<Element> querySelectorAll(const char *selector) const;
-  inline js::array<Element> getElementsByTagName(const char *name) const;
-  inline js::array<Element> children() const;
-  CSSStyleDeclaration style() const { return CSSStyleDeclaration(get("style")); }
-  int clientWidth() const { return get("clientWidth").to_int(); }
-  int clientHeight() const { return get("clientHeight").to_int(); }
-  int offsetWidth() const { return get("offsetWidth").to_int(); }
-  int offsetHeight() const { return get("offsetHeight").to_int(); }
-  int scrollTop() const { return get("scrollTop").to_int(); }
-  void scrollTop(int v) { set("scrollTop", v); }
-  void focus() { call("focus"); }
-  void blur() { call("blur"); }
-  void click() { call("click"); }
+  [[js::name("tagName")]] std::string __tagName;
+  std::string tagName() const { return __tagName; }
+  [[js::name("id")]] std::string __id;
+  std::string id() const { return __id; }
+  void id(const char * v) { __id = v; }
+  [[js::name("className")]] std::string __className;
+  std::string className() const { return __className; }
+  void className(const char * v) { __className = v; }
+  [[js::name("innerHTML")]] std::string __innerHTML;
+  std::string innerHTML() const { return __innerHTML; }
+  void innerHTML(const char * v) { __innerHTML = v; }
+  std::string getAttribute(const char *name) const;
+  void setAttribute(const char *name, const char *v);
+  void removeAttribute(const char *name);
+  bool hasAttribute(const char *name) const;
+  Element querySelector(const char *selector) const;
+  js::array<Element> querySelectorAll(const char *selector) const;
+  js::array<Element> getElementsByTagName(const char *name) const;
+  [[js::name("children")]] js::array<Element> __children;
+  js::array<Element> children() const { return __children; }
+  [[js::name("style")]] CSSStyleDeclaration __style;
+  CSSStyleDeclaration style() const { return __style; }
+  [[js::name("clientWidth")]] double __clientWidth;
+  int clientWidth() const { return (int)__clientWidth; }
+  [[js::name("clientHeight")]] double __clientHeight;
+  int clientHeight() const { return (int)__clientHeight; }
+  [[js::name("offsetWidth")]] double __offsetWidth;
+  int offsetWidth() const { return (int)__offsetWidth; }
+  [[js::name("offsetHeight")]] double __offsetHeight;
+  int offsetHeight() const { return (int)__offsetHeight; }
+  [[js::name("scrollTop")]] double __scrollTop;
+  int scrollTop() const { return (int)__scrollTop; }
+  void scrollTop(int v) { __scrollTop = v; }
+  void focus();
+  void blur();
+  void click();
   // Form controls (<input>, <textarea>, <select>).
-  std::string value() const { return get("value").to_string(); }
-  void value(const char *v) { set("value", v); }
-  bool checked() const { return get("checked").to_bool(); }
-  void checked(bool v) { set("checked", v); }
-  bool disabled() const { return get("disabled").to_bool(); }
-  void disabled(bool v) { set("disabled", v); }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void value(const char * v) { __value = v; }
+  [[js::name("checked")]] bool __checked;
+  bool checked() const { return __checked; }
+  void checked(bool v) { __checked = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void disabled(bool v) { __disabled = v; }
 };
 
 class Document : public Node {
  public:
-  Document() {}
-  Document(const js::value &v) : Node(v) {}
-  inline Element getElementById(const char *id) const;
-  inline Element createElement(const char *tag) const;
-  inline Node createTextNode(const char *text) const;
-  inline Element querySelector(const char *selector) const;
-  inline js::array<Element> querySelectorAll(const char *selector) const;
-  inline js::array<Element> getElementsByTagName(const char *name) const;
-  inline js::array<Element> getElementsByClassName(const char *name) const;
-  inline Element body() const;
-  inline Element documentElement() const;
-  std::string title() const { return get("title").to_string(); }
-  void title(const char *t) { set("title", t); }
-  std::string readyState() const { return get("readyState").to_string(); }
-  std::string cookie() const { return get("cookie").to_string(); }
-  void cookie(const char *c) { set("cookie", c); }
+  Element getElementById(const char *id) const;
+  Element createElement(const char *tag) const;
+  Node createTextNode(const char *text) const;
+  Element querySelector(const char *selector) const;
+  js::array<Element> querySelectorAll(const char *selector) const;
+  js::array<Element> getElementsByTagName(const char *name) const;
+  js::array<Element> getElementsByClassName(const char *name) const;
+  [[js::name("body")]] Element __body;
+  Element body() const { return __body; }
+  [[js::name("documentElement")]] Element __documentElement;
+  Element documentElement() const { return __documentElement; }
+  [[js::name("title")]] std::string __title;
+  std::string title() const { return __title; }
+  void title(const char * v) { __title = v; }
+  [[js::name("readyState")]] std::string __readyState;
+  std::string readyState() const { return __readyState; }
+  [[js::name("cookie")]] std::string __cookie;
+  std::string cookie() const { return __cookie; }
+  void cookie(const char * v) { __cookie = v; }
 };
 
-class Storage : public js::value {
+class Storage : public js::reference {
  public:
-  Storage() {}
-  Storage(const js::value &v) : js::value(v) {}
-  std::string getItem(const char *key) const { return call("getItem", key).to_string(); }
+  // A missing key gives an empty string: hasItem() tells the difference.
+  std::string getItem(const char *key) const;
   bool hasItem(const char *key) const { return !call("getItem", key).is_null(); }
-  void setItem(const char *key, const char *v) { call("setItem", key, v); }
-  void removeItem(const char *key) { call("removeItem", key); }
-  void clear() { call("clear"); }
-  int length() const { return get("length").to_int(); }
+  void setItem(const char *key, const char *v);
+  void removeItem(const char *key);
+  void clear();
+  [[js::name("length")]] double __length;
+  int length() const { return (int)__length; }
 };
 
-class Location : public js::value {
+class Location : public js::reference {
  public:
-  Location() {}
-  Location(const js::value &v) : js::value(v) {}
-  std::string href() const { return get("href").to_string(); }
-  void href(const char *v) { set("href", v); }
-  std::string pathname() const { return get("pathname").to_string(); }
-  std::string search() const { return get("search").to_string(); }
-  std::string hash() const { return get("hash").to_string(); }
-  std::string hostname() const { return get("hostname").to_string(); }
-  void reload() { call("reload"); }
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  void href(const char * v) { __href = v; }
+  [[js::name("pathname")]] std::string __pathname;
+  std::string pathname() const { return __pathname; }
+  [[js::name("search")]] std::string __search;
+  std::string search() const { return __search; }
+  [[js::name("hash")]] std::string __hash;
+  std::string hash() const { return __hash; }
+  [[js::name("hostname")]] std::string __hostname;
+  std::string hostname() const { return __hostname; }
+  void reload();
 };
 
 class XMLHttpRequest : public EventTarget {
  public:
-  XMLHttpRequest() : EventTarget(js::value::global("XMLHttpRequest").construct()) {}
-  void open(const char *method, const char *url, bool async = true) { call("open", method, url, async); }
-  void send() { call("send"); }
-  void send(const char *body) { call("send", body); }
-  void setRequestHeader(const char *name, const char *v) { call("setRequestHeader", name, v); }
-  void abort() { call("abort"); }
-  int readyState() const { return get("readyState").to_int(); }
-  int status() const { return get("status").to_int(); }
-  std::string statusText() const { return get("statusText").to_string(); }
-  std::string responseText() const { return get("responseText").to_string(); }
-  std::string getResponseHeader(const char *name) const { return call("getResponseHeader", name).to_string(); }
-  void onreadystatechange(const Callback &f) { set("onreadystatechange", f); }
-  void onload(const Callback &f) { set("onload", f); }
-  void onerror(const Callback &f) { set("onerror", f); }
+  XMLHttpRequest();
+  void open(const char *method, const char *url, bool async = true);
+  void send();
+  void send(const char *body);
+  void setRequestHeader(const char *name, const char *v);
+  void abort();
+  [[js::name("readyState")]] double __readyState;
+  int readyState() const { return (int)__readyState; }
+  [[js::name("status")]] double __status;
+  int status() const { return (int)__status; }
+  [[js::name("statusText")]] std::string __statusText;
+  std::string statusText() const { return __statusText; }
+  [[js::name("responseText")]] std::string __responseText;
+  std::string responseText() const { return __responseText; }
+  std::string getResponseHeader(const char *name) const;
+  [[js::name("onreadystatechange")]] Callback __onreadystatechange;
+  void onreadystatechange(const Callback &f) { __onreadystatechange = f; }
+  [[js::name("onload")]] Callback __onload;
+  void onload(const Callback &f) { __onload = f; }
+  [[js::name("onerror")]] Callback __onerror;
+  void onerror(const Callback &f) { __onerror = f; }
 };
 
-class Console : public js::value {
+class Console : public js::reference {
  public:
-  Console() {}
-  Console(const js::value &v) : js::value(v) {}
-  template<class... A> void log(const A &... a) { call("log", a...); }
-  template<class... A> void info(const A &... a) { call("info", a...); }
-  template<class... A> void warn(const A &... a) { call("warn", a...); }
-  template<class... A> void error(const A &... a) { call("error", a...); }
+  template<class... A> void log(const A &... a);
+  template<class... A> void info(const A &... a);
+  template<class... A> void warn(const A &... a);
+  template<class... A> void error(const A &... a);
 };
 
 class Window : public EventTarget {
  public:
-  Window() {}
-  Window(const js::value &v) : EventTarget(v) {}
-  inline Document document() const;
-  Location location() const { return Location(get("location")); }
-  Storage localStorage() const { return Storage(get("localStorage")); }
-  Storage sessionStorage() const { return Storage(get("sessionStorage")); }
-  int innerWidth() const { return get("innerWidth").to_int(); }
-  int innerHeight() const { return get("innerHeight").to_int(); }
-  void alert(const char *m) { call("alert", m); }
-  bool confirm(const char *m) { return call("confirm", m).to_bool(); }
-  std::string prompt(const char *m, const char *def = "") { return call("prompt", m, def).to_string(); }
-  int setTimeout(const Callback &f, int ms) { return call("setTimeout", f, ms).to_int(); }
-  void clearTimeout(int id) { call("clearTimeout", id); }
-  int setInterval(const Callback &f, int ms) { return call("setInterval", f, ms).to_int(); }
-  void clearInterval(int id) { call("clearInterval", id); }
+  [[js::name("document")]] Document __document;
+  Document document() const { return __document; }
+  [[js::name("location")]] Location __location;
+  Location location() const { return __location; }
+  [[js::name("localStorage")]] Storage __localStorage;
+  Storage localStorage() const { return __localStorage; }
+  [[js::name("sessionStorage")]] Storage __sessionStorage;
+  Storage sessionStorage() const { return __sessionStorage; }
+  [[js::name("innerWidth")]] double __innerWidth;
+  int innerWidth() const { return (int)__innerWidth; }
+  [[js::name("innerHeight")]] double __innerHeight;
+  int innerHeight() const { return (int)__innerHeight; }
+  void alert(const char *m);
+  bool confirm(const char *m);
+  std::string prompt(const char *m, const char *def = "");
+  int setTimeout(const Callback &f, int ms);
+  void clearTimeout(int id);
+  int setInterval(const Callback &f, int ms);
+  void clearInterval(int id);
 };
 
-// The global objects.
-inline Window window() { return Window(js::value::global("window")); }
-inline Document document() { return Document(js::value::global("document")); }
-inline Console console() { return Console(js::value::global("console")); }
+[[js::name("window")]] extern Window __window;
+[[js::name("document")]] extern Document __document;
+[[js::name("console")]] extern Console __console;
 
-// --- definitions that need the complete classes ---------------------------------------
-inline Node Event::target() const { return Node(get("target")); }
-inline Node Event::currentTarget() const { return Node(get("currentTarget")); }
-inline Node Node::parentNode() const { return Node(get("parentNode")); }
-inline Node Node::firstChild() const { return Node(get("firstChild")); }
-inline Node Node::lastChild() const { return Node(get("lastChild")); }
-inline Node Node::nextSibling() const { return Node(get("nextSibling")); }
-inline Node Node::previousSibling() const { return Node(get("previousSibling")); }
-inline js::array<Node> Node::childNodes() const { return js::array<Node>(get("childNodes")); }
-inline Node Node::appendChild(const Node &child) { return Node(call("appendChild", child)); }
-inline Node Node::removeChild(const Node &child) { return Node(call("removeChild", child)); }
-inline Node Node::insertBefore(const Node &child, const Node &before) { return Node(call("insertBefore", child, before)); }
-inline Node Node::replaceChild(const Node &child, const Node &old) { return Node(call("replaceChild", child, old)); }
-inline Node Node::cloneNode(bool deep) const { return Node(call("cloneNode", deep)); }
-inline Element Element::querySelector(const char *s) const { return Element(call("querySelector", s)); }
-inline js::array<Element> Element::querySelectorAll(const char *s) const { return js::array<Element>(call("querySelectorAll", s)); }
-inline js::array<Element> Element::getElementsByTagName(const char *n) const { return js::array<Element>(call("getElementsByTagName", n)); }
-inline js::array<Element> Element::children() const { return js::array<Element>(get("children")); }
-inline Element Document::getElementById(const char *id) const { return Element(call("getElementById", id)); }
-inline Element Document::createElement(const char *tag) const { return Element(call("createElement", tag)); }
-inline Node Document::createTextNode(const char *text) const { return Node(call("createTextNode", text)); }
-inline Element Document::querySelector(const char *s) const { return Element(call("querySelector", s)); }
-inline js::array<Element> Document::querySelectorAll(const char *s) const { return js::array<Element>(call("querySelectorAll", s)); }
-inline js::array<Element> Document::getElementsByTagName(const char *n) const { return js::array<Element>(call("getElementsByTagName", n)); }
-inline js::array<Element> Document::getElementsByClassName(const char *n) const { return js::array<Element>(call("getElementsByClassName", n)); }
-inline Element Document::body() const { return Element(get("body")); }
-inline Element Document::documentElement() const { return Element(get("documentElement")); }
-inline Document Window::document() const { return Document(get("document")); }
+}  // extern "JS"
+
+// The global objects.
+inline Window window() { return __window; }
+inline Document document() { return __document; }
+inline Console console() { return __console; }
+
+inline Node Event::target() const { return __target; }
+inline Node Event::currentTarget() const { return __currentTarget; }
 
 }  // namespace dom

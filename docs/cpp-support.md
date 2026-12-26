@@ -188,3 +188,7 @@ static data members cannot have a class type.
 An object converts to `js::value` by itself; the other way is written, `static_cast<Map>(value)`, and nothing is
 checked at run time. `static_cast` to a derived class of JavaScript is unchecked too. A parameter that is a reference
 to a number receives the value: JavaScript cannot change it.
+
+A member of such a class may have the type of a class declared further on, or of the class itself
+(`Node parentNode;`), and `Node(value)` is the same cast as `static_cast<Node>(value)`. `js::reference` (in `<js>`)
+is a base class that gives `get`, `set`, `call`, `has`, `is_null`, `is_undefined` and `equals`.

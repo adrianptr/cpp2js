@@ -1,6 +1,7 @@
 'use strict';
 
 var assert = require('assert');
+var path = require('path');
 var test = require('../../../test/harness').test;
 var support = require('../../../test/support/bindings');
 
@@ -58,4 +59,12 @@ test('<electron/renderer> sends and invokes over IPC (D-118)', function () {
     invoke: function () { return sync(7); } } };
   support.run(RENDERER, { target: 'es6', platform: 'mixed' }, { require: function () { return electron; } });
   assert.deepEqual(sent, ['ping:1', 'got:7']);
+});
+
+test('<electron/...>: every function and method of the header compiles', function () {
+  support.checkDeclarations([
+    { file: path.join(__dirname, '../include/electron/__common'), include: 'electron/__common', min: 1 },
+    { file: path.join(__dirname, '../include/electron/main'), include: 'electron/main', min: 30 },
+    { file: path.join(__dirname, '../include/electron/renderer'), include: 'electron/renderer', min: 8 }
+  ], ['es5', 'es6'], 'mixed');
 });

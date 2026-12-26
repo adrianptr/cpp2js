@@ -220,5 +220,22 @@ template<class T> class promise : public value {
   promise<T> always(const function<void()> &f) const { return promise<T>(call("finally", f)); }
 };
 
+// The base of the JavaScript classes of the bindings: the dynamic access to what a class does not
+// declare (D-138).
+extern "JS" {
+class reference {
+ public:
+  value get(const char *name) const { value v = *this; return v.get(name); }
+  void set(const char *name, const value &x) { value v = *this; v.set(name, x); }
+  template<class... A> value call(const char *name, const A &... a) const {
+    value v = *this;
+    return v.call(name, a...);
+  }
+  bool has(const char *name) const { value v = *this; return v.has(name); }
+  bool is_null() const { value v = *this; return v.is_null(); }
+  bool is_undefined() const { value v = *this; return v.is_undefined(); }
+  bool equals(const value &other) const { value v = *this; return v.equals(other); }
+};
+}  // extern "JS"
 
 }  // namespace js

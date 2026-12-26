@@ -534,6 +534,7 @@ Parser.prototype.parseFunctionalCast = function () {
   var open;
   var args;
   var range;
+  var cast;
   if (this.isPunct('{')) {
     args = this.parseBracedInitList();
     range = this.rangeFrom(start);
@@ -554,6 +555,13 @@ Parser.prototype.parseFunctionalCast = function () {
     return null;
   }
   if (T.isRecord(type)) {
+    // `C(value)` for a JavaScript class is the cast `static_cast<C>(value)`.
+    if (type.decl.isJs && args.length === 1) {
+      cast = this.sema._jsDownCast(type, args[0], range);
+      if (cast) {
+        return cast;
+      }
+    }
     return this.sema.construct(type.unqualified, args, 'direct', range);
   }
   if (!args.length) {

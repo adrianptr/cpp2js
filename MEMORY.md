@@ -2906,3 +2906,11 @@ a compile error. Workers may later be offered as a message-passing binding.
   enabled by the built-in operator `__js_handle(x)` (valid only for those objects), and the member
   `__holdsAnyValue` that allows the cast. **Discarded**: implicit both ways (a wrong value would pass silently),
   casts both ways (existing code would change).
+- **DOM and Electron** (2026-12-26): their classes derive `js::reference` (in `<js>`), which keeps `get`, `set`,
+  `call`, `is_null`, ... for what is not declared. The public API (`x.name()`, `x.name(v)`) is unchanged.
+  **Discarded**: exposing properties as members (`e.innerHTML = s`), which would change every program. Properties that
+  the browser may give as fractions are declared `double` and read as `int`, because reading a property converts
+  nothing. A missing string (`getItem`, `getAttribute`) is now empty instead of `"null"`.
+- **Compiler** (same work): a member of a JavaScript class may have the type of a JavaScript class that is still
+  incomplete; its members take no part in the implicit copy and move; `C(value)` is `static_cast<C>(value)`; `*this`
+  of a JavaScript class is the reference itself, so that a null one stays null.

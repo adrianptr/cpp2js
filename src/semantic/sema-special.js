@@ -231,7 +231,9 @@ Sema.prototype.declareImplicitMembers = function (record) {
   var self = this;
   var has = { copy: false, move: false, 'copy-assign': false, 'move-assign': false };
   // Base subobjects take part like members of their class type.
-  var fields = record.members.filter(function (m) { return m.kind === 'FieldDecl'; })
+  // The members of a JavaScript class live in the JavaScript object: they do not take part in the
+  // copy of a reference to it.
+  var fields = record.isJs ? [] : record.members.filter(function (m) { return m.kind === 'FieldDecl'; })
     .concat((record.bases || []).map(function (b) { return { type: b.type, init: null }; }));
   var decl;
   var userMove;

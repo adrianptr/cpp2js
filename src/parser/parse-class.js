@@ -91,6 +91,10 @@ Parser.prototype.parseClassSpecifier = function (spec) {
     spec.tagDecl = decl;
     spec.definedRecord = form === 'definition' ? decl : null;
   }
+  // A forward declaration in `extern "JS"` already names a JavaScript class.
+  if (decl && this._linkage === 'JS') {
+    decl.isJs = true;
+  }
   if (form === 'definition') {
     decl.isFinal = isFinal;
     if (this.isPunct(':')) {

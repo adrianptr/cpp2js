@@ -143,6 +143,8 @@ Sema.prototype.actOnAnonymousMember = function (record, anon) {
 /** Opens a class body. */
 Sema.prototype.actOnStartClassBody = function (decl) {
   decl.isDefined = true;
+  // A class declared in `extern "JS"` describes a JavaScript object: its values are references to one (D-138).
+  decl.isJs = !!this.parser && this.parser._linkage === 'JS';
   decl.members = [];
   decl.access = decl.tag === 'class' ? 'private' : 'public';
   this.scope = decl.scope;
@@ -160,8 +162,6 @@ Sema.prototype.actOnFinishClassBody = function (decl) {
   this.scope = decl.scope.parent;
   this._layout(decl);
   decl.complete = true;
-  // A class declared in `extern "JS"` describes a JavaScript object: its values are references to one (D-138).
-  decl.isJs = !!this.parser && this.parser._linkage === 'JS';
   if (decl.isJs) {
     var self = this;
     (decl.members || []).forEach(function (m) {
@@ -328,8 +328,10 @@ Sema.prototype._declareField = function (spec, declarator, type, bitWidth, recor
   if (T.isRecord(type) && type.decl.complete && this.pureFunctions(type.decl).length) {
     this.checkNotAbstract(type, declarator.range, 'field');
   }
+  // A member of a JavaScript class that is an object of a JavaScript class is a reference: the class
+  // may still be incomplete (the class itself, or one declared further on).
   if (!T.isComplete(type) && !T.isReference(type) && !(T.isArray(type) &&
-      type.size === null)) {
+      type.size === null) && !(record.isJs && T.isRecord(type) && type.decl.isJs)) {
     this.error('field has incomplete type ' + this.quote(type), declarator.range);
     type = this.types.builtin('int');
   } else if (T.isArray(type) && type.size === null) {

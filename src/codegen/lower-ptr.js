@@ -214,6 +214,13 @@ Lowering.prototype.place = function (e) {
       return this._placeMemberPtr(core, pl);
     case 'UnaryExpr':
       if (core.operator === '*' && !core.function) {
+        // In a method of a JavaScript class `*this` is the reference itself, which may be null.
+        if (unparen(core.operand).kind === 'ThisExpr' && core.type.unqualified.decl &&
+            core.type.unqualified.decl.isJs) {
+          pl.kind = 'val';
+          pl.js = J.thisExpr();
+          return pl;
+        }
         return this._placeDeref(core, pl);
       }
       break;

@@ -6,33 +6,40 @@
 #endif
 #include <electron/__common>
 
+extern "JS" {
+namespace [[js::module("electron")]] electron {
+
+class IpcRenderer : public js::reference {
+ public:
+  void send(const char *channel, const js::value &data);
+  // Sends a request to `ipcMain.handle` and returns the answer.
+  js::promise<js::value> invoke(const char *channel, const js::value &data);
+  void on(const char *channel, const js::function<void(IpcEvent, js::value)> &f);
+  void removeAllListeners(const char *channel);
+};
+
+class RendererShell : public js::reference {
+ public:
+  js::promise<js::value> openExternal(const char *url);
+};
+
+class RendererClipboard : public js::reference {
+ public:
+  std::string readText() const;
+  void writeText(const char *text);
+};
+
+[[js::name("ipcRenderer")]] extern IpcRenderer __ipcRenderer;
+[[js::name("shell")]] extern RendererShell __rendererShell;
+[[js::name("clipboard")]] extern RendererClipboard __rendererClipboard;
+
+}  // namespace electron
+}  // extern "JS"
+
 namespace electron {
 
-class IpcRenderer : public js::value {
- public:
-  IpcRenderer() : js::value(__module().get("ipcRenderer")) {}
-  void send(const char *channel, const js::value &data) { call("send", channel, data); }
-  // Sends a request to `ipcMain.handle` and returns the answer.
-  js::promise<js::value> invoke(const char *channel, const js::value &data) { return js::promise<js::value>(call("invoke", channel, data)); }
-  void on(const char *channel, const js::function<void(IpcEvent, js::value)> &f) { call("on", channel, f); }
-  void removeAllListeners(const char *channel) { call("removeAllListeners", channel); }
-};
-
-class RendererShell : public js::value {
- public:
-  RendererShell() : js::value(__module().get("shell")) {}
-  js::promise<js::value> openExternal(const char *url) { return js::promise<js::value>(call("openExternal", url)); }
-};
-
-class RendererClipboard : public js::value {
- public:
-  RendererClipboard() : js::value(__module().get("clipboard")) {}
-  std::string readText() const { return call("readText").to_string(); }
-  void writeText(const char *text) { call("writeText", text); }
-};
-
-inline IpcRenderer ipcRenderer() { return IpcRenderer(); }
-inline RendererShell rendererShell() { return RendererShell(); }
-inline RendererClipboard rendererClipboard() { return RendererClipboard(); }
+inline IpcRenderer ipcRenderer() { return __ipcRenderer; }
+inline RendererShell rendererShell() { return __rendererShell; }
+inline RendererClipboard rendererClipboard() { return __rendererClipboard; }
 
 }  // namespace electron

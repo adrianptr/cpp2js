@@ -1,6 +1,7 @@
 'use strict';
 
 var assert = require('assert');
+var path = require('path');
 var test = require('../../../test/harness').test;
 var support = require('../../../test/support/bindings');
 
@@ -48,4 +49,10 @@ test('<es6>: promises, fetch and classList; <es6> needs --target es6 and a brows
     console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
   frames[0](5);
   assert.deepEqual(logs, ['true true', 'got hello', 'n 42', 'frame']);
+});
+
+test('<es6>: every function and method of the header compiles', function () {
+  support.checkDeclarations([
+    { file: path.join(__dirname, '../include/es6'), include: 'es6', min: 15 }
+  ], ['es6'], 'browser');
 });

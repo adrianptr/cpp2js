@@ -1610,6 +1610,31 @@ test('extern "JS": objects and js::value, reopened namespaces, references passed
   });
 });
 
+test('extern "JS": classes refer to each other, C(value) casts, a null reference stays null (D-138)', function () {
+  var program = '#include <js>\n#include <cstdio>\n' +
+    'extern "JS" {\n' +
+    '  class Leaf;\n' +
+    '  class Node : public js::reference { public: Node next; int id;\n' +
+    '    Node after() const { return next; } };\n' +
+    '  class Holder : public js::reference { public: Leaf first(); };\n' +
+    '  class Leaf : public Node { public: Holder owner; };\n' +
+    '  [[js::name("root")]] extern Node __root;\n' +
+    '}\n' +
+    'int main() {\n' +
+    '  Node a = __root; js::value v = a; Node b = Node(v); Node end = b.after().after(); js::value e = end;\n' +
+    '  printf("%d %d %d %d\\n", b.after().id, end.is_null(), e.is_null(), a.is_null());\n' +
+    '  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? program : fs.readFileSync(f, 'utf8'); } });
+    var written = '';
+    assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    vm.runInNewContext(out.files[0].contents, { root: { id: 1, next: { id: 2, next: null } },
+      process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
+    assert.equal(written, '2 1 1 0\n');
+  });
+});
+
 test('extern "JS": a converted property cannot be modified through its temporary', function () {
   var out = compile({ inputs: ['main.cpp'], target: 'es5', platform: 'node', embedStd: true,
     readFile: function (f) {
