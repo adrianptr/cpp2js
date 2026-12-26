@@ -24,10 +24,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | In progress  | 7 / 8    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 25 / 29  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 26 / 29  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 152 / 164 items done.**
+**Overall: 153 / 164 items done.**
 
 ---
 
@@ -250,8 +250,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] `<dom>`: `dom::` names `es5` or `es6` (D-148).
 - [x] DOM bindings of ES2015+ browsers (`<es6>`) (D-135, D-147): modern DOM and common APIs, WebGL, WebAudio,
   WebRTC and media capture. Open: newer APIs outside this choice (WebGPU, WebXR, WebAssembly, device APIs).
-- [ ] Complete Electron bindings (D-135).
-- [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.
+- [x] Complete Electron bindings (D-135): every module of Electron 45 (D-150).
+- [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118).
 - [x] `-L <dir>` / `-l <name>`: external binding packages found like linker libraries; `bindings/README.md` explains the external future and the installation (D-119).
 - [x] Binding packages are self-contained under `bindings/<name>/` (include, test, README), movable to their own repositories; `--isystem` (D-118).
 - [x] Diagnostics for binding headers used with an incompatible target or platform (D-025): `#error` in each header.
@@ -411,3 +411,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — `es5::` and `es6::`, the modern DOM and common APIs, `<dom>` (D-147, D-148).
 - **2026-12-26** — Binding names: abbreviations kept, fields with accessors private (D-149).
 - **2026-12-26** — `<es6>`: WebGL, WebAudio, WebRTC and media capture (D-147).
+- **2026-12-26** — Electron bindings complete (D-150).

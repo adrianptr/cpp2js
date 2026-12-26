@@ -1,5 +1,4 @@
-// <electron/main> — the main process of Electron: app, BrowserWindow, ipcMain, dialog, shell, clipboard.
-// Needs --platform node or mixed. Namespace electron::.
+// <electron/main> — The main process of Electron. Namespace electron:: (D-150).
 #pragma once
 #if !defined(__CPP2JS_PLATFORM_NODE__) && !defined(__CPP2JS_PLATFORM_MIXED__)
 #error "<electron/main> needs --platform node or mixed"
@@ -7,99 +6,1718 @@
 #include <electron/__common>
 
 extern "JS" {
-namespace [[js::requires("electron", 40), js::module("electron")]] electron {
+namespace [[js::requires("electron", 45), js::module("electron")]] electron {
 
-class WebContents : public js::reference {
+class AboutPanelOptionsOptions : public js::reference {
+  [[js::name("applicationName")]] std::string __applicationName;
+  [[js::name("applicationVersion")]] std::string __applicationVersion;
+  [[js::name("copyright")]] std::string __copyright;
+  [[js::name("version")]] std::string __version;
+  [[js::name("credits")]] std::string __credits;
+  [[js::name("authors")]] js::array<std::string> __authors;
+  [[js::name("website")]] std::string __website;
+  [[js::name("iconPath")]] std::string __iconPath;
  public:
-  void send(const char *channel, const js::value &data);
-  void openDevTools();
-  js::promise<js::value> executeJavaScript(const char *code);
+  std::string applicationName() const { return __applicationName; }
+  void setApplicationName(const char *v) { __applicationName = v; }
+  std::string applicationVersion() const { return __applicationVersion; }
+  void setApplicationVersion(const char *v) { __applicationVersion = v; }
+  std::string copyright() const { return __copyright; }
+  void setCopyright(const char *v) { __copyright = v; }
+  std::string version() const { return __version; }
+  void setVersion(const char *v) { __version = v; }
+  std::string credits() const { return __credits; }
+  void setCredits(const char *v) { __credits = v; }
+  js::array<std::string> authors() const { return __authors; }
+  void setAuthors(const js::array<std::string> &v) { __authors = v; }
+  std::string website() const { return __website; }
+  void setWebsite(const char *v) { __website = v; }
+  std::string iconPath() const { return __iconPath; }
+  void setIconPath(const char *v) { __iconPath = v; }
 };
 
-class BrowserWindow : public js::reference {
-  [[js::name("webContents")]] WebContents *__webContents;
+class ActivationArguments : public js::reference {
+  [[js::name("actionIndex")]] double __actionIndex;
+  [[js::name("arguments")]] std::string __arguments;
+  [[js::name("reply")]] std::string __reply;
+  [[js::name("type")]] std::string __type;
+  [[js::name("userInputs")]] js::value __userInputs;
  public:
-  BrowserWindow();
-  explicit BrowserWindow(const js::object &options);
-  js::promise<js::value> loadFile(const char *path);
-  js::promise<js::value> loadURL(const char *url);
-  void show();
-  void hide();
-  void close();
+  int actionIndex() const { return (int)__actionIndex; }
+  void setActionIndex(int v) { __actionIndex = v; }
+  std::string arguments() const { return __arguments; }
+  void setArguments(const char *v) { __arguments = v; }
+  std::string reply() const { return __reply; }
+  void setReply(const char *v) { __reply = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  js::value userInputs() const { return __userInputs; }
+  void setUserInputs(const js::value &v) { __userInputs = v; }
+};
+
+class App : public node::events::EventEmitter {
+  [[js::name("accessibilitySupportEnabled")]] bool __accessibilitySupportEnabled;
+  [[js::name("applicationMenu")]] js::value __applicationMenu;
+  [[js::name("badgeCount")]] double __badgeCount;
+  [[js::name("commandLine")]] CommandLine *__commandLine;
+  [[js::name("dock")]] js::value __dock;
+  [[js::name("isPackaged")]] bool __isPackaged;
+  [[js::name("name")]] std::string __name;
+  [[js::name("runningUnderARM64Translation")]] bool __runningUnderARM64Translation;
+  [[js::name("toastActivatorCLSID")]] std::string __toastActivatorCLSID;
+  [[js::name("userAgentFallback")]] std::string __userAgentFallback;
+ public:
+  void addRecentDocument(const char *path);
+  void clearRecentDocuments();
+  void configureHostResolver(const js::value &options);
+  void configureWebAuthn(const js::value &options);
+  void disableDomainBlockingFor3DAPIs();
+  void disableHardwareAcceleration();
+  void enableSandbox();
+  void exit(double exitCode);
+  void exit();
+  void focus(const js::value &options);
   void focus();
-  void minimize();
-  void maximize();
-  bool isMaximized() const;
-  void setTitle(const char *title);
-  void setSize(int width, int height);
-  bool isDestroyed() const;
-  WebContents *webContents() const { return __webContents; }
-  void on(const char *event, const js::function<void()> &f);
-  void once(const char *event, const js::function<void()> &f);
-};
-
-class App : public js::reference {
- public:
-  js::promise<js::value> whenReady();
-  bool isReady() const;
+  js::array<std::string> getAccessibilitySupportFeatures();
+  js::promise<ApplicationInfoForProtocolReturnValue *> getApplicationInfoForProtocol(const char *url);
+  std::string getApplicationNameForProtocol(const char *url);
+  js::array<ProcessMetric *> getAppMetrics();
+  std::string getAppPath();
+  int getBadgeCount();
+  std::string getCurrentActivityType();
+  js::promise<NativeImage *> getFileIcon(const char *path, const js::value &options);
+  js::promise<NativeImage *> getFileIcon(const char *path);
+  GPUFeatureStatus *getGPUFeatureStatus();
+  js::promise<js::value> getGPUInfo(const char *infoType);
+  JumpListSettings *getJumpListSettings();
+  std::string getLocale();
+  std::string getLocaleCountryCode();
+  LoginItemSettings *getLoginItemSettings(const js::value &options);
+  LoginItemSettings *getLoginItemSettings();
+  std::string getName();
+  std::string getPath(const char *name);
+  js::array<std::string> getPreferredSystemLanguages();
+  js::array<std::string> getRecentDocuments();
+  std::string getSystemLocale();
+  std::string getVersion();
+  bool hasSingleInstanceLock();
+  void hide();
+  void importCertificate(const js::value &options, const js::function<void(js::value)> &callback);
+  void importCertificate(const js::value &options, const js::function<void()> &callback);
+  void invalidateCurrentActivity();
+  bool isAccessibilitySupportEnabled();
+  bool isActive();
+  bool isDefaultProtocolClient(const char *protocol, const char *path, const js::array<std::string> &args);
+  bool isDefaultProtocolClient(const char *protocol, const char *path);
+  bool isDefaultProtocolClient(const char *protocol);
+  bool isEmojiPanelSupported();
+  bool isHardwareAccelerationEnabled();
+  bool isHidden();
+  bool isInApplicationsFolder();
+  bool isReady();
+  bool isSecureKeyboardEntryEnabled();
+  bool moveToApplicationsFolder(const js::value &options);
+  bool moveToApplicationsFolder();
   void quit();
-  void exit(int code = 0);
-  std::string getName() const;
-  std::string getVersion() const;
-  // `name`: "home", "appData", "userData", "temp", "desktop", "documents", "downloads", ...
-  std::string getPath(const char *name) const;
-  void on(const char *event, const js::function<void()> &f);
-  void once(const char *event, const js::function<void()> &f);
+  void relaunch(const js::value &options);
+  void relaunch();
+  void releaseSingleInstanceLock();
+  bool removeAsDefaultProtocolClient(const char *protocol, const char *path, const js::array<std::string> &args);
+  bool removeAsDefaultProtocolClient(const char *protocol, const char *path);
+  bool removeAsDefaultProtocolClient(const char *protocol);
+  bool requestSingleInstanceLock(const js::value &additionalData);
+  bool requestSingleInstanceLock();
+  void resignCurrentActivity();
+  js::promise<std::string> resolveProxy(const char *url);
+  void setAboutPanelOptions(const js::value &options);
+  void setAccessibilitySupportEnabled(bool enabled);
+  void setAccessibilitySupportFeatures(const js::array<std::string> &features);
+  void setActivationPolicy(const char *policy);
+  void setAppLogsPath(const char *path);
+  void setAppLogsPath();
+  void setAppUserModelId(const char *id);
+  bool setAsDefaultProtocolClient(const char *protocol, const char *path, const js::array<std::string> &args);
+  bool setAsDefaultProtocolClient(const char *protocol, const char *path);
+  bool setAsDefaultProtocolClient(const char *protocol);
+  bool setBadgeCount(double count);
+  bool setBadgeCount();
+  void setClientCertRequestPasswordHandler(const js::function<js::value(js::value)> &handler);
+  void setClientCertRequestPasswordHandler(const js::function<js::value()> &handler);
+  void setDesktopName(const char *name);
+  std::string setJumpList(const js::value &categories);
+  void setLoginItemSettings(const js::value &settings);
+  void setName(const char *name);
+  void setPath(const char *name, const char *path);
+  js::promise<js::value> setProxy(const js::value &config);
+  void setSecureKeyboardEntryEnabled(bool enabled);
+  void setToastActivatorCLSID(const char *id);
+  void setUserActivity(const char *type, const js::value &userInfo, const char *webpageURL);
+  void setUserActivity(const char *type, const js::value &userInfo);
+  bool setUserTasks(const js::value &tasks);
+  void show();
+  void showAboutPanel();
+  void showEmojiPanel();
+  js::value startAccessingSecurityScopedResource(const char *bookmarkData);
+  void startAppShimServer(const js::value &options);
+  void startAppShimServer();
+  void stopAppShimServer();
+  void updateCurrentActivity(const char *type, const js::value &userInfo);
+  js::promise<js::value> whenReady();
+  bool accessibilitySupportEnabled() const { return __accessibilitySupportEnabled; }
+  js::value applicationMenu() const { return __applicationMenu; }
+  void setApplicationMenu(const js::value &v) { __applicationMenu = v; }
+  int badgeCount() const { return (int)__badgeCount; }
+  inline CommandLine *commandLine() const;
+  js::value dock() const { return __dock; }
+  bool isPackaged() const { return __isPackaged; }
+  std::string name() const { return __name; }
+  bool runningUnderARM64Translation() const { return __runningUnderARM64Translation; }
+  std::string toastActivatorCLSID() const { return __toastActivatorCLSID; }
+  std::string userAgentFallback() const { return __userAgentFallback; }
+  void setUserAgentFallback(const char *v) { __userAgentFallback = v; }
 };
 
-class IpcMain : public js::reference {
+class ApplicationInfoForProtocolReturnValue : public js::reference {
+  [[js::name("icon")]] NativeImage *__icon;
+  [[js::name("path")]] std::string __path;
+  [[js::name("name")]] std::string __name;
  public:
-  // `ipcRenderer.send(channel, data)` arrives here.
-  void on(const char *channel, const js::function<void(IpcEvent *, js::value)> &f);
-  // `ipcRenderer.invoke(channel, data)` is answered by the value returned from `f`.
-  void handle(const char *channel, const js::function<js::value(IpcEvent *, js::value)> &f);
-  void removeHandler(const char *channel);
+  inline NativeImage *icon() const;
+  void setIcon(NativeImage *v) { __icon = v; }
+  std::string path() const { return __path; }
+  void setPath(const char *v) { __path = v; }
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+};
+
+class AutoUpdater : public node::events::EventEmitter {
+ public:
+  void checkForUpdates();
+  std::string getFeedURL();
+  void quitAndInstall();
+  void setFeedURL(const js::value &options);
+};
+
+class CPUUsage : public js::reference {
+  [[js::name("cumulativeCPUUsage")]] double __cumulativeCPUUsage;
+  [[js::name("idleWakeupsPerSecond")]] double __idleWakeupsPerSecond;
+  [[js::name("percentCPUUsage")]] double __percentCPUUsage;
+ public:
+  double cumulativeCPUUsage() const { return __cumulativeCPUUsage; }
+  void setCumulativeCPUUsage(double v) { __cumulativeCPUUsage = v; }
+  double idleWakeupsPerSecond() const { return __idleWakeupsPerSecond; }
+  void setIdleWakeupsPerSecond(double v) { __idleWakeupsPerSecond = v; }
+  double percentCPUUsage() const { return __percentCPUUsage; }
+  void setPercentCPUUsage(double v) { __percentCPUUsage = v; }
+};
+
+class CertificateTrustDialogOptions : public js::reference {
+  [[js::name("certificate")]] Certificate *__certificate;
+  [[js::name("message")]] std::string __message;
+ public:
+  inline Certificate *certificate() const;
+  void setCertificate(Certificate *v) { __certificate = v; }
+  std::string message() const { return __message; }
+  void setMessage(const char *v) { __message = v; }
+};
+
+class ClientCertRequestParams : public js::reference {
+  [[js::name("hostname")]] std::string __hostname;
+  [[js::name("tokenName")]] std::string __tokenName;
+  [[js::name("isRetry")]] bool __isRetry;
+ public:
+  std::string hostname() const { return __hostname; }
+  void setHostname(const char *v) { __hostname = v; }
+  std::string tokenName() const { return __tokenName; }
+  void setTokenName(const char *v) { __tokenName = v; }
+  bool isRetry() const { return __isRetry; }
+  void setIsRetry(bool v) { __isRetry = v; }
+};
+
+class Clipboard : public js::reference {
+  [[js::name("selection")]] Clipboard *__selection;
+ public:
+  void clear();
+  js::promise<bool> has(const char *mimetype);
+  js::promise<js::array<ClipboardItem *>> read();
+  js::promise<std::string> readText();
+  js::promise<js::value> write(const js::array<ClipboardItem *> &data);
+  js::promise<js::value> writeText(const char *text);
+  inline Clipboard *selection() const;
+};
+
+class ClipboardBookmark : public js::reference {
+  [[js::name("title")]] std::string __title;
+  [[js::name("url")]] std::string __url;
+ public:
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string url() const { return __url; }
+  void setUrl(const char *v) { __url = v; }
+};
+
+class ClipboardItem : public js::reference {
+  [[js::name("types")]] js::array<std::string> __types;
+ public:
+  explicit ClipboardItem(const js::value &items);
+  js::promise<js::value> getType(const js::value &type);
+  js::promise<ClipboardBookmark *> getType(const char *bookmark);
+  js::array<std::string> types() const { return __types; }
+};
+
+class CommandLine : public js::reference {
+ public:
+  void appendArgument(const char *value);
+  void appendSwitch(const char *the_switch, const char *value);
+  void appendSwitch(const char *the_switch);
+  std::string getSwitchValue(const char *the_switch);
+  bool hasSwitch(const char *the_switch);
+  void removeSwitch(const char *the_switch);
+};
+
+class ConfigureHostResolverOptions : public js::reference {
+  [[js::name("enableBuiltInResolver")]] bool __enableBuiltInResolver;
+  [[js::name("enableHappyEyeballs")]] bool __enableHappyEyeballs;
+  [[js::name("secureDnsMode")]] std::string __secureDnsMode;
+  [[js::name("secureDnsServers")]] js::array<std::string> __secureDnsServers;
+  [[js::name("enableAdditionalDnsQueryTypes")]] bool __enableAdditionalDnsQueryTypes;
+ public:
+  bool enableBuiltInResolver() const { return __enableBuiltInResolver; }
+  void setEnableBuiltInResolver(bool v) { __enableBuiltInResolver = v; }
+  bool enableHappyEyeballs() const { return __enableHappyEyeballs; }
+  void setEnableHappyEyeballs(bool v) { __enableHappyEyeballs = v; }
+  std::string secureDnsMode() const { return __secureDnsMode; }
+  void setSecureDnsMode(const char *v) { __secureDnsMode = v; }
+  js::array<std::string> secureDnsServers() const { return __secureDnsServers; }
+  void setSecureDnsServers(const js::array<std::string> &v) { __secureDnsServers = v; }
+  bool enableAdditionalDnsQueryTypes() const { return __enableAdditionalDnsQueryTypes; }
+  void setEnableAdditionalDnsQueryTypes(bool v) { __enableAdditionalDnsQueryTypes = v; }
+};
+
+class ConfigureWebAuthnOptions : public js::reference {
+  [[js::name("touchID")]] TouchId *__touchID;
+  [[js::name("platformPasskeys")]] bool __platformPasskeys;
+ public:
+  inline TouchId *touchID() const;
+  void setTouchID(TouchId *v) { __touchID = v; }
+  bool platformPasskeys() const { return __platformPasskeys; }
+  void setPlatformPasskeys(bool v) { __platformPasskeys = v; }
+};
+
+class ContentTracing : public js::reference {
+ public:
+  js::promise<js::array<std::string>> getCategories();
+  js::promise<TraceBufferUsageReturnValue *> getTraceBufferUsage();
+  js::promise<js::value> startRecording(const js::value &options);
+  js::promise<std::string> stopRecording(const char *resultFilePath);
+  js::promise<std::string> stopRecording();
+};
+
+class ContinueActivityDetails : public js::reference {
+  [[js::name("webpageURL")]] std::string __webpageURL;
+ public:
+  std::string webpageURL() const { return __webpageURL; }
+  void setWebpageURL(const char *v) { __webpageURL = v; }
+};
+
+class DecryptStringAsyncReturnValue : public js::reference {
+  [[js::name("shouldReEncrypt")]] bool __shouldReEncrypt;
+  [[js::name("result")]] std::string __result;
+ public:
+  bool shouldReEncrypt() const { return __shouldReEncrypt; }
+  void setShouldReEncrypt(bool v) { __shouldReEncrypt = v; }
+  std::string result() const { return __result; }
+  void setResult(const char *v) { __result = v; }
+};
+
+class DesktopCapturer : public js::reference {
+ public:
+  js::promise<js::array<DesktopCapturerSource *>> getSources(const js::value &options);
+};
+
+class DesktopCapturerSource : public js::reference {
+  [[js::name("appIcon")]] NativeImage *__appIcon;
+  [[js::name("display_id")]] std::string __display_id;
+  [[js::name("id")]] std::string __id;
+  [[js::name("name")]] std::string __name;
+  [[js::name("thumbnail")]] NativeImage *__thumbnail;
+ public:
+  inline NativeImage *appIcon() const;
+  void setAppIcon(NativeImage *v) { __appIcon = v; }
+  std::string display_id() const { return __display_id; }
+  void setDisplay_id(const char *v) { __display_id = v; }
+  std::string id() const { return __id; }
+  void setId(const char *v) { __id = v; }
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  inline NativeImage *thumbnail() const;
+  void setThumbnail(NativeImage *v) { __thumbnail = v; }
+};
+
+class Details : public js::reference {
+  [[js::name("type")]] std::string __type;
+  [[js::name("reason")]] std::string __reason;
+  [[js::name("exitCode")]] double __exitCode;
+  [[js::name("systemErrorCode")]] double __systemErrorCode;
+  [[js::name("serviceName")]] std::string __serviceName;
+  [[js::name("name")]] std::string __name;
+ public:
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  std::string reason() const { return __reason; }
+  void setReason(const char *v) { __reason = v; }
+  int exitCode() const { return (int)__exitCode; }
+  void setExitCode(int v) { __exitCode = v; }
+  int systemErrorCode() const { return (int)__systemErrorCode; }
+  void setSystemErrorCode(int v) { __systemErrorCode = v; }
+  std::string serviceName() const { return __serviceName; }
+  void setServiceName(const char *v) { __serviceName = v; }
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
 };
 
 class Dialog : public js::reference {
  public:
+  js::promise<js::value> showCertificateTrustDialog(BaseWindow *window, const js::value &options);
+  js::promise<js::value> showCertificateTrustDialog(const js::value &options);
   void showErrorBox(const char *title, const char *content);
-  // Returns the index of the clicked button.
-  int showMessageBoxSync(const js::object &options);
-  // The selected paths (undefined when cancelled).
-  js::array<std::string> showOpenDialogSync(const js::object &options);
-  // The selected path (empty when cancelled).
-  std::string showSaveDialogSync(const js::object &options);
+  js::promise<MessageBoxReturnValue *> showMessageBox(BaseWindow *window, const js::value &options);
+  js::promise<MessageBoxReturnValue *> showMessageBox(const js::value &options);
+  double showMessageBoxSync(BaseWindow *window, const js::value &options);
+  double showMessageBoxSync(const js::value &options);
+  js::promise<OpenDialogReturnValue *> showOpenDialog(BaseWindow *window, const js::value &options);
+  js::promise<OpenDialogReturnValue *> showOpenDialog(const js::value &options);
+  js::value showOpenDialogSync(BaseWindow *window, const js::value &options);
+  js::value showOpenDialogSync(const js::value &options);
+  js::promise<SaveDialogReturnValue *> showSaveDialog(BaseWindow *window, const js::value &options);
+  js::promise<SaveDialogReturnValue *> showSaveDialog(const js::value &options);
+  std::string showSaveDialogSync(BaseWindow *window, const js::value &options);
+  std::string showSaveDialogSync(const js::value &options);
 };
 
-class Shell : public js::reference {
+class Display : public js::reference {
+  [[js::name("accelerometerSupport")]] std::string __accelerometerSupport;
+  [[js::name("bounds")]] Rectangle *__bounds;
+  [[js::name("colorDepth")]] double __colorDepth;
+  [[js::name("colorSpace")]] std::string __colorSpace;
+  [[js::name("depthPerComponent")]] double __depthPerComponent;
+  [[js::name("detected")]] bool __detected;
+  [[js::name("displayFrequency")]] double __displayFrequency;
+  [[js::name("id")]] double __id;
+  [[js::name("internal")]] bool __internal;
+  [[js::name("label")]] std::string __label;
+  [[js::name("maximumCursorSize")]] Size *__maximumCursorSize;
+  [[js::name("monochrome")]] bool __monochrome;
+  [[js::name("nativeOrigin")]] Point *__nativeOrigin;
+  [[js::name("rotation")]] double __rotation;
+  [[js::name("scaleFactor")]] double __scaleFactor;
+  [[js::name("size")]] Size *__size;
+  [[js::name("touchSupport")]] std::string __touchSupport;
+  [[js::name("workArea")]] Rectangle *__workArea;
+  [[js::name("workAreaSize")]] Size *__workAreaSize;
  public:
-  js::promise<js::value> openExternal(const char *url);
-  void showItemInFolder(const char *path);
+  std::string accelerometerSupport() const { return __accelerometerSupport; }
+  void setAccelerometerSupport(const char *v) { __accelerometerSupport = v; }
+  inline Rectangle *bounds() const;
+  void setBounds(Rectangle *v) { __bounds = v; }
+  double colorDepth() const { return __colorDepth; }
+  void setColorDepth(double v) { __colorDepth = v; }
+  std::string colorSpace() const { return __colorSpace; }
+  void setColorSpace(const char *v) { __colorSpace = v; }
+  double depthPerComponent() const { return __depthPerComponent; }
+  void setDepthPerComponent(double v) { __depthPerComponent = v; }
+  bool detected() const { return __detected; }
+  void setDetected(bool v) { __detected = v; }
+  double displayFrequency() const { return __displayFrequency; }
+  void setDisplayFrequency(double v) { __displayFrequency = v; }
+  int id() const { return (int)__id; }
+  void setId(int v) { __id = v; }
+  bool internal() const { return __internal; }
+  void setInternal(bool v) { __internal = v; }
+  std::string label() const { return __label; }
+  void setLabel(const char *v) { __label = v; }
+  inline Size *maximumCursorSize() const;
+  void setMaximumCursorSize(Size *v) { __maximumCursorSize = v; }
+  bool monochrome() const { return __monochrome; }
+  void setMonochrome(bool v) { __monochrome = v; }
+  inline Point *nativeOrigin() const;
+  void setNativeOrigin(Point *v) { __nativeOrigin = v; }
+  double rotation() const { return __rotation; }
+  void setRotation(double v) { __rotation = v; }
+  double scaleFactor() const { return __scaleFactor; }
+  void setScaleFactor(double v) { __scaleFactor = v; }
+  inline Size *size() const;
+  void setSize(Size *v) { __size = v; }
+  std::string touchSupport() const { return __touchSupport; }
+  void setTouchSupport(const char *v) { __touchSupport = v; }
+  inline Rectangle *workArea() const;
+  void setWorkArea(Rectangle *v) { __workArea = v; }
+  inline Size *workAreaSize() const;
+  void setWorkAreaSize(Size *v) { __workAreaSize = v; }
 };
 
-class Clipboard : public js::reference {
+class DisplayBalloonOptions : public js::reference {
+  [[js::name("icon")]] js::value __icon;
+  [[js::name("iconType")]] std::string __iconType;
+  [[js::name("title")]] std::string __title;
+  [[js::name("content")]] std::string __content;
+  [[js::name("largeIcon")]] bool __largeIcon;
+  [[js::name("noSound")]] bool __noSound;
+  [[js::name("respectQuietTime")]] bool __respectQuietTime;
  public:
-  std::string readText() const;
-  void writeText(const char *text);
+  js::value icon() const { return __icon; }
+  void setIcon(const js::value &v) { __icon = v; }
+  std::string iconType() const { return __iconType; }
+  void setIconType(const char *v) { __iconType = v; }
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string content() const { return __content; }
+  void setContent(const char *v) { __content = v; }
+  bool largeIcon() const { return __largeIcon; }
+  void setLargeIcon(bool v) { __largeIcon = v; }
+  bool noSound() const { return __noSound; }
+  void setNoSound(bool v) { __noSound = v; }
+  bool respectQuietTime() const { return __respectQuietTime; }
+  void setRespectQuietTime(bool v) { __respectQuietTime = v; }
+};
+
+class Dock : public js::reference {
+ public:
+  double bounce(const char *type);
+  double bounce();
+  void cancelBounce(double id);
+  void downloadFinished(const char *filePath);
+  std::string getBadge();
+  js::value getMenu();
+  void hide();
+  bool isVisible();
+  void setBadge(const char *text);
+  void setIcon(const js::value &image);
+  void setMenu(Menu *menu);
+  js::promise<js::value> show();
+};
+
+class FeedURLOptions : public js::reference {
+  [[js::name("url")]] std::string __url;
+  [[js::name("headers")]] js::value __headers;
+  [[js::name("serverType")]] std::string __serverType;
+  [[js::name("allowAnyVersion")]] bool __allowAnyVersion;
+ public:
+  std::string url() const { return __url; }
+  void setUrl(const char *v) { __url = v; }
+  js::value headers() const { return __headers; }
+  void setHeaders(const js::value &v) { __headers = v; }
+  std::string serverType() const { return __serverType; }
+  void setServerType(const char *v) { __serverType = v; }
+  bool allowAnyVersion() const { return __allowAnyVersion; }
+  void setAllowAnyVersion(bool v) { __allowAnyVersion = v; }
+};
+
+class FileIconOptions : public js::reference {
+  [[js::name("size")]] std::string __size;
+ public:
+  std::string size() const { return __size; }
+  void setSize(const char *v) { __size = v; }
+};
+
+class FocusOptions : public js::reference {
+  [[js::name("steal")]] bool __steal;
+ public:
+  bool steal() const { return __steal; }
+  void setSteal(bool v) { __steal = v; }
+};
+
+class GPUFeatureStatus : public js::reference {
+  [[js::name("flash_3d")]] std::string __flash_3d;
+  [[js::name("flash_stage3d")]] std::string __flash_stage3d;
+  [[js::name("flash_stage3d_baseline")]] std::string __flash_stage3d_baseline;
+  [[js::name("gpu_compositing")]] std::string __gpu_compositing;
+  [[js::name("multiple_raster_threads")]] std::string __multiple_raster_threads;
+  [[js::name("native_gpu_memory_buffers")]] std::string __native_gpu_memory_buffers;
+  [[js::name("rasterization")]] std::string __rasterization;
+  [[js::name("video_decode")]] std::string __video_decode;
+  [[js::name("video_encode")]] std::string __video_encode;
+  [[js::name("vpx_decode")]] std::string __vpx_decode;
+  [[js::name("webgl")]] std::string __webgl;
+  [[js::name("webgl2")]] std::string __webgl2;
+ public:
+  std::string flash_3d() const { return __flash_3d; }
+  void setFlash_3d(const char *v) { __flash_3d = v; }
+  std::string flash_stage3d() const { return __flash_stage3d; }
+  void setFlash_stage3d(const char *v) { __flash_stage3d = v; }
+  std::string flash_stage3d_baseline() const { return __flash_stage3d_baseline; }
+  void setFlash_stage3d_baseline(const char *v) { __flash_stage3d_baseline = v; }
+  std::string gpu_compositing() const { return __gpu_compositing; }
+  void setGpu_compositing(const char *v) { __gpu_compositing = v; }
+  std::string multiple_raster_threads() const { return __multiple_raster_threads; }
+  void setMultiple_raster_threads(const char *v) { __multiple_raster_threads = v; }
+  std::string native_gpu_memory_buffers() const { return __native_gpu_memory_buffers; }
+  void setNative_gpu_memory_buffers(const char *v) { __native_gpu_memory_buffers = v; }
+  std::string rasterization() const { return __rasterization; }
+  void setRasterization(const char *v) { __rasterization = v; }
+  std::string video_decode() const { return __video_decode; }
+  void setVideo_decode(const char *v) { __video_decode = v; }
+  std::string video_encode() const { return __video_encode; }
+  void setVideo_encode(const char *v) { __video_encode = v; }
+  std::string vpx_decode() const { return __vpx_decode; }
+  void setVpx_decode(const char *v) { __vpx_decode = v; }
+  std::string webgl() const { return __webgl; }
+  void setWebgl(const char *v) { __webgl = v; }
+  std::string webgl2() const { return __webgl2; }
+  void setWebgl2(const char *v) { __webgl2 = v; }
+};
+
+class GlobalShortcut : public js::reference {
+ public:
+  bool isRegistered(const char *accelerator);
+  bool isSuspended();
+  [[js::name("register")]] bool register_(const char *accelerator, const js::function<void()> &callback);
+  void registerAll(const js::array<std::string> &accelerators, const js::function<void()> &callback);
+  void setSuspended(bool suspended);
+  void unregister(const char *accelerator);
+  void unregisterAll();
+};
+
+class ImageView : public View {
+ public:
+  ImageView();
+  void setImage(NativeImage *image);
+};
+
+class ImportCertificateOptions : public js::reference {
+  [[js::name("certificate")]] std::string __certificate;
+  [[js::name("password")]] std::string __password;
+ public:
+  std::string certificate() const { return __certificate; }
+  void setCertificate(const char *v) { __certificate = v; }
+  std::string password() const { return __password; }
+  void setPassword(const char *v) { __password = v; }
+};
+
+class InAppPurchase : public node::events::EventEmitter {
+ public:
+  bool canMakePayments();
+  void finishAllTransactions();
+  void finishTransactionByDate(const char *date);
+  js::promise<js::array<Product *>> getProducts(const js::array<std::string> &productIDs);
+  std::string getReceiptURL();
+  js::promise<bool> purchaseProduct(const char *productID, const js::value &opts);
+  js::promise<bool> purchaseProduct(const char *productID);
+  void restoreCompletedTransactions();
+};
+
+class JumpListCategory : public js::reference {
+  [[js::name("items")]] js::array<JumpListItem *> __items;
+  [[js::name("name")]] std::string __name;
+  [[js::name("type")]] std::string __type;
+ public:
+  inline js::array<JumpListItem *> items() const;
+  void setItems(const js::array<JumpListItem *> &v) { __items = v; }
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+};
+
+class JumpListItem : public js::reference {
+  [[js::name("args")]] std::string __args;
+  [[js::name("description")]] std::string __description;
+  [[js::name("iconIndex")]] double __iconIndex;
+  [[js::name("iconPath")]] std::string __iconPath;
+  [[js::name("path")]] std::string __path;
+  [[js::name("program")]] std::string __program;
+  [[js::name("title")]] std::string __title;
+  [[js::name("type")]] std::string __type;
+  [[js::name("workingDirectory")]] std::string __workingDirectory;
+ public:
+  std::string args() const { return __args; }
+  void setArgs(const char *v) { __args = v; }
+  std::string description() const { return __description; }
+  void setDescription(const char *v) { __description = v; }
+  int iconIndex() const { return (int)__iconIndex; }
+  void setIconIndex(int v) { __iconIndex = v; }
+  std::string iconPath() const { return __iconPath; }
+  void setIconPath(const char *v) { __iconPath = v; }
+  std::string path() const { return __path; }
+  void setPath(const char *v) { __path = v; }
+  std::string program() const { return __program; }
+  void setProgram(const char *v) { __program = v; }
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  std::string workingDirectory() const { return __workingDirectory; }
+  void setWorkingDirectory(const char *v) { __workingDirectory = v; }
+};
+
+class JumpListSettings : public js::reference {
+  [[js::name("minItems")]] double __minItems;
+  [[js::name("removedItems")]] js::array<JumpListItem *> __removedItems;
+ public:
+  double minItems() const { return __minItems; }
+  void setMinItems(double v) { __minItems = v; }
+  inline js::array<JumpListItem *> removedItems() const;
+  void setRemovedItems(const js::array<JumpListItem *> &v) { __removedItems = v; }
+};
+
+class KeyboardEvent : public js::reference {
+  [[js::name("altKey")]] bool __altKey;
+  [[js::name("ctrlKey")]] bool __ctrlKey;
+  [[js::name("metaKey")]] bool __metaKey;
+  [[js::name("shiftKey")]] bool __shiftKey;
+  [[js::name("triggeredByAccelerator")]] bool __triggeredByAccelerator;
+ public:
+  bool altKey() const { return __altKey; }
+  void setAltKey(bool v) { __altKey = v; }
+  bool ctrlKey() const { return __ctrlKey; }
+  void setCtrlKey(bool v) { __ctrlKey = v; }
+  bool metaKey() const { return __metaKey; }
+  void setMetaKey(bool v) { __metaKey = v; }
+  bool shiftKey() const { return __shiftKey; }
+  void setShiftKey(bool v) { __shiftKey = v; }
+  bool triggeredByAccelerator() const { return __triggeredByAccelerator; }
+  void setTriggeredByAccelerator(bool v) { __triggeredByAccelerator = v; }
+};
+
+class LaunchItems : public js::reference {
+  [[js::name("name")]] std::string __name;
+  [[js::name("path")]] std::string __path;
+  [[js::name("args")]] js::array<std::string> __args;
+  [[js::name("scope")]] std::string __scope;
+  [[js::name("enabled")]] bool __enabled;
+ public:
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  std::string path() const { return __path; }
+  void setPath(const char *v) { __path = v; }
+  js::array<std::string> args() const { return __args; }
+  void setArgs(const js::array<std::string> &v) { __args = v; }
+  std::string scope() const { return __scope; }
+  void setScope(const char *v) { __scope = v; }
+  bool enabled() const { return __enabled; }
+  void setEnabled(bool v) { __enabled = v; }
+};
+
+class LoginItemSettings : public js::reference {
+  [[js::name("openAtLogin")]] bool __openAtLogin;
+  [[js::name("wasOpenedAtLogin")]] bool __wasOpenedAtLogin;
+  [[js::name("status")]] std::string __status;
+  [[js::name("executableWillLaunchAtLogin")]] bool __executableWillLaunchAtLogin;
+  [[js::name("launchItems")]] js::array<LaunchItems *> __launchItems;
+ public:
+  bool openAtLogin() const { return __openAtLogin; }
+  void setOpenAtLogin(bool v) { __openAtLogin = v; }
+  bool wasOpenedAtLogin() const { return __wasOpenedAtLogin; }
+  void setWasOpenedAtLogin(bool v) { __wasOpenedAtLogin = v; }
+  std::string status() const { return __status; }
+  void setStatus(const char *v) { __status = v; }
+  bool executableWillLaunchAtLogin() const { return __executableWillLaunchAtLogin; }
+  void setExecutableWillLaunchAtLogin(bool v) { __executableWillLaunchAtLogin = v; }
+  inline js::array<LaunchItems *> launchItems() const;
+  void setLaunchItems(const js::array<LaunchItems *> &v) { __launchItems = v; }
+};
+
+class LoginItemSettingsOptions : public js::reference {
+  [[js::name("type")]] std::string __type;
+  [[js::name("serviceName")]] std::string __serviceName;
+  [[js::name("path")]] std::string __path;
+  [[js::name("args")]] js::array<std::string> __args;
+ public:
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  std::string serviceName() const { return __serviceName; }
+  void setServiceName(const char *v) { __serviceName = v; }
+  std::string path() const { return __path; }
+  void setPath(const char *v) { __path = v; }
+  js::array<std::string> args() const { return __args; }
+  void setArgs(const js::array<std::string> &v) { __args = v; }
+};
+
+class MemoryInfo : public js::reference {
+  [[js::name("peakWorkingSetSize")]] double __peakWorkingSetSize;
+  [[js::name("privateBytes")]] double __privateBytes;
+  [[js::name("workingSetSize")]] double __workingSetSize;
+ public:
+  double peakWorkingSetSize() const { return __peakWorkingSetSize; }
+  void setPeakWorkingSetSize(double v) { __peakWorkingSetSize = v; }
+  double privateBytes() const { return __privateBytes; }
+  void setPrivateBytes(double v) { __privateBytes = v; }
+  double workingSetSize() const { return __workingSetSize; }
+  void setWorkingSetSize(double v) { __workingSetSize = v; }
+};
+
+class MessageBoxOptions : public js::reference {
+  [[js::name("message")]] std::string __message;
+  [[js::name("type")]] std::string __type;
+  [[js::name("buttons")]] js::array<std::string> __buttons;
+  [[js::name("defaultId")]] double __defaultId;
+  [[js::name("signal")]] js::value __signal;
+  [[js::name("title")]] std::string __title;
+  [[js::name("detail")]] std::string __detail;
+  [[js::name("checkboxLabel")]] std::string __checkboxLabel;
+  [[js::name("checkboxChecked")]] bool __checkboxChecked;
+  [[js::name("icon")]] js::value __icon;
+  [[js::name("textWidth")]] double __textWidth;
+  [[js::name("cancelId")]] double __cancelId;
+  [[js::name("noLink")]] bool __noLink;
+  [[js::name("normalizeAccessKeys")]] bool __normalizeAccessKeys;
+ public:
+  std::string message() const { return __message; }
+  void setMessage(const char *v) { __message = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  js::array<std::string> buttons() const { return __buttons; }
+  void setButtons(const js::array<std::string> &v) { __buttons = v; }
+  int defaultId() const { return (int)__defaultId; }
+  void setDefaultId(int v) { __defaultId = v; }
+  js::value signal() const { return __signal; }
+  void setSignal(const js::value &v) { __signal = v; }
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string detail() const { return __detail; }
+  void setDetail(const char *v) { __detail = v; }
+  std::string checkboxLabel() const { return __checkboxLabel; }
+  void setCheckboxLabel(const char *v) { __checkboxLabel = v; }
+  bool checkboxChecked() const { return __checkboxChecked; }
+  void setCheckboxChecked(bool v) { __checkboxChecked = v; }
+  js::value icon() const { return __icon; }
+  void setIcon(const js::value &v) { __icon = v; }
+  int textWidth() const { return (int)__textWidth; }
+  void setTextWidth(int v) { __textWidth = v; }
+  int cancelId() const { return (int)__cancelId; }
+  void setCancelId(int v) { __cancelId = v; }
+  bool noLink() const { return __noLink; }
+  void setNoLink(bool v) { __noLink = v; }
+  bool normalizeAccessKeys() const { return __normalizeAccessKeys; }
+  void setNormalizeAccessKeys(bool v) { __normalizeAccessKeys = v; }
+};
+
+class MessageBoxReturnValue : public js::reference {
+  [[js::name("response")]] double __response;
+  [[js::name("checkboxChecked")]] bool __checkboxChecked;
+ public:
+  double response() const { return __response; }
+  void setResponse(double v) { __response = v; }
+  bool checkboxChecked() const { return __checkboxChecked; }
+  void setCheckboxChecked(bool v) { __checkboxChecked = v; }
+};
+
+class MessageBoxSyncOptions : public js::reference {
+  [[js::name("message")]] std::string __message;
+  [[js::name("type")]] std::string __type;
+  [[js::name("buttons")]] js::array<std::string> __buttons;
+  [[js::name("defaultId")]] double __defaultId;
+  [[js::name("title")]] std::string __title;
+  [[js::name("detail")]] std::string __detail;
+  [[js::name("icon")]] js::value __icon;
+  [[js::name("textWidth")]] double __textWidth;
+  [[js::name("cancelId")]] double __cancelId;
+  [[js::name("noLink")]] bool __noLink;
+  [[js::name("normalizeAccessKeys")]] bool __normalizeAccessKeys;
+ public:
+  std::string message() const { return __message; }
+  void setMessage(const char *v) { __message = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  js::array<std::string> buttons() const { return __buttons; }
+  void setButtons(const js::array<std::string> &v) { __buttons = v; }
+  int defaultId() const { return (int)__defaultId; }
+  void setDefaultId(int v) { __defaultId = v; }
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string detail() const { return __detail; }
+  void setDetail(const char *v) { __detail = v; }
+  js::value icon() const { return __icon; }
+  void setIcon(const js::value &v) { __icon = v; }
+  int textWidth() const { return (int)__textWidth; }
+  void setTextWidth(int v) { __textWidth = v; }
+  int cancelId() const { return (int)__cancelId; }
+  void setCancelId(int v) { __cancelId = v; }
+  bool noLink() const { return __noLink; }
+  void setNoLink(bool v) { __noLink = v; }
+  bool normalizeAccessKeys() const { return __normalizeAccessKeys; }
+  void setNormalizeAccessKeys(bool v) { __normalizeAccessKeys = v; }
+};
+
+class MessageChannelMain : public js::reference {
+  [[js::name("port1")]] MessagePortMain *__port1;
+  [[js::name("port2")]] MessagePortMain *__port2;
+ public:
+  inline MessagePortMain *port1() const;
+  void setPort1(MessagePortMain *v) { __port1 = v; }
+  inline MessagePortMain *port2() const;
+  void setPort2(MessagePortMain *v) { __port2 = v; }
+};
+
+class MoveToApplicationsFolderOptions : public js::reference {
+  [[js::name("conflictHandler")]] js::value __conflictHandler;
+ public:
+  js::value conflictHandler() const { return __conflictHandler; }
+  void setConflictHandler(const js::value &v) { __conflictHandler = v; }
+};
+
+class NativeHeapProfilerOptions : public js::reference {
+  [[js::name("dumpInterval")]] double __dumpInterval;
+  [[js::name("samplingInterval")]] double __samplingInterval;
+ public:
+  double dumpInterval() const { return __dumpInterval; }
+  void setDumpInterval(double v) { __dumpInterval = v; }
+  double samplingInterval() const { return __samplingInterval; }
+  void setSamplingInterval(double v) { __samplingInterval = v; }
+};
+
+class NativeTheme : public node::events::EventEmitter {
+  [[js::name("inForcedColorsMode")]] bool __inForcedColorsMode;
+  [[js::name("prefersReducedTransparency")]] bool __prefersReducedTransparency;
+  [[js::name("shouldDifferentiateWithoutColor")]] bool __shouldDifferentiateWithoutColor;
+  [[js::name("shouldUseDarkColors")]] bool __shouldUseDarkColors;
+  [[js::name("shouldUseDarkColorsForSystemIntegratedUI")]] bool __shouldUseDarkColorsForSystemIntegratedUI;
+  [[js::name("shouldUseHighContrastColors")]] bool __shouldUseHighContrastColors;
+  [[js::name("shouldUseInvertedColorScheme")]] bool __shouldUseInvertedColorScheme;
+  [[js::name("themeSource")]] std::string __themeSource;
+ public:
+  bool inForcedColorsMode() const { return __inForcedColorsMode; }
+  bool prefersReducedTransparency() const { return __prefersReducedTransparency; }
+  bool shouldDifferentiateWithoutColor() const { return __shouldDifferentiateWithoutColor; }
+  bool shouldUseDarkColors() const { return __shouldUseDarkColors; }
+  bool shouldUseDarkColorsForSystemIntegratedUI() const { return __shouldUseDarkColorsForSystemIntegratedUI; }
+  bool shouldUseHighContrastColors() const { return __shouldUseHighContrastColors; }
+  bool shouldUseInvertedColorScheme() const { return __shouldUseInvertedColorScheme; }
+  std::string themeSource() const { return __themeSource; }
+  void setThemeSource(const char *v) { __themeSource = v; }
+};
+
+class Notification : public node::events::EventEmitter {
+  [[js::name("actions")]] js::array<NotificationAction *> __actions;
+  [[js::name("body")]] std::string __body;
+  [[js::name("closeButtonText")]] std::string __closeButtonText;
+  [[js::name("groupId")]] std::string __groupId;
+  [[js::name("groupTitle")]] std::string __groupTitle;
+  [[js::name("hasReply")]] bool __hasReply;
+  [[js::name("id")]] std::string __id;
+  [[js::name("replyPlaceholder")]] std::string __replyPlaceholder;
+  [[js::name("silent")]] bool __silent;
+  [[js::name("sound")]] std::string __sound;
+  [[js::name("subtitle")]] std::string __subtitle;
+  [[js::name("timeoutType")]] std::string __timeoutType;
+  [[js::name("title")]] std::string __title;
+  [[js::name("toastXml")]] std::string __toastXml;
+  [[js::name("urgency")]] std::string __urgency;
+ public:
+  explicit Notification(const js::value &options);
+  Notification();
+  static js::promise<js::array<Notification *>> getHistory();
+  static void handleActivation(const js::function<void(js::value)> &callback);
+  static void handleActivation(const js::function<void()> &callback);
+  static bool isSupported();
+  static void remove(const js::value &id);
+  static void removeAll();
+  static void removeGroup(const char *groupId);
+  void close();
+  void show();
+  inline js::array<NotificationAction *> actions() const;
+  void setActions(const js::array<NotificationAction *> &v) { __actions = v; }
+  std::string body() const { return __body; }
+  void setBody(const char *v) { __body = v; }
+  std::string closeButtonText() const { return __closeButtonText; }
+  void setCloseButtonText(const char *v) { __closeButtonText = v; }
+  std::string groupId() const { return __groupId; }
+  std::string groupTitle() const { return __groupTitle; }
+  bool hasReply() const { return __hasReply; }
+  void setHasReply(bool v) { __hasReply = v; }
+  std::string id() const { return __id; }
+  std::string replyPlaceholder() const { return __replyPlaceholder; }
+  void setReplyPlaceholder(const char *v) { __replyPlaceholder = v; }
+  bool silent() const { return __silent; }
+  void setSilent(bool v) { __silent = v; }
+  std::string sound() const { return __sound; }
+  void setSound(const char *v) { __sound = v; }
+  std::string subtitle() const { return __subtitle; }
+  void setSubtitle(const char *v) { __subtitle = v; }
+  std::string timeoutType() const { return __timeoutType; }
+  void setTimeoutType(const char *v) { __timeoutType = v; }
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string toastXml() const { return __toastXml; }
+  void setToastXml(const char *v) { __toastXml = v; }
+  std::string urgency() const { return __urgency; }
+  void setUrgency(const char *v) { __urgency = v; }
+};
+
+class NotificationAction : public js::reference {
+  [[js::name("items")]] js::array<std::string> __items;
+  [[js::name("text")]] std::string __text;
+  [[js::name("type")]] std::string __type;
+ public:
+  js::array<std::string> items() const { return __items; }
+  void setItems(const js::array<std::string> &v) { __items = v; }
+  std::string text() const { return __text; }
+  void setText(const char *v) { __text = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+};
+
+class NotificationConstructorOptions : public js::reference {
+  [[js::name("id")]] std::string __id;
+  [[js::name("groupId")]] std::string __groupId;
+  [[js::name("groupTitle")]] std::string __groupTitle;
+  [[js::name("title")]] std::string __title;
+  [[js::name("subtitle")]] std::string __subtitle;
+  [[js::name("body")]] std::string __body;
+  [[js::name("silent")]] bool __silent;
+  [[js::name("icon")]] js::value __icon;
+  [[js::name("hasReply")]] bool __hasReply;
+  [[js::name("timeoutType")]] std::string __timeoutType;
+  [[js::name("replyPlaceholder")]] std::string __replyPlaceholder;
+  [[js::name("sound")]] std::string __sound;
+  [[js::name("urgency")]] std::string __urgency;
+  [[js::name("actions")]] js::array<NotificationAction *> __actions;
+  [[js::name("closeButtonText")]] std::string __closeButtonText;
+  [[js::name("toastXml")]] std::string __toastXml;
+ public:
+  std::string id() const { return __id; }
+  void setId(const char *v) { __id = v; }
+  std::string groupId() const { return __groupId; }
+  void setGroupId(const char *v) { __groupId = v; }
+  std::string groupTitle() const { return __groupTitle; }
+  void setGroupTitle(const char *v) { __groupTitle = v; }
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string subtitle() const { return __subtitle; }
+  void setSubtitle(const char *v) { __subtitle = v; }
+  std::string body() const { return __body; }
+  void setBody(const char *v) { __body = v; }
+  bool silent() const { return __silent; }
+  void setSilent(bool v) { __silent = v; }
+  js::value icon() const { return __icon; }
+  void setIcon(const js::value &v) { __icon = v; }
+  bool hasReply() const { return __hasReply; }
+  void setHasReply(bool v) { __hasReply = v; }
+  std::string timeoutType() const { return __timeoutType; }
+  void setTimeoutType(const char *v) { __timeoutType = v; }
+  std::string replyPlaceholder() const { return __replyPlaceholder; }
+  void setReplyPlaceholder(const char *v) { __replyPlaceholder = v; }
+  std::string sound() const { return __sound; }
+  void setSound(const char *v) { __sound = v; }
+  std::string urgency() const { return __urgency; }
+  void setUrgency(const char *v) { __urgency = v; }
+  inline js::array<NotificationAction *> actions() const;
+  void setActions(const js::array<NotificationAction *> &v) { __actions = v; }
+  std::string closeButtonText() const { return __closeButtonText; }
+  void setCloseButtonText(const char *v) { __closeButtonText = v; }
+  std::string toastXml() const { return __toastXml; }
+  void setToastXml(const char *v) { __toastXml = v; }
+};
+
+class NotificationResponse : public js::reference {
+  [[js::name("actionIdentifier")]] std::string __actionIdentifier;
+  [[js::name("date")]] double __date;
+  [[js::name("identifier")]] std::string __identifier;
+  [[js::name("userInfo")]] js::value __userInfo;
+  [[js::name("userText")]] std::string __userText;
+ public:
+  std::string actionIdentifier() const { return __actionIdentifier; }
+  void setActionIdentifier(const char *v) { __actionIdentifier = v; }
+  double date() const { return __date; }
+  void setDate(double v) { __date = v; }
+  std::string identifier() const { return __identifier; }
+  void setIdentifier(const char *v) { __identifier = v; }
+  js::value userInfo() const { return __userInfo; }
+  void setUserInfo(const js::value &v) { __userInfo = v; }
+  std::string userText() const { return __userText; }
+  void setUserText(const char *v) { __userText = v; }
+};
+
+class OpenDialogOptions : public js::reference {
+  [[js::name("title")]] std::string __title;
+  [[js::name("defaultPath")]] std::string __defaultPath;
+  [[js::name("buttonLabel")]] std::string __buttonLabel;
+  [[js::name("filters")]] js::array<FileFilter *> __filters;
+  [[js::name("properties")]] js::array<std::string> __properties;
+  [[js::name("message")]] std::string __message;
+  [[js::name("securityScopedBookmarks")]] bool __securityScopedBookmarks;
+ public:
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string defaultPath() const { return __defaultPath; }
+  void setDefaultPath(const char *v) { __defaultPath = v; }
+  std::string buttonLabel() const { return __buttonLabel; }
+  void setButtonLabel(const char *v) { __buttonLabel = v; }
+  inline js::array<FileFilter *> filters() const;
+  void setFilters(const js::array<FileFilter *> &v) { __filters = v; }
+  js::array<std::string> properties() const { return __properties; }
+  void setProperties(const js::array<std::string> &v) { __properties = v; }
+  std::string message() const { return __message; }
+  void setMessage(const char *v) { __message = v; }
+  bool securityScopedBookmarks() const { return __securityScopedBookmarks; }
+  void setSecurityScopedBookmarks(bool v) { __securityScopedBookmarks = v; }
+};
+
+class OpenDialogReturnValue : public js::reference {
+  [[js::name("canceled")]] bool __canceled;
+  [[js::name("filePaths")]] js::array<std::string> __filePaths;
+  [[js::name("bookmarks")]] js::array<std::string> __bookmarks;
+ public:
+  bool canceled() const { return __canceled; }
+  void setCanceled(bool v) { __canceled = v; }
+  js::array<std::string> filePaths() const { return __filePaths; }
+  void setFilePaths(const js::array<std::string> &v) { __filePaths = v; }
+  js::array<std::string> bookmarks() const { return __bookmarks; }
+  void setBookmarks(const js::array<std::string> &v) { __bookmarks = v; }
+};
+
+class OpenDialogSyncOptions : public js::reference {
+  [[js::name("title")]] std::string __title;
+  [[js::name("defaultPath")]] std::string __defaultPath;
+  [[js::name("buttonLabel")]] std::string __buttonLabel;
+  [[js::name("filters")]] js::array<FileFilter *> __filters;
+  [[js::name("properties")]] js::array<std::string> __properties;
+  [[js::name("message")]] std::string __message;
+  [[js::name("securityScopedBookmarks")]] bool __securityScopedBookmarks;
+ public:
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string defaultPath() const { return __defaultPath; }
+  void setDefaultPath(const char *v) { __defaultPath = v; }
+  std::string buttonLabel() const { return __buttonLabel; }
+  void setButtonLabel(const char *v) { __buttonLabel = v; }
+  inline js::array<FileFilter *> filters() const;
+  void setFilters(const js::array<FileFilter *> &v) { __filters = v; }
+  js::array<std::string> properties() const { return __properties; }
+  void setProperties(const js::array<std::string> &v) { __properties = v; }
+  std::string message() const { return __message; }
+  void setMessage(const char *v) { __message = v; }
+  bool securityScopedBookmarks() const { return __securityScopedBookmarks; }
+  void setSecurityScopedBookmarks(bool v) { __securityScopedBookmarks = v; }
+};
+
+class Payment : public js::reference {
+  [[js::name("productIdentifier")]] std::string __productIdentifier;
+  [[js::name("quantity")]] double __quantity;
+  [[js::name("applicationUsername")]] std::string __applicationUsername;
+  [[js::name("paymentDiscount")]] PaymentDiscount *__paymentDiscount;
+ public:
+  std::string productIdentifier() const { return __productIdentifier; }
+  void setProductIdentifier(const char *v) { __productIdentifier = v; }
+  double quantity() const { return __quantity; }
+  void setQuantity(double v) { __quantity = v; }
+  std::string applicationUsername() const { return __applicationUsername; }
+  void setApplicationUsername(const char *v) { __applicationUsername = v; }
+  inline PaymentDiscount *paymentDiscount() const;
+  void setPaymentDiscount(PaymentDiscount *v) { __paymentDiscount = v; }
+};
+
+class PaymentDiscount : public js::reference {
+  [[js::name("identifier")]] std::string __identifier;
+  [[js::name("keyIdentifier")]] std::string __keyIdentifier;
+  [[js::name("nonce")]] std::string __nonce;
+  [[js::name("signature")]] std::string __signature;
+  [[js::name("timestamp")]] double __timestamp;
+ public:
+  std::string identifier() const { return __identifier; }
+  void setIdentifier(const char *v) { __identifier = v; }
+  std::string keyIdentifier() const { return __keyIdentifier; }
+  void setKeyIdentifier(const char *v) { __keyIdentifier = v; }
+  std::string nonce() const { return __nonce; }
+  void setNonce(const char *v) { __nonce = v; }
+  std::string signature() const { return __signature; }
+  void setSignature(const char *v) { __signature = v; }
+  double timestamp() const { return __timestamp; }
+  void setTimestamp(double v) { __timestamp = v; }
+};
+
+class PowerMonitor : public node::events::EventEmitter {
+  [[js::name("onBatteryPower")]] bool __onBatteryPower;
+ public:
+  std::string getCurrentThermalState();
+  std::string getSystemIdleState(double idleThreshold);
+  double getSystemIdleTime();
+  bool isOnBatteryPower();
+  bool onBatteryPower() const { return __onBatteryPower; }
+  void setOnBatteryPower(bool v) { __onBatteryPower = v; }
+};
+
+class PowerSaveBlocker : public js::reference {
+ public:
+  bool isStarted(double id);
+  double start(const char *type);
+  bool stop(double id);
+};
+
+class ProcessMetric : public js::reference {
+  [[js::name("cpu")]] CPUUsage *__cpu;
+  [[js::name("creationTime")]] double __creationTime;
+  [[js::name("integrityLevel")]] std::string __integrityLevel;
+  [[js::name("memory")]] MemoryInfo *__memory;
+  [[js::name("name")]] std::string __name;
+  [[js::name("pid")]] double __pid;
+  [[js::name("sandboxed")]] bool __sandboxed;
+  [[js::name("serviceName")]] std::string __serviceName;
+  [[js::name("type")]] std::string __type;
+ public:
+  inline CPUUsage *cpu() const;
+  void setCpu(CPUUsage *v) { __cpu = v; }
+  double creationTime() const { return __creationTime; }
+  void setCreationTime(double v) { __creationTime = v; }
+  std::string integrityLevel() const { return __integrityLevel; }
+  void setIntegrityLevel(const char *v) { __integrityLevel = v; }
+  inline MemoryInfo *memory() const;
+  void setMemory(MemoryInfo *v) { __memory = v; }
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+  int pid() const { return (int)__pid; }
+  void setPid(int v) { __pid = v; }
+  bool sandboxed() const { return __sandboxed; }
+  void setSandboxed(bool v) { __sandboxed = v; }
+  std::string serviceName() const { return __serviceName; }
+  void setServiceName(const char *v) { __serviceName = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+};
+
+class Product : public js::reference {
+  [[js::name("currencyCode")]] std::string __currencyCode;
+  [[js::name("discounts")]] js::array<ProductDiscount *> __discounts;
+  [[js::name("downloadContentLengths")]] js::array<double> __downloadContentLengths;
+  [[js::name("downloadContentVersion")]] std::string __downloadContentVersion;
+  [[js::name("formattedPrice")]] std::string __formattedPrice;
+  [[js::name("introductoryPrice")]] ProductDiscount *__introductoryPrice;
+  [[js::name("isDownloadable")]] bool __isDownloadable;
+  [[js::name("localizedDescription")]] std::string __localizedDescription;
+  [[js::name("localizedTitle")]] std::string __localizedTitle;
+  [[js::name("price")]] double __price;
+  [[js::name("productIdentifier")]] std::string __productIdentifier;
+  [[js::name("subscriptionGroupIdentifier")]] std::string __subscriptionGroupIdentifier;
+  [[js::name("subscriptionPeriod")]] ProductSubscriptionPeriod *__subscriptionPeriod;
+ public:
+  std::string currencyCode() const { return __currencyCode; }
+  void setCurrencyCode(const char *v) { __currencyCode = v; }
+  inline js::array<ProductDiscount *> discounts() const;
+  void setDiscounts(const js::array<ProductDiscount *> &v) { __discounts = v; }
+  js::array<double> downloadContentLengths() const { return __downloadContentLengths; }
+  void setDownloadContentLengths(const js::array<double> &v) { __downloadContentLengths = v; }
+  std::string downloadContentVersion() const { return __downloadContentVersion; }
+  void setDownloadContentVersion(const char *v) { __downloadContentVersion = v; }
+  std::string formattedPrice() const { return __formattedPrice; }
+  void setFormattedPrice(const char *v) { __formattedPrice = v; }
+  inline ProductDiscount *introductoryPrice() const;
+  void setIntroductoryPrice(ProductDiscount *v) { __introductoryPrice = v; }
+  bool isDownloadable() const { return __isDownloadable; }
+  void setIsDownloadable(bool v) { __isDownloadable = v; }
+  std::string localizedDescription() const { return __localizedDescription; }
+  void setLocalizedDescription(const char *v) { __localizedDescription = v; }
+  std::string localizedTitle() const { return __localizedTitle; }
+  void setLocalizedTitle(const char *v) { __localizedTitle = v; }
+  double price() const { return __price; }
+  void setPrice(double v) { __price = v; }
+  std::string productIdentifier() const { return __productIdentifier; }
+  void setProductIdentifier(const char *v) { __productIdentifier = v; }
+  std::string subscriptionGroupIdentifier() const { return __subscriptionGroupIdentifier; }
+  void setSubscriptionGroupIdentifier(const char *v) { __subscriptionGroupIdentifier = v; }
+  inline ProductSubscriptionPeriod *subscriptionPeriod() const;
+  void setSubscriptionPeriod(ProductSubscriptionPeriod *v) { __subscriptionPeriod = v; }
+};
+
+class ProductDiscount : public js::reference {
+  [[js::name("identifier")]] std::string __identifier;
+  [[js::name("numberOfPeriods")]] double __numberOfPeriods;
+  [[js::name("paymentMode")]] std::string __paymentMode;
+  [[js::name("price")]] double __price;
+  [[js::name("priceLocale")]] std::string __priceLocale;
+  [[js::name("subscriptionPeriod")]] ProductSubscriptionPeriod *__subscriptionPeriod;
+  [[js::name("type")]] double __type;
+ public:
+  std::string identifier() const { return __identifier; }
+  void setIdentifier(const char *v) { __identifier = v; }
+  double numberOfPeriods() const { return __numberOfPeriods; }
+  void setNumberOfPeriods(double v) { __numberOfPeriods = v; }
+  std::string paymentMode() const { return __paymentMode; }
+  void setPaymentMode(const char *v) { __paymentMode = v; }
+  double price() const { return __price; }
+  void setPrice(double v) { __price = v; }
+  std::string priceLocale() const { return __priceLocale; }
+  void setPriceLocale(const char *v) { __priceLocale = v; }
+  inline ProductSubscriptionPeriod *subscriptionPeriod() const;
+  void setSubscriptionPeriod(ProductSubscriptionPeriod *v) { __subscriptionPeriod = v; }
+  double type() const { return __type; }
+  void setType(double v) { __type = v; }
+};
+
+class ProductSubscriptionPeriod : public js::reference {
+  [[js::name("numberOfUnits")]] double __numberOfUnits;
+  [[js::name("unit")]] std::string __unit;
+ public:
+  double numberOfUnits() const { return __numberOfUnits; }
+  void setNumberOfUnits(double v) { __numberOfUnits = v; }
+  std::string unit() const { return __unit; }
+  void setUnit(const char *v) { __unit = v; }
+};
+
+class PurchaseProductOpts : public js::reference {
+  [[js::name("quantity")]] double __quantity;
+  [[js::name("username")]] std::string __username;
+ public:
+  double quantity() const { return __quantity; }
+  void setQuantity(double v) { __quantity = v; }
+  std::string username() const { return __username; }
+  void setUsername(const char *v) { __username = v; }
+};
+
+class PushNotifications : public node::events::EventEmitter {
+ public:
+  js::promise<std::string> registerForAPNSNotifications();
+  void unregisterForAPNSNotifications();
+};
+
+class RelaunchOptions : public js::reference {
+  [[js::name("args")]] js::array<std::string> __args;
+  [[js::name("execPath")]] std::string __execPath;
+ public:
+  js::array<std::string> args() const { return __args; }
+  void setArgs(const js::array<std::string> &v) { __args = v; }
+  std::string execPath() const { return __execPath; }
+  void setExecPath(const char *v) { __execPath = v; }
+};
+
+class SafeStorage : public js::reference {
+ public:
+  std::string decryptString(const js::value &encrypted);
+  js::promise<DecryptStringAsyncReturnValue *> decryptStringAsync(const js::value &encrypted);
+  js::value encryptString(const char *plainText);
+  js::promise<js::value> encryptStringAsync(const char *plainText);
+  std::string getSelectedStorageBackend();
+  js::promise<bool> isAsyncEncryptionAvailable();
+  bool isEncryptionAvailable();
+  void setUsePlainTextEncryption(bool usePlainText);
+};
+
+class SaveDialogReturnValue : public js::reference {
+  [[js::name("canceled")]] bool __canceled;
+  [[js::name("filePath")]] std::string __filePath;
+  [[js::name("bookmark")]] std::string __bookmark;
+ public:
+  bool canceled() const { return __canceled; }
+  void setCanceled(bool v) { __canceled = v; }
+  std::string filePath() const { return __filePath; }
+  void setFilePath(const char *v) { __filePath = v; }
+  std::string bookmark() const { return __bookmark; }
+  void setBookmark(const char *v) { __bookmark = v; }
+};
+
+class SaveDialogSyncOptions : public js::reference {
+  [[js::name("title")]] std::string __title;
+  [[js::name("defaultPath")]] std::string __defaultPath;
+  [[js::name("buttonLabel")]] std::string __buttonLabel;
+  [[js::name("filters")]] js::array<FileFilter *> __filters;
+  [[js::name("message")]] std::string __message;
+  [[js::name("nameFieldLabel")]] std::string __nameFieldLabel;
+  [[js::name("showsTagField")]] bool __showsTagField;
+  [[js::name("properties")]] js::array<std::string> __properties;
+  [[js::name("securityScopedBookmarks")]] bool __securityScopedBookmarks;
+ public:
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string defaultPath() const { return __defaultPath; }
+  void setDefaultPath(const char *v) { __defaultPath = v; }
+  std::string buttonLabel() const { return __buttonLabel; }
+  void setButtonLabel(const char *v) { __buttonLabel = v; }
+  inline js::array<FileFilter *> filters() const;
+  void setFilters(const js::array<FileFilter *> &v) { __filters = v; }
+  std::string message() const { return __message; }
+  void setMessage(const char *v) { __message = v; }
+  std::string nameFieldLabel() const { return __nameFieldLabel; }
+  void setNameFieldLabel(const char *v) { __nameFieldLabel = v; }
+  bool showsTagField() const { return __showsTagField; }
+  void setShowsTagField(bool v) { __showsTagField = v; }
+  js::array<std::string> properties() const { return __properties; }
+  void setProperties(const js::array<std::string> &v) { __properties = v; }
+  bool securityScopedBookmarks() const { return __securityScopedBookmarks; }
+  void setSecurityScopedBookmarks(bool v) { __securityScopedBookmarks = v; }
+};
+
+class Screen : public node::events::EventEmitter {
+ public:
+  Point *dipToScreenPoint(const js::value &point);
+  Rectangle *dipToScreenRect(const js::value &window, const js::value &rect);
+  js::array<Display *> getAllDisplays();
+  Point *getCursorScreenPoint();
+  Display *getDisplayMatching(const js::value &rect);
+  Display *getDisplayNearestPoint(const js::value &point);
+  Display *getPrimaryDisplay();
+  Point *screenToDipPoint(const js::value &point);
+  Rectangle *screenToDipRect(const js::value &window, const js::value &rect);
+};
+
+class Settings : public js::reference {
+  [[js::name("openAtLogin")]] bool __openAtLogin;
+  [[js::name("type")]] std::string __type;
+  [[js::name("serviceName")]] std::string __serviceName;
+  [[js::name("path")]] std::string __path;
+  [[js::name("args")]] js::array<std::string> __args;
+  [[js::name("enabled")]] bool __enabled;
+  [[js::name("name")]] std::string __name;
+ public:
+  bool openAtLogin() const { return __openAtLogin; }
+  void setOpenAtLogin(bool v) { __openAtLogin = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  std::string serviceName() const { return __serviceName; }
+  void setServiceName(const char *v) { __serviceName = v; }
+  std::string path() const { return __path; }
+  void setPath(const char *v) { __path = v; }
+  js::array<std::string> args() const { return __args; }
+  void setArgs(const js::array<std::string> &v) { __args = v; }
+  bool enabled() const { return __enabled; }
+  void setEnabled(bool v) { __enabled = v; }
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+};
+
+class ShareMenu : public js::reference {
+ public:
+  explicit ShareMenu(const js::value &sharingItem);
+  void closePopup(BrowserWindow *browserWindow);
+  void closePopup();
+  void popup(const js::value &options);
+  void popup();
+};
+
+class SourcesOptions : public js::reference {
+  [[js::name("types")]] js::array<std::string> __types;
+  [[js::name("thumbnailSize")]] Size *__thumbnailSize;
+  [[js::name("fetchWindowIcons")]] bool __fetchWindowIcons;
+ public:
+  js::array<std::string> types() const { return __types; }
+  void setTypes(const js::array<std::string> &v) { __types = v; }
+  inline Size *thumbnailSize() const;
+  void setThumbnailSize(Size *v) { __thumbnailSize = v; }
+  bool fetchWindowIcons() const { return __fetchWindowIcons; }
+  void setFetchWindowIcons(bool v) { __fetchWindowIcons = v; }
+};
+
+class StartAppShimServerOptions : public js::reference {
+  [[js::name("name")]] std::string __name;
+ public:
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+};
+
+class Task : public js::reference {
+  [[js::name("arguments")]] std::string __arguments;
+  [[js::name("description")]] std::string __description;
+  [[js::name("iconIndex")]] double __iconIndex;
+  [[js::name("iconPath")]] std::string __iconPath;
+  [[js::name("program")]] std::string __program;
+  [[js::name("title")]] std::string __title;
+  [[js::name("workingDirectory")]] std::string __workingDirectory;
+ public:
+  std::string arguments() const { return __arguments; }
+  void setArguments(const char *v) { __arguments = v; }
+  std::string description() const { return __description; }
+  void setDescription(const char *v) { __description = v; }
+  int iconIndex() const { return (int)__iconIndex; }
+  void setIconIndex(int v) { __iconIndex = v; }
+  std::string iconPath() const { return __iconPath; }
+  void setIconPath(const char *v) { __iconPath = v; }
+  std::string program() const { return __program; }
+  void setProgram(const char *v) { __program = v; }
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  std::string workingDirectory() const { return __workingDirectory; }
+  void setWorkingDirectory(const char *v) { __workingDirectory = v; }
+};
+
+class TitleOptions : public js::reference {
+  [[js::name("fontType")]] std::string __fontType;
+ public:
+  std::string fontType() const { return __fontType; }
+  void setFontType(const char *v) { __fontType = v; }
+};
+
+class TouchId : public js::reference {
+  [[js::name("keychainAccessGroup")]] std::string __keychainAccessGroup;
+  [[js::name("promptReason")]] std::string __promptReason;
+ public:
+  std::string keychainAccessGroup() const { return __keychainAccessGroup; }
+  void setKeychainAccessGroup(const char *v) { __keychainAccessGroup = v; }
+  std::string promptReason() const { return __promptReason; }
+  void setPromptReason(const char *v) { __promptReason = v; }
+};
+
+class TraceBufferUsageReturnValue : public js::reference {
+  [[js::name("value")]] double __value;
+  [[js::name("percentage")]] double __percentage;
+ public:
+  double value() const { return __value; }
+  void setValue(double v) { __value = v; }
+  double percentage() const { return __percentage; }
+  void setPercentage(double v) { __percentage = v; }
+};
+
+class TraceCategoriesAndOptions : public js::reference {
+  [[js::name("categoryFilter")]] std::string __categoryFilter;
+  [[js::name("nativeHeapProfiling")]] NativeHeapProfilerOptions *__nativeHeapProfiling;
+  [[js::name("traceOptions")]] std::string __traceOptions;
+ public:
+  std::string categoryFilter() const { return __categoryFilter; }
+  void setCategoryFilter(const char *v) { __categoryFilter = v; }
+  inline NativeHeapProfilerOptions *nativeHeapProfiling() const;
+  void setNativeHeapProfiling(NativeHeapProfilerOptions *v) { __nativeHeapProfiling = v; }
+  std::string traceOptions() const { return __traceOptions; }
+  void setTraceOptions(const char *v) { __traceOptions = v; }
+};
+
+class TraceConfig : public js::reference {
+  [[js::name("enable_argument_filter")]] bool __enable_argument_filter;
+  [[js::name("excluded_categories")]] js::array<std::string> __excluded_categories;
+  [[js::name("histogram_names")]] js::array<std::string> __histogram_names;
+  [[js::name("included_categories")]] js::array<std::string> __included_categories;
+  [[js::name("included_process_ids")]] js::array<double> __included_process_ids;
+  [[js::name("memory_dump_config")]] js::value __memory_dump_config;
+  [[js::name("nativeHeapProfiling")]] NativeHeapProfilerOptions *__nativeHeapProfiling;
+  [[js::name("recording_mode")]] std::string __recording_mode;
+  [[js::name("trace_buffer_size_in_events")]] double __trace_buffer_size_in_events;
+  [[js::name("trace_buffer_size_in_kb")]] double __trace_buffer_size_in_kb;
+ public:
+  bool enable_argument_filter() const { return __enable_argument_filter; }
+  void setEnable_argument_filter(bool v) { __enable_argument_filter = v; }
+  js::array<std::string> excluded_categories() const { return __excluded_categories; }
+  void setExcluded_categories(const js::array<std::string> &v) { __excluded_categories = v; }
+  js::array<std::string> histogram_names() const { return __histogram_names; }
+  void setHistogram_names(const js::array<std::string> &v) { __histogram_names = v; }
+  js::array<std::string> included_categories() const { return __included_categories; }
+  void setIncluded_categories(const js::array<std::string> &v) { __included_categories = v; }
+  js::array<double> included_process_ids() const { return __included_process_ids; }
+  void setIncluded_process_ids(const js::array<double> &v) { __included_process_ids = v; }
+  js::value memory_dump_config() const { return __memory_dump_config; }
+  void setMemory_dump_config(const js::value &v) { __memory_dump_config = v; }
+  inline NativeHeapProfilerOptions *nativeHeapProfiling() const;
+  void setNativeHeapProfiling(NativeHeapProfilerOptions *v) { __nativeHeapProfiling = v; }
+  std::string recording_mode() const { return __recording_mode; }
+  void setRecording_mode(const char *v) { __recording_mode = v; }
+  double trace_buffer_size_in_events() const { return __trace_buffer_size_in_events; }
+  void setTrace_buffer_size_in_events(double v) { __trace_buffer_size_in_events = v; }
+  double trace_buffer_size_in_kb() const { return __trace_buffer_size_in_kb; }
+  void setTrace_buffer_size_in_kb(double v) { __trace_buffer_size_in_kb = v; }
+};
+
+class Transaction : public js::reference {
+  [[js::name("errorCode")]] double __errorCode;
+  [[js::name("errorMessage")]] std::string __errorMessage;
+  [[js::name("originalTransactionIdentifier")]] std::string __originalTransactionIdentifier;
+  [[js::name("payment")]] Payment *__payment;
+  [[js::name("transactionDate")]] std::string __transactionDate;
+  [[js::name("transactionIdentifier")]] std::string __transactionIdentifier;
+  [[js::name("transactionState")]] std::string __transactionState;
+ public:
+  int errorCode() const { return (int)__errorCode; }
+  void setErrorCode(int v) { __errorCode = v; }
+  std::string errorMessage() const { return __errorMessage; }
+  void setErrorMessage(const char *v) { __errorMessage = v; }
+  std::string originalTransactionIdentifier() const { return __originalTransactionIdentifier; }
+  void setOriginalTransactionIdentifier(const char *v) { __originalTransactionIdentifier = v; }
+  inline Payment *payment() const;
+  void setPayment(Payment *v) { __payment = v; }
+  std::string transactionDate() const { return __transactionDate; }
+  void setTransactionDate(const char *v) { __transactionDate = v; }
+  std::string transactionIdentifier() const { return __transactionIdentifier; }
+  void setTransactionIdentifier(const char *v) { __transactionIdentifier = v; }
+  std::string transactionState() const { return __transactionState; }
+  void setTransactionState(const char *v) { __transactionState = v; }
+};
+
+class Tray : public node::events::EventEmitter {
+ public:
+  Tray(const js::value &image, const char *guid);
+  explicit Tray(const js::value &image);
+  void closeContextMenu();
+  void destroy();
+  void displayBalloon(const js::value &options);
+  void focus();
+  Rectangle *getBounds();
+  js::value getGUID();
+  bool getIgnoreDoubleClickEvents();
+  std::string getTitle();
+  bool isDestroyed();
+  void popUpContextMenu(Menu *menu, const js::value &position);
+  void popUpContextMenu(Menu *menu);
+  void popUpContextMenu();
+  void removeBalloon();
+  void setContextMenu(const js::value &menu);
+  void setIgnoreDoubleClickEvents(bool ignore);
+  void setImage(const js::value &image);
+  void setPressedImage(const js::value &image);
+  void setTitle(const char *title, const js::value &options);
+  void setTitle(const char *title);
+  void setToolTip(const char *toolTip);
+};
+
+class WebContentsView : public View {
+  [[js::name("webContents")]] WebContents *__webContents;
+ public:
+  explicit WebContentsView(const js::value &options);
+  WebContentsView();
+  inline WebContents *webContents() const;
+};
+
+class WebContentsViewConstructorOptions : public js::reference {
+  [[js::name("webPreferences")]] WebPreferences *__webPreferences;
+  [[js::name("webContents")]] WebContents *__webContents;
+ public:
+  inline WebPreferences *webPreferences() const;
+  void setWebPreferences(WebPreferences *v) { __webPreferences = v; }
+  inline WebContents *webContents() const;
+  void setWebContents(WebContents *v) { __webContents = v; }
+};
+
+class WebSocket : public js::reference {
+  [[js::name("binaryType")]] std::string __binaryType;
+  [[js::name("bufferedAmount")]] double __bufferedAmount;
+  [[js::name("extensions")]] std::string __extensions;
+  [[js::name("onclose")]] js::value __onclose;
+  [[js::name("onerror")]] js::value __onerror;
+  [[js::name("onmessage")]] js::value __onmessage;
+  [[js::name("onopen")]] js::value __onopen;
+  [[js::name("protocol")]] std::string __protocol;
+  [[js::name("readyState")]] double __readyState;
+  [[js::name("url")]] std::string __url;
+  [[js::name("CLOSED")]] static double __CLOSED;
+  [[js::name("CLOSING")]] static double __CLOSING;
+  [[js::name("CONNECTING")]] static double __CONNECTING;
+  [[js::name("OPEN")]] static double __OPEN;
+ public:
+  WebSocket(const char *url, const js::value &protocols);
+  explicit WebSocket(const char *url);
+  void close(double code, const char *reason);
+  void close(double code);
+  void close();
+  void send(const js::value &data);
+  std::string binaryType() const { return __binaryType; }
+  void setBinaryType(const char *v) { __binaryType = v; }
+  double bufferedAmount() const { return __bufferedAmount; }
+  std::string extensions() const { return __extensions; }
+  js::value onclose() const { return __onclose; }
+  void setOnclose(const js::value &v) { __onclose = v; }
+  js::value onerror() const { return __onerror; }
+  void setOnerror(const js::value &v) { __onerror = v; }
+  js::value onmessage() const { return __onmessage; }
+  void setOnmessage(const js::value &v) { __onmessage = v; }
+  js::value onopen() const { return __onopen; }
+  void setOnopen(const js::value &v) { __onopen = v; }
+  std::string protocol() const { return __protocol; }
+  double readyState() const { return __readyState; }
+  std::string url() const { return __url; }
+  static double CLOSED() { return __CLOSED; }
+  static double CLOSING() { return __CLOSING; }
+  static double CONNECTING() { return __CONNECTING; }
+  static double OPEN() { return __OPEN; }
+};
+
+class WebSocketOptions : public js::reference {
+  [[js::name("headers")]] js::value __headers;
+  [[js::name("origin")]] std::string __origin;
+  [[js::name("partition")]] std::string __partition;
+  [[js::name("protocols")]] js::value __protocols;
+  [[js::name("session")]] Session *__session;
+  [[js::name("useSessionCookies")]] bool __useSessionCookies;
+ public:
+  js::value headers() const { return __headers; }
+  void setHeaders(const js::value &v) { __headers = v; }
+  std::string origin() const { return __origin; }
+  void setOrigin(const char *v) { __origin = v; }
+  std::string partition() const { return __partition; }
+  void setPartition(const char *v) { __partition = v; }
+  js::value protocols() const { return __protocols; }
+  void setProtocols(const js::value &v) { __protocols = v; }
+  inline Session *session() const;
+  void setSession(Session *v) { __session = v; }
+  bool useSessionCookies() const { return __useSessionCookies; }
+  void setUseSessionCookies(bool v) { __useSessionCookies = v; }
 };
 
 [[js::name("app")]] extern App *__app;
-[[js::name("ipcMain")]] extern IpcMain *__ipcMain;
-[[js::name("dialog")]] extern Dialog *__dialog;
-[[js::name("shell")]] extern Shell *__shell;
+[[js::name("autoUpdater")]] extern AutoUpdater *__autoUpdater;
 [[js::name("clipboard")]] extern Clipboard *__clipboard;
+[[js::name("contentTracing")]] extern ContentTracing *__contentTracing;
+[[js::name("desktopCapturer")]] extern DesktopCapturer *__desktopCapturer;
+[[js::name("dialog")]] extern Dialog *__dialog;
+[[js::name("globalShortcut")]] extern GlobalShortcut *__globalShortcut;
+[[js::name("inAppPurchase")]] extern InAppPurchase *__inAppPurchase;
+[[js::name("ipcMain")]] extern IpcMain *__ipcMain;
+[[js::name("nativeTheme")]] extern NativeTheme *__nativeTheme;
+[[js::name("net")]] extern Net *__net;
+[[js::name("netLog")]] extern NetLog *__netLog;
+[[js::name("powerMonitor")]] extern PowerMonitor *__powerMonitor;
+[[js::name("powerSaveBlocker")]] extern PowerSaveBlocker *__powerSaveBlocker;
+[[js::name("protocol")]] extern Protocol *__protocol;
+[[js::name("pushNotifications")]] extern PushNotifications *__pushNotifications;
+[[js::name("safeStorage")]] extern SafeStorage *__safeStorage;
+[[js::name("screen")]] extern Screen *__screen;
+[[js::name("systemPreferences")]] extern SystemPreferences *__systemPreferences;
 
 }  // namespace electron
 }  // extern "JS"
 
 namespace electron {
 
-// The singletons of the module.
+// The modules.
 inline App *app() { return __app; }
-inline IpcMain *ipcMain() { return __ipcMain; }
-inline Dialog *dialog() { return __dialog; }
-inline Shell *shell() { return __shell; }
+inline AutoUpdater *autoUpdater() { return __autoUpdater; }
 inline Clipboard *clipboard() { return __clipboard; }
+inline ContentTracing *contentTracing() { return __contentTracing; }
+inline DesktopCapturer *desktopCapturer() { return __desktopCapturer; }
+inline Dialog *dialog() { return __dialog; }
+inline GlobalShortcut *globalShortcut() { return __globalShortcut; }
+inline InAppPurchase *inAppPurchase() { return __inAppPurchase; }
+inline IpcMain *ipcMain() { return __ipcMain; }
+inline NativeTheme *nativeTheme() { return __nativeTheme; }
+inline Net *net() { return __net; }
+inline NetLog *netLog() { return __netLog; }
+inline PowerMonitor *powerMonitor() { return __powerMonitor; }
+inline PowerSaveBlocker *powerSaveBlocker() { return __powerSaveBlocker; }
+inline Protocol *protocol() { return __protocol; }
+inline PushNotifications *pushNotifications() { return __pushNotifications; }
+inline SafeStorage *safeStorage() { return __safeStorage; }
+inline Screen *screen() { return __screen; }
+inline SystemPreferences *systemPreferences() { return __systemPreferences; }
+
+inline CommandLine *App::commandLine() const { return __commandLine; }
+inline NativeImage *ApplicationInfoForProtocolReturnValue::icon() const { return __icon; }
+inline Certificate *CertificateTrustDialogOptions::certificate() const { return __certificate; }
+inline Clipboard *Clipboard::selection() const { return __selection; }
+inline TouchId *ConfigureWebAuthnOptions::touchID() const { return __touchID; }
+inline NativeImage *DesktopCapturerSource::appIcon() const { return __appIcon; }
+inline NativeImage *DesktopCapturerSource::thumbnail() const { return __thumbnail; }
+inline Rectangle *Display::bounds() const { return __bounds; }
+inline Size *Display::maximumCursorSize() const { return __maximumCursorSize; }
+inline Point *Display::nativeOrigin() const { return __nativeOrigin; }
+inline Size *Display::size() const { return __size; }
+inline Rectangle *Display::workArea() const { return __workArea; }
+inline Size *Display::workAreaSize() const { return __workAreaSize; }
+inline js::array<JumpListItem *> JumpListCategory::items() const { return __items; }
+inline js::array<JumpListItem *> JumpListSettings::removedItems() const { return __removedItems; }
+inline js::array<LaunchItems *> LoginItemSettings::launchItems() const { return __launchItems; }
+inline MessagePortMain *MessageChannelMain::port1() const { return __port1; }
+inline MessagePortMain *MessageChannelMain::port2() const { return __port2; }
+inline js::array<NotificationAction *> Notification::actions() const { return __actions; }
+inline js::array<NotificationAction *> NotificationConstructorOptions::actions() const { return __actions; }
+inline js::array<FileFilter *> OpenDialogOptions::filters() const { return __filters; }
+inline js::array<FileFilter *> OpenDialogSyncOptions::filters() const { return __filters; }
+inline PaymentDiscount *Payment::paymentDiscount() const { return __paymentDiscount; }
+inline CPUUsage *ProcessMetric::cpu() const { return __cpu; }
+inline MemoryInfo *ProcessMetric::memory() const { return __memory; }
+inline js::array<ProductDiscount *> Product::discounts() const { return __discounts; }
+inline ProductDiscount *Product::introductoryPrice() const { return __introductoryPrice; }
+inline ProductSubscriptionPeriod *Product::subscriptionPeriod() const { return __subscriptionPeriod; }
+inline ProductSubscriptionPeriod *ProductDiscount::subscriptionPeriod() const { return __subscriptionPeriod; }
+inline js::array<FileFilter *> SaveDialogSyncOptions::filters() const { return __filters; }
+inline Size *SourcesOptions::thumbnailSize() const { return __thumbnailSize; }
+inline NativeHeapProfilerOptions *TraceCategoriesAndOptions::nativeHeapProfiling() const { return __nativeHeapProfiling; }
+inline NativeHeapProfilerOptions *TraceConfig::nativeHeapProfiling() const { return __nativeHeapProfiling; }
+inline Payment *Transaction::payment() const { return __payment; }
+inline WebContents *WebContentsView::webContents() const { return __webContents; }
+inline WebPreferences *WebContentsViewConstructorOptions::webPreferences() const { return __webPreferences; }
+inline WebContents *WebContentsViewConstructorOptions::webContents() const { return __webContents; }
+inline Session *WebSocketOptions::session() const { return __session; }
 
 }  // namespace electron

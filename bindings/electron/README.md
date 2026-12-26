@@ -1,10 +1,21 @@
 # electron — Electron APIs
 
-`<electron/main>` (main process: `electron::app()`, `BrowserWindow`, `ipcMain()`, `dialog()`, `shell()`, `clipboard()`)
-and `<electron/renderer>` (renderer process: `ipcRenderer()`), loaded with `require('electron')` at run time (D-031).
+Every module of Electron 45 (D-150), namespace `electron::`, loaded with `require('electron')` at run time.
 
-The classes are the ones of Electron, used through pointers (`win->loadFile(path)`), with the dynamic access of
-`js::reference`; `static_cast<electron::BrowserWindow *>(value)` takes a `js::value` as one of them.
+| Header | Content | Platform |
+| ------ | ------- | -------- |
+| `<electron/main>` | main process: `app()`, `BrowserWindow`, `Menu`, `Tray`, `ipcMain()`, `dialog()`, `screen()`, `session`, ... | `node` or `mixed` |
+| `<electron/renderer>` | renderer or preload script: `ipcRenderer()`, `contextBridge()`, `webFrame()`, `webUtils()` | `mixed` |
+| `<electron/utility>` | utility process: `parentPort()`, `net()` | `node` or `mixed` |
 
-Needs `--platform node` or `mixed` for the main process and `mixed` for the renderer. Uses `js::promise` of `<js>`.
-Meant to move to its own repository: it depends only on `<js>`. See `bindings/README.md`.
+The modules of every process (`shell()`, `crashReporter()`, `NativeImage`, ...) and the types more than one process
+uses are included by all three.
+
+- The classes are used through pointers. Properties are read with `x->name()` and written with `x->setName(v)`.
+- Events use the methods of `node::events::EventEmitter` (`win->on("closed", []() {...})`); listeners take up to three
+  `js::value` parameters, to cast to the class of the payload. `ipcMain()` and `ipcRenderer()` have typed listeners.
+- Options are JavaScript objects (`js::object`); results with a fixed shape (`Rectangle`, `Display`) are classes.
+- The items of a touch bar are created with `electron::TouchBar::createButton(options)` and the like.
+
+A bundle that uses these headers needs Electron 45 or later. They depend on `<js>` and `<node/events>`. See
+`bindings/README.md`.

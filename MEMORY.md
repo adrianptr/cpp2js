@@ -3063,3 +3063,17 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Fields**: a `[[js::name]]` field with accessors is private (declared before `public:`), so only the accessors are
   the interface.
 
+### D-150 — Electron bindings cover Electron 45
+
+- **Status**: Accepted (owner, 2026-12-26). Implements D-135; supersedes the Electron version of D-144 (40).
+- **Scope**: every module of the main, renderer, utility and common processes. Bundles need Electron 45. **Discarded**:
+  keeping 40, whose missing APIs would fail while running.
+- **Source** (agent): first written by a throwaway script from Electron's `electron.d.ts` (45.4.1), then maintained by
+  hand.
+- **Shape** (agent): classes extend `node::events::EventEmitter`; options are `js::value`, results with a fixed shape
+  are classes; rest parameters are variadic templates; `ipcMain` and `ipcRenderer` keep typed listeners; touch bar
+  items come from static `TouchBar::createX`, since the module does not export their constructors. Numbers are `int`
+  only for ids, sizes, coordinates and counts.
+- **Changed names**: `IpcEvent` is now `IpcMainEvent`, `IpcMainInvokeEvent`, `IpcRendererEvent`; `shell()` replaces
+  `rendererShell()`; `clipboard` belongs to the main process only, as Electron 45 declares.
+

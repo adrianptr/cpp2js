@@ -1,5 +1,4 @@
-// <electron/renderer> — the renderer process of Electron: ipcRenderer, shell, clipboard.
-// Needs --platform mixed (a page with access to `require`: nodeIntegration, or a preload script). Namespace electron::.
+// <electron/renderer> — The renderer process of Electron. Namespace electron:: (D-150).
 #pragma once
 #if !defined(__CPP2JS_PLATFORM_MIXED__)
 #error "<electron/renderer> needs --platform mixed"
@@ -7,39 +6,180 @@
 #include <electron/__common>
 
 extern "JS" {
-namespace [[js::requires("electron", 40), js::module("electron")]] electron {
+namespace [[js::requires("electron", 45), js::module("electron")]] electron {
 
-class IpcRenderer : public js::reference {
+class ContextBridge : public js::reference {
  public:
-  void send(const char *channel, const js::value &data);
-  // Sends a request to `ipcMain.handle` and returns the answer.
-  js::promise<js::value> invoke(const char *channel, const js::value &data);
-  void on(const char *channel, const js::function<void(IpcEvent *, js::value)> &f);
+  js::value executeInMainWorld(const js::value &executionScript);
+  void exposeInIsolatedWorld(double worldId, const char *apiKey, const js::value &api);
+  void exposeInMainWorld(const char *apiKey, const js::value &api);
+};
+
+class ExecutionScript : public js::reference {
+  [[js::name("func")]] js::value __func;
+  [[js::name("args")]] js::array<js::value> __args;
+ public:
+  js::value func() const { return __func; }
+  void setFunc(const js::value &v) { __func = v; }
+  js::array<js::value> args() const { return __args; }
+  void setArgs(const js::array<js::value> &v) { __args = v; }
+};
+
+class Info : public js::reference {
+  [[js::name("securityOrigin")]] std::string __securityOrigin;
+  [[js::name("csp")]] std::string __csp;
+  [[js::name("name")]] std::string __name;
+ public:
+  std::string securityOrigin() const { return __securityOrigin; }
+  void setSecurityOrigin(const char *v) { __securityOrigin = v; }
+  std::string csp() const { return __csp; }
+  void setCsp(const char *v) { __csp = v; }
+  std::string name() const { return __name; }
+  void setName(const char *v) { __name = v; }
+};
+
+class IpcRenderer : public node::events::EventEmitter {
+ public:
+  template<class... A> js::promise<js::value> invoke(const char *channel, const A &... args);
+  void postMessage(const char *channel, const js::value &message, const js::value &transfer);
+  void postMessage(const char *channel, const js::value &message);
+  template<class... A> void send(const char *channel, const A &... args);
+  template<class... A> js::value sendSync(const char *channel, const A &... args);
+  template<class... A> void sendToHost(const char *channel, const A &... args);
+  void on(const char *channel, const js::function<void(IpcRendererEvent *, js::value)> &listener);
+  void once(const char *channel, const js::function<void(IpcRendererEvent *, js::value)> &listener);
+  void removeListener(const char *channel, const js::function<void(IpcRendererEvent *, js::value)> &listener);
+  void removeAllListeners();
   void removeAllListeners(const char *channel);
 };
 
-class RendererShell : public js::reference {
+class IpcRendererEvent : public js::reference {
+  [[js::name("ports")]] js::array<js::value> __ports;
+  [[js::name("sender")]] IpcRenderer *__sender;
  public:
-  js::promise<js::value> openExternal(const char *url);
+  js::array<js::value> ports() const { return __ports; }
+  void setPorts(const js::array<js::value> &v) { __ports = v; }
+  inline IpcRenderer *sender() const;
+  void setSender(IpcRenderer *v) { __sender = v; }
 };
 
-class RendererClipboard : public js::reference {
+class MemoryUsageDetails : public js::reference {
+  [[js::name("count")]] double __count;
+  [[js::name("liveSize")]] double __liveSize;
+  [[js::name("size")]] double __size;
  public:
-  std::string readText() const;
-  void writeText(const char *text);
+  int count() const { return (int)__count; }
+  void setCount(int v) { __count = v; }
+  double liveSize() const { return __liveSize; }
+  void setLiveSize(double v) { __liveSize = v; }
+  double size() const { return __size; }
+  void setSize(double v) { __size = v; }
 };
 
+class Provider : public js::reference {
+  [[js::name("spellCheck")]] js::value __spellCheck;
+ public:
+  js::value spellCheck() const { return __spellCheck; }
+  void setSpellCheck(const js::value &v) { __spellCheck = v; }
+};
+
+class ResourceUsage : public js::reference {
+  [[js::name("images")]] MemoryUsageDetails *__images;
+  [[js::name("scripts")]] MemoryUsageDetails *__scripts;
+  [[js::name("cssStyleSheets")]] MemoryUsageDetails *__cssStyleSheets;
+  [[js::name("xslStyleSheets")]] MemoryUsageDetails *__xslStyleSheets;
+  [[js::name("fonts")]] MemoryUsageDetails *__fonts;
+  [[js::name("other")]] MemoryUsageDetails *__other;
+ public:
+  inline MemoryUsageDetails *images() const;
+  void setImages(MemoryUsageDetails *v) { __images = v; }
+  inline MemoryUsageDetails *scripts() const;
+  void setScripts(MemoryUsageDetails *v) { __scripts = v; }
+  inline MemoryUsageDetails *cssStyleSheets() const;
+  void setCssStyleSheets(MemoryUsageDetails *v) { __cssStyleSheets = v; }
+  inline MemoryUsageDetails *xslStyleSheets() const;
+  void setXslStyleSheets(MemoryUsageDetails *v) { __xslStyleSheets = v; }
+  inline MemoryUsageDetails *fonts() const;
+  void setFonts(MemoryUsageDetails *v) { __fonts = v; }
+  inline MemoryUsageDetails *other() const;
+  void setOther(MemoryUsageDetails *v) { __other = v; }
+};
+
+class WebFrame : public node::events::EventEmitter {
+  [[js::name("firstChild")]] js::value __firstChild;
+  [[js::name("frameToken")]] std::string __frameToken;
+  [[js::name("nextSibling")]] js::value __nextSibling;
+  [[js::name("opener")]] js::value __opener;
+  [[js::name("parent")]] js::value __parent;
+  [[js::name("routingId")]] double __routingId;
+  [[js::name("top")]] js::value __top;
+ public:
+  void clearCache();
+  js::promise<js::value> executeJavaScript(const char *code, bool userGesture, const js::function<void(js::value, js::value)> &callback);
+  js::promise<js::value> executeJavaScript(const char *code, bool userGesture, const js::function<void(js::value)> &callback);
+  js::promise<js::value> executeJavaScript(const char *code, bool userGesture, const js::function<void()> &callback);
+  js::promise<js::value> executeJavaScript(const char *code, bool userGesture);
+  js::promise<js::value> executeJavaScript(const char *code);
+  js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts, bool userGesture, const js::function<void(js::value, js::value)> &callback);
+  js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts, bool userGesture, const js::function<void(js::value)> &callback);
+  js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts, bool userGesture, const js::function<void()> &callback);
+  js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts, bool userGesture);
+  js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts);
+  js::value findFrameByName(const char *name);
+  js::value findFrameByRoutingId(double routingId);
+  js::value findFrameByToken(const char *frameToken);
+  js::value getFrameForSelector(const char *selector);
+  js::array<double> getIsolatedWorlds();
+  ResourceUsage *getResourceUsage();
+  js::array<std::string> getWordSuggestions(const char *word);
+  double getZoomFactor();
+  double getZoomLevel();
+  std::string insertCSS(const char *css, const js::value &options);
+  std::string insertCSS(const char *css);
+  void insertText(const char *text);
+  bool isWordMisspelled(const char *word);
+  void removeInsertedCSS(const char *key);
+  void setIsolatedWorldInfo(double worldId, const js::value &info);
+  void setSpellCheckProvider(const char *language, const js::value &provider);
+  void setVisualZoomLevelLimits(double minimumLevel, double maximumLevel);
+  void setZoomFactor(double factor);
+  void setZoomLevel(double level);
+  js::value firstChild() const { return __firstChild; }
+  std::string frameToken() const { return __frameToken; }
+  js::value nextSibling() const { return __nextSibling; }
+  js::value opener() const { return __opener; }
+  js::value parent() const { return __parent; }
+  int routingId() const { return (int)__routingId; }
+  js::value top() const { return __top; }
+};
+
+class WebUtils : public js::reference {
+ public:
+  std::string getPathForFile(const js::value &file);
+};
+
+[[js::name("contextBridge")]] extern ContextBridge *__contextBridge;
 [[js::name("ipcRenderer")]] extern IpcRenderer *__ipcRenderer;
-[[js::name("shell")]] extern RendererShell *__rendererShell;
-[[js::name("clipboard")]] extern RendererClipboard *__rendererClipboard;
+[[js::name("webFrame")]] extern WebFrame *__webFrame;
+[[js::name("webUtils")]] extern WebUtils *__webUtils;
 
 }  // namespace electron
 }  // extern "JS"
 
 namespace electron {
 
+// The modules.
+inline ContextBridge *contextBridge() { return __contextBridge; }
 inline IpcRenderer *ipcRenderer() { return __ipcRenderer; }
-inline RendererShell *rendererShell() { return __rendererShell; }
-inline RendererClipboard *rendererClipboard() { return __rendererClipboard; }
+inline WebFrame *webFrame() { return __webFrame; }
+inline WebUtils *webUtils() { return __webUtils; }
+
+inline IpcRenderer *IpcRendererEvent::sender() const { return __sender; }
+inline MemoryUsageDetails *ResourceUsage::images() const { return __images; }
+inline MemoryUsageDetails *ResourceUsage::scripts() const { return __scripts; }
+inline MemoryUsageDetails *ResourceUsage::cssStyleSheets() const { return __cssStyleSheets; }
+inline MemoryUsageDetails *ResourceUsage::xslStyleSheets() const { return __xslStyleSheets; }
+inline MemoryUsageDetails *ResourceUsage::fonts() const { return __fonts; }
+inline MemoryUsageDetails *ResourceUsage::other() const { return __other; }
 
 }  // namespace electron

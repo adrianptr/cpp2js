@@ -1,0 +1,177 @@
+// <electron/utility> — A utility process of Electron. Namespace electron:: (D-150).
+#pragma once
+#if !defined(__CPP2JS_PLATFORM_NODE__) && !defined(__CPP2JS_PLATFORM_MIXED__)
+#error "<electron/utility> needs --platform node or mixed"
+#endif
+#include <electron/__common>
+
+extern "JS" {
+namespace [[js::requires("electron", 45), js::module("electron")]] electron {
+
+class InitialState : public js::reference {
+  [[js::name("contextUsage")]] double __contextUsage;
+  [[js::name("contextWindow")]] double __contextWindow;
+ public:
+  double contextUsage() const { return __contextUsage; }
+  void setContextUsage(double v) { __contextUsage = v; }
+  double contextWindow() const { return __contextWindow; }
+  void setContextWindow(double v) { __contextWindow = v; }
+};
+
+class LanguageModelAppendOptions : public js::reference {
+  [[js::name("signal")]] js::value __signal;
+ public:
+  js::value signal() const { return __signal; }
+  void setSignal(const js::value &v) { __signal = v; }
+};
+
+class LanguageModelCloneOptions : public js::reference {
+  [[js::name("signal")]] js::value __signal;
+ public:
+  js::value signal() const { return __signal; }
+  void setSignal(const js::value &v) { __signal = v; }
+};
+
+class LanguageModelCreateCoreOptions : public js::reference {
+  [[js::name("expectedInputs")]] js::array<LanguageModelExpected *> __expectedInputs;
+  [[js::name("expectedOutputs")]] js::array<LanguageModelExpected *> __expectedOutputs;
+ public:
+  inline js::array<LanguageModelExpected *> expectedInputs() const;
+  void setExpectedInputs(const js::array<LanguageModelExpected *> &v) { __expectedInputs = v; }
+  inline js::array<LanguageModelExpected *> expectedOutputs() const;
+  void setExpectedOutputs(const js::array<LanguageModelExpected *> &v) { __expectedOutputs = v; }
+};
+
+class LanguageModelCreateOptions : public js::reference {
+  [[js::name("expectedInputs")]] js::array<LanguageModelExpected *> __expectedInputs;
+  [[js::name("expectedOutputs")]] js::array<LanguageModelExpected *> __expectedOutputs;
+  [[js::name("initialPrompts")]] js::array<LanguageModelMessage *> __initialPrompts;
+  [[js::name("signal")]] js::value __signal;
+ public:
+  inline js::array<LanguageModelExpected *> expectedInputs() const;
+  void setExpectedInputs(const js::array<LanguageModelExpected *> &v) { __expectedInputs = v; }
+  inline js::array<LanguageModelExpected *> expectedOutputs() const;
+  void setExpectedOutputs(const js::array<LanguageModelExpected *> &v) { __expectedOutputs = v; }
+  inline js::array<LanguageModelMessage *> initialPrompts() const;
+  void setInitialPrompts(const js::array<LanguageModelMessage *> &v) { __initialPrompts = v; }
+  js::value signal() const { return __signal; }
+  void setSignal(const js::value &v) { __signal = v; }
+};
+
+class LanguageModelExpected : public js::reference {
+  [[js::name("languages")]] js::array<std::string> __languages;
+  [[js::name("type")]] std::string __type;
+ public:
+  js::array<std::string> languages() const { return __languages; }
+  void setLanguages(const js::array<std::string> &v) { __languages = v; }
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+};
+
+class LanguageModelMessage : public js::reference {
+  [[js::name("content")]] js::array<LanguageModelMessageContent *> __content;
+  [[js::name("prefix")]] bool __prefix;
+  [[js::name("role")]] std::string __role;
+ public:
+  inline js::array<LanguageModelMessageContent *> content() const;
+  void setContent(const js::array<LanguageModelMessageContent *> &v) { __content = v; }
+  bool prefix() const { return __prefix; }
+  void setPrefix(bool v) { __prefix = v; }
+  std::string role() const { return __role; }
+  void setRole(const char *v) { __role = v; }
+};
+
+class LanguageModelMessageContent : public js::reference {
+  [[js::name("type")]] std::string __type;
+  [[js::name("value")]] js::value __value;
+ public:
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  js::value value() const { return __value; }
+  void setValue(const js::value &v) { __value = v; }
+};
+
+class LanguageModelPromptOptions : public js::reference {
+  [[js::name("responseConstraint")]] js::value __responseConstraint;
+  [[js::name("signal")]] js::value __signal;
+ public:
+  js::value responseConstraint() const { return __responseConstraint; }
+  void setResponseConstraint(const js::value &v) { __responseConstraint = v; }
+  js::value signal() const { return __signal; }
+  void setSignal(const js::value &v) { __signal = v; }
+};
+
+class LanguageModelUtility : public js::reference {
+  [[js::name("contextUsage")]] double __contextUsage;
+  [[js::name("contextWindow")]] double __contextWindow;
+ public:
+  explicit LanguageModelUtility(const js::value &initialState);
+  static js::promise<std::string> availability(const js::value &options);
+  static js::promise<std::string> availability();
+  static js::promise<LanguageModelUtility *> create(const js::value &options);
+  js::promise<js::value> append(const js::value &input, const js::value &options);
+  js::promise<LanguageModelUtility *> clone(const js::value &options);
+  void destroy();
+  js::promise<double> measureContextUsage(const js::value &input, const js::value &options);
+  js::value prompt(const js::value &input, const js::value &options);
+  double contextUsage() const { return __contextUsage; }
+  void setContextUsage(double v) { __contextUsage = v; }
+  double contextWindow() const { return __contextWindow; }
+  void setContextWindow(double v) { __contextWindow = v; }
+};
+
+class LocalAIHandler : public js::reference {
+ public:
+  void setPromptAPIHandler(const js::function<js::value(js::value)> &promptAPIHandler);
+  void setPromptAPIHandler(const js::function<js::value()> &promptAPIHandler);
+};
+
+class ParentPort : public node::events::EventEmitter {
+ public:
+  void postMessage(const js::value &message);
+};
+
+class PromptAPIHandlerDetails : public js::reference {
+  [[js::name("webContentsId")]] double __webContentsId;
+  [[js::name("securityOrigin")]] std::string __securityOrigin;
+  [[js::name("frameToken")]] std::string __frameToken;
+  [[js::name("renderProcessId")]] double __renderProcessId;
+ public:
+  int webContentsId() const { return (int)__webContentsId; }
+  void setWebContentsId(int v) { __webContentsId = v; }
+  std::string securityOrigin() const { return __securityOrigin; }
+  void setSecurityOrigin(const char *v) { __securityOrigin = v; }
+  std::string frameToken() const { return __frameToken; }
+  void setFrameToken(const char *v) { __frameToken = v; }
+  int renderProcessId() const { return (int)__renderProcessId; }
+  void setRenderProcessId(int v) { __renderProcessId = v; }
+};
+
+class ResponseConstraint : public js::reference {
+ public:
+};
+
+[[js::name("localAIHandler")]] extern LocalAIHandler *__localAIHandler;
+[[js::name("net")]] extern Net *__net;
+[[js::name("parentPort")]] extern ParentPort *__parentPort;
+[[js::name("systemPreferences")]] extern SystemPreferences *__systemPreferences;
+
+}  // namespace electron
+}  // extern "JS"
+
+namespace electron {
+
+// The modules.
+inline LocalAIHandler *localAIHandler() { return __localAIHandler; }
+inline Net *net() { return __net; }
+inline ParentPort *parentPort() { return __parentPort; }
+inline SystemPreferences *systemPreferences() { return __systemPreferences; }
+
+inline js::array<LanguageModelExpected *> LanguageModelCreateCoreOptions::expectedInputs() const { return __expectedInputs; }
+inline js::array<LanguageModelExpected *> LanguageModelCreateCoreOptions::expectedOutputs() const { return __expectedOutputs; }
+inline js::array<LanguageModelExpected *> LanguageModelCreateOptions::expectedInputs() const { return __expectedInputs; }
+inline js::array<LanguageModelExpected *> LanguageModelCreateOptions::expectedOutputs() const { return __expectedOutputs; }
+inline js::array<LanguageModelMessage *> LanguageModelCreateOptions::initialPrompts() const { return __initialPrompts; }
+inline js::array<LanguageModelMessageContent *> LanguageModelMessage::content() const { return __content; }
+
+}  // namespace electron
