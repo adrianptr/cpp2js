@@ -3077,3 +3077,10 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Changed names**: `IpcEvent` is now `IpcMainEvent`, `IpcMainInvokeEvent`, `IpcRendererEvent`; `shell()` replaces
   `rendererShell()`; `clipboard` belongs to the main process only, as Electron 45 declares.
 
+### D-151 — `username`, `homedir`, `hostname`, `pathname` keep the names of JavaScript
+
+- **Status**: Accepted (owner, 2026-12-26, poll). Refines D-139 and D-149, whose `pathName` and `homeDir` examples it
+  supersedes.
+- **Rule**: they are system names like `dirname`: getters `username()`, `homedir()`, `hostname()`, `pathname()` and
+  setters `setUsername()`, ... in every binding. **Discarded**: camelCase everywhere.
+

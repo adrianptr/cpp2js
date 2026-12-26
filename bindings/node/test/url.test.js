@@ -14,16 +14,16 @@ var PROGRAM = '#include <node/querystring>\n#include <node/url>\n#include <node/
   '  js::object q = qs::parse("a=1&b=x%20y&a=2");\n' +
   '  add(qs::stringify(q)); add(qs::escape("a b&")); add(qs::encode(q, ";", ":"));\n' +
   '  url::URL *u = new url::URL("/p/q?x=1#top", "http://user@host:81");\n' +
-  '  add(u->href()); add(u->pathName() + " " + u->port() + " " + u->origin() + " " + u->searchParams()->get("x"));\n' +
-  '  u->setPathName("/z"); u->searchParams()->append("y", "2"); u->searchParams()->remove("x");\n' +
+  '  add(u->href()); add(u->pathname() + " " + u->port() + " " + u->origin() + " " + u->searchParams()->get("x"));\n' +
+  '  u->setPathname("/z"); u->searchParams()->append("y", "2"); u->searchParams()->remove("x");\n' +
   '  add(u->toString()); add(std::to_string(u->searchParams()->size()) + std::to_string(url::URL::canParse("nope")));\n' +
   '  add(std::to_string(url::URL::parse("nope")->is_null()));\n' +
   '  u->searchParams()->forEach([](std::string v, std::string k) { add(k + "=" + v); });\n' +
   '  url::Url *old = url::parse("http://h.com/a/b?c=1");\n' +
-  '  add(old->pathName() + old->search() + old->hash()); add(url::resolve("/a/b", "c")); add(url::format(old));\n' +
+  '  add(old->pathname() + old->search() + old->hash()); add(url::resolve("/a/b", "c")); add(url::format(old));\n' +
   '  add(url::fileURLToPath(url::pathToFileURL("/tmp/f")));\n' +
   '  url::URLPattern *pattern = new url::URLPattern("http://h.com/:id");\n' +
-  '  add(std::to_string(pattern->test("http://h.com/7")) + pattern->pathName());\n' +
+  '  add(std::to_string(pattern->test("http://h.com/7")) + pattern->pathname());\n' +
   '  add(util::format("%s-%d", "n", 4)); add(util::inspect(q.get("a")));\n' +
   '  add(std::to_string(util::types::isDate(q)) + std::to_string(util::isArray(q.get("a"))));\n' +
   '  util::TextEncoder *encoder = new util::TextEncoder(); util::TextDecoder *decoder = new util::TextDecoder();\n' +
@@ -33,7 +33,7 @@ var PROGRAM = '#include <node/querystring>\n#include <node/url>\n#include <node/
   '  add(util::getSystemErrorName(-2));'+
   '  util::EncodeResult *written = encoder->encodeInto("ab", js::value::global("Uint8Array").construct(8));'+
   '  url::HttpOptions *http = url::urlToHttpOptions(u);'+
-  '  add(std::to_string(written->written()) + " " + http->hostName() + " " + std::to_string(http->port()) + " " + std::to_string(util::getCallSites().size() > 0));'+
+  '  add(std::to_string(written->written()) + " " + http->hostname() + " " + std::to_string(http->port()) + " " + std::to_string(util::getCallSites().size() > 0));'+
   ' add(util::stripVTControlCharacters(util::styleText("red", "r")));\n' +
   '  node::process::write(out.c_str());\n' +
   '  return 0;\n' +

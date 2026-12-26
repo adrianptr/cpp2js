@@ -932,12 +932,12 @@ class URL : public js::reference {
   void setPassword(const char *v) { __password = v; }
   std::string host() const { return __host; }
   void setHost(const char *v) { __host = v; }
-  std::string hostName() const { return __hostname; }
-  void setHostName(const char *v) { __hostname = v; }
+  std::string hostname() const { return __hostname; }
+  void setHostname(const char *v) { __hostname = v; }
   std::string port() const { return __port; }
   void setPort(const char *v) { __port = v; }
-  std::string pathName() const { return __pathname; }
-  void setPathName(const char *v) { __pathname = v; }
+  std::string pathname() const { return __pathname; }
+  void setPathname(const char *v) { __pathname = v; }
   std::string search() const { return __search; }
   void setSearch(const char *v) { __search = v; }
   std::string hash() const { return __hash; }

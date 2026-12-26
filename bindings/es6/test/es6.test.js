@@ -16,7 +16,7 @@ var PROGRAM = '#include <es6>\n' +
   '  js::promise<int>::resolve(41).done([](int n) { es6::console()->log("n", n + 1); });\n' +
   '  es6::window()->requestAnimationFrame([](double t) { es6::console()->log("frame"); });\n' +
   '  es6::URL *url = new es6::URL("http://h/p?a=1");\n' +
-  '  es6::console()->log(url->pathName(), url->searchParams()->get("a"), url->hostName());\n' +
+  '  es6::console()->log(url->pathname(), url->searchParams()->get("a"), url->hostname());\n' +
   '  es6::IntersectionObserver *seen = new es6::IntersectionObserver(\n' +
   '    [](js::array<es6::IntersectionObserverEntry *> all) { es6::console()->log(all[0]->isIntersecting()); });\n' +
   '  seen->observe(e);\n' +

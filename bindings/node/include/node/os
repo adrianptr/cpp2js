@@ -55,8 +55,8 @@ class UserInfo : public js::reference {
   [[js::name("gid")]] int __gid;
   [[js::name("shell")]] js::value __shell;
  public:
-  std::string userName() const { return __username; }
-  std::string homeDir() const { return __homedir; }
+  std::string username() const { return __username; }
+  std::string homedir() const { return __homedir; }
   int uid() const { return __uid; }
   int gid() const { return __gid; }
   // Empty on Windows.

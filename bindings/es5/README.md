@@ -17,7 +17,7 @@ Not covered: WebGL, the path segment lists of SVG and the application cache, whi
 which need headers of their own. An element of a more specific interface is taken with a cast:
 `static_cast<es5::HTMLElement *>(document->getElementById("x"))`.
 Members that only IE11 or old browsers have (`KeyboardEvent::locale`, `Node::isSupported`) do not work elsewhere.
-Properties are read with `x->pathName()` and written with `x->setPathName(v)`, in camelCase.
+Properties are read with `x->pathname()` and written with `x->setPathname(v)`, in camelCase.
 
 The classes are used only through pointers, which are the references of JavaScript (`nullptr` when there is nothing):
 copying one does not copy the object. Every class is a

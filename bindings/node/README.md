@@ -16,7 +16,7 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 Every header binds every public name of its module (checked by `test/coverage.test.js`). The deprecated modules
 `domain`, `punycode` and `constants` have no header.
 
-- Objects have no data members: `x->pathName()` reads a property and `x->setPathName(v)` writes
+- Objects have no data members: `x->pathname()` reads a property and `x->setPathname(v)` writes
   it, in camelCase; functions and methods keep the names of Node.js (`os::homedir()`). `delete` is a C++
   keyword: `URLSearchParams` and `MIMEParams` call it `remove`. A missing value is an empty string.
 - `buffer::Buffer` reads a byte with `at(i)` and writes it with `setAt(i, byte)`; the internal methods

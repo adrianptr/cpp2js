@@ -192,7 +192,7 @@ var WINDOW = '#include <es5>\n' +
   '  es5::MediaQueryList *wide = w->matchMedia("(min-width: 9px)");\n' +
   '  wide->addListener([](es5::MediaQueryList *m) { es5::console()->log(m->matches()); });\n' +
   '  es5::console()->assertion(false, "no");\n' +
-  '  es5::console()->log(w->location()->hostName(), w->location()->pathName(), w->performance()->now(), w->innerWidth());\n' +
+  '  es5::console()->log(w->location()->hostname(), w->location()->pathname(), w->performance()->now(), w->innerWidth());\n' +
   '  return 0;\n' +
   '}\n';
 
