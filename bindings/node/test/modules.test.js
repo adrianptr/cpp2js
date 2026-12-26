@@ -85,3 +85,60 @@ test('<node/string_decoder>, <node/tty>, <node/dgram>, <node/tls>: the modules o
     });
   });
 });
+
+test('<node/http2>, <node/worker_threads>, <node/cluster>, <node/vm>: the modules of Node.js, es5 and es6', function () {
+  var vm = '#include <node/vm>\n#include <cstdio>\n' +
+    'int main() {\n' +
+    '  js::object context; context.set("a", 2);\n' +
+    '  node::vm::Script *script = new node::vm::Script("a * 21");\n' +
+    '  printf("%d %d %d\\n", node::vm::runInNewContext("a + 1", context).to_int(), script->runInNewContext(context).to_int(), node::vm::isContext(context));\n' +
+    '  return 0;\n}\n';
+  var threads = '#include <node/worker_threads>\n#include <node/process>\n#include <cstdio>\n' +
+    'namespace wt = node::worker_threads;\n' +
+    'int main() {\n' +
+    '  if (!wt::isMainThread()) { wt::parentPort()->postMessage(wt::workerData().to_int() * 2); return 0; }\n' +
+    '  js::object options; options.set("workerData", 21);\n' +
+    '  wt::Worker *worker = new wt::Worker(node::process::argv()[1], options);\n' +
+    '  worker->on("message", [](js::value v) { printf("worker said %d\\n", v.to_int()); });\n' +
+    '  wt::MessageChannel *channel = new wt::MessageChannel();\n' +
+    '  channel->port1()->postMessage("queued");\n' +
+    '  printf("%s %d\\n", wt::receiveMessageOnPort(channel->port2())->message().to_string().c_str(), wt::parentPort() == nullptr);\n' +
+    '  channel->port1()->close();\n' +
+    '  return 0;\n}\n';
+  var cluster = '#include <node/cluster>\n#include <cstdio>\n' +
+    'namespace cl = node::cluster;\n' +
+    'int main() {\n' +
+    '  if (cl::isWorker()) {\n' +
+    '    cl::worker()->send("ready", [](js::value) { cl::worker()->kill(); });\n' +
+    '    return 0;\n  }\n' +
+    '  cl::emitter()->on("exit", [](js::value) { printf("exited\\n"); });\n' +
+    '  cl::Worker *worker = cl::fork();\n' +
+    '  worker->on("message", [](js::value m) { printf("message %s\\n", m.to_string().c_str()); });\n' +
+    '  printf("primary %d %d\\n", cl::isPrimary(), cl::worker() == nullptr);\n' +
+    '  return 0;\n}\n';
+  var http2 = '#include <node/http2>\n#include <cstdio>\n' +
+    'namespace h2 = node::http2;\n' +
+    'static h2::Http2Server *server;\nstatic h2::ClientHttp2Session *session;\n' +
+    'int main() {\n' +
+    '  server = h2::createServer([](h2::Http2ServerRequest *request, h2::Http2ServerResponse *response) {\n' +
+    '    response->setStatusCode(201); response->end(js::value(request->url().c_str()));\n  });\n' +
+    '  server->listen(0, []() {\n' +
+    '    session = h2::connect("http://127.0.0.1:" + std::to_string(server->address()->port()));\n' +
+    '    js::object headers; headers.set(":path", "/hello");\n' +
+    '    h2::ClientHttp2Stream *stream = session->request(headers);\n' +
+    '    stream->setEncoding("utf8");\n' +
+    '    stream->on("response", [](js::value h) { printf("status %d\\n", h.get(":status").to_int()); });\n' +
+    '    stream->on("data", [](js::value body) { printf("body %s\\n", body.to_string().c_str()); });\n' +
+    '    stream->on("end", []() { session->close(); server->close(); });\n' +
+    '  });\n' +
+    '  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    [[vm, ['3 42 1']], [threads, ['queued 1', 'worker said 42']], [cluster, ['primary 1 1', 'message ready', 'exited']],
+      [http2, ['status 201', 'body /hello']]].forEach(function (module) {
+      var lines = execute(module[0], target);
+      module[1].forEach(function (line) {
+        assert.ok(lines.indexOf(line) >= 0, line + ' in ' + lines.join('|'));
+      });
+    });
+  });
+});

@@ -241,8 +241,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] C++ classes can derive from classes of JavaScript, the bindings included (D-141).
 - [x] Pointers to JavaScript objects are pointer wrappers; unrelated pointers have an order (D-143).
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
-  `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`, `dns`, `readline`, `zlib`, `timers`, `string_decoder`, `tty`, `dgram`, `tls`. Next:
-  `http2`, `worker_threads`, `cluster`, `vm`, `v8`, `perf_hooks`, `assert`,
+  `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`, `dns`, `readline`, `zlib`, `timers`, `string_decoder`, `tty`, `dgram`, `tls`, `http2`, `worker_threads`, `cluster`, `vm`. Next:
+  `v8`, `perf_hooks`, `assert`,
   `console`, `module`, `async_hooks`, `diagnostics_channel`, `inspector`, `test`, `sqlite`, `repl`, `trace_events`,
   `wasi`, `sea`.
 - [ ] Complete DOM bindings (`<es5>`, then `<es6>`) (D-135).
@@ -398,3 +398,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — `<node/dns>`, `<node/readline>`, `<node/zlib>` and `<node/timers>` complete (D-135).
 - **2026-12-26** — `<node/string_decoder>`, `<node/tty>`, `<node/dgram>` and `<node/tls>` complete (D-135).
 - **2026-12-26** — Pointers to JavaScript objects are wrapped like the other pointers; sets and maps of pointers fixed (D-143).
+- **2026-12-26** — `<node/http2>`, `<node/worker_threads>`, `<node/cluster>` and `<node/vm>` complete (D-135).

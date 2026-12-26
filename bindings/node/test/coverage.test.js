@@ -36,10 +36,14 @@ var EXPORTS = {
   tty: ['isatty', 'ReadStream', 'WriteStream'],
   // `_createSocketHandle` is internal.
   dgram: ['createSocket', 'Socket'],
-  tls: 'CLIENT_RENEG_LIMIT CLIENT_RENEG_WINDOW DEFAULT_CIPHERS DEFAULT_ECDH_CURVE DEFAULT_MIN_VERSION DEFAULT_MAX_VERSION getCiphers rootCertificates getCACertificates setDefaultCACertificates convertALPNProtocols checkServerIdentity createSecureContext SecureContext TLSSocket Server createServer connect'.split(' ')
+  tls: 'CLIENT_RENEG_LIMIT CLIENT_RENEG_WINDOW DEFAULT_CIPHERS DEFAULT_ECDH_CURVE DEFAULT_MIN_VERSION DEFAULT_MAX_VERSION getCiphers rootCertificates getCACertificates setDefaultCACertificates convertALPNProtocols checkServerIdentity createSecureContext SecureContext TLSSocket Server createServer connect'.split(' '),
+  http2: 'connect constants createServer createSecureServer getDefaultSettings getPackedSettings getUnpackedSettings performServerHandshake sensitiveHeaders Http2ServerRequest Http2ServerResponse'.split(' '),
+  worker_threads: 'isInternalThread isMainThread MessagePort MessageChannel markAsUncloneable markAsUntransferable isMarkedAsUntransferable moveMessagePortToContext receiveMessageOnPort resourceLimits postMessageToThread threadId threadName SHARE_ENV Worker parentPort workerData BroadcastChannel setEnvironmentData getEnvironmentData locks'.split(' '),
+  cluster: 'isWorker isMaster isPrimary Worker workers settings SCHED_NONE SCHED_RR schedulingPolicy setupPrimary setupMaster fork disconnect'.split(' '),
+  vm: 'Script createContext createScript runInContext runInNewContext runInThisContext isContext compileFunction measureMemory constants'.split(' ')
 };
 
-test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>, <node/buffer>, <node/stream>, <node/net>, <node/http>, <node/https>, <node/crypto>, <node/dns>, <node/readline>, <node/zlib>, <node/timers>, <node/string_decoder>, <node/tty>, <node/dgram>, <node/tls>: every export of the module has a binding (D-135)', function () {
+test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>, <node/buffer>, <node/stream>, <node/net>, <node/http>, <node/https>, <node/crypto>, <node/dns>, <node/readline>, <node/zlib>, <node/timers>, <node/string_decoder>, <node/tty>, <node/dgram>, <node/tls>, <node/http2>, <node/worker_threads>, <node/cluster>, <node/vm>: every export of the module has a binding (D-135)', function () {
   Object.keys(EXPORTS).forEach(function (name) {
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
     // Bound by name (a function, or `js::name`), by the emitter macro, or as a class, a type or a namespace.

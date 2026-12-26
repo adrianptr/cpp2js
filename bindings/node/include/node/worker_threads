@@ -1,0 +1,131 @@
+// <node/worker_threads> — the `worker_threads` module of Node.js, namespace node::worker_threads.
+#pragma once
+#include <node/events>
+#include <node/stream>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("worker_threads")]] worker_threads {
+
+// One end of a channel; `on("message", ...)` receives what the other end posts.
+class MessagePort : public events::EventEmitter {
+ public:
+  void postMessage(const js::value &message);
+  void postMessage(const js::value &message, const js::value &transferList);
+  void start();
+  void close();
+  void ref();
+  void unref();
+  bool hasRef() const;
+};
+
+class MessageChannel {
+ public:
+  MessageChannel();
+  [[js::name("port1")]] MessagePort * __port1;
+  MessagePort * port1() const { return __port1; }
+  [[js::name("port2")]] MessagePort * __port2;
+  MessagePort * port2() const { return __port2; }
+};
+
+class BroadcastChannel {
+ public:
+  explicit BroadcastChannel(const std::string &name);
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  void postMessage(const js::value &message);
+  void close();
+  BroadcastChannel *ref();
+  BroadcastChannel *unref();
+  [[js::name("onmessage")]] js::value __onmessage;
+  void setOnMessage(const js::function<void(js::value)> &handler) { __onmessage = handler; }
+  [[js::name("onmessageerror")]] js::value __onmessageerror;
+  void setOnMessageError(const js::function<void(js::value)> &handler) { __onmessageerror = handler; }
+};
+
+// A thread that runs the file `filename`: with a single output file, `process::argv()[1]` and `isMainThread()`.
+class Worker : public events::EventEmitter {
+ public:
+  explicit Worker(const std::string &filename);
+  Worker(const std::string &filename, const js::object &options);
+  void postMessage(const js::value &message);
+  void postMessage(const js::value &message, const js::value &transferList);
+  js::promise<js::value> terminate();
+  void ref();
+  void unref();
+  js::promise<js::value> getHeapSnapshot();
+  js::promise<js::value> getHeapSnapshot(const js::object &options);
+  js::promise<js::value> getHeapStatistics();
+  js::promise<js::value> cpuUsage();
+  js::promise<js::value> cpuUsage(const js::value &previous);
+  js::promise<js::value> startCpuProfile();
+  js::promise<js::value> startHeapProfile();
+  [[js::name("threadId")]] int __threadId;
+  int threadId() const { return __threadId; }
+  [[js::name("threadName")]] std::string __threadName;
+  std::string threadName() const { return __threadName; }
+  [[js::name("resourceLimits")]] js::value __resourceLimits;
+  js::value resourceLimits() const { return __resourceLimits; }
+  [[js::name("stdin")]] stream::Writable * __stdinStream;
+  stream::Writable * stdinStream() const { return __stdinStream; }
+  [[js::name("stdout")]] stream::Readable * __stdoutStream;
+  stream::Readable * stdoutStream() const { return __stdoutStream; }
+  [[js::name("stderr")]] stream::Readable * __stderrStream;
+  stream::Readable * stderrStream() const { return __stderrStream; }
+};
+
+// What `receiveMessageOnPort` returns.
+class ReceivedMessage {
+ public:
+  [[js::name("message")]] js::value __message;
+  js::value message() const { return __message; }
+};
+
+// The Web Locks API.
+class LockManager {
+ public:
+  js::promise<js::value> request(const std::string &name, const js::function<void(js::value)> &callback);
+  js::promise<js::value> request(const std::string &name, const js::object &options,
+      const js::function<void(js::value)> &callback);
+  js::promise<js::value> query();
+};
+
+// Null when nothing waits on the port.
+ReceivedMessage *receiveMessageOnPort(MessagePort *port);
+void markAsUncloneable(const js::value &object);
+void markAsUntransferable(const js::value &object);
+bool isMarkedAsUntransferable(const js::value &object);
+MessagePort *moveMessagePortToContext(MessagePort *port, const js::object &context);
+js::promise<js::value> postMessageToThread(int threadId, const js::value &message);
+js::promise<js::value> postMessageToThread(int threadId, const js::value &message, int timeout);
+void setEnvironmentData(const js::value &key, const js::value &value);
+js::value getEnvironmentData(const js::value &key);
+[[js::name("isMainThread")]] extern bool __isMainThread;
+[[js::name("isInternalThread")]] extern bool __isInternalThread;
+[[js::name("threadId")]] extern int __threadId;
+[[js::name("threadName")]] extern std::string __threadName;
+[[js::name("resourceLimits")]] extern js::value __resourceLimits;
+[[js::name("SHARE_ENV")]] extern js::value __SHARE_ENV;
+[[js::name("workerData")]] extern js::value __workerData;
+[[js::name("locks")]] extern LockManager * __locks;
+[[js::name("parentPort")]] extern MessagePort *__parentPort;
+
+}  // namespace worker_threads
+}  // extern "JS"
+
+namespace worker_threads {
+
+inline bool isMainThread() { return __isMainThread; }
+inline bool isInternalThread() { return __isInternalThread; }
+inline int threadId() { return __threadId; }
+inline std::string threadName() { return __threadName; }
+inline js::value resourceLimits() { return __resourceLimits; }
+inline js::value SHARE_ENV() { return __SHARE_ENV; }
+inline js::value workerData() { return __workerData; }
+inline LockManager * locks() { return __locks; }
+// Null in the main thread.
+inline MessagePort *parentPort() { return __parentPort; }
+
+}  // namespace worker_threads
+}  // namespace node

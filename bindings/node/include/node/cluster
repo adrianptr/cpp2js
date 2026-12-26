@@ -1,0 +1,68 @@
+// <node/cluster> — the `cluster` module of Node.js, namespace node::cluster.
+#pragma once
+#include <node/child_process>
+#include <node/events>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("cluster")]] cluster {
+
+class Worker : public events::EventEmitter {
+ public:
+  bool send(const js::value &message);
+  bool send(const js::value &message, const js::function<void(js::value)> &sent);
+  void kill();
+  void kill(const std::string &signal);
+  void destroy();
+  void destroy(const std::string &signal);
+  Worker *disconnect();
+  bool isConnected() const;
+  bool isDead() const;
+  [[js::name("id")]] int __id;
+  int id() const { return __id; }
+  [[js::name("process")]] child_process::ChildProcess * __process;
+  child_process::ChildProcess * process() const { return __process; }
+  [[js::name("exitedAfterDisconnect")]] js::value __exitedAfterDisconnect;
+  js::value exitedAfterDisconnect() const { return __exitedAfterDisconnect; }
+};
+
+Worker *fork();
+Worker *fork(const js::object &env);
+void setupPrimary();
+void setupPrimary(const js::object &settings);
+void setupMaster();
+void setupMaster(const js::object &settings);
+void disconnect();
+void disconnect(const js::function<void()> &done);
+[[js::name("isPrimary")]] extern bool __isPrimary;
+[[js::name("isMaster")]] extern bool __isMaster;
+[[js::name("isWorker")]] extern bool __isWorker;
+[[js::name("workers")]] extern js::object __workers;
+[[js::name("settings")]] extern js::object __settings;
+[[js::name("SCHED_NONE")]] extern int __SCHED_NONE;
+[[js::name("SCHED_RR")]] extern int __SCHED_RR;
+[[js::name("schedulingPolicy")]] extern int __schedulingPolicy;
+[[js::name("worker")]] extern Worker *__worker;
+
+}  // namespace cluster
+}  // extern "JS"
+
+namespace cluster {
+
+inline bool isPrimary() { return __isPrimary; }
+inline bool isMaster() { return __isMaster; }
+inline bool isWorker() { return __isWorker; }
+inline js::object workers() { return __workers; }
+inline js::object settings() { return __settings; }
+inline int SCHED_NONE() { return __SCHED_NONE; }
+inline int SCHED_RR() { return __SCHED_RR; }
+inline int schedulingPolicy() { return __schedulingPolicy; }
+// The worker this process is, null in the primary process.
+inline Worker *worker() { return __worker; }
+inline void setSchedulingPolicy(int policy) { __schedulingPolicy = policy; }
+// The events of the primary process: `emitter()->on("exit", ...)`.
+inline events::EventEmitter *emitter() { return __js__<events::EventEmitter *>("require('cluster')" : ); }
+
+}  // namespace cluster
+}  // namespace node

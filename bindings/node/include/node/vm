@@ -1,0 +1,53 @@
+// <node/vm> — the `vm` module of Node.js: code compiled and run in contexts of its own, namespace node::vm.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("vm")]] vm {
+
+// A context is a `js::object`: its properties are the global variables of the code run in it.
+class Script {
+ public:
+  explicit Script(const std::string &code);
+  Script(const std::string &code, const js::object &options);
+  js::value runInThisContext() const;
+  js::value runInNewContext() const;
+  js::value runInThisContext(const js::object &options) const;
+  js::value runInNewContext(const js::object &context) const;
+  js::value runInNewContext(const js::object &context, const js::object &options) const;
+  js::value runInContext(const js::object &context) const;
+  js::value runInContext(const js::object &context, const js::object &options) const;
+};
+
+js::object createContext();
+js::object createContext(const js::object &context);
+js::object createContext(const js::object &context, const js::object &options);
+bool isContext(const js::value &object);
+Script *createScript(const std::string &code);
+Script *createScript(const std::string &code, const js::object &options);
+js::value runInThisContext(const std::string &code);
+js::value runInThisContext(const std::string &code, const js::object &options);
+js::value runInNewContext(const std::string &code);
+js::value runInNewContext(const std::string &code, const js::object &context);
+js::value runInNewContext(const std::string &code, const js::object &context, const js::object &options);
+js::value runInContext(const std::string &code, const js::object &context);
+js::value runInContext(const std::string &code, const js::object &context, const js::object &options);
+// A function with `code` as its body.
+js::value compileFunction(const std::string &code);
+js::value compileFunction(const std::string &code, const js::array<std::string> &params);
+js::value compileFunction(const std::string &code, const js::array<std::string> &params, const js::object &options);
+js::promise<js::value> measureMemory();
+js::promise<js::value> measureMemory(const js::object &options);
+[[js::name("constants")]] extern js::value __constants;
+
+}  // namespace vm
+}  // extern "JS"
+
+namespace vm {
+
+inline js::value constants() { return __constants; }
+
+}  // namespace vm
+}  // namespace node

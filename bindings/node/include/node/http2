@@ -1,0 +1,249 @@
+// <node/http2> — the `http2` module of Node.js, namespace node::http2.
+#pragma once
+#include <node/buffer>
+#include <node/net>
+#include <node/stream>
+#include <node/tls>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("http2")]] http2 {
+
+// Headers are a `js::object`; the pseudo-headers are `:method`, `:path`, `:status`, ...
+class Http2Session : public events::EventEmitter {
+ public:
+  void close();
+  void close(const js::function<void()> &closed);
+  void destroy();
+  void destroy(const js::value &error);
+  void goaway();
+  void goaway(int code);
+  bool ping(const js::function<void(js::value, double, buffer::Buffer *)> &done);
+  void settings(const js::object &settings);
+  void setTimeout(int milliseconds, const js::function<void()> &callback);
+  void setLocalWindowSize(int size);
+  void ref();
+  void unref();
+  [[js::name("closed")]] bool __closed;
+  bool closed() const { return __closed; }
+  [[js::name("destroyed")]] bool __destroyed;
+  bool destroyed() const { return __destroyed; }
+  [[js::name("connecting")]] bool __connecting;
+  bool connecting() const { return __connecting; }
+  [[js::name("encrypted")]] js::value __encrypted;
+  js::value encrypted() const { return __encrypted; }
+  [[js::name("type")]] int __type;
+  int type() const { return __type; }
+  [[js::name("socket")]] net::Socket * __socket;
+  net::Socket * socket() const { return __socket; }
+  [[js::name("alpnProtocol")]] js::value __alpnProtocol;
+  js::value alpnProtocol() const { return __alpnProtocol; }
+  [[js::name("localSettings")]] js::object __localSettings;
+  js::object localSettings() const { return __localSettings; }
+  [[js::name("remoteSettings")]] js::object __remoteSettings;
+  js::object remoteSettings() const { return __remoteSettings; }
+  [[js::name("state")]] js::object __state;
+  js::object state() const { return __state; }
+  [[js::name("originSet")]] js::value __originSet;
+  js::value originSet() const { return __originSet; }
+};
+
+class Http2Stream : public stream::Duplex {
+ public:
+  void close();
+  void close(int code);
+  void close(int code, const js::function<void()> &closed);
+  void priority(const js::object &options);
+  void setTimeout(int milliseconds, const js::function<void()> &callback);
+  void sendTrailers(const js::object &headers);
+  [[js::name("id")]] js::value __id;
+  js::value id() const { return __id; }
+  [[js::name("rstCode")]] int __rstCode;
+  int rstCode() const { return __rstCode; }
+  [[js::name("aborted")]] bool __aborted;
+  bool aborted() const { return __aborted; }
+  [[js::name("pending")]] bool __pending;
+  bool pending() const { return __pending; }
+  [[js::name("session")]] Http2Session * __session;
+  Http2Session * session() const { return __session; }
+  [[js::name("sentHeaders")]] js::object __sentHeaders;
+  js::object sentHeaders() const { return __sentHeaders; }
+  [[js::name("state")]] js::object __state;
+  js::object state() const { return __state; }
+};
+
+class ClientHttp2Stream : public Http2Stream {};
+
+class ServerHttp2Stream : public Http2Stream {
+ public:
+  void respond();
+  void respond(const js::object &headers);
+  void respond(const js::object &headers, const js::object &options);
+  void respondWithFD(int fd, const js::object &headers);
+  void respondWithFile(const std::string &path);
+  void respondWithFile(const std::string &path, const js::object &headers);
+  void respondWithFile(const std::string &path, const js::object &headers, const js::object &options);
+  void pushStream(const js::object &headers, const js::function<void(js::value, ServerHttp2Stream *, js::object)> &pushed);
+  void additionalHeaders(const js::object &headers);
+  [[js::name("headersSent")]] bool __headersSent;
+  bool headersSent() const { return __headersSent; }
+  [[js::name("pushAllowed")]] bool __pushAllowed;
+  bool pushAllowed() const { return __pushAllowed; }
+};
+
+class ClientHttp2Session : public Http2Session {
+ public:
+  ClientHttp2Stream *request(const js::object &headers);
+  ClientHttp2Stream *request(const js::object &headers, const js::object &options);
+};
+
+class ServerHttp2Session : public Http2Session {
+ public:
+  void altsvc(const std::string &alt, const js::value &originOrStream);
+  void origin(const std::string &origin);
+};
+
+class Http2ServerRequest : public stream::Readable {
+ public:
+  void setTimeout(int milliseconds, const js::function<void()> &callback);
+  [[js::name("headers")]] js::object __headers;
+  js::object headers() const { return __headers; }
+  [[js::name("rawHeaders")]] js::array<std::string> __rawHeaders;
+  js::array<std::string> rawHeaders() const { return __rawHeaders; }
+  [[js::name("trailers")]] js::object __trailers;
+  js::object trailers() const { return __trailers; }
+  [[js::name("rawTrailers")]] js::array<std::string> __rawTrailers;
+  js::array<std::string> rawTrailers() const { return __rawTrailers; }
+  [[js::name("httpVersion")]] std::string __httpVersion;
+  std::string httpVersion() const { return __httpVersion; }
+  [[js::name("httpVersionMajor")]] int __httpVersionMajor;
+  int httpVersionMajor() const { return __httpVersionMajor; }
+  [[js::name("httpVersionMinor")]] int __httpVersionMinor;
+  int httpVersionMinor() const { return __httpVersionMinor; }
+  [[js::name("method")]] std::string __method;
+  std::string method() const { return __method; }
+  [[js::name("authority")]] std::string __authority;
+  std::string authority() const { return __authority; }
+  [[js::name("scheme")]] std::string __scheme;
+  std::string scheme() const { return __scheme; }
+  [[js::name("url")]] std::string __url;
+  std::string url() const { return __url; }
+  [[js::name("complete")]] bool __complete;
+  bool complete() const { return __complete; }
+  [[js::name("aborted")]] bool __aborted;
+  bool aborted() const { return __aborted; }
+  [[js::name("stream")]] ServerHttp2Stream * __stream;
+  ServerHttp2Stream * stream() const { return __stream; }
+  [[js::name("socket")]] net::Socket * __socket;
+  net::Socket * socket() const { return __socket; }
+  [[js::name("connection")]] net::Socket * __connection;
+  net::Socket * connection() const { return __connection; }
+};
+
+class Http2ServerResponse : public stream::Stream {
+ public:
+  void setHeader(const std::string &name, const js::value &value);
+  void appendHeader(const std::string &name, const js::value &value);
+  // Empty when the header is not set: hasHeader() tells the difference.
+  std::string getHeader(const std::string &name) const;
+  js::array<std::string> getHeaderNames() const;
+  js::object getHeaders() const;
+  bool hasHeader(const std::string &name) const;
+  void removeHeader(const std::string &name);
+  void setTrailer(const std::string &name, const js::value &value);
+  void addTrailers(const js::object &headers);
+  void flushHeaders();
+  void writeHead(int statusCode);
+  void writeHead(int statusCode, const js::object &headers);
+  void writeContinue();
+  void writeEarlyHints(const js::object &hints);
+  bool write(const js::value &chunk);
+  bool write(const js::value &chunk, const js::function<void()> &done);
+  void end();
+  void end(const js::value &chunk);
+  void end(const js::value &chunk, const js::function<void()> &done);
+  void destroy();
+  void destroy(const js::value &error);
+  void setTimeout(int milliseconds, const js::function<void()> &callback);
+  void cork();
+  void uncork();
+  void createPushResponse(const js::object &headers, const js::function<void(js::value, Http2ServerResponse *)> &pushed);
+  [[js::name("statusCode")]] int __statusCode;
+  int statusCode() const { return __statusCode; }
+  void setStatusCode(int v) { __statusCode = v; }
+  [[js::name("statusMessage")]] std::string __statusMessage;
+  std::string statusMessage() const { return __statusMessage; }
+  void setStatusMessage(const std::string & v) { __statusMessage = v; }
+  [[js::name("sendDate")]] bool __sendDate;
+  bool sendDate() const { return __sendDate; }
+  void setSendDate(bool v) { __sendDate = v; }
+  [[js::name("headersSent")]] bool __headersSent;
+  bool headersSent() const { return __headersSent; }
+  [[js::name("finished")]] bool __finished;
+  bool finished() const { return __finished; }
+  [[js::name("writableEnded")]] bool __writableEnded;
+  bool writableEnded() const { return __writableEnded; }
+  [[js::name("writableFinished")]] bool __writableFinished;
+  bool writableFinished() const { return __writableFinished; }
+  [[js::name("writableCorked")]] int __writableCorked;
+  int writableCorked() const { return __writableCorked; }
+  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
+  int writableHighWaterMark() const { return __writableHighWaterMark; }
+  [[js::name("writableLength")]] int __writableLength;
+  int writableLength() const { return __writableLength; }
+  [[js::name("writableObjectMode")]] bool __writableObjectMode;
+  bool writableObjectMode() const { return __writableObjectMode; }
+  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
+  bool writableNeedDrain() const { return __writableNeedDrain; }
+  [[js::name("stream")]] ServerHttp2Stream * __stream;
+  ServerHttp2Stream * stream() const { return __stream; }
+  [[js::name("socket")]] net::Socket * __socket;
+  net::Socket * socket() const { return __socket; }
+  [[js::name("connection")]] net::Socket * __connection;
+  net::Socket * connection() const { return __connection; }
+};
+
+class Http2Server : public net::Server {
+ public:
+  void setTimeout(int milliseconds);
+  void setTimeout(int milliseconds, const js::function<void()> &callback);
+  void updateSettings(const js::object &settings);
+};
+
+class Http2SecureServer : public tls::Server {
+ public:
+  void setTimeout(int milliseconds);
+  void setTimeout(int milliseconds, const js::function<void()> &callback);
+  void updateSettings(const js::object &settings);
+};
+
+Http2Server *createServer();
+Http2Server *createServer(const js::function<void(Http2ServerRequest *, Http2ServerResponse *)> &onRequest);
+Http2Server *createServer(const js::object &options);
+Http2Server *createServer(const js::object &options, const js::function<void(Http2ServerRequest *, Http2ServerResponse *)> &onRequest);
+Http2SecureServer *createSecureServer(const js::object &options);
+Http2SecureServer *createSecureServer(const js::object &options, const js::function<void(Http2ServerRequest *, Http2ServerResponse *)> &onRequest);
+ClientHttp2Session *connect(const std::string &authority);
+ClientHttp2Session *connect(const std::string &authority, const js::function<void(ClientHttp2Session *)> &connected);
+ClientHttp2Session *connect(const std::string &authority, const js::object &options);
+ClientHttp2Session *connect(const std::string &authority, const js::object &options, const js::function<void(ClientHttp2Session *)> &connected);
+ServerHttp2Session *performServerHandshake(net::Socket *socket);
+ServerHttp2Session *performServerHandshake(net::Socket *socket, const js::object &options);
+js::object getDefaultSettings();
+buffer::Buffer *getPackedSettings();
+buffer::Buffer *getPackedSettings(const js::object &settings);
+js::object getUnpackedSettings(buffer::Buffer *packed);
+[[js::name("constants")]] extern js::value __constants;
+[[js::name("sensitiveHeaders")]] extern js::value __sensitiveHeaders;
+
+}  // namespace http2
+}  // extern "JS"
+
+namespace http2 {
+
+inline js::value constants() { return __constants; }
+inline js::value sensitiveHeaders() { return __sensitiveHeaders; }
+
+}  // namespace http2
+}  // namespace node
