@@ -2912,7 +2912,8 @@ a compile error. Workers may later be offered as a message-passing binding.
   the browser may give as fractions are declared `double` and read as `int`, because reading a property converts
   nothing. A missing string (`getItem`, `getAttribute`) is now empty instead of `"null"`.
 - **Compiler** (same work): a member of a JavaScript class may have the type of a JavaScript class that is still
-  incomplete; its members take no part in the implicit copy and move; `C(value)` is `static_cast<C>(value)`; `*this`
+  incomplete; its members take no part in the implicit copy and move; `C(value)` is `static_cast<C>(value)` when
+  `C` declares no constructor (with one, it constructs: `Writable(options)` was cast by mistake at first); `*this`
   of a JavaScript class is the reference itself, so that a null one stays null.
 
 ### D-139 — Bindings expose methods, never data members
@@ -2928,4 +2929,7 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Shape**: a class of `extern "JS"` over the object itself; `ParsedPath` and `CpuUsage`, which are also arguments,
   are C++ classes with private fields, getters and setters. Supersedes the plain structs of D-135 and the member
   properties of `url` and `util`; `Report` keeps `setX(v)`.
+- **Streams** (agent, 2026-12-26): `Duplex` derives `Readable` and repeats the writable members. **Discarded**:
+  deriving `Readable` and `Writable`, whose common base would be ambiguous. Two compiler faults fixed with these
+  modules: overloads of one name both static and not, and `T(x.f())` read as a parameter declaration.
 

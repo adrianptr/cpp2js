@@ -1689,6 +1689,10 @@ Parser.prototype._startsConstruction = function (offset) {
     return false;
   }
   next = this.peek(after + 1);
+  // `T(x.f())`: a declarator is never followed by a member access.
+  if (next.kind === TokenKind.IDENTIFIER && (this.isPunct('.', after + 2) || this.isPunct('->', after + 2))) {
+    return true;
+  }
   // `T([...] {...})` is a lambda argument.
   if (this.isPunct('[', after + 1)) {
     return true;

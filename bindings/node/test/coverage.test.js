@@ -21,10 +21,12 @@ var EXPORTS = {
   child_process: 'ChildProcess exec execFile execFileSync execSync fork spawn spawnSync'.split(' '),
   querystring: 'unescapeBuffer unescape escape stringify encode parse decode'.split(' '),
   url: 'Url parse resolve resolveObject format URL URLPattern URLSearchParams domainToASCII domainToUnicode pathToFileURL fileURLToPath fileURLToPathBuffer urlToHttpOptions'.split(' '),
-  util: 'callbackify convertProcessSignalToExitCode debug debuglog deprecate format styleText formatWithOptions getCallSites getSystemErrorMap getSystemErrorName getSystemErrorMessage inherits inspect isArray isDeepStrictEqual promisify stripVTControlCharacters toUSVString transferableAbortSignal transferableAbortController aborted types parseEnv parseArgs TextDecoder TextEncoder MIMEType MIMEParams diff setTraceSigInt'.split(' ')
+  util: 'callbackify convertProcessSignalToExitCode debug debuglog deprecate format styleText formatWithOptions getCallSites getSystemErrorMap getSystemErrorName getSystemErrorMessage inherits inspect isArray isDeepStrictEqual promisify stripVTControlCharacters toUSVString transferableAbortSignal transferableAbortController aborted types parseEnv parseArgs TextDecoder TextEncoder MIMEType MIMEParams diff setTraceSigInt'.split(' '),
+  buffer: 'Buffer SlowBuffer transcode isUtf8 isAscii kMaxLength kStringMaxLength btoa atob constants INSPECT_MAX_BYTES Blob resolveObjectURL File'.split(' '),
+  stream: 'isDestroyed isDisturbed isErrored isReadable isWritable Readable Writable Duplex Transform PassThrough duplexPair pipeline addAbortSignal finished destroy compose setDefaultHighWaterMark getDefaultHighWaterMark promises Stream'.split(' ')
 };
 
-test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>: every export of the module has a binding (D-135)', function () {
+test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>, <node/buffer>, <node/stream>: every export of the module has a binding (D-135)', function () {
   Object.keys(EXPORTS).forEach(function (name) {
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
     // Bound by name (a function, or `js::name`), by the emitter macro, or as a class, a type or a namespace.

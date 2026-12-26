@@ -1618,11 +1618,12 @@ test('extern "JS": classes refer to each other, C(value) casts, a null reference
     '    Node after() const { return next; } };\n' +
     '  class Holder : public js::reference { public: Leaf first(); };\n' +
     '  class Leaf : public Node { public: Holder owner; };\n' +
+    '  class Box { public: Box(const js::value &options); int size; };\n' +
     '  [[js::name("root")]] extern Node __root;\n' +
     '}\n' +
     'int main() {\n' +
     '  Node a = __root; js::value v = a; Node b = Node(v); Node end = b.after().after(); js::value e = end;\n' +
-    '  printf("%d %d %d %d\\n", b.after().id, end.is_null(), e.is_null(), a.is_null());\n' +
+    '  printf("%d %d %d %d %d\\n", b.after().id, end.is_null(), e.is_null(), a.is_null(), Box(v).size);\n' +
     '  return 0;\n}\n';
   ['es5', 'es6'].forEach(function (target) {
     var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
@@ -1630,8 +1631,29 @@ test('extern "JS": classes refer to each other, C(value) casts, a null reference
     var written = '';
     assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
     vm.runInNewContext(out.files[0].contents, { root: { id: 1, next: { id: 2, next: null } },
+      Box: function (options) { this.size = options.id + 6; },
       process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
-    assert.equal(written, '2 1 1 0\n');
+    assert.equal(written, '2 1 1 0 7\n');
+  });
+});
+
+test('static and non-static overloads of one name; T(x.f()) in a direct initializer is an expression', function () {
+  var program = '#include <cstdio>\n' +
+    'struct A { int v; static int diff(const A &a, const A &b) { return a.v - b.v; }\n' +
+    '  int diff(const A &b) const { return v - b.v; } };\n' +
+    'template<class T> struct V { V(int x) : x(x) {} int x; };\n' +
+    'struct S { int get() const { return 3; } S self() const { return *this; } };\n' +
+    'struct W { W(int x) : n(x) {} int n; };\n' +
+    'int main() { A a = {5}, b = {2}; S s; W w(V<int>(s.self().get()).x);\n' +
+    '  printf("%d %d %d\\n", A::diff(a, b), a.diff(b), w.n); return 0; }\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? program : fs.readFileSync(f, 'utf8'); } });
+    var written = '';
+    assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    vm.runInNewContext(out.files[0].contents,
+      { process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
+    assert.equal(written, '3 3 3\n');
   });
 });
 

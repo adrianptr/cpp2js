@@ -190,5 +190,6 @@ checked at run time. `static_cast` to a derived class of JavaScript is unchecked
 to a number receives the value: JavaScript cannot change it.
 
 A member of such a class may have the type of a class declared further on, or of the class itself
-(`Node parentNode;`), and `Node(value)` is the same cast as `static_cast<Node>(value)`. `js::reference` (in `<js>`)
+(`Node parentNode;`), and, for a class without constructors,
+`Node(value)` is the same cast as `static_cast<Node>(value)`. `js::reference` (in `<js>`)
 is a base class that gives `get`, `set`, `call`, `has`, `is_null`, `is_undefined` and `equals`.

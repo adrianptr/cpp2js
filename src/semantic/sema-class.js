@@ -917,8 +917,19 @@ Sema.prototype._jsPropertyRead = function (raw, object, type, isArrow, range) {
  * Calls a member function through a MemberExpr callee.
  */
 Sema.prototype.actOnMemberCall = function (callee, args, range) {
-  var node = this._memberCall(callee, args, range);
-  var method = node && node['function'];
+  var statics = callee.object ? [] : (callee.candidates || []).filter(function (d) { return d.isStatic; });
+  var node;
+  var method;
+  var name;
+  // `C::f(a)` where the overloads of `f` are static and not: without an object only the static ones apply.
+  if (statics.length) {
+    name = this._expr('DeclRefExpr', callee.range, { decl: statics[0] }, statics[0].type, 'lvalue');
+    name.candidates = statics;
+    name.templateCandidates = [];
+    return this.actOnCall(name, args, range);
+  }
+  node = this._memberCall(callee, args, range);
+  method = node && node['function'];
   if (method && method.parent && method.parent.isJs) {
     this.addJsConversions(node, method.type, method.type.returnType);
   }

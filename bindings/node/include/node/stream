@@ -1,0 +1,232 @@
+// <node/stream> — the `stream` module of Node.js, namespace node::stream (with `stream/promises` and
+// `stream/consumers`).
+#pragma once
+#include <node/buffer>
+#include <node/events>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("stream")]] stream {
+
+class Duplex;
+
+// The base of the streams.
+class Stream : public events::EventEmitter {
+ public:
+  Stream();
+  js::value pipe(const js::value &destination);
+};
+
+// The options of the constructors give the functions that implement a stream: `read`, `write`, `transform`, ...
+class Readable : public Stream {
+ public:
+  Readable();
+  explicit Readable(const js::object &options);
+  static Readable from(const js::value &iterable);
+  static Readable from(const js::value &iterable, const js::object &options);
+  static Readable fromWeb(const js::value &stream);
+  static js::value toWeb(const Readable &stream);
+
+  js::value read();
+  js::value read(int size);
+  bool push(const js::value &chunk);
+  bool push(const js::value &chunk, const std::string &encoding);
+  void unshift(const js::value &chunk);
+  void setEncoding(const std::string &encoding);
+  void pause();
+  void resume();
+  bool isPaused() const;
+  js::value pipe(const js::value &destination);
+  js::value pipe(const js::value &destination, const js::object &options);
+  void unpipe();
+  void unpipe(const js::value &destination);
+  void wrap(const js::value &stream);
+  // An async iterator over the chunks (to hand to JavaScript code).
+  js::value iterator() const;
+  Duplex compose(const js::value &stream);
+
+  // The operators: the functions they take are JavaScript functions.
+  Readable map(const js::function<js::value(js::value)> &f) const;
+  Readable filter(const js::function<bool(js::value)> &f) const;
+  Readable flatMap(const js::function<js::value(js::value)> &f) const;
+  Readable drop(int count) const;
+  Readable take(int count) const;
+  js::promise<js::value> forEach(const js::function<void(js::value)> &f) const;
+  js::promise<js::value> some(const js::function<bool(js::value)> &f) const;
+  js::promise<js::value> every(const js::function<bool(js::value)> &f) const;
+  js::promise<js::value> find(const js::function<bool(js::value)> &f) const;
+  js::promise<js::value> reduce(const js::function<js::value(js::value, js::value)> &f, const js::value &initial) const;
+  js::promise<js::array<js::value> > toArray() const;
+
+  [[js::name("readable")]] bool __readable;
+  bool readable() const { return __readable; }
+  [[js::name("readableAborted")]] bool __readableAborted;
+  bool readableAborted() const { return __readableAborted; }
+  [[js::name("readableDidRead")]] bool __readableDidRead;
+  bool readableDidRead() const { return __readableDidRead; }
+  [[js::name("readableEnded")]] bool __readableEnded;
+  bool readableEnded() const { return __readableEnded; }
+  [[js::name("readableFlowing")]] js::value __readableFlowing;
+  js::value readableFlowing() const { return __readableFlowing; }
+  [[js::name("readableHighWaterMark")]] int __readableHighWaterMark;
+  int readableHighWaterMark() const { return __readableHighWaterMark; }
+  [[js::name("readableLength")]] int __readableLength;
+  int readableLength() const { return __readableLength; }
+  [[js::name("readableObjectMode")]] bool __readableObjectMode;
+  bool readableObjectMode() const { return __readableObjectMode; }
+  [[js::name("readableEncoding")]] js::value __readableEncoding;
+  js::value readableEncoding() const { return __readableEncoding; }
+  [[js::name("readableBuffer")]] js::value __readableBuffer;
+  js::value readableBuffer() const { return __readableBuffer; }
+  void destroy();
+  void destroy(const js::value &error);
+  [[js::name("closed")]] bool __closed;
+  bool closed() const { return __closed; }
+  [[js::name("destroyed")]] bool __destroyed;
+  bool destroyed() const { return __destroyed; }
+  [[js::name("errored")]] js::value __errored;
+  js::value errored() const { return __errored; }
+};
+
+class Writable : public Stream {
+ public:
+  Writable();
+  explicit Writable(const js::object &options);
+  static Writable fromWeb(const js::value &stream);
+  static js::value toWeb(const Writable &stream);
+
+  bool write(const js::value &chunk);
+  bool write(const js::value &chunk, const js::function<void()> &done);
+  bool write(const std::string &chunk, const std::string &encoding);
+  void end();
+  void end(const js::value &chunk);
+  void end(const js::value &chunk, const js::function<void()> &done);
+  void cork();
+  void uncork();
+  void setDefaultEncoding(const std::string &encoding);
+
+  [[js::name("writable")]] bool __writable;
+  bool writable() const { return __writable; }
+  [[js::name("writableAborted")]] bool __writableAborted;
+  bool writableAborted() const { return __writableAborted; }
+  [[js::name("writableEnded")]] bool __writableEnded;
+  bool writableEnded() const { return __writableEnded; }
+  [[js::name("writableFinished")]] bool __writableFinished;
+  bool writableFinished() const { return __writableFinished; }
+  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
+  int writableHighWaterMark() const { return __writableHighWaterMark; }
+  [[js::name("writableLength")]] int __writableLength;
+  int writableLength() const { return __writableLength; }
+  [[js::name("writableCorked")]] int __writableCorked;
+  int writableCorked() const { return __writableCorked; }
+  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
+  bool writableNeedDrain() const { return __writableNeedDrain; }
+  [[js::name("writableObjectMode")]] bool __writableObjectMode;
+  bool writableObjectMode() const { return __writableObjectMode; }
+  [[js::name("writableBuffer")]] js::value __writableBuffer;
+  js::value writableBuffer() const { return __writableBuffer; }
+  void destroy();
+  void destroy(const js::value &error);
+  [[js::name("closed")]] bool __closed;
+  bool closed() const { return __closed; }
+  [[js::name("destroyed")]] bool __destroyed;
+  bool destroyed() const { return __destroyed; }
+  [[js::name("errored")]] js::value __errored;
+  js::value errored() const { return __errored; }
+};
+
+// Readable and writable: to pass it as a `Writable`, go through `js::value`.
+class Duplex : public Readable {
+ public:
+  Duplex();
+  explicit Duplex(const js::object &options);
+  static Duplex from(const js::value &source);
+  static Duplex fromWeb(const js::value &pair);
+  static js::value toWeb(const Duplex &stream);
+
+  bool write(const js::value &chunk);
+  bool write(const js::value &chunk, const js::function<void()> &done);
+  bool write(const std::string &chunk, const std::string &encoding);
+  void end();
+  void end(const js::value &chunk);
+  void end(const js::value &chunk, const js::function<void()> &done);
+  void cork();
+  void uncork();
+  void setDefaultEncoding(const std::string &encoding);
+
+  [[js::name("writable")]] bool __writable;
+  bool writable() const { return __writable; }
+  [[js::name("writableAborted")]] bool __writableAborted;
+  bool writableAborted() const { return __writableAborted; }
+  [[js::name("writableEnded")]] bool __writableEnded;
+  bool writableEnded() const { return __writableEnded; }
+  [[js::name("writableFinished")]] bool __writableFinished;
+  bool writableFinished() const { return __writableFinished; }
+  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
+  int writableHighWaterMark() const { return __writableHighWaterMark; }
+  [[js::name("writableLength")]] int __writableLength;
+  int writableLength() const { return __writableLength; }
+  [[js::name("writableCorked")]] int __writableCorked;
+  int writableCorked() const { return __writableCorked; }
+  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
+  bool writableNeedDrain() const { return __writableNeedDrain; }
+  [[js::name("writableObjectMode")]] bool __writableObjectMode;
+  bool writableObjectMode() const { return __writableObjectMode; }
+  [[js::name("writableBuffer")]] js::value __writableBuffer;
+  js::value writableBuffer() const { return __writableBuffer; }
+};
+
+class Transform : public Duplex {
+ public:
+  Transform();
+  explicit Transform(const js::object &options);
+};
+
+class PassThrough : public Transform {
+ public:
+  PassThrough();
+  explicit PassThrough(const js::object &options);
+};
+
+// `streams` are the streams to connect, followed by a `callback(error)`.
+template<class... A> js::value pipeline(const A &... streamsAndCallback);
+template<class... A> Duplex compose(const A &... streams);
+// Calls `callback(error)` when the stream ends, fails or is closed; the result removes the listeners.
+js::value finished(const js::value &stream, const js::function<void(js::value)> &callback);
+js::value finished(const js::value &stream, const js::object &options, const js::function<void(js::value)> &callback);
+js::value addAbortSignal(const js::value &signal, const js::value &stream);
+void destroy(const js::value &stream);
+void destroy(const js::value &stream, const js::value &error);
+js::array<Duplex> duplexPair();
+js::array<Duplex> duplexPair(const js::object &options);
+bool isDestroyed(const js::value &stream);
+bool isDisturbed(const js::value &stream);
+bool isErrored(const js::value &stream);
+bool isReadable(const js::value &stream);
+bool isWritable(const js::value &stream);
+int getDefaultHighWaterMark(bool objectMode);
+void setDefaultHighWaterMark(bool objectMode, int value);
+
+// `stream/promises`.
+namespace promises {
+
+template<class... A> js::promise<js::value> pipeline(const A &... streams);
+js::promise<js::value> finished(const js::value &stream);
+js::promise<js::value> finished(const js::value &stream, const js::object &options);
+
+}  // namespace promises
+
+// `stream/consumers`: all the data of a stream.
+namespace [[js::module("stream/consumers")]] consumers {
+
+js::promise<std::string> text(const js::value &stream);
+js::promise<js::value> json(const js::value &stream);
+js::promise<node::buffer::Blob> blob(const js::value &stream);
+js::promise<js::value> arrayBuffer(const js::value &stream);
+js::promise<js::value> bytes(const js::value &stream);
+js::promise<node::buffer::Buffer> buffer(const js::value &stream);
+
+}  // namespace consumers
+}  // namespace stream
+}  // extern "JS"
+}  // namespace node
