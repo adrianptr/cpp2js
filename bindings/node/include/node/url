@@ -6,6 +6,48 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("url")]] url {
 
+// A part of a URL matched by a `URLPattern`.
+class URLPatternComponentResult : public js::reference {
+  [[js::name("input")]] std::string __input;
+  [[js::name("groups")]] js::object __groups;
+ public:
+  std::string input() const { return __input; }
+  void setInput(const std::string &v) { __input = v; }
+  js::object groups() const { return __groups; }
+  void setGroups(const js::object &v) { __groups = v; }
+};
+
+class URLPatternResult : public js::reference {
+  [[js::name("inputs")]] js::array<js::value> __inputs;
+  [[js::name("protocol")]] URLPatternComponentResult *__protocol;
+  [[js::name("username")]] URLPatternComponentResult *__username;
+  [[js::name("password")]] URLPatternComponentResult *__password;
+  [[js::name("hostname")]] URLPatternComponentResult *__hostname;
+  [[js::name("port")]] URLPatternComponentResult *__port;
+  [[js::name("pathname")]] URLPatternComponentResult *__pathname;
+  [[js::name("search")]] URLPatternComponentResult *__search;
+  [[js::name("hash")]] URLPatternComponentResult *__hash;
+ public:
+  js::array<js::value> inputs() const { return __inputs; }
+  void setInputs(const js::array<js::value> &v) { __inputs = v; }
+  URLPatternComponentResult *protocol() const { return __protocol; }
+  void setProtocol(URLPatternComponentResult *v) { __protocol = v; }
+  URLPatternComponentResult *username() const { return __username; }
+  void setUsername(URLPatternComponentResult *v) { __username = v; }
+  URLPatternComponentResult *password() const { return __password; }
+  void setPassword(URLPatternComponentResult *v) { __password = v; }
+  URLPatternComponentResult *hostname() const { return __hostname; }
+  void setHostname(URLPatternComponentResult *v) { __hostname = v; }
+  URLPatternComponentResult *port() const { return __port; }
+  void setPort(URLPatternComponentResult *v) { __port = v; }
+  URLPatternComponentResult *pathname() const { return __pathname; }
+  void setPathname(URLPatternComponentResult *v) { __pathname = v; }
+  URLPatternComponentResult *search() const { return __search; }
+  void setSearch(URLPatternComponentResult *v) { __search = v; }
+  URLPatternComponentResult *hash() const { return __hash; }
+  void setHash(URLPatternComponentResult *v) { __hash = v; }
+};
+
 // The WHATWG query string of a URL. `get` of a missing name is empty: `has` tells the difference.
 class URLSearchParams : public js::reference {
   [[js::name("size")]] int __size;
@@ -105,7 +147,7 @@ class URLPattern : public js::reference {
   std::string hash() const { return __hash; }
   bool hasRegExpGroups() const { return __hasRegExpGroups; }
   // Null when the URL does not match.
-  js::value exec(const js::value &input) const;
+  URLPatternResult *exec(const js::value &input) const;
   bool test(const js::value &input) const;
 };
 

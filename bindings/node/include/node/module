@@ -7,6 +7,33 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("module")]] module {
 
+// What `enableCompileCache` did.
+class CompileCacheResult : public js::reference {
+  [[js::name("status")]] int __status;
+  [[js::name("message")]] js::value __message;
+  [[js::name("directory")]] js::value __directory;
+ public:
+  int status() const { return __status; }
+  void setStatus(int v) { __status = v; }
+  std::string message() const { return __message.is_null() || __message.is_undefined() ? std::string() : __message.to_string(); }
+  void setMessage(const std::string &v) { __message = v; }
+  std::string directory() const { return __directory.is_null() || __directory.is_undefined() ? std::string() : __directory.to_string(); }
+  void setDirectory(const std::string &v) { __directory = v; }
+};
+
+class SourceMapsSupport : public js::reference {
+  [[js::name("enabled")]] bool __enabled;
+  [[js::name("nodeModules")]] bool __nodeModules;
+  [[js::name("generatedCode")]] bool __generatedCode;
+ public:
+  bool enabled() const { return __enabled; }
+  void setEnabled(bool v) { __enabled = v; }
+  bool nodeModules() const { return __nodeModules; }
+  void setNodeModules(bool v) { __nodeModules = v; }
+  bool generatedCode() const { return __generatedCode; }
+  void setGeneratedCode(bool v) { __generatedCode = v; }
+};
+
 class Module {
   [[js::name("id")]] std::string __id;
   [[js::name("filename")]] std::string __filename;
@@ -40,8 +67,8 @@ js::value registerHooks(const js::object &hooks);
 [[js::name("register")]] void registerLoader(const std::string &specifier);
 [[js::name("register")]] void registerLoader(const std::string &specifier, const std::string &parentURL);
 void runMain();
-js::value enableCompileCache();
-js::value enableCompileCache(const std::string &directory);
+CompileCacheResult *enableCompileCache();
+CompileCacheResult *enableCompileCache(const std::string &directory);
 void flushCompileCache();
 js::value getCompileCacheDir();
 js::value findPackageJSON(const std::string &specifier);
@@ -49,7 +76,7 @@ js::value findPackageJSON(const std::string &specifier, const std::string &base)
 std::string stripTypeScriptTypes(const std::string &code);
 std::string stripTypeScriptTypes(const std::string &code, const js::object &options);
 SourceMap *findSourceMap(const std::string &path);
-js::value getSourceMapsSupport();
+SourceMapsSupport *getSourceMapsSupport();
 void setSourceMapsSupport(bool enabled);
 void setSourceMapsSupport(bool enabled, const js::object &options);
 [[js::name("builtinModules")]] extern js::array<std::string> __builtinModules;

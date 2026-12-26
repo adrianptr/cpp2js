@@ -32,6 +32,20 @@ class IDBKeyRange;
 typedef js::function<void(MessageEvent *)> MessageHandler;
 typedef js::function<void(IDBVersionChangeEvent *)> UpgradeHandler;
 
+// The error of a reader, a request or a transaction.
+class DOMException : public js::reference {
+  [[js::name("code")]] int __code;
+  [[js::name("message")]] std::string __message;
+  [[js::name("name")]] std::string __name;
+ public:
+  int code() const { return __code; }
+  void setCode(int v) { __code = v; }
+  std::string message() const { return __message; }
+  void setMessage(const std::string &v) { __message = v; }
+  std::string name() const { return __name; }
+  void setName(const std::string &v) { __name = v; }
+};
+
 class Blob : public js::reference {
   [[js::name("size")]] double __size;
   [[js::name("type")]] std::string __type;
@@ -57,7 +71,7 @@ class File : public Blob {
 class FileReader : public EventTarget {
   [[js::name("readyState")]] double __readyState;
   [[js::name("result")]] js::value __result;
-  [[js::name("error")]] js::value __error;
+  [[js::name("error")]] DOMException *__error;
   [[js::name("onloadstart")]] Callback __onloadstart;
   [[js::name("onprogress")]] Callback __onprogress;
   [[js::name("onload")]] Callback __onload;
@@ -68,7 +82,7 @@ class FileReader : public EventTarget {
   FileReader();
   int readyState() const { return (int)__readyState; }
   js::value result() const { return __result; }
-  js::value error() const { return __error; }
+  DOMException *error() const { return __error; }
   void readAsText(Blob *blob);
   void readAsText(Blob *blob, const char *encoding);
   void readAsDataURL(Blob *blob);
@@ -246,7 +260,7 @@ class DedicatedWorkerGlobalScope : public EventTarget {
 
 class IDBRequest : public EventTarget {
   [[js::name("result")]] js::value __result;
-  [[js::name("error")]] js::value __error;
+  [[js::name("error")]] DOMException *__error;
   [[js::name("source")]] js::value __source;
   [[js::name("readyState")]] std::string __readyState;
   [[js::name("onsuccess")]] EventHandler __onsuccess;
@@ -254,7 +268,7 @@ class IDBRequest : public EventTarget {
   [[js::name("transaction")]] IDBTransaction *__transaction;
  public:
   js::value result() const { return __result; }
-  js::value error() const { return __error; }
+  DOMException *error() const { return __error; }
   js::value source() const { return __source; }
   inline IDBTransaction *transaction() const;
   std::string readyState() const { return __readyState; }
@@ -310,7 +324,7 @@ class IDBDatabase : public EventTarget {
 
 class IDBTransaction : public EventTarget {
   [[js::name("mode")]] std::string __mode;
-  [[js::name("error")]] js::value __error;
+  [[js::name("error")]] DOMException *__error;
   [[js::name("oncomplete")]] EventHandler __oncomplete;
   [[js::name("onerror")]] EventHandler __onerror;
   [[js::name("onabort")]] EventHandler __onabort;
@@ -318,7 +332,7 @@ class IDBTransaction : public EventTarget {
  public:
   std::string mode() const { return __mode; }
   inline IDBDatabase *db() const;
-  js::value error() const { return __error; }
+  DOMException *error() const { return __error; }
   IDBObjectStore *objectStore(const char *name) const;
   void abort();
   void setOnComplete(const EventHandler &f) { __oncomplete = f; }

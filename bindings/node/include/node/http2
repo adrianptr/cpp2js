@@ -10,6 +10,91 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("http2")]] http2 {
 
+// The settings of a session.
+class Settings : public js::reference {
+  [[js::name("headerTableSize")]] double __headerTableSize;
+  [[js::name("enablePush")]] bool __enablePush;
+  [[js::name("initialWindowSize")]] double __initialWindowSize;
+  [[js::name("maxFrameSize")]] double __maxFrameSize;
+  [[js::name("maxConcurrentStreams")]] double __maxConcurrentStreams;
+  [[js::name("maxHeaderListSize")]] double __maxHeaderListSize;
+  [[js::name("maxHeaderSize")]] double __maxHeaderSize;
+  [[js::name("enableConnectProtocol")]] bool __enableConnectProtocol;
+  [[js::name("customSettings")]] js::object __customSettings;
+ public:
+  double headerTableSize() const { return __headerTableSize; }
+  void setHeaderTableSize(double v) { __headerTableSize = v; }
+  bool enablePush() const { return __enablePush; }
+  void setEnablePush(bool v) { __enablePush = v; }
+  double initialWindowSize() const { return __initialWindowSize; }
+  void setInitialWindowSize(double v) { __initialWindowSize = v; }
+  double maxFrameSize() const { return __maxFrameSize; }
+  void setMaxFrameSize(double v) { __maxFrameSize = v; }
+  double maxConcurrentStreams() const { return __maxConcurrentStreams; }
+  void setMaxConcurrentStreams(double v) { __maxConcurrentStreams = v; }
+  double maxHeaderListSize() const { return __maxHeaderListSize; }
+  void setMaxHeaderListSize(double v) { __maxHeaderListSize = v; }
+  double maxHeaderSize() const { return __maxHeaderSize; }
+  void setMaxHeaderSize(double v) { __maxHeaderSize = v; }
+  bool enableConnectProtocol() const { return __enableConnectProtocol; }
+  void setEnableConnectProtocol(bool v) { __enableConnectProtocol = v; }
+  js::object customSettings() const { return __customSettings; }
+  void setCustomSettings(const js::object &v) { __customSettings = v; }
+};
+
+class SessionState : public js::reference {
+  [[js::name("effectiveLocalWindowSize")]] double __effectiveLocalWindowSize;
+  [[js::name("effectiveRecvDataLength")]] double __effectiveRecvDataLength;
+  [[js::name("nextStreamID")]] double __nextStreamID;
+  [[js::name("localWindowSize")]] double __localWindowSize;
+  [[js::name("lastProcStreamID")]] double __lastProcStreamID;
+  [[js::name("remoteWindowSize")]] double __remoteWindowSize;
+  [[js::name("outboundQueueSize")]] double __outboundQueueSize;
+  [[js::name("deflateDynamicTableSize")]] double __deflateDynamicTableSize;
+  [[js::name("inflateDynamicTableSize")]] double __inflateDynamicTableSize;
+ public:
+  double effectiveLocalWindowSize() const { return __effectiveLocalWindowSize; }
+  void setEffectiveLocalWindowSize(double v) { __effectiveLocalWindowSize = v; }
+  double effectiveRecvDataLength() const { return __effectiveRecvDataLength; }
+  void setEffectiveRecvDataLength(double v) { __effectiveRecvDataLength = v; }
+  double nextStreamID() const { return __nextStreamID; }
+  void setNextStreamID(double v) { __nextStreamID = v; }
+  double localWindowSize() const { return __localWindowSize; }
+  void setLocalWindowSize(double v) { __localWindowSize = v; }
+  double lastProcStreamID() const { return __lastProcStreamID; }
+  void setLastProcStreamID(double v) { __lastProcStreamID = v; }
+  double remoteWindowSize() const { return __remoteWindowSize; }
+  void setRemoteWindowSize(double v) { __remoteWindowSize = v; }
+  double outboundQueueSize() const { return __outboundQueueSize; }
+  void setOutboundQueueSize(double v) { __outboundQueueSize = v; }
+  double deflateDynamicTableSize() const { return __deflateDynamicTableSize; }
+  void setDeflateDynamicTableSize(double v) { __deflateDynamicTableSize = v; }
+  double inflateDynamicTableSize() const { return __inflateDynamicTableSize; }
+  void setInflateDynamicTableSize(double v) { __inflateDynamicTableSize = v; }
+};
+
+class StreamState : public js::reference {
+  [[js::name("localWindowSize")]] double __localWindowSize;
+  [[js::name("state")]] int __state;
+  [[js::name("localClose")]] int __localClose;
+  [[js::name("remoteClose")]] int __remoteClose;
+  [[js::name("sumDependencyWeight")]] double __sumDependencyWeight;
+  [[js::name("weight")]] double __weight;
+ public:
+  double localWindowSize() const { return __localWindowSize; }
+  void setLocalWindowSize(double v) { __localWindowSize = v; }
+  int state() const { return __state; }
+  void setState(int v) { __state = v; }
+  int localClose() const { return __localClose; }
+  void setLocalClose(int v) { __localClose = v; }
+  int remoteClose() const { return __remoteClose; }
+  void setRemoteClose(int v) { __remoteClose = v; }
+  double sumDependencyWeight() const { return __sumDependencyWeight; }
+  void setSumDependencyWeight(double v) { __sumDependencyWeight = v; }
+  double weight() const { return __weight; }
+  void setWeight(double v) { __weight = v; }
+};
+
 // Headers are a `js::object`; the pseudo-headers are `:method`, `:path`, `:status`, ...
 class Http2Session : public events::EventEmitter {
   [[js::name("closed")]] bool __closed;
@@ -19,9 +104,9 @@ class Http2Session : public events::EventEmitter {
   [[js::name("type")]] int __type;
   [[js::name("socket")]] net::Socket * __socket;
   [[js::name("alpnProtocol")]] js::value __alpnProtocol;
-  [[js::name("localSettings")]] js::object __localSettings;
-  [[js::name("remoteSettings")]] js::object __remoteSettings;
-  [[js::name("state")]] js::object __state;
+  [[js::name("localSettings")]] Settings *__localSettings;
+  [[js::name("remoteSettings")]] Settings *__remoteSettings;
+  [[js::name("state")]] SessionState *__state;
   [[js::name("originSet")]] js::value __originSet;
  public:
   void close();
@@ -43,9 +128,9 @@ class Http2Session : public events::EventEmitter {
   int type() const { return __type; }
   net::Socket * socket() const { return __socket; }
   js::value alpnProtocol() const { return __alpnProtocol; }
-  js::object localSettings() const { return __localSettings; }
-  js::object remoteSettings() const { return __remoteSettings; }
-  js::object state() const { return __state; }
+  Settings *localSettings() const { return __localSettings; }
+  Settings *remoteSettings() const { return __remoteSettings; }
+  SessionState *state() const { return __state; }
   js::value originSet() const { return __originSet; }
 };
 
@@ -56,7 +141,7 @@ class Http2Stream : public stream::Duplex {
   [[js::name("pending")]] bool __pending;
   [[js::name("session")]] Http2Session * __session;
   [[js::name("sentHeaders")]] js::object __sentHeaders;
-  [[js::name("state")]] js::object __state;
+  [[js::name("state")]] StreamState *__state;
  public:
   void close();
   void close(int code);
@@ -70,7 +155,7 @@ class Http2Stream : public stream::Duplex {
   bool pending() const { return __pending; }
   Http2Session * session() const { return __session; }
   js::object sentHeaders() const { return __sentHeaders; }
-  js::object state() const { return __state; }
+  StreamState *state() const { return __state; }
 };
 
 class ClientHttp2Stream : public Http2Stream {};
@@ -230,10 +315,10 @@ ClientHttp2Session *connect(const std::string &authority, const js::object &opti
 ClientHttp2Session *connect(const std::string &authority, const js::object &options, const js::function<void(ClientHttp2Session *)> &connected);
 ServerHttp2Session *performServerHandshake(net::Socket *socket);
 ServerHttp2Session *performServerHandshake(net::Socket *socket, const js::object &options);
-js::object getDefaultSettings();
+Settings *getDefaultSettings();
 buffer::Buffer *getPackedSettings();
 buffer::Buffer *getPackedSettings(const js::object &settings);
-js::object getUnpackedSettings(buffer::Buffer *packed);
+Settings *getUnpackedSettings(buffer::Buffer *packed);
 [[js::name("constants")]] extern js::value __constants;
 [[js::name("sensitiveHeaders")]] extern js::value __sensitiveHeaders;
 

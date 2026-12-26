@@ -160,6 +160,9 @@ class object : public value {
  public:
   object() : value(value::object()) {}
   object(const value &v) : value(v) {}
+  // Pointers to the JavaScript classes are objects too.
+  template<class T, class = decltype(__js_handle(std::declval<const T *>()))>
+  object(const T *o) : value(o) {}
   static object __fromjs(void *x) { return object(value::__from(x)); }
   value operator[](const char *name) const { return get(name); }
   bool remove(const char *name) { return __js__<bool>("delete %0[%1]" : (value::__raw(*this)), (name)); }

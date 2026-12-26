@@ -20,6 +20,49 @@ class PerformanceEntry {
   js::value toJSON() const;
 };
 
+// The counters of the event loop.
+class UVMetrics : public js::reference {
+  [[js::name("loopCount")]] double __loopCount;
+  [[js::name("events")]] double __events;
+  [[js::name("eventsWaiting")]] double __eventsWaiting;
+ public:
+  double loopCount() const { return __loopCount; }
+  void setLoopCount(double v) { __loopCount = v; }
+  double events() const { return __events; }
+  void setEvents(double v) { __events = v; }
+  double eventsWaiting() const { return __eventsWaiting; }
+  void setEventsWaiting(double v) { __eventsWaiting = v; }
+};
+
+// The milestones of the start of Node.js, in milliseconds.
+class PerformanceNodeTiming : public PerformanceEntry {
+  [[js::name("nodeStart")]] double __nodeStart;
+  [[js::name("v8Start")]] double __v8Start;
+  [[js::name("bootstrapComplete")]] double __bootstrapComplete;
+  [[js::name("environment")]] double __environment;
+  [[js::name("loopStart")]] double __loopStart;
+  [[js::name("loopExit")]] double __loopExit;
+  [[js::name("idleTime")]] double __idleTime;
+  [[js::name("uvMetricsInfo")]] UVMetrics *__uvMetricsInfo;
+ public:
+  double nodeStart() const { return __nodeStart; }
+  void setNodeStart(double v) { __nodeStart = v; }
+  double v8Start() const { return __v8Start; }
+  void setV8Start(double v) { __v8Start = v; }
+  double bootstrapComplete() const { return __bootstrapComplete; }
+  void setBootstrapComplete(double v) { __bootstrapComplete = v; }
+  double environment() const { return __environment; }
+  void setEnvironment(double v) { __environment = v; }
+  double loopStart() const { return __loopStart; }
+  void setLoopStart(double v) { __loopStart = v; }
+  double loopExit() const { return __loopExit; }
+  void setLoopExit(double v) { __loopExit = v; }
+  double idleTime() const { return __idleTime; }
+  void setIdleTime(double v) { __idleTime = v; }
+  UVMetrics *uvMetricsInfo() const { return __uvMetricsInfo; }
+  void setUvMetricsInfo(UVMetrics *v) { __uvMetricsInfo = v; }
+};
+
 class PerformanceMark : public PerformanceEntry {
   [[js::name("detail")]] js::value __detail;
  public:
@@ -63,7 +106,7 @@ class EventLoopUtilization {
 
 class Performance {
   [[js::name("timeOrigin")]] double __timeOrigin;
-  [[js::name("nodeTiming")]] js::value __nodeTiming;
+  [[js::name("nodeTiming")]] PerformanceNodeTiming *__nodeTiming;
   [[js::name("onresourcetimingbufferfull")]] js::value __onresourcetimingbufferfull;
  public:
   double now() const;
@@ -86,7 +129,7 @@ class Performance {
   void markResourceTiming(const js::value &timingInfo, const std::string &url, const std::string &initiator, const js::value &global, const std::string &cacheMode, const js::value &bodyInfo, int status);
   js::value toJSON() const;
   double timeOrigin() const { return __timeOrigin; }
-  js::value nodeTiming() const { return __nodeTiming; }
+  PerformanceNodeTiming *nodeTiming() const { return __nodeTiming; }
   void setOnResourceTimingBufferFull(const js::function<void(js::value)> &handler) { __onresourcetimingbufferfull = handler; }
 };
 

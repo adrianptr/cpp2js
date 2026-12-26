@@ -6,6 +6,17 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("buffer")]] buffer {
 
+// What `JSON.stringify` writes for a `Buffer`.
+class BufferJSON : public js::reference {
+  [[js::name("type")]] std::string __type;
+  [[js::name("data")]] js::array<int> __data;
+ public:
+  std::string type() const { return __type; }
+  void setType(const std::string &v) { __type = v; }
+  js::array<int> data() const { return __data; }
+  void setData(const js::array<int> &v) { __data = v; }
+};
+
 // The bytes of a Node.js `Buffer`. A variable refers to the buffer: copying it does not copy the bytes.
 class Buffer : public js::reference {
   [[js::name("poolSize")]] static int __poolSize;
@@ -53,7 +64,7 @@ class Buffer : public js::reference {
   std::string toString(const std::string &encoding) const;
   std::string toString(const std::string &encoding, int start, int end) const;
   std::string toLocaleString() const;
-  js::value toJSON() const;
+  BufferJSON *toJSON() const;
   std::string inspect() const;
   int write(const std::string &text);
   int write(const std::string &text, const std::string &encoding);

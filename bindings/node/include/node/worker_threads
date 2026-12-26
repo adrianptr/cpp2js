@@ -1,12 +1,55 @@
 // <node/worker_threads> — the `worker_threads` module of Node.js, namespace node::worker_threads.
 #pragma once
 #include <node/events>
+#include <node/process>
 #include <node/stream>
+#include <node/v8>
 #include <string>
 
 namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("worker_threads")]] worker_threads {
+
+// The memory limits of a thread.
+class ResourceLimits : public js::reference {
+  [[js::name("maxYoungGenerationSizeMb")]] double __maxYoungGenerationSizeMb;
+  [[js::name("maxOldGenerationSizeMb")]] double __maxOldGenerationSizeMb;
+  [[js::name("codeRangeSizeMb")]] double __codeRangeSizeMb;
+  [[js::name("stackSizeMb")]] double __stackSizeMb;
+ public:
+  double maxYoungGenerationSizeMb() const { return __maxYoungGenerationSizeMb; }
+  void setMaxYoungGenerationSizeMb(double v) { __maxYoungGenerationSizeMb = v; }
+  double maxOldGenerationSizeMb() const { return __maxOldGenerationSizeMb; }
+  void setMaxOldGenerationSizeMb(double v) { __maxOldGenerationSizeMb = v; }
+  double codeRangeSizeMb() const { return __codeRangeSizeMb; }
+  void setCodeRangeSizeMb(double v) { __codeRangeSizeMb = v; }
+  double stackSizeMb() const { return __stackSizeMb; }
+  void setStackSizeMb(double v) { __stackSizeMb = v; }
+};
+
+// A lock of `locks`.
+class LockInfo : public js::reference {
+  [[js::name("clientId")]] std::string __clientId;
+  [[js::name("mode")]] std::string __mode;
+  [[js::name("name")]] std::string __name;
+ public:
+  std::string clientId() const { return __clientId; }
+  void setClientId(const std::string &v) { __clientId = v; }
+  std::string mode() const { return __mode; }
+  void setMode(const std::string &v) { __mode = v; }
+  std::string name() const { return __name; }
+  void setName(const std::string &v) { __name = v; }
+};
+
+class LockManagerSnapshot : public js::reference {
+  [[js::name("held")]] js::array<LockInfo *> __held;
+  [[js::name("pending")]] js::array<LockInfo *> __pending;
+ public:
+  js::array<LockInfo *> held() const { return __held; }
+  void setHeld(const js::array<LockInfo *> &v) { __held = v; }
+  js::array<LockInfo *> pending() const { return __pending; }
+  void setPending(const js::array<LockInfo *> &v) { __pending = v; }
+};
 
 // One end of a channel; `on("message", ...)` receives what the other end posts.
 class MessagePort : public events::EventEmitter {
@@ -48,7 +91,7 @@ class BroadcastChannel {
 class Worker : public events::EventEmitter {
   [[js::name("threadId")]] int __threadId;
   [[js::name("threadName")]] std::string __threadName;
-  [[js::name("resourceLimits")]] js::value __resourceLimits;
+  [[js::name("resourceLimits")]] ResourceLimits *__resourceLimits;
   [[js::name("stdin")]] stream::Writable * __stdinStream;
   [[js::name("stdout")]] stream::Readable * __stdoutStream;
   [[js::name("stderr")]] stream::Readable * __stderrStream;
@@ -62,14 +105,14 @@ class Worker : public events::EventEmitter {
   void unref();
   js::promise<js::value> getHeapSnapshot();
   js::promise<js::value> getHeapSnapshot(const js::object &options);
-  js::promise<js::value> getHeapStatistics();
-  js::promise<js::value> cpuUsage();
-  js::promise<js::value> cpuUsage(const js::value &previous);
+  js::promise<v8::HeapInfo *> getHeapStatistics();
+  js::promise<process::CpuUsage> cpuUsage();
+  js::promise<process::CpuUsage> cpuUsage(const process::CpuUsage &previous);
   js::promise<js::value> startCpuProfile();
   js::promise<js::value> startHeapProfile();
   int threadId() const { return __threadId; }
   std::string threadName() const { return __threadName; }
-  js::value resourceLimits() const { return __resourceLimits; }
+  ResourceLimits *resourceLimits() const { return __resourceLimits; }
   stream::Writable * stdinStream() const { return __stdinStream; }
   stream::Readable * stdoutStream() const { return __stdoutStream; }
   stream::Readable * stderrStream() const { return __stderrStream; }
@@ -88,7 +131,7 @@ class LockManager {
   js::promise<js::value> request(const std::string &name, const js::function<void(js::value)> &callback);
   js::promise<js::value> request(const std::string &name, const js::object &options,
       const js::function<void(js::value)> &callback);
-  js::promise<js::value> query();
+  js::promise<LockManagerSnapshot *> query();
 };
 
 // Null when nothing waits on the port.
@@ -105,7 +148,7 @@ js::value getEnvironmentData(const js::value &key);
 [[js::name("isInternalThread")]] extern bool __isInternalThread;
 [[js::name("threadId")]] extern int __threadId;
 [[js::name("threadName")]] extern std::string __threadName;
-[[js::name("resourceLimits")]] extern js::value __resourceLimits;
+[[js::name("resourceLimits")]] extern ResourceLimits *__resourceLimits;
 [[js::name("SHARE_ENV")]] extern js::value __SHARE_ENV;
 [[js::name("workerData")]] extern js::value __workerData;
 [[js::name("locks")]] extern LockManager * __locks;
@@ -120,7 +163,7 @@ inline bool isMainThread() { return __isMainThread; }
 inline bool isInternalThread() { return __isInternalThread; }
 inline int threadId() { return __threadId; }
 inline std::string threadName() { return __threadName; }
-inline js::value resourceLimits() { return __resourceLimits; }
+inline ResourceLimits *resourceLimits() { return __resourceLimits; }
 inline js::value SHARE_ENV() { return __SHARE_ENV; }
 inline js::value workerData() { return __workerData; }
 inline LockManager * locks() { return __locks; }

@@ -58,7 +58,9 @@ Integers keep their width, signedness and wrap-around; `long long` is exact. `lo
   before `main`: the generated JavaScript keeps them in a start-up function, so that outside functions it has only
   declarations, constant data and the one call that starts the program.
 - `int main()` and `int main(int argc, char **argv)`. In Node.js `argv[0]` is the path of the running script; in a
-  browser there is one empty argument.
+  browser there is one empty argument. `main` runs as soon as the file is loaded (a page is not waited for). Its
+  result is the exit code of Node.js, and the browser ignores it. The destructors of global objects run when `main`
+  returns, before the callbacks that are still pending.
 
 ### Not supported
 

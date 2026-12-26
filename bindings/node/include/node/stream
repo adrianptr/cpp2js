@@ -8,6 +8,17 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("stream")]] stream {
 
+// The two web streams of a `Duplex`.
+class ReadableWritablePair : public js::reference {
+  [[js::name("readable")]] js::value __readable;
+  [[js::name("writable")]] js::value __writable;
+ public:
+  js::value readable() const { return __readable; }
+  void setReadable(const js::value &v) { __readable = v; }
+  js::value writable() const { return __writable; }
+  void setWritable(const js::value &v) { __writable = v; }
+};
+
 class Duplex;
 
 // The base of the streams.
@@ -152,7 +163,7 @@ class Duplex : public Readable {
   explicit Duplex(const js::object &options);
   static Duplex *from(const js::value &source);
   static Duplex *fromWeb(const js::value &pair);
-  static js::value toWeb(Duplex *stream);
+  static ReadableWritablePair *toWeb(Duplex *stream);
 
   bool write(const js::value &chunk);
   bool write(const js::value &chunk, const js::function<void()> &done);

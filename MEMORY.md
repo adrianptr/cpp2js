@@ -3084,3 +3084,17 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Rule**: they are system names like `dirname`: getters `username()`, `homedir()`, `hostname()`, `pathname()` and
   setters `setUsername()`, ... in every binding. **Discarded**: camelCase everywhere.
 
+
+### D-152 — Results with a fixed shape are classes in every binding
+
+- **Status**: Accepted (owner, 2026-12-26). Completes D-139, which several results did not follow.
+- **Rule**: a result or property whose fields are known is a class with getters and setters, returned by pointer
+  (V8 statistics, HTTP/2 settings and state, Web Crypto keys, file read and write results, WebRTC and media
+  dictionaries, DOM errors, ...). Objects of a bound class (`BrowserWindow::fromId`, `frame()`) are pointers to
+  it, also when they can be null. Snake case names become camelCase (`total_heap_size` is `totalHeapSize()`).
+- **Kept as `js::value`** (agent): results that are one of several types (`generateKey`, `exportKey`,
+  `dns::resolve`), free-key dictionaries, serializations of unknown shape (`process.report`, `process.config`,
+  `toJSON` of `perf_hooks`), thrown values. `CryptoKeyPair` and `JsonWebKey` exist to cast them.
+- **`js::object`** takes a pointer to a JavaScript class, so a result can be passed back as options.
+  **Discarded**: an overload for each class in every function that takes options.
+- **Limit**: result classes of earlier work may have getters only.

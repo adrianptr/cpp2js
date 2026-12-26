@@ -28,6 +28,427 @@ class RTCSctpTransport;
 class RTCDTMFSender;
 class RTCStatsReport;
 
+// The constraints the browser knows.
+class MediaTrackSupportedConstraints : public js::reference {
+  [[js::name("aspectRatio")]] bool __aspectRatio;
+  [[js::name("autoGainControl")]] bool __autoGainControl;
+  [[js::name("backgroundBlur")]] bool __backgroundBlur;
+  [[js::name("channelCount")]] bool __channelCount;
+  [[js::name("deviceId")]] bool __deviceId;
+  [[js::name("displaySurface")]] bool __displaySurface;
+  [[js::name("echoCancellation")]] bool __echoCancellation;
+  [[js::name("facingMode")]] bool __facingMode;
+  [[js::name("frameRate")]] bool __frameRate;
+  [[js::name("groupId")]] bool __groupId;
+  [[js::name("height")]] bool __height;
+  [[js::name("noiseSuppression")]] bool __noiseSuppression;
+  [[js::name("sampleRate")]] bool __sampleRate;
+  [[js::name("sampleSize")]] bool __sampleSize;
+  [[js::name("width")]] bool __width;
+ public:
+  bool aspectRatio() const { return __aspectRatio; }
+  void setAspectRatio(bool v) { __aspectRatio = v; }
+  bool autoGainControl() const { return __autoGainControl; }
+  void setAutoGainControl(bool v) { __autoGainControl = v; }
+  bool backgroundBlur() const { return __backgroundBlur; }
+  void setBackgroundBlur(bool v) { __backgroundBlur = v; }
+  bool channelCount() const { return __channelCount; }
+  void setChannelCount(bool v) { __channelCount = v; }
+  bool deviceId() const { return __deviceId; }
+  void setDeviceId(bool v) { __deviceId = v; }
+  bool displaySurface() const { return __displaySurface; }
+  void setDisplaySurface(bool v) { __displaySurface = v; }
+  bool echoCancellation() const { return __echoCancellation; }
+  void setEchoCancellation(bool v) { __echoCancellation = v; }
+  bool facingMode() const { return __facingMode; }
+  void setFacingMode(bool v) { __facingMode = v; }
+  bool frameRate() const { return __frameRate; }
+  void setFrameRate(bool v) { __frameRate = v; }
+  bool groupId() const { return __groupId; }
+  void setGroupId(bool v) { __groupId = v; }
+  bool height() const { return __height; }
+  void setHeight(bool v) { __height = v; }
+  bool noiseSuppression() const { return __noiseSuppression; }
+  void setNoiseSuppression(bool v) { __noiseSuppression = v; }
+  bool sampleRate() const { return __sampleRate; }
+  void setSampleRate(bool v) { __sampleRate = v; }
+  bool sampleSize() const { return __sampleSize; }
+  void setSampleSize(bool v) { __sampleSize = v; }
+  bool width() const { return __width; }
+  void setWidth(bool v) { __width = v; }
+};
+
+class MediaDeviceInfoJSON : public js::reference {
+  [[js::name("deviceId")]] std::string __deviceId;
+  [[js::name("groupId")]] std::string __groupId;
+  [[js::name("kind")]] std::string __kind;
+  [[js::name("label")]] std::string __label;
+ public:
+  std::string deviceId() const { return __deviceId; }
+  void setDeviceId(const std::string &v) { __deviceId = v; }
+  std::string groupId() const { return __groupId; }
+  void setGroupId(const std::string &v) { __groupId = v; }
+  std::string kind() const { return __kind; }
+  void setKind(const std::string &v) { __kind = v; }
+  std::string label() const { return __label; }
+  void setLabel(const std::string &v) { __label = v; }
+};
+
+class DoubleRange : public js::reference {
+  [[js::name("min")]] double __min;
+  [[js::name("max")]] double __max;
+ public:
+  double min() const { return __min; }
+  void setMin(double v) { __min = v; }
+  double max() const { return __max; }
+  void setMax(double v) { __max = v; }
+};
+
+class ULongRange : public js::reference {
+  [[js::name("min")]] double __min;
+  [[js::name("max")]] double __max;
+ public:
+  double min() const { return __min; }
+  void setMin(double v) { __min = v; }
+  double max() const { return __max; }
+  void setMax(double v) { __max = v; }
+};
+
+// The values a track has now.
+class MediaTrackSettings : public js::reference {
+  [[js::name("aspectRatio")]] double __aspectRatio;
+  [[js::name("autoGainControl")]] bool __autoGainControl;
+  [[js::name("backgroundBlur")]] bool __backgroundBlur;
+  [[js::name("channelCount")]] double __channelCount;
+  [[js::name("deviceId")]] js::value __deviceId;
+  [[js::name("displaySurface")]] js::value __displaySurface;
+  [[js::name("echoCancellation")]] js::value __echoCancellation;
+  [[js::name("facingMode")]] js::value __facingMode;
+  [[js::name("frameRate")]] double __frameRate;
+  [[js::name("groupId")]] js::value __groupId;
+  [[js::name("height")]] double __height;
+  [[js::name("noiseSuppression")]] bool __noiseSuppression;
+  [[js::name("sampleRate")]] double __sampleRate;
+  [[js::name("sampleSize")]] double __sampleSize;
+  [[js::name("torch")]] bool __torch;
+  [[js::name("whiteBalanceMode")]] js::value __whiteBalanceMode;
+  [[js::name("width")]] double __width;
+  [[js::name("zoom")]] double __zoom;
+ public:
+  double aspectRatio() const { return __aspectRatio; }
+  void setAspectRatio(double v) { __aspectRatio = v; }
+  bool autoGainControl() const { return __autoGainControl; }
+  void setAutoGainControl(bool v) { __autoGainControl = v; }
+  bool backgroundBlur() const { return __backgroundBlur; }
+  void setBackgroundBlur(bool v) { __backgroundBlur = v; }
+  double channelCount() const { return __channelCount; }
+  void setChannelCount(double v) { __channelCount = v; }
+  std::string deviceId() const { return __deviceId.is_null() || __deviceId.is_undefined() ? std::string() : __deviceId.to_string(); }
+  void setDeviceId(const std::string &v) { __deviceId = v; }
+  std::string displaySurface() const { return __displaySurface.is_null() || __displaySurface.is_undefined() ? std::string() : __displaySurface.to_string(); }
+  void setDisplaySurface(const std::string &v) { __displaySurface = v; }
+  js::value echoCancellation() const { return __echoCancellation; }
+  void setEchoCancellation(const js::value &v) { __echoCancellation = v; }
+  std::string facingMode() const { return __facingMode.is_null() || __facingMode.is_undefined() ? std::string() : __facingMode.to_string(); }
+  void setFacingMode(const std::string &v) { __facingMode = v; }
+  double frameRate() const { return __frameRate; }
+  void setFrameRate(double v) { __frameRate = v; }
+  std::string groupId() const { return __groupId.is_null() || __groupId.is_undefined() ? std::string() : __groupId.to_string(); }
+  void setGroupId(const std::string &v) { __groupId = v; }
+  double height() const { return __height; }
+  void setHeight(double v) { __height = v; }
+  bool noiseSuppression() const { return __noiseSuppression; }
+  void setNoiseSuppression(bool v) { __noiseSuppression = v; }
+  double sampleRate() const { return __sampleRate; }
+  void setSampleRate(double v) { __sampleRate = v; }
+  double sampleSize() const { return __sampleSize; }
+  void setSampleSize(double v) { __sampleSize = v; }
+  bool torch() const { return __torch; }
+  void setTorch(bool v) { __torch = v; }
+  std::string whiteBalanceMode() const { return __whiteBalanceMode.is_null() || __whiteBalanceMode.is_undefined() ? std::string() : __whiteBalanceMode.to_string(); }
+  void setWhiteBalanceMode(const std::string &v) { __whiteBalanceMode = v; }
+  double width() const { return __width; }
+  void setWidth(double v) { __width = v; }
+  double zoom() const { return __zoom; }
+  void setZoom(double v) { __zoom = v; }
+};
+
+// The values a track can have.
+class MediaTrackCapabilities : public js::reference {
+  [[js::name("aspectRatio")]] DoubleRange *__aspectRatio;
+  [[js::name("autoGainControl")]] js::array<bool> __autoGainControl;
+  [[js::name("backgroundBlur")]] js::array<bool> __backgroundBlur;
+  [[js::name("channelCount")]] ULongRange *__channelCount;
+  [[js::name("deviceId")]] js::value __deviceId;
+  [[js::name("displaySurface")]] js::value __displaySurface;
+  [[js::name("echoCancellation")]] js::value __echoCancellation;
+  [[js::name("facingMode")]] js::array<std::string> __facingMode;
+  [[js::name("frameRate")]] DoubleRange *__frameRate;
+  [[js::name("groupId")]] js::value __groupId;
+  [[js::name("height")]] ULongRange *__height;
+  [[js::name("noiseSuppression")]] js::array<bool> __noiseSuppression;
+  [[js::name("sampleRate")]] ULongRange *__sampleRate;
+  [[js::name("sampleSize")]] ULongRange *__sampleSize;
+  [[js::name("width")]] ULongRange *__width;
+ public:
+  DoubleRange *aspectRatio() const { return __aspectRatio; }
+  void setAspectRatio(DoubleRange *v) { __aspectRatio = v; }
+  js::array<bool> autoGainControl() const { return __autoGainControl; }
+  void setAutoGainControl(const js::array<bool> &v) { __autoGainControl = v; }
+  js::array<bool> backgroundBlur() const { return __backgroundBlur; }
+  void setBackgroundBlur(const js::array<bool> &v) { __backgroundBlur = v; }
+  ULongRange *channelCount() const { return __channelCount; }
+  void setChannelCount(ULongRange *v) { __channelCount = v; }
+  std::string deviceId() const { return __deviceId.is_null() || __deviceId.is_undefined() ? std::string() : __deviceId.to_string(); }
+  void setDeviceId(const std::string &v) { __deviceId = v; }
+  std::string displaySurface() const { return __displaySurface.is_null() || __displaySurface.is_undefined() ? std::string() : __displaySurface.to_string(); }
+  void setDisplaySurface(const std::string &v) { __displaySurface = v; }
+  js::value echoCancellation() const { return __echoCancellation; }
+  void setEchoCancellation(const js::value &v) { __echoCancellation = v; }
+  js::array<std::string> facingMode() const { return __facingMode; }
+  void setFacingMode(const js::array<std::string> &v) { __facingMode = v; }
+  DoubleRange *frameRate() const { return __frameRate; }
+  void setFrameRate(DoubleRange *v) { __frameRate = v; }
+  std::string groupId() const { return __groupId.is_null() || __groupId.is_undefined() ? std::string() : __groupId.to_string(); }
+  void setGroupId(const std::string &v) { __groupId = v; }
+  ULongRange *height() const { return __height; }
+  void setHeight(ULongRange *v) { __height = v; }
+  js::array<bool> noiseSuppression() const { return __noiseSuppression; }
+  void setNoiseSuppression(const js::array<bool> &v) { __noiseSuppression = v; }
+  ULongRange *sampleRate() const { return __sampleRate; }
+  void setSampleRate(ULongRange *v) { __sampleRate = v; }
+  ULongRange *sampleSize() const { return __sampleSize; }
+  void setSampleSize(ULongRange *v) { __sampleSize = v; }
+  ULongRange *width() const { return __width; }
+  void setWidth(ULongRange *v) { __width = v; }
+};
+
+// Each constraint is a value or an object with `exact`, `ideal`, `min`, `max`.
+class MediaTrackConstraints : public js::reference {
+  [[js::name("aspectRatio")]] js::value __aspectRatio;
+  [[js::name("autoGainControl")]] js::value __autoGainControl;
+  [[js::name("backgroundBlur")]] js::value __backgroundBlur;
+  [[js::name("channelCount")]] js::value __channelCount;
+  [[js::name("deviceId")]] js::value __deviceId;
+  [[js::name("displaySurface")]] js::value __displaySurface;
+  [[js::name("echoCancellation")]] js::value __echoCancellation;
+  [[js::name("facingMode")]] js::value __facingMode;
+  [[js::name("frameRate")]] js::value __frameRate;
+  [[js::name("groupId")]] js::value __groupId;
+  [[js::name("height")]] js::value __height;
+  [[js::name("noiseSuppression")]] js::value __noiseSuppression;
+  [[js::name("sampleRate")]] js::value __sampleRate;
+  [[js::name("sampleSize")]] js::value __sampleSize;
+  [[js::name("width")]] js::value __width;
+  [[js::name("advanced")]] js::value __advanced;
+ public:
+  js::value aspectRatio() const { return __aspectRatio; }
+  void setAspectRatio(const js::value &v) { __aspectRatio = v; }
+  js::value autoGainControl() const { return __autoGainControl; }
+  void setAutoGainControl(const js::value &v) { __autoGainControl = v; }
+  js::value backgroundBlur() const { return __backgroundBlur; }
+  void setBackgroundBlur(const js::value &v) { __backgroundBlur = v; }
+  js::value channelCount() const { return __channelCount; }
+  void setChannelCount(const js::value &v) { __channelCount = v; }
+  js::value deviceId() const { return __deviceId; }
+  void setDeviceId(const js::value &v) { __deviceId = v; }
+  js::value displaySurface() const { return __displaySurface; }
+  void setDisplaySurface(const js::value &v) { __displaySurface = v; }
+  js::value echoCancellation() const { return __echoCancellation; }
+  void setEchoCancellation(const js::value &v) { __echoCancellation = v; }
+  js::value facingMode() const { return __facingMode; }
+  void setFacingMode(const js::value &v) { __facingMode = v; }
+  js::value frameRate() const { return __frameRate; }
+  void setFrameRate(const js::value &v) { __frameRate = v; }
+  js::value groupId() const { return __groupId; }
+  void setGroupId(const js::value &v) { __groupId = v; }
+  js::value height() const { return __height; }
+  void setHeight(const js::value &v) { __height = v; }
+  js::value noiseSuppression() const { return __noiseSuppression; }
+  void setNoiseSuppression(const js::value &v) { __noiseSuppression = v; }
+  js::value sampleRate() const { return __sampleRate; }
+  void setSampleRate(const js::value &v) { __sampleRate = v; }
+  js::value sampleSize() const { return __sampleSize; }
+  void setSampleSize(const js::value &v) { __sampleSize = v; }
+  js::value width() const { return __width; }
+  void setWidth(const js::value &v) { __width = v; }
+  js::value advanced() const { return __advanced; }
+  void setAdvanced(const js::value &v) { __advanced = v; }
+};
+
+// An offer or an answer.
+class RTCSessionDescriptionInit : public js::reference {
+  [[js::name("sdp")]] js::value __sdp;
+  [[js::name("type")]] js::value __type;
+ public:
+  std::string sdp() const { return __sdp.is_null() || __sdp.is_undefined() ? std::string() : __sdp.to_string(); }
+  void setSdp(const std::string &v) { __sdp = v; }
+  std::string type() const { return __type.is_null() || __type.is_undefined() ? std::string() : __type.to_string(); }
+  void setType(const std::string &v) { __type = v; }
+};
+
+class RTCIceCandidateInit : public js::reference {
+  [[js::name("candidate")]] js::value __candidate;
+  [[js::name("sdpMid")]] js::value __sdpMid;
+  [[js::name("sdpMLineIndex")]] js::value __sdpMLineIndex;
+  [[js::name("usernameFragment")]] js::value __usernameFragment;
+ public:
+  std::string candidate() const { return __candidate.is_null() || __candidate.is_undefined() ? std::string() : __candidate.to_string(); }
+  void setCandidate(const std::string &v) { __candidate = v; }
+  std::string sdpMid() const { return __sdpMid.is_null() || __sdpMid.is_undefined() ? std::string() : __sdpMid.to_string(); }
+  void setSdpMid(const std::string &v) { __sdpMid = v; }
+  js::value sdpMLineIndex() const { return __sdpMLineIndex; }
+  void setSdpMLineIndex(const js::value &v) { __sdpMLineIndex = v; }
+  std::string usernameFragment() const { return __usernameFragment.is_null() || __usernameFragment.is_undefined() ? std::string() : __usernameFragment.to_string(); }
+  void setUsernameFragment(const std::string &v) { __usernameFragment = v; }
+};
+
+class RTCIceServer : public js::reference {
+  [[js::name("credential")]] js::value __credential;
+  [[js::name("urls")]] js::value __urls;
+  [[js::name("username")]] js::value __username;
+ public:
+  std::string credential() const { return __credential.is_null() || __credential.is_undefined() ? std::string() : __credential.to_string(); }
+  void setCredential(const std::string &v) { __credential = v; }
+  js::value urls() const { return __urls; }
+  void setUrls(const js::value &v) { __urls = v; }
+  std::string username() const { return __username.is_null() || __username.is_undefined() ? std::string() : __username.to_string(); }
+  void setUsername(const std::string &v) { __username = v; }
+};
+
+class RTCConfiguration : public js::reference {
+  [[js::name("bundlePolicy")]] js::value __bundlePolicy;
+  [[js::name("certificates")]] js::array<js::value> __certificates;
+  [[js::name("iceCandidatePoolSize")]] double __iceCandidatePoolSize;
+  [[js::name("iceServers")]] js::array<RTCIceServer *> __iceServers;
+  [[js::name("iceTransportPolicy")]] js::value __iceTransportPolicy;
+  [[js::name("rtcpMuxPolicy")]] js::value __rtcpMuxPolicy;
+ public:
+  std::string bundlePolicy() const { return __bundlePolicy.is_null() || __bundlePolicy.is_undefined() ? std::string() : __bundlePolicy.to_string(); }
+  void setBundlePolicy(const std::string &v) { __bundlePolicy = v; }
+  js::array<js::value> certificates() const { return __certificates; }
+  void setCertificates(const js::array<js::value> &v) { __certificates = v; }
+  double iceCandidatePoolSize() const { return __iceCandidatePoolSize; }
+  void setIceCandidatePoolSize(double v) { __iceCandidatePoolSize = v; }
+  js::array<RTCIceServer *> iceServers() const { return __iceServers; }
+  void setIceServers(const js::array<RTCIceServer *> &v) { __iceServers = v; }
+  std::string iceTransportPolicy() const { return __iceTransportPolicy.is_null() || __iceTransportPolicy.is_undefined() ? std::string() : __iceTransportPolicy.to_string(); }
+  void setIceTransportPolicy(const std::string &v) { __iceTransportPolicy = v; }
+  std::string rtcpMuxPolicy() const { return __rtcpMuxPolicy.is_null() || __rtcpMuxPolicy.is_undefined() ? std::string() : __rtcpMuxPolicy.to_string(); }
+  void setRtcpMuxPolicy(const std::string &v) { __rtcpMuxPolicy = v; }
+};
+
+class RTCRtpContributingSource : public js::reference {
+  [[js::name("audioLevel")]] double __audioLevel;
+  [[js::name("rtpTimestamp")]] double __rtpTimestamp;
+  [[js::name("source")]] double __source;
+  [[js::name("timestamp")]] double __timestamp;
+ public:
+  double audioLevel() const { return __audioLevel; }
+  void setAudioLevel(double v) { __audioLevel = v; }
+  double rtpTimestamp() const { return __rtpTimestamp; }
+  void setRtpTimestamp(double v) { __rtpTimestamp = v; }
+  double source() const { return __source; }
+  void setSource(double v) { __source = v; }
+  double timestamp() const { return __timestamp; }
+  void setTimestamp(double v) { __timestamp = v; }
+};
+
+class RTCRtpCodecParameters : public js::reference {
+  [[js::name("mimeType")]] std::string __mimeType;
+  [[js::name("clockRate")]] double __clockRate;
+  [[js::name("channels")]] double __channels;
+  [[js::name("sdpFmtpLine")]] js::value __sdpFmtpLine;
+  [[js::name("payloadType")]] int __payloadType;
+ public:
+  std::string mimeType() const { return __mimeType; }
+  void setMimeType(const std::string &v) { __mimeType = v; }
+  double clockRate() const { return __clockRate; }
+  void setClockRate(double v) { __clockRate = v; }
+  double channels() const { return __channels; }
+  void setChannels(double v) { __channels = v; }
+  std::string sdpFmtpLine() const { return __sdpFmtpLine.is_null() || __sdpFmtpLine.is_undefined() ? std::string() : __sdpFmtpLine.to_string(); }
+  void setSdpFmtpLine(const std::string &v) { __sdpFmtpLine = v; }
+  int payloadType() const { return __payloadType; }
+  void setPayloadType(int v) { __payloadType = v; }
+};
+
+class RTCRtpHeaderExtensionParameters : public js::reference {
+  [[js::name("id")]] int __id;
+  [[js::name("uri")]] std::string __uri;
+  [[js::name("encrypted")]] bool __encrypted;
+ public:
+  int id() const { return __id; }
+  void setId(int v) { __id = v; }
+  std::string uri() const { return __uri; }
+  void setUri(const std::string &v) { __uri = v; }
+  bool encrypted() const { return __encrypted; }
+  void setEncrypted(bool v) { __encrypted = v; }
+};
+
+class RTCRtcpParameters : public js::reference {
+  [[js::name("cname")]] js::value __cname;
+  [[js::name("reducedSize")]] bool __reducedSize;
+ public:
+  std::string cname() const { return __cname.is_null() || __cname.is_undefined() ? std::string() : __cname.to_string(); }
+  void setCname(const std::string &v) { __cname = v; }
+  bool reducedSize() const { return __reducedSize; }
+  void setReducedSize(bool v) { __reducedSize = v; }
+};
+
+class RTCRtpEncodingParameters : public js::reference {
+  [[js::name("rid")]] js::value __rid;
+  [[js::name("active")]] bool __active;
+  [[js::name("maxBitrate")]] double __maxBitrate;
+  [[js::name("maxFramerate")]] double __maxFramerate;
+  [[js::name("networkPriority")]] js::value __networkPriority;
+  [[js::name("priority")]] js::value __priority;
+  [[js::name("scaleResolutionDownBy")]] double __scaleResolutionDownBy;
+ public:
+  std::string rid() const { return __rid.is_null() || __rid.is_undefined() ? std::string() : __rid.to_string(); }
+  void setRid(const std::string &v) { __rid = v; }
+  bool active() const { return __active; }
+  void setActive(bool v) { __active = v; }
+  double maxBitrate() const { return __maxBitrate; }
+  void setMaxBitrate(double v) { __maxBitrate = v; }
+  double maxFramerate() const { return __maxFramerate; }
+  void setMaxFramerate(double v) { __maxFramerate = v; }
+  std::string networkPriority() const { return __networkPriority.is_null() || __networkPriority.is_undefined() ? std::string() : __networkPriority.to_string(); }
+  void setNetworkPriority(const std::string &v) { __networkPriority = v; }
+  std::string priority() const { return __priority.is_null() || __priority.is_undefined() ? std::string() : __priority.to_string(); }
+  void setPriority(const std::string &v) { __priority = v; }
+  double scaleResolutionDownBy() const { return __scaleResolutionDownBy; }
+  void setScaleResolutionDownBy(double v) { __scaleResolutionDownBy = v; }
+};
+
+// What a receiver receives.
+class RTCRtpParameters : public js::reference {
+  [[js::name("codecs")]] js::array<RTCRtpCodecParameters *> __codecs;
+  [[js::name("headerExtensions")]] js::array<RTCRtpHeaderExtensionParameters *> __headerExtensions;
+  [[js::name("rtcp")]] RTCRtcpParameters *__rtcp;
+ public:
+  js::array<RTCRtpCodecParameters *> codecs() const { return __codecs; }
+  void setCodecs(const js::array<RTCRtpCodecParameters *> &v) { __codecs = v; }
+  js::array<RTCRtpHeaderExtensionParameters *> headerExtensions() const { return __headerExtensions; }
+  void setHeaderExtensions(const js::array<RTCRtpHeaderExtensionParameters *> &v) { __headerExtensions = v; }
+  RTCRtcpParameters *rtcp() const { return __rtcp; }
+  void setRtcp(RTCRtcpParameters *v) { __rtcp = v; }
+};
+
+// What a sender sends: change it and pass it to `setParameters`.
+class RTCRtpSendParameters : public RTCRtpParameters {
+  [[js::name("degradationPreference")]] js::value __degradationPreference;
+  [[js::name("encodings")]] js::array<RTCRtpEncodingParameters *> __encodings;
+  [[js::name("transactionId")]] std::string __transactionId;
+ public:
+  std::string degradationPreference() const { return __degradationPreference.is_null() || __degradationPreference.is_undefined() ? std::string() : __degradationPreference.to_string(); }
+  void setDegradationPreference(const std::string &v) { __degradationPreference = v; }
+  js::array<RTCRtpEncodingParameters *> encodings() const { return __encodings; }
+  void setEncodings(const js::array<RTCRtpEncodingParameters *> &v) { __encodings = v; }
+  std::string transactionId() const { return __transactionId; }
+  void setTransactionId(const std::string &v) { __transactionId = v; }
+};
+
 class MediaDevices : public es5::EventTarget {
   [[js::name("ondevicechange")]] es5::EventHandler __ondevicechange;
  public:
@@ -36,7 +457,7 @@ class MediaDevices : public es5::EventTarget {
   js::promise<js::array<MediaDeviceInfo *>> enumerateDevices();
   js::promise<MediaStream *> getDisplayMedia(const js::object &options);
   js::promise<MediaStream *> getDisplayMedia();
-  js::object getSupportedConstraints();
+  MediaTrackSupportedConstraints *getSupportedConstraints();
   js::promise<MediaStream *> getUserMedia(const js::object &constraints);
   js::promise<MediaStream *> getUserMedia();
 };
@@ -52,7 +473,7 @@ class MediaDeviceInfo : public js::reference {
   std::string groupId() const { return __groupId; }
   std::string kind() const { return __kind; }
   std::string label() const { return __label; }
-  js::value toJSON();
+  MediaDeviceInfoJSON *toJSON();
 };
 
 class MediaStream : public es5::EventTarget {
@@ -105,9 +526,9 @@ class MediaStreamTrack : public es5::EventTarget {
   js::promise<js::value> applyConstraints(const js::object &constraints);
   js::promise<js::value> applyConstraints();
   MediaStreamTrack *clone();
-  js::object getCapabilities();
-  js::object getConstraints();
-  js::object getSettings();
+  MediaTrackCapabilities *getCapabilities();
+  MediaTrackConstraints *getConstraints();
+  MediaTrackSettings *getSettings();
   void stop();
 };
 
@@ -207,16 +628,16 @@ class RTCPeerConnection : public es5::EventTarget {
   RTCRtpTransceiver *addTransceiver(const js::value &trackOrKind, const js::object &init);
   RTCRtpTransceiver *addTransceiver(const js::value &trackOrKind);
   void close();
-  js::promise<js::object> createAnswer(const js::object &options);
-  js::promise<js::object> createAnswer();
+  js::promise<RTCSessionDescriptionInit *> createAnswer(const js::object &options);
+  js::promise<RTCSessionDescriptionInit *> createAnswer();
   js::promise<js::value> createAnswer(const js::value &successCallback, const js::value &failureCallback);
   RTCDataChannel *createDataChannel(const char *label, const js::object &dataChannelDict);
   RTCDataChannel *createDataChannel(const char *label);
-  js::promise<js::object> createOffer(const js::object &options);
-  js::promise<js::object> createOffer();
+  js::promise<RTCSessionDescriptionInit *> createOffer(const js::object &options);
+  js::promise<RTCSessionDescriptionInit *> createOffer();
   js::promise<js::value> createOffer(const js::value &successCallback, const js::value &failureCallback, const js::object &options);
   js::promise<js::value> createOffer(const js::value &successCallback, const js::value &failureCallback);
-  js::object getConfiguration();
+  RTCConfiguration *getConfiguration();
   js::array<RTCRtpReceiver *> getReceivers();
   js::array<RTCRtpSender *> getSenders();
   js::promise<RTCStatsReport *> getStats(MediaStreamTrack *selector);
@@ -240,7 +661,7 @@ class RTCSessionDescription : public js::reference {
   explicit RTCSessionDescription(const js::object &descriptionInitDict);
   std::string sdp() const { return __sdp; }
   std::string type() const { return __type; }
-  js::object toJSON();
+  RTCSessionDescriptionInit *toJSON();
 };
 
 class RTCIceCandidate : public js::reference {
@@ -275,7 +696,17 @@ class RTCIceCandidate : public js::reference {
   std::string tcpType() const { return __tcpType; }
   std::string type() const { return __type; }
   std::string usernameFragment() const { return __usernameFragment; }
-  js::object toJSON();
+  RTCIceCandidateInit *toJSON();
+};
+
+class RTCIceCandidatePair : public js::reference {
+  [[js::name("local")]] RTCIceCandidate *__local;
+  [[js::name("remote")]] RTCIceCandidate *__remote;
+ public:
+  RTCIceCandidate *local() const { return __local; }
+  void setLocal(RTCIceCandidate *v) { __local = v; }
+  RTCIceCandidate *remote() const { return __remote; }
+  void setRemote(RTCIceCandidate *v) { __remote = v; }
 };
 
 class RTCDataChannel : public es5::EventTarget {
@@ -335,7 +766,7 @@ class RTCRtpSender : public js::reference {
   js::value transform() const { return __transform; }
   void setTransform(const js::value &v) { __transform = v; }
   inline RTCDtlsTransport *transport() const;
-  js::object getParameters();
+  RTCRtpSendParameters *getParameters();
   js::promise<RTCStatsReport *> getStats();
   js::promise<js::value> replaceTrack(MediaStreamTrack *withTrack);
   js::promise<js::value> setParameters(const js::object &parameters, const js::object &setParameterOptions);
@@ -356,10 +787,10 @@ class RTCRtpReceiver : public js::reference {
   js::value transform() const { return __transform; }
   void setTransform(const js::value &v) { __transform = v; }
   inline RTCDtlsTransport *transport() const;
-  js::array<js::value> getContributingSources();
-  js::object getParameters();
+  js::array<RTCRtpContributingSource *> getContributingSources();
+  RTCRtpParameters *getParameters();
   js::promise<RTCStatsReport *> getStats();
-  js::array<js::value> getSynchronizationSources();
+  js::array<RTCRtpContributingSource *> getSynchronizationSources();
 };
 
 class RTCRtpTransceiver : public js::reference {
@@ -435,7 +866,7 @@ class RTCIceTransport : public es5::EventTarget {
   void setOnSelectedCandidatePairChange(const es5::EventHandler &f) { __onselectedcandidatepairchange = f; }
   void setOnStateChange(const es5::EventHandler &f) { __onstatechange = f; }
   std::string state() const { return __state; }
-  js::value getSelectedCandidatePair();
+  RTCIceCandidatePair *getSelectedCandidatePair();
 };
 
 class RTCSctpTransport : public es5::EventTarget {

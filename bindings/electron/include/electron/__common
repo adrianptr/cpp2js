@@ -535,9 +535,9 @@ class BaseWindow : public node::events::EventEmitter {
   explicit BaseWindow(const js::value &options);
   BaseWindow();
   static void clearPersistedState(const char *name);
-  static js::value fromId(double id);
+  static BaseWindow *fromId(double id);
   static js::array<BaseWindow *> getAllWindows();
-  static js::value getFocusedWindow();
+  static BaseWindow *getFocusedWindow();
   void addTabbedWindow(BaseWindow *baseWindow);
   void blur();
   void center();
@@ -559,12 +559,12 @@ class BaseWindow : public node::events::EventEmitter {
   js::value getNativeWindowHandle();
   Rectangle *getNormalBounds();
   double getOpacity();
-  js::value getParentWindow();
+  BaseWindow *getParentWindow();
   js::array<double> getPosition();
   std::string getRepresentedFilename();
   js::array<double> getSize();
   std::string getTitle();
-  js::value getWindowButtonPosition();
+  Point *getWindowButtonPosition();
   bool hasShadow();
   void hide();
   void hookWindowMessage(double message, const js::function<void(js::value, js::value)> &callback);
@@ -949,11 +949,11 @@ class BrowserWindow : public BaseWindow {
  public:
   explicit BrowserWindow(const js::value &options);
   BrowserWindow();
-  static js::value fromBrowserView(BrowserView *browserView);
-  static js::value fromId(double id);
-  static js::value fromWebContents(WebContents *webContents);
+  static BrowserWindow *fromBrowserView(BrowserView *browserView);
+  static BrowserWindow *fromId(double id);
+  static BrowserWindow *fromWebContents(WebContents *webContents);
   static js::array<BrowserWindow *> getAllWindows();
-  static js::value getFocusedWindow();
+  static BrowserWindow *getFocusedWindow();
   void addBrowserView(BrowserView *browserView);
   void addTabbedWindow(BrowserWindow *browserWindow);
   void blur();
@@ -971,7 +971,7 @@ class BrowserWindow : public BaseWindow {
   js::value getAccentColor();
   std::string getBackgroundColor();
   Rectangle *getBounds();
-  js::value getBrowserView();
+  BrowserView *getBrowserView();
   js::array<BrowserView *> getBrowserViews();
   js::array<BrowserWindow *> getChildWindows();
   Rectangle *getContentBounds();
@@ -982,12 +982,12 @@ class BrowserWindow : public BaseWindow {
   js::value getNativeWindowHandle();
   Rectangle *getNormalBounds();
   double getOpacity();
-  js::value getParentWindow();
+  BrowserWindow *getParentWindow();
   js::array<double> getPosition();
   std::string getRepresentedFilename();
   js::array<double> getSize();
   std::string getTitle();
-  js::value getWindowButtonPosition();
+  Point *getWindowButtonPosition();
   bool hasShadow();
   void hide();
   void hookWindowMessage(double message, const js::function<void(js::value, js::value)> &callback);
@@ -1424,10 +1424,10 @@ class ClientRequest : public node::events::EventEmitter {
  public:
   explicit ClientRequest(const js::value &options);
   void abort();
-  js::value end(const js::value &chunk, const char *encoding, const js::function<void()> &callback);
-  js::value end(const js::value &chunk, const char *encoding);
-  js::value end(const js::value &chunk);
-  js::value end();
+  ClientRequest *end(const js::value &chunk, const char *encoding, const js::function<void()> &callback);
+  ClientRequest *end(const js::value &chunk, const char *encoding);
+  ClientRequest *end(const js::value &chunk);
+  ClientRequest *end();
   void followRedirect();
   std::string getHeader(const char *name);
   UploadProgress *getUploadProgress();
@@ -1582,7 +1582,7 @@ class Configurations : public js::reference {
 class ContextMenuParams : public js::reference {
   [[js::name("x")]] double __x;
   [[js::name("y")]] double __y;
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
   [[js::name("linkURL")]] std::string __linkURL;
   [[js::name("linkText")]] std::string __linkText;
   [[js::name("pageURL")]] std::string __pageURL;
@@ -1611,8 +1611,8 @@ class ContextMenuParams : public js::reference {
   void setX(int v) { __x = v; }
   int y() const { return (int)__y; }
   void setY(int v) { __y = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
   std::string linkURL() const { return __linkURL; }
   void setLinkURL(const char *v) { __linkURL = v; }
   std::string linkText() const { return __linkText; }
@@ -1772,7 +1772,7 @@ class CrashReport : public js::reference {
 class CrashReporter : public js::reference {
  public:
   void addExtraParameter(const char *key, const char *value);
-  js::value getLastCrashReport();
+  CrashReport *getLastCrashReport();
   js::value getParameters();
   js::array<CrashReport *> getUploadedReports();
   bool getUploadToServer();
@@ -2097,7 +2097,7 @@ class Extension : public js::reference {
 class Extensions : public node::events::EventEmitter {
  public:
   js::array<Extension *> getAllExtensions();
-  js::value getExtension(const char *extensionId);
+  Extension *getExtension(const char *extensionId);
   js::promise<Extension *> loadExtension(const char *path, const js::value &options);
   js::promise<Extension *> loadExtension(const char *path);
   void removeExtension(const char *extensionId);
@@ -2121,8 +2121,8 @@ class FileSystemAccessRestrictedDetails : public js::reference {
   [[js::name("origin")]] std::string __origin;
   [[js::name("isDirectory")]] bool __isDirectory;
   [[js::name("path")]] std::string __path;
-  [[js::name("frame")]] js::value __frame;
-  [[js::name("webContents")]] js::value __webContents;
+  [[js::name("frame")]] WebFrameMain *__frame;
+  [[js::name("webContents")]] WebContents *__webContents;
  public:
   std::string origin() const { return __origin; }
   void setOrigin(const char *v) { __origin = v; }
@@ -2130,10 +2130,10 @@ class FileSystemAccessRestrictedDetails : public js::reference {
   void setIsDirectory(bool v) { __isDirectory = v; }
   std::string path() const { return __path; }
   void setPath(const char *v) { __path = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
-  js::value webContents() const { return __webContents; }
-  void setWebContents(const js::value &v) { __webContents = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
+  inline WebContents *webContents() const;
+  void setWebContents(WebContents *v) { __webContents = v; }
 };
 
 class FindInPageOptions : public js::reference {
@@ -2184,10 +2184,10 @@ class ForkOptions : public js::reference {
 };
 
 class FrameCreatedDetails : public js::reference {
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
  public:
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
 };
 
 class FromPartitionOptions : public js::reference {
@@ -2253,22 +2253,22 @@ class HandlerDetails : public js::reference {
 
 class HidDeviceAddedDetails : public js::reference {
   [[js::name("device")]] HIDDevice *__device;
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
  public:
   inline HIDDevice *device() const;
   void setDevice(HIDDevice *v) { __device = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
 };
 
 class HidDeviceRemovedDetails : public js::reference {
   [[js::name("device")]] HIDDevice *__device;
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
  public:
   inline HIDDevice *device() const;
   void setDevice(HIDDevice *v) { __device = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
 };
 
 class HidDeviceRevokedDetails : public js::reference {
@@ -2424,7 +2424,7 @@ class IpcMainEvent : public js::reference {
   [[js::name("reply")]] js::value __reply;
   [[js::name("returnValue")]] js::value __returnValue;
   [[js::name("sender")]] WebContents *__sender;
-  [[js::name("senderFrame")]] js::value __senderFrame;
+  [[js::name("senderFrame")]] WebFrameMain *__senderFrame;
   [[js::name("type")]] std::string __type;
  public:
   int frameId() const { return (int)__frameId; }
@@ -2439,7 +2439,7 @@ class IpcMainEvent : public js::reference {
   void setReturnValue(const js::value &v) { __returnValue = v; }
   inline WebContents *sender() const;
   void setSender(WebContents *v) { __sender = v; }
-  js::value senderFrame() const { return __senderFrame; }
+  inline WebFrameMain *senderFrame() const;
   std::string type() const { return __type; }
   void setType(const char *v) { __type = v; }
 };
@@ -2448,7 +2448,7 @@ class IpcMainInvokeEvent : public js::reference {
   [[js::name("frameId")]] double __frameId;
   [[js::name("processId")]] double __processId;
   [[js::name("sender")]] WebContents *__sender;
-  [[js::name("senderFrame")]] js::value __senderFrame;
+  [[js::name("senderFrame")]] WebFrameMain *__senderFrame;
   [[js::name("type")]] std::string __type;
  public:
   int frameId() const { return (int)__frameId; }
@@ -2457,7 +2457,7 @@ class IpcMainInvokeEvent : public js::reference {
   void setProcessId(int v) { __processId = v; }
   inline WebContents *sender() const;
   void setSender(WebContents *v) { __sender = v; }
-  js::value senderFrame() const { return __senderFrame; }
+  inline WebFrameMain *senderFrame() const;
   std::string type() const { return __type; }
   void setType(const char *v) { __type = v; }
 };
@@ -2664,14 +2664,14 @@ class Menu : public node::events::EventEmitter {
  public:
   Menu();
   static Menu *buildFromTemplate(const js::array<js::value> &template_);
-  static js::value getApplicationMenu();
+  static Menu *getApplicationMenu();
   static void sendActionToFirstResponder(const char *action);
   static void setApplicationMenu(const js::value &menu);
   static void setHighlightColors(const js::value &options);
   void append(MenuItem *menuItem);
   void closePopup(BaseWindow *window);
   void closePopup();
-  js::value getMenuItemById(const char *id);
+  MenuItem *getMenuItemById(const char *id);
   void insert(double pos, MenuItem *menuItem);
   void popup(const js::value &options);
   void popup();
@@ -3395,7 +3395,7 @@ class ProgressBarOptions : public js::reference {
 
 class Protocol : public js::reference {
  public:
-  js::value getSource(const char *scheme);
+  ProtocolSource *getSource(const char *scheme);
   void handle(const char *scheme, const js::function<js::value(js::value)> &handler);
   void handle(const char *scheme, const js::function<js::value()> &handler);
   bool interceptBufferProtocol(const char *scheme, const js::function<void(js::value, js::value)> &handler);
@@ -3674,35 +3674,35 @@ class SegmentedControlSegment : public js::reference {
 
 class SelectHidDeviceDetails : public js::reference {
   [[js::name("deviceList")]] js::array<HIDDevice *> __deviceList;
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
  public:
   inline js::array<HIDDevice *> deviceList() const;
   void setDeviceList(const js::array<HIDDevice *> &v) { __deviceList = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
 };
 
 class SelectUsbDeviceDetails : public js::reference {
   [[js::name("deviceList")]] js::array<USBDevice *> __deviceList;
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
  public:
   inline js::array<USBDevice *> deviceList() const;
   void setDeviceList(const js::array<USBDevice *> &v) { __deviceList = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
 };
 
 class SelectWebauthnAccountDetails : public js::reference {
   [[js::name("relyingPartyId")]] std::string __relyingPartyId;
   [[js::name("accounts")]] js::array<WebAuthnAccount *> __accounts;
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
  public:
   std::string relyingPartyId() const { return __relyingPartyId; }
   void setRelyingPartyId(const char *v) { __relyingPartyId = v; }
   inline js::array<WebAuthnAccount *> accounts() const;
   void setAccounts(const js::array<WebAuthnAccount *> &v) { __accounts = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
 };
 
 class SendSharedTextureOptions : public js::reference {
@@ -3745,13 +3745,13 @@ class SerialPort : public js::reference {
 
 class SerialPortRevokedDetails : public js::reference {
   [[js::name("port")]] SerialPort *__port;
-  [[js::name("frame")]] js::value __frame;
+  [[js::name("frame")]] WebFrameMain *__frame;
   [[js::name("origin")]] std::string __origin;
  public:
   inline SerialPort *port() const;
   void setPort(SerialPort *v) { __port = v; }
-  js::value frame() const { return __frame; }
-  void setFrame(const js::value &v) { __frame = v; }
+  inline WebFrameMain *frame() const;
+  void setFrame(WebFrameMain *v) { __frame = v; }
   std::string origin() const { return __origin; }
   void setOrigin(const char *v) { __origin = v; }
 };
@@ -3792,7 +3792,7 @@ class ServiceWorkers : public node::events::EventEmitter {
   js::value getAllRunning();
   ServiceWorkerInfo *getFromVersionID(double versionId);
   ServiceWorkerInfo *getInfoFromVersionID(double versionId);
-  js::value getWorkerFromVersionID(double versionId);
+  ServiceWorkerMain *getWorkerFromVersionID(double versionId);
   js::promise<ServiceWorkerMain *> startWorkerForScope(const char *scope);
 };
 
@@ -3837,7 +3837,7 @@ class Session : public node::events::EventEmitter {
   js::array<Extension *> getAllExtensions();
   js::promise<js::value> getBlobData(const char *identifier);
   js::promise<double> getCacheSize();
-  js::value getExtension(const char *extensionId);
+  Extension *getExtension(const char *extensionId);
   js::array<std::string> getPreloads();
   js::array<PreloadScript *> getPreloadScripts();
   js::promise<js::array<SharedDictionaryInfo *>> getSharedDictionaryInfo(const js::value &options);
@@ -4615,26 +4615,26 @@ class WebContents : public node::events::EventEmitter {
   [[js::name("backgroundThrottling")]] bool __backgroundThrottling;
   [[js::name("caretBrowsingEnabled")]] bool __caretBrowsingEnabled;
   [[js::name("debugger")]] Debugger *__debugger;
-  [[js::name("devToolsWebContents")]] js::value __devToolsWebContents;
-  [[js::name("focusedFrame")]] js::value __focusedFrame;
+  [[js::name("devToolsWebContents")]] WebContents *__devToolsWebContents;
+  [[js::name("focusedFrame")]] WebFrameMain *__focusedFrame;
   [[js::name("frameRate")]] double __frameRate;
-  [[js::name("hostWebContents")]] js::value __hostWebContents;
+  [[js::name("hostWebContents")]] WebContents *__hostWebContents;
   [[js::name("id")]] double __id;
   [[js::name("ipc")]] IpcMain *__ipc;
   [[js::name("mainFrame")]] WebFrameMain *__mainFrame;
   [[js::name("navigationHistory")]] NavigationHistory *__navigationHistory;
-  [[js::name("opener")]] js::value __opener;
+  [[js::name("opener")]] WebFrameMain *__opener;
   [[js::name("session")]] Session *__session;
   [[js::name("userAgent")]] std::string __userAgent;
   [[js::name("zoomFactor")]] double __zoomFactor;
   [[js::name("zoomLevel")]] double __zoomLevel;
   [[js::name("zoomMode")]] std::string __zoomMode;
  public:
-  static js::value fromDevToolsTargetId(const char *targetId);
-  static js::value fromFrame(WebFrameMain *frame);
-  static js::value fromId(double id);
+  static WebContents *fromDevToolsTargetId(const char *targetId);
+  static WebContents *fromFrame(WebFrameMain *frame);
+  static WebContents *fromId(double id);
   static js::array<WebContents *> getAllWebContents();
-  static js::value getFocusedWebContents();
+  static WebContents *getFocusedWebContents();
   void addWorkSpace(const char *path);
   void adjustSelection(const js::value &options);
   void beginFrameSubscription(bool onlyDirty, const js::function<void(js::value, js::value)> &callback);
@@ -4779,15 +4779,15 @@ class WebContents : public node::events::EventEmitter {
   bool backgroundThrottling() const { return __backgroundThrottling; }
   bool caretBrowsingEnabled() const { return __caretBrowsingEnabled; }
   inline Debugger *debugger() const;
-  js::value devToolsWebContents() const { return __devToolsWebContents; }
-  js::value focusedFrame() const { return __focusedFrame; }
+  inline WebContents *devToolsWebContents() const;
+  inline WebFrameMain *focusedFrame() const;
   double frameRate() const { return __frameRate; }
-  js::value hostWebContents() const { return __hostWebContents; }
+  inline WebContents *hostWebContents() const;
   int id() const { return (int)__id; }
   inline IpcMain *ipc() const;
   inline WebFrameMain *mainFrame() const;
   inline NavigationHistory *navigationHistory() const;
-  js::value opener() const { return __opener; }
+  inline WebFrameMain *opener() const;
   inline Session *session() const;
   std::string userAgent() const { return __userAgent; }
   double zoomFactor() const { return __zoomFactor; }
@@ -4860,15 +4860,15 @@ class WebFrameMain : public node::events::EventEmitter {
   [[js::name("name")]] std::string __name;
   [[js::name("origin")]] std::string __origin;
   [[js::name("osProcessId")]] double __osProcessId;
-  [[js::name("parent")]] js::value __parent;
+  [[js::name("parent")]] WebFrameMain *__parent;
   [[js::name("processId")]] double __processId;
   [[js::name("routingId")]] double __routingId;
-  [[js::name("top")]] js::value __top;
+  [[js::name("top")]] WebFrameMain *__top;
   [[js::name("url")]] std::string __url;
   [[js::name("visibilityState")]] std::string __visibilityState;
  public:
-  static js::value fromFrameToken(double processId, const char *frameToken);
-  static js::value fromId(double processId, double routingId);
+  static WebFrameMain *fromFrameToken(double processId, const char *frameToken);
+  static WebFrameMain *fromId(double processId, double routingId);
   js::value collectJavaScriptCallStack();
   void copyVideoFrameAt(double x, double y);
   js::promise<js::value> executeJavaScript(const char *code, bool userGesture);
@@ -4889,10 +4889,10 @@ class WebFrameMain : public node::events::EventEmitter {
   std::string name() const { return __name; }
   std::string origin() const { return __origin; }
   int osProcessId() const { return (int)__osProcessId; }
-  js::value parent() const { return __parent; }
+  inline WebFrameMain *parent() const;
   int processId() const { return (int)__processId; }
   int routingId() const { return (int)__routingId; }
-  js::value top() const { return __top; }
+  inline WebFrameMain *top() const;
   std::string url() const { return __url; }
   std::string visibilityState() const { return __visibilityState; }
 };
@@ -5283,5 +5283,23 @@ inline js::array<WebFrameMain *> WebFrameMain::framesInSubtree() const { return 
 inline IpcMain *WebFrameMain::ipc() const { return __ipc; }
 inline DefaultFontFamily *WebPreferences::defaultFontFamily() const { return __defaultFontFamily; }
 inline Session *WebPreferences::session() const { return __session; }
+inline WebFrameMain *ContextMenuParams::frame() const { return __frame; }
+inline WebFrameMain *FileSystemAccessRestrictedDetails::frame() const { return __frame; }
+inline WebContents *FileSystemAccessRestrictedDetails::webContents() const { return __webContents; }
+inline WebFrameMain *FrameCreatedDetails::frame() const { return __frame; }
+inline WebFrameMain *HidDeviceAddedDetails::frame() const { return __frame; }
+inline WebFrameMain *HidDeviceRemovedDetails::frame() const { return __frame; }
+inline WebFrameMain *IpcMainEvent::senderFrame() const { return __senderFrame; }
+inline WebFrameMain *IpcMainInvokeEvent::senderFrame() const { return __senderFrame; }
+inline WebFrameMain *SelectHidDeviceDetails::frame() const { return __frame; }
+inline WebFrameMain *SelectUsbDeviceDetails::frame() const { return __frame; }
+inline WebFrameMain *SelectWebauthnAccountDetails::frame() const { return __frame; }
+inline WebFrameMain *SerialPortRevokedDetails::frame() const { return __frame; }
+inline WebContents *WebContents::devToolsWebContents() const { return __devToolsWebContents; }
+inline WebFrameMain *WebContents::focusedFrame() const { return __focusedFrame; }
+inline WebContents *WebContents::hostWebContents() const { return __hostWebContents; }
+inline WebFrameMain *WebContents::opener() const { return __opener; }
+inline WebFrameMain *WebFrameMain::parent() const { return __parent; }
+inline WebFrameMain *WebFrameMain::top() const { return __top; }
 
 }  // namespace electron

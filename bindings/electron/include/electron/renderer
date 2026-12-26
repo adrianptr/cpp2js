@@ -106,13 +106,13 @@ class ResourceUsage : public js::reference {
 };
 
 class WebFrame : public node::events::EventEmitter {
-  [[js::name("firstChild")]] js::value __firstChild;
+  [[js::name("firstChild")]] WebFrame *__firstChild;
   [[js::name("frameToken")]] std::string __frameToken;
-  [[js::name("nextSibling")]] js::value __nextSibling;
-  [[js::name("opener")]] js::value __opener;
-  [[js::name("parent")]] js::value __parent;
+  [[js::name("nextSibling")]] WebFrame *__nextSibling;
+  [[js::name("opener")]] WebFrame *__opener;
+  [[js::name("parent")]] WebFrame *__parent;
   [[js::name("routingId")]] double __routingId;
-  [[js::name("top")]] js::value __top;
+  [[js::name("top")]] WebFrame *__top;
  public:
   void clearCache();
   js::promise<js::value> executeJavaScript(const char *code, bool userGesture, const js::function<void(js::value, js::value)> &callback);
@@ -125,10 +125,10 @@ class WebFrame : public node::events::EventEmitter {
   js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts, bool userGesture, const js::function<void()> &callback);
   js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts, bool userGesture);
   js::promise<js::value> executeJavaScriptInIsolatedWorld(double worldId, const js::value &scripts);
-  js::value findFrameByName(const char *name);
-  js::value findFrameByRoutingId(double routingId);
-  js::value findFrameByToken(const char *frameToken);
-  js::value getFrameForSelector(const char *selector);
+  WebFrame *findFrameByName(const char *name);
+  WebFrame *findFrameByRoutingId(double routingId);
+  WebFrame *findFrameByToken(const char *frameToken);
+  WebFrame *getFrameForSelector(const char *selector);
   js::array<double> getIsolatedWorlds();
   ResourceUsage *getResourceUsage();
   js::array<std::string> getWordSuggestions(const char *word);
@@ -144,13 +144,13 @@ class WebFrame : public node::events::EventEmitter {
   void setVisualZoomLevelLimits(double minimumLevel, double maximumLevel);
   void setZoomFactor(double factor);
   void setZoomLevel(double level);
-  js::value firstChild() const { return __firstChild; }
+  inline WebFrame *firstChild() const;
   std::string frameToken() const { return __frameToken; }
-  js::value nextSibling() const { return __nextSibling; }
-  js::value opener() const { return __opener; }
-  js::value parent() const { return __parent; }
+  inline WebFrame *nextSibling() const;
+  inline WebFrame *opener() const;
+  inline WebFrame *parent() const;
   int routingId() const { return (int)__routingId; }
-  js::value top() const { return __top; }
+  inline WebFrame *top() const;
 };
 
 class WebUtils : public js::reference {
@@ -181,5 +181,10 @@ inline MemoryUsageDetails *ResourceUsage::cssStyleSheets() const { return __cssS
 inline MemoryUsageDetails *ResourceUsage::xslStyleSheets() const { return __xslStyleSheets; }
 inline MemoryUsageDetails *ResourceUsage::fonts() const { return __fonts; }
 inline MemoryUsageDetails *ResourceUsage::other() const { return __other; }
+inline WebFrame *WebFrame::firstChild() const { return __firstChild; }
+inline WebFrame *WebFrame::nextSibling() const { return __nextSibling; }
+inline WebFrame *WebFrame::opener() const { return __opener; }
+inline WebFrame *WebFrame::parent() const { return __parent; }
+inline WebFrame *WebFrame::top() const { return __top; }
 
 }  // namespace electron

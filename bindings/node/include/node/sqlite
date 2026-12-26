@@ -7,6 +7,26 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("node:sqlite")]] sqlite {
 
+// A column of the result of a statement.
+class ColumnInfo : public js::reference {
+  [[js::name("column")]] js::value __column;
+  [[js::name("database")]] js::value __database;
+  [[js::name("name")]] std::string __name;
+  [[js::name("table")]] js::value __table;
+  [[js::name("type")]] js::value __type;
+ public:
+  std::string column() const { return __column.is_null() || __column.is_undefined() ? std::string() : __column.to_string(); }
+  void setColumn(const std::string &v) { __column = v; }
+  std::string database() const { return __database.is_null() || __database.is_undefined() ? std::string() : __database.to_string(); }
+  void setDatabase(const std::string &v) { __database = v; }
+  std::string name() const { return __name; }
+  void setName(const std::string &v) { __name = v; }
+  std::string table() const { return __table.is_null() || __table.is_undefined() ? std::string() : __table.to_string(); }
+  void setTable(const std::string &v) { __table = v; }
+  std::string type() const { return __type.is_null() || __type.is_undefined() ? std::string() : __type.to_string(); }
+  void setType(const std::string &v) { __type = v; }
+};
+
 class RunResult {
   [[js::name("changes")]] double __changes;
   [[js::name("lastInsertRowid")]] double __lastInsertRowid;
@@ -25,7 +45,7 @@ class StatementSync {
   template<class... A> js::value get(const A &... args);
   template<class... A> js::array<js::value> all(const A &... args);
   template<class... A> js::value iterate(const A &... args);
-  js::array<js::value> columns() const;
+  js::array<ColumnInfo *> columns() const;
   void setAllowBareNamedParameters(bool allow);
   void setAllowUnknownNamedParameters(bool allow);
   void setReadBigInts(bool read);

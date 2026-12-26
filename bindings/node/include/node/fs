@@ -337,6 +337,48 @@ js::promise<js::value> openAsBlob(const std::string &path);
 // --- promises --------------------------------------------------------------------------------------------------
 namespace promises {
 
+// What `FileHandle::read` gives.
+class FileReadResult : public js::reference {
+  [[js::name("bytesRead")]] double __bytesRead;
+  [[js::name("buffer")]] js::value __buffer;
+ public:
+  double bytesRead() const { return __bytesRead; }
+  void setBytesRead(double v) { __bytesRead = v; }
+  js::value buffer() const { return __buffer; }
+  void setBuffer(const js::value &v) { __buffer = v; }
+};
+
+class FileReadvResult : public js::reference {
+  [[js::name("bytesRead")]] double __bytesRead;
+  [[js::name("buffers")]] js::array<js::value> __buffers;
+ public:
+  double bytesRead() const { return __bytesRead; }
+  void setBytesRead(double v) { __bytesRead = v; }
+  js::array<js::value> buffers() const { return __buffers; }
+  void setBuffers(const js::array<js::value> &v) { __buffers = v; }
+};
+
+// `buffer` is the text when text was written.
+class FileWriteResult : public js::reference {
+  [[js::name("bytesWritten")]] double __bytesWritten;
+  [[js::name("buffer")]] js::value __buffer;
+ public:
+  double bytesWritten() const { return __bytesWritten; }
+  void setBytesWritten(double v) { __bytesWritten = v; }
+  js::value buffer() const { return __buffer; }
+  void setBuffer(const js::value &v) { __buffer = v; }
+};
+
+class FileWritevResult : public js::reference {
+  [[js::name("bytesWritten")]] double __bytesWritten;
+  [[js::name("buffers")]] js::array<js::value> __buffers;
+ public:
+  double bytesWritten() const { return __bytesWritten; }
+  void setBytesWritten(double v) { __bytesWritten = v; }
+  js::array<js::value> buffers() const { return __buffers; }
+  void setBuffers(const js::array<js::value> &v) { __buffers = v; }
+};
+
 // An open file (`promises::open`): take it from the promise as `static_cast<FileHandle>(value)`.
 class FileHandle : public events::EventEmitter {
   [[js::name("fd")]] int __fd;
@@ -348,12 +390,11 @@ class FileHandle : public events::EventEmitter {
   js::promise<js::value> datasync();
   js::promise<js::value> sync();
   js::promise<js::value> close();
-  // Fulfilled with `{bytesRead, buffer}` / `{bytesWritten, buffer}`.
-  js::promise<js::value> read(const js::value &buffer, int offset, int length, int position);
-  js::promise<js::value> write(const std::string &text);
-  js::promise<js::value> write(const js::value &buffer, int offset, int length, int position);
-  js::promise<js::value> readv(const js::array<js::value> &buffers, int position);
-  js::promise<js::value> writev(const js::array<js::value> &buffers, int position);
+  js::promise<FileReadResult *> read(const js::value &buffer, int offset, int length, int position);
+  js::promise<FileWriteResult *> write(const std::string &text);
+  js::promise<FileWriteResult *> write(const js::value &buffer, int offset, int length, int position);
+  js::promise<FileReadvResult *> readv(const js::array<js::value> &buffers, int position);
+  js::promise<FileWritevResult *> writev(const js::array<js::value> &buffers, int position);
   [[js::name("readFile")]] js::promise<std::string> __readFile(const std::string &encoding);
   js::promise<std::string> readFile() { return __readFile("utf8"); }
   js::promise<js::value> writeFile(const std::string &data);

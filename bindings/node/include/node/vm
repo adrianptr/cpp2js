@@ -7,6 +7,30 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("vm")]] vm {
 
+class MemoryEstimate : public js::reference {
+  [[js::name("jsMemoryEstimate")]] double __jsMemoryEstimate;
+  [[js::name("jsMemoryRange")]] js::array<double> __jsMemoryRange;
+ public:
+  double jsMemoryEstimate() const { return __jsMemoryEstimate; }
+  void setJsMemoryEstimate(double v) { __jsMemoryEstimate = v; }
+  js::array<double> jsMemoryRange() const { return __jsMemoryRange; }
+  void setJsMemoryRange(const js::array<double> &v) { __jsMemoryRange = v; }
+};
+
+// What `measureMemory` gives; `current` and `other` only in the detailed mode.
+class MemoryMeasurement : public js::reference {
+  [[js::name("total")]] MemoryEstimate *__total;
+  [[js::name("current")]] MemoryEstimate *__current;
+  [[js::name("other")]] js::array<MemoryEstimate *> __other;
+ public:
+  MemoryEstimate *total() const { return __total; }
+  void setTotal(MemoryEstimate *v) { __total = v; }
+  MemoryEstimate *current() const { return __current; }
+  void setCurrent(MemoryEstimate *v) { __current = v; }
+  js::array<MemoryEstimate *> other() const { return __other; }
+  void setOther(const js::array<MemoryEstimate *> &v) { __other = v; }
+};
+
 // A context is a `js::object`: its properties are the global variables of the code run in it.
 class Script {
  public:
@@ -38,8 +62,8 @@ js::value runInContext(const std::string &code, const js::object &context, const
 js::value compileFunction(const std::string &code);
 js::value compileFunction(const std::string &code, const js::array<std::string> &params);
 js::value compileFunction(const std::string &code, const js::array<std::string> &params, const js::object &options);
-js::promise<js::value> measureMemory();
-js::promise<js::value> measureMemory(const js::object &options);
+js::promise<MemoryMeasurement *> measureMemory();
+js::promise<MemoryMeasurement *> measureMemory(const js::object &options);
 [[js::name("constants")]] extern js::value __constants;
 
 }  // namespace vm

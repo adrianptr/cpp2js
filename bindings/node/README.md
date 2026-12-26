@@ -28,6 +28,8 @@ Every header binds every public name of its module (checked by `test/coverage.te
   (`req->headers().get("host")`). The `timeout` of an `http::Server` is written with `setTimeout`, as in Node.js.
 - In `<node/crypto>` data is a `js::value` (text or bytes) and binary results are `buffer::Buffer`. `export` is a C++
   keyword: `KeyObject` calls it `exportKey`. The Web Crypto API (`subtle()`) takes its parameters as `js::value`.
+- Results with a fixed shape are classes with getters and setters (`v8::getHeapStatistics()->totalHeapSize()`).
+  A result that can be of several types stays a `js::value`: cast it, e.g. `static_cast<CryptoKeyPair *>(value)`.
 - `path::parse()` returns a `ParsedPath`; `path::posix()` and `path::win32()` give the two flavours.
 - `os::cpus()`, `os::networkInterfaces(name)` and `os::userInfo()` return objects; `os::constants()` is a `js::value`.
 - Event listeners take zero to three `js::value` parameters. To remove one later, keep it in a `js::function`.

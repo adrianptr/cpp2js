@@ -251,6 +251,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] DOM bindings of ES2015+ browsers (`<es6>`) (D-135, D-147): modern DOM and common APIs, WebGL, WebAudio,
   WebRTC and media capture. Open: newer APIs outside this choice (WebGPU, WebXR, WebAssembly, device APIs).
 - [x] Complete Electron bindings (D-135): every module of Electron 45 (D-150).
+- [x] Fixed-shape results are classes with getters and setters (D-152).
+- [ ] Examples inside the binding packages (`bindings/<name>/examples`).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118).
 - [x] `-L <dir>` / `-l <name>`: external binding packages found like linker libraries; `bindings/README.md` explains the external future and the installation (D-119).
 - [x] Binding packages are self-contained under `bindings/<name>/` (include, test, README), movable to their own repositories; `--isystem` (D-118).
@@ -412,3 +414,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — Binding names: abbreviations kept, fields with accessors private (D-149).
 - **2026-12-26** — `<es6>`: WebGL, WebAudio, WebRTC and media capture (D-147).
 - **2026-12-26** — Electron bindings complete (D-150).
+- **2026-12-26** — Results with a fixed shape are classes in all the bindings (D-152).

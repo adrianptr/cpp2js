@@ -57,10 +57,10 @@ class ActivationArguments : public js::reference {
 
 class App : public node::events::EventEmitter {
   [[js::name("accessibilitySupportEnabled")]] bool __accessibilitySupportEnabled;
-  [[js::name("applicationMenu")]] js::value __applicationMenu;
+  [[js::name("applicationMenu")]] Menu *__applicationMenu;
   [[js::name("badgeCount")]] double __badgeCount;
   [[js::name("commandLine")]] CommandLine *__commandLine;
-  [[js::name("dock")]] js::value __dock;
+  [[js::name("dock")]] Dock *__dock;
   [[js::name("isPackaged")]] bool __isPackaged;
   [[js::name("name")]] std::string __name;
   [[js::name("runningUnderARM64Translation")]] bool __runningUnderARM64Translation;
@@ -164,11 +164,11 @@ class App : public node::events::EventEmitter {
   void updateCurrentActivity(const char *type, const js::value &userInfo);
   js::promise<js::value> whenReady();
   bool accessibilitySupportEnabled() const { return __accessibilitySupportEnabled; }
-  js::value applicationMenu() const { return __applicationMenu; }
-  void setApplicationMenu(const js::value &v) { __applicationMenu = v; }
+  inline Menu *applicationMenu() const;
+  void setApplicationMenu(Menu *v) { __applicationMenu = v; }
   int badgeCount() const { return (int)__badgeCount; }
   inline CommandLine *commandLine() const;
-  js::value dock() const { return __dock; }
+  inline Dock *dock() const;
   bool isPackaged() const { return __isPackaged; }
   std::string name() const { return __name; }
   bool runningUnderARM64Translation() const { return __runningUnderARM64Translation; }
@@ -488,7 +488,7 @@ class Dock : public js::reference {
   void cancelBounce(double id);
   void downloadFinished(const char *filePath);
   std::string getBadge();
-  js::value getMenu();
+  Menu *getMenu();
   void hide();
   bool isVisible();
   void setBadge(const char *text);
@@ -1719,5 +1719,7 @@ inline WebContents *WebContentsView::webContents() const { return __webContents;
 inline WebPreferences *WebContentsViewConstructorOptions::webPreferences() const { return __webPreferences; }
 inline WebContents *WebContentsViewConstructorOptions::webContents() const { return __webContents; }
 inline Session *WebSocketOptions::session() const { return __session; }
+inline Menu *App::applicationMenu() const { return __applicationMenu; }
+inline Dock *App::dock() const { return __dock; }
 
 }  // namespace electron

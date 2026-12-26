@@ -170,6 +170,41 @@ class WebGLVertexArrayObjectOES;
 class WebGLRenderingContext;
 class WebGL2RenderingContext;
 
+// What a context was created with.
+class WebGLContextAttributes : public js::reference {
+  [[js::name("alpha")]] bool __alpha;
+  [[js::name("antialias")]] bool __antialias;
+  [[js::name("depth")]] bool __depth;
+  [[js::name("desynchronized")]] bool __desynchronized;
+  [[js::name("failIfMajorPerformanceCaveat")]] bool __failIfMajorPerformanceCaveat;
+  [[js::name("powerPreference")]] js::value __powerPreference;
+  [[js::name("premultipliedAlpha")]] bool __premultipliedAlpha;
+  [[js::name("preserveDrawingBuffer")]] bool __preserveDrawingBuffer;
+  [[js::name("stencil")]] bool __stencil;
+  [[js::name("xrCompatible")]] bool __xrCompatible;
+ public:
+  bool alpha() const { return __alpha; }
+  void setAlpha(bool v) { __alpha = v; }
+  bool antialias() const { return __antialias; }
+  void setAntialias(bool v) { __antialias = v; }
+  bool depth() const { return __depth; }
+  void setDepth(bool v) { __depth = v; }
+  bool desynchronized() const { return __desynchronized; }
+  void setDesynchronized(bool v) { __desynchronized = v; }
+  bool failIfMajorPerformanceCaveat() const { return __failIfMajorPerformanceCaveat; }
+  void setFailIfMajorPerformanceCaveat(bool v) { __failIfMajorPerformanceCaveat = v; }
+  std::string powerPreference() const { return __powerPreference.is_null() || __powerPreference.is_undefined() ? std::string() : __powerPreference.to_string(); }
+  void setPowerPreference(const std::string &v) { __powerPreference = v; }
+  bool premultipliedAlpha() const { return __premultipliedAlpha; }
+  void setPremultipliedAlpha(bool v) { __premultipliedAlpha = v; }
+  bool preserveDrawingBuffer() const { return __preserveDrawingBuffer; }
+  void setPreserveDrawingBuffer(bool v) { __preserveDrawingBuffer = v; }
+  bool stencil() const { return __stencil; }
+  void setStencil(bool v) { __stencil = v; }
+  bool xrCompatible() const { return __xrCompatible; }
+  void setXrCompatible(bool v) { __xrCompatible = v; }
+};
+
 class WebGLActiveInfo : public js::reference {
   [[js::name("name")]] std::string __name;
   [[js::name("size")]] double __size;
@@ -314,7 +349,7 @@ class WebGLRenderingContext : public js::reference {
   js::array<WebGLShader *> getAttachedShaders(WebGLProgram *program);
   int getAttribLocation(WebGLProgram *program, const char *name);
   js::value getBufferParameter(int target, int pname);
-  js::value getContextAttributes();
+  WebGLContextAttributes *getContextAttributes();
   int getError();
   js::value getExtension(const char *name);
   js::value getExtension(const js::value &extensionName);

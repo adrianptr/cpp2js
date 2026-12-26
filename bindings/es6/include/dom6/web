@@ -90,6 +90,125 @@ typedef js::function<void(js::array<IntersectionObserverEntry *>)> IntersectionC
 typedef js::function<void(js::array<ResizeObserverEntry *>)> ResizeCallback;
 typedef js::function<void(PerformanceObserverEntryList *)> PerformanceCallback;
 
+// The space used and available, in bytes.
+class StorageEstimate : public js::reference {
+  [[js::name("quota")]] double __quota;
+  [[js::name("usage")]] double __usage;
+ public:
+  double quota() const { return __quota; }
+  void setQuota(double v) { __quota = v; }
+  double usage() const { return __usage; }
+  void setUsage(double v) { __usage = v; }
+};
+
+// A lock of the Web Locks API.
+class LockInfo : public js::reference {
+  [[js::name("clientId")]] js::value __clientId;
+  [[js::name("mode")]] js::value __mode;
+  [[js::name("name")]] js::value __name;
+ public:
+  std::string clientId() const { return __clientId.is_null() || __clientId.is_undefined() ? std::string() : __clientId.to_string(); }
+  void setClientId(const std::string &v) { __clientId = v; }
+  std::string mode() const { return __mode.is_null() || __mode.is_undefined() ? std::string() : __mode.to_string(); }
+  void setMode(const std::string &v) { __mode = v; }
+  std::string name() const { return __name.is_null() || __name.is_undefined() ? std::string() : __name.to_string(); }
+  void setName(const std::string &v) { __name = v; }
+};
+
+class LockManagerSnapshot : public js::reference {
+  [[js::name("held")]] js::array<LockInfo *> __held;
+  [[js::name("pending")]] js::array<LockInfo *> __pending;
+ public:
+  js::array<LockInfo *> held() const { return __held; }
+  void setHeld(const js::array<LockInfo *> &v) { __held = v; }
+  js::array<LockInfo *> pending() const { return __pending; }
+  void setPending(const js::array<LockInfo *> &v) { __pending = v; }
+};
+
+// A key of the Web Crypto API.
+class CryptoKey : public js::reference {
+  [[js::name("algorithm")]] js::object __algorithm;
+  [[js::name("extractable")]] bool __extractable;
+  [[js::name("type")]] std::string __type;
+  [[js::name("usages")]] js::array<std::string> __usages;
+ public:
+  js::object algorithm() const { return __algorithm; }
+  void setAlgorithm(const js::object &v) { __algorithm = v; }
+  bool extractable() const { return __extractable; }
+  void setExtractable(bool v) { __extractable = v; }
+  std::string type() const { return __type; }
+  void setType(const std::string &v) { __type = v; }
+  js::array<std::string> usages() const { return __usages; }
+  void setUsages(const js::array<std::string> &v) { __usages = v; }
+};
+
+// What `generateKey` gives for an asymmetric algorithm: `static_cast<CryptoKeyPair *>(value)`.
+class CryptoKeyPair : public js::reference {
+  [[js::name("privateKey")]] CryptoKey *__privateKey;
+  [[js::name("publicKey")]] CryptoKey *__publicKey;
+ public:
+  CryptoKey *privateKey() const { return __privateKey; }
+  void setPrivateKey(CryptoKey *v) { __privateKey = v; }
+  CryptoKey *publicKey() const { return __publicKey; }
+  void setPublicKey(CryptoKey *v) { __publicKey = v; }
+};
+
+// A key in the "jwk" format: `static_cast<JsonWebKey *>(value)`.
+class JsonWebKey : public js::reference {
+  [[js::name("kty")]] js::value __kty;
+  [[js::name("alg")]] js::value __alg;
+  [[js::name("crv")]] js::value __crv;
+  [[js::name("d")]] js::value __d;
+  [[js::name("dp")]] js::value __dp;
+  [[js::name("dq")]] js::value __dq;
+  [[js::name("e")]] js::value __e;
+  [[js::name("ext")]] js::value __ext;
+  [[js::name("k")]] js::value __k;
+  [[js::name("key_ops")]] js::value __keyOps;
+  [[js::name("n")]] js::value __n;
+  [[js::name("p")]] js::value __p;
+  [[js::name("q")]] js::value __q;
+  [[js::name("qi")]] js::value __qi;
+  [[js::name("use")]] js::value __use;
+  [[js::name("x")]] js::value __x;
+  [[js::name("y")]] js::value __y;
+ public:
+  std::string kty() const { return __kty.is_null() || __kty.is_undefined() ? std::string() : __kty.to_string(); }
+  void setKty(const std::string &v) { __kty = v; }
+  std::string alg() const { return __alg.is_null() || __alg.is_undefined() ? std::string() : __alg.to_string(); }
+  void setAlg(const std::string &v) { __alg = v; }
+  std::string crv() const { return __crv.is_null() || __crv.is_undefined() ? std::string() : __crv.to_string(); }
+  void setCrv(const std::string &v) { __crv = v; }
+  std::string d() const { return __d.is_null() || __d.is_undefined() ? std::string() : __d.to_string(); }
+  void setD(const std::string &v) { __d = v; }
+  std::string dp() const { return __dp.is_null() || __dp.is_undefined() ? std::string() : __dp.to_string(); }
+  void setDp(const std::string &v) { __dp = v; }
+  std::string dq() const { return __dq.is_null() || __dq.is_undefined() ? std::string() : __dq.to_string(); }
+  void setDq(const std::string &v) { __dq = v; }
+  std::string e() const { return __e.is_null() || __e.is_undefined() ? std::string() : __e.to_string(); }
+  void setE(const std::string &v) { __e = v; }
+  js::value ext() const { return __ext; }
+  void setExt(const js::value &v) { __ext = v; }
+  std::string k() const { return __k.is_null() || __k.is_undefined() ? std::string() : __k.to_string(); }
+  void setK(const std::string &v) { __k = v; }
+  js::value keyOps() const { return __keyOps; }
+  void setKeyOps(const js::value &v) { __keyOps = v; }
+  std::string n() const { return __n.is_null() || __n.is_undefined() ? std::string() : __n.to_string(); }
+  void setN(const std::string &v) { __n = v; }
+  std::string p() const { return __p.is_null() || __p.is_undefined() ? std::string() : __p.to_string(); }
+  void setP(const std::string &v) { __p = v; }
+  std::string q() const { return __q.is_null() || __q.is_undefined() ? std::string() : __q.to_string(); }
+  void setQ(const std::string &v) { __q = v; }
+  std::string qi() const { return __qi.is_null() || __qi.is_undefined() ? std::string() : __qi.to_string(); }
+  void setQi(const std::string &v) { __qi = v; }
+  std::string use() const { return __use.is_null() || __use.is_undefined() ? std::string() : __use.to_string(); }
+  void setUse(const std::string &v) { __use = v; }
+  std::string x() const { return __x.is_null() || __x.is_undefined() ? std::string() : __x.to_string(); }
+  void setX(const std::string &v) { __x = v; }
+  std::string y() const { return __y.is_null() || __y.is_undefined() ? std::string() : __y.to_string(); }
+  void setY(const std::string &v) { __y = v; }
+};
+
 class Element : public es5::Element {
   [[js::name("slot")]] std::string __slot;
   [[js::name("isConnected")]] bool __isConnected;
@@ -452,7 +571,7 @@ class PermissionStatus : public es5::EventTarget {
 
 class StorageManager : public js::reference {
  public:
-  js::promise<js::value> estimate();
+  js::promise<StorageEstimate *> estimate();
   js::promise<bool> persist();
   js::promise<bool> persisted();
 };
@@ -477,7 +596,7 @@ class WakeLockSentinel : public es5::EventTarget {
 class LockManager : public js::reference {
  public:
   js::promise<js::value> request(const char *name, const LockCallback &callback);
-  js::promise<js::value> query();
+  js::promise<LockManagerSnapshot *> query();
 };
 
 class BatteryManager : public es5::EventTarget {
@@ -1040,12 +1159,12 @@ class SubtleCrypto : public js::reference {
   js::promise<js::value> sign(const js::value &algorithm, const js::value &key, const js::value &data);
   js::promise<js::value> verify(const js::value &algorithm, const js::value &key, const js::value &signature, const js::value &data);
   js::promise<js::value> generateKey(const js::value &algorithm, bool extractable, const js::value &usages);
-  js::promise<js::value> importKey(const char *format, const js::value &keyData, const js::value &algorithm, bool extractable, const js::value &usages);
+  js::promise<CryptoKey *> importKey(const char *format, const js::value &keyData, const js::value &algorithm, bool extractable, const js::value &usages);
   js::promise<js::value> exportKey(const char *format, const js::value &key);
   js::promise<js::value> deriveBits(const js::value &algorithm, const js::value &baseKey, int length);
-  js::promise<js::value> deriveKey(const js::value &algorithm, const js::value &baseKey, const js::value &derivedKeyType, bool extractable, const js::value &usages);
+  js::promise<CryptoKey *> deriveKey(const js::value &algorithm, const js::value &baseKey, const js::value &derivedKeyType, bool extractable, const js::value &usages);
   js::promise<js::value> wrapKey(const char *format, const js::value &key, const js::value &wrappingKey, const js::value &wrapAlgorithm);
-  js::promise<js::value> unwrapKey(const char *format, const js::value &wrappedKey, const js::value &unwrappingKey, const js::value &unwrapAlgorithm, const js::value &unwrappedKeyAlgorithm, bool extractable, const js::value &usages);
+  js::promise<CryptoKey *> unwrapKey(const char *format, const js::value &wrappedKey, const js::value &unwrappingKey, const js::value &unwrapAlgorithm, const js::value &unwrappedKeyAlgorithm, bool extractable, const js::value &usages);
 };
 
 class CacheStorage : public js::reference {

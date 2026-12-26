@@ -6,6 +6,213 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("v8")]] v8 {
 
+// The heap of V8, in bytes.
+class HeapInfo : public js::reference {
+  [[js::name("total_heap_size")]] double __totalHeapSize;
+  [[js::name("total_heap_size_executable")]] double __totalHeapSizeExecutable;
+  [[js::name("total_physical_size")]] double __totalPhysicalSize;
+  [[js::name("total_available_size")]] double __totalAvailableSize;
+  [[js::name("used_heap_size")]] double __usedHeapSize;
+  [[js::name("heap_size_limit")]] double __heapSizeLimit;
+  [[js::name("malloced_memory")]] double __mallocedMemory;
+  [[js::name("peak_malloced_memory")]] double __peakMallocedMemory;
+  [[js::name("does_zap_garbage")]] int __doesZapGarbage;
+  [[js::name("number_of_native_contexts")]] int __numberOfNativeContexts;
+  [[js::name("number_of_detached_contexts")]] int __numberOfDetachedContexts;
+  [[js::name("total_global_handles_size")]] double __totalGlobalHandlesSize;
+  [[js::name("used_global_handles_size")]] double __usedGlobalHandlesSize;
+  [[js::name("external_memory")]] double __externalMemory;
+ public:
+  double totalHeapSize() const { return __totalHeapSize; }
+  void setTotalHeapSize(double v) { __totalHeapSize = v; }
+  double totalHeapSizeExecutable() const { return __totalHeapSizeExecutable; }
+  void setTotalHeapSizeExecutable(double v) { __totalHeapSizeExecutable = v; }
+  double totalPhysicalSize() const { return __totalPhysicalSize; }
+  void setTotalPhysicalSize(double v) { __totalPhysicalSize = v; }
+  double totalAvailableSize() const { return __totalAvailableSize; }
+  void setTotalAvailableSize(double v) { __totalAvailableSize = v; }
+  double usedHeapSize() const { return __usedHeapSize; }
+  void setUsedHeapSize(double v) { __usedHeapSize = v; }
+  double heapSizeLimit() const { return __heapSizeLimit; }
+  void setHeapSizeLimit(double v) { __heapSizeLimit = v; }
+  double mallocedMemory() const { return __mallocedMemory; }
+  void setMallocedMemory(double v) { __mallocedMemory = v; }
+  double peakMallocedMemory() const { return __peakMallocedMemory; }
+  void setPeakMallocedMemory(double v) { __peakMallocedMemory = v; }
+  int doesZapGarbage() const { return __doesZapGarbage; }
+  void setDoesZapGarbage(int v) { __doesZapGarbage = v; }
+  int numberOfNativeContexts() const { return __numberOfNativeContexts; }
+  void setNumberOfNativeContexts(int v) { __numberOfNativeContexts = v; }
+  int numberOfDetachedContexts() const { return __numberOfDetachedContexts; }
+  void setNumberOfDetachedContexts(int v) { __numberOfDetachedContexts = v; }
+  double totalGlobalHandlesSize() const { return __totalGlobalHandlesSize; }
+  void setTotalGlobalHandlesSize(double v) { __totalGlobalHandlesSize = v; }
+  double usedGlobalHandlesSize() const { return __usedGlobalHandlesSize; }
+  void setUsedGlobalHandlesSize(double v) { __usedGlobalHandlesSize = v; }
+  double externalMemory() const { return __externalMemory; }
+  void setExternalMemory(double v) { __externalMemory = v; }
+};
+
+// One space of the heap.
+class HeapSpaceInfo : public js::reference {
+  [[js::name("space_name")]] std::string __spaceName;
+  [[js::name("space_size")]] double __spaceSize;
+  [[js::name("space_used_size")]] double __spaceUsedSize;
+  [[js::name("space_available_size")]] double __spaceAvailableSize;
+  [[js::name("physical_space_size")]] double __physicalSpaceSize;
+ public:
+  std::string spaceName() const { return __spaceName; }
+  void setSpaceName(const std::string &v) { __spaceName = v; }
+  double spaceSize() const { return __spaceSize; }
+  void setSpaceSize(double v) { __spaceSize = v; }
+  double spaceUsedSize() const { return __spaceUsedSize; }
+  void setSpaceUsedSize(double v) { __spaceUsedSize = v; }
+  double spaceAvailableSize() const { return __spaceAvailableSize; }
+  void setSpaceAvailableSize(double v) { __spaceAvailableSize = v; }
+  double physicalSpaceSize() const { return __physicalSpaceSize; }
+  void setPhysicalSpaceSize(double v) { __physicalSpaceSize = v; }
+};
+
+// The memory of the compiled code.
+class HeapCodeStatistics : public js::reference {
+  [[js::name("code_and_metadata_size")]] double __codeAndMetadataSize;
+  [[js::name("bytecode_and_metadata_size")]] double __bytecodeAndMetadataSize;
+  [[js::name("external_script_source_size")]] double __externalScriptSourceSize;
+  [[js::name("cpu_profiler_metadata_size")]] double __cpuProfilerMetadataSize;
+ public:
+  double codeAndMetadataSize() const { return __codeAndMetadataSize; }
+  void setCodeAndMetadataSize(double v) { __codeAndMetadataSize = v; }
+  double bytecodeAndMetadataSize() const { return __bytecodeAndMetadataSize; }
+  void setBytecodeAndMetadataSize(double v) { __bytecodeAndMetadataSize = v; }
+  double externalScriptSourceSize() const { return __externalScriptSourceSize; }
+  void setExternalScriptSourceSize(double v) { __externalScriptSourceSize = v; }
+  double cpuProfilerMetadataSize() const { return __cpuProfilerMetadataSize; }
+  void setCpuProfilerMetadataSize(double v) { __cpuProfilerMetadataSize = v; }
+};
+
+// The heap of the C++ objects (cppgc).
+class CppHeapStatistics : public js::reference {
+  [[js::name("committed_size_bytes")]] double __committedSizeBytes;
+  [[js::name("resident_size_bytes")]] double __residentSizeBytes;
+  [[js::name("used_size_bytes")]] double __usedSizeBytes;
+  [[js::name("space_statistics")]] js::array<js::object> __spaceStatistics;
+  [[js::name("type_names")]] js::array<std::string> __typeNames;
+  [[js::name("detail_level")]] std::string __detailLevel;
+ public:
+  double committedSizeBytes() const { return __committedSizeBytes; }
+  void setCommittedSizeBytes(double v) { __committedSizeBytes = v; }
+  double residentSizeBytes() const { return __residentSizeBytes; }
+  void setResidentSizeBytes(double v) { __residentSizeBytes = v; }
+  double usedSizeBytes() const { return __usedSizeBytes; }
+  void setUsedSizeBytes(double v) { __usedSizeBytes = v; }
+  js::array<js::object> spaceStatistics() const { return __spaceStatistics; }
+  void setSpaceStatistics(const js::array<js::object> &v) { __spaceStatistics = v; }
+  js::array<std::string> typeNames() const { return __typeNames; }
+  void setTypeNames(const js::array<std::string> &v) { __typeNames = v; }
+  std::string detailLevel() const { return __detailLevel; }
+  void setDetailLevel(const std::string &v) { __detailLevel = v; }
+};
+
+// The heap as `GCProfiler` records it.
+class GCHeapStatistics : public js::reference {
+  [[js::name("totalHeapSize")]] double __totalHeapSize;
+  [[js::name("totalHeapSizeExecutable")]] double __totalHeapSizeExecutable;
+  [[js::name("totalPhysicalSize")]] double __totalPhysicalSize;
+  [[js::name("totalAvailableSize")]] double __totalAvailableSize;
+  [[js::name("totalGlobalHandlesSize")]] double __totalGlobalHandlesSize;
+  [[js::name("usedGlobalHandlesSize")]] double __usedGlobalHandlesSize;
+  [[js::name("usedHeapSize")]] double __usedHeapSize;
+  [[js::name("heapSizeLimit")]] double __heapSizeLimit;
+  [[js::name("mallocedMemory")]] double __mallocedMemory;
+  [[js::name("externalMemory")]] double __externalMemory;
+  [[js::name("peakMallocedMemory")]] double __peakMallocedMemory;
+ public:
+  double totalHeapSize() const { return __totalHeapSize; }
+  void setTotalHeapSize(double v) { __totalHeapSize = v; }
+  double totalHeapSizeExecutable() const { return __totalHeapSizeExecutable; }
+  void setTotalHeapSizeExecutable(double v) { __totalHeapSizeExecutable = v; }
+  double totalPhysicalSize() const { return __totalPhysicalSize; }
+  void setTotalPhysicalSize(double v) { __totalPhysicalSize = v; }
+  double totalAvailableSize() const { return __totalAvailableSize; }
+  void setTotalAvailableSize(double v) { __totalAvailableSize = v; }
+  double totalGlobalHandlesSize() const { return __totalGlobalHandlesSize; }
+  void setTotalGlobalHandlesSize(double v) { __totalGlobalHandlesSize = v; }
+  double usedGlobalHandlesSize() const { return __usedGlobalHandlesSize; }
+  void setUsedGlobalHandlesSize(double v) { __usedGlobalHandlesSize = v; }
+  double usedHeapSize() const { return __usedHeapSize; }
+  void setUsedHeapSize(double v) { __usedHeapSize = v; }
+  double heapSizeLimit() const { return __heapSizeLimit; }
+  void setHeapSizeLimit(double v) { __heapSizeLimit = v; }
+  double mallocedMemory() const { return __mallocedMemory; }
+  void setMallocedMemory(double v) { __mallocedMemory = v; }
+  double externalMemory() const { return __externalMemory; }
+  void setExternalMemory(double v) { __externalMemory = v; }
+  double peakMallocedMemory() const { return __peakMallocedMemory; }
+  void setPeakMallocedMemory(double v) { __peakMallocedMemory = v; }
+};
+
+class GCHeapSpaceStatistics : public js::reference {
+  [[js::name("spaceName")]] std::string __spaceName;
+  [[js::name("spaceSize")]] double __spaceSize;
+  [[js::name("spaceUsedSize")]] double __spaceUsedSize;
+  [[js::name("spaceAvailableSize")]] double __spaceAvailableSize;
+  [[js::name("physicalSpaceSize")]] double __physicalSpaceSize;
+ public:
+  std::string spaceName() const { return __spaceName; }
+  void setSpaceName(const std::string &v) { __spaceName = v; }
+  double spaceSize() const { return __spaceSize; }
+  void setSpaceSize(double v) { __spaceSize = v; }
+  double spaceUsedSize() const { return __spaceUsedSize; }
+  void setSpaceUsedSize(double v) { __spaceUsedSize = v; }
+  double spaceAvailableSize() const { return __spaceAvailableSize; }
+  void setSpaceAvailableSize(double v) { __spaceAvailableSize = v; }
+  double physicalSpaceSize() const { return __physicalSpaceSize; }
+  void setPhysicalSpaceSize(double v) { __physicalSpaceSize = v; }
+};
+
+class GCSnapshot : public js::reference {
+  [[js::name("heapStatistics")]] GCHeapStatistics *__heapStatistics;
+  [[js::name("heapSpaceStatistics")]] js::array<GCHeapSpaceStatistics *> __heapSpaceStatistics;
+ public:
+  GCHeapStatistics *heapStatistics() const { return __heapStatistics; }
+  void setHeapStatistics(GCHeapStatistics *v) { __heapStatistics = v; }
+  js::array<GCHeapSpaceStatistics *> heapSpaceStatistics() const { return __heapSpaceStatistics; }
+  void setHeapSpaceStatistics(const js::array<GCHeapSpaceStatistics *> &v) { __heapSpaceStatistics = v; }
+};
+
+// One garbage collection.
+class GCStatistic : public js::reference {
+  [[js::name("gcType")]] std::string __gcType;
+  [[js::name("cost")]] double __cost;
+  [[js::name("beforeGC")]] GCSnapshot *__beforeGC;
+  [[js::name("afterGC")]] GCSnapshot *__afterGC;
+ public:
+  std::string gcType() const { return __gcType; }
+  void setGcType(const std::string &v) { __gcType = v; }
+  double cost() const { return __cost; }
+  void setCost(double v) { __cost = v; }
+  GCSnapshot *beforeGC() const { return __beforeGC; }
+  void setBeforeGC(GCSnapshot *v) { __beforeGC = v; }
+  GCSnapshot *afterGC() const { return __afterGC; }
+  void setAfterGC(GCSnapshot *v) { __afterGC = v; }
+};
+
+class GCProfilerResult : public js::reference {
+  [[js::name("version")]] int __version;
+  [[js::name("startTime")]] double __startTime;
+  [[js::name("endTime")]] double __endTime;
+  [[js::name("statistics")]] js::array<GCStatistic *> __statistics;
+ public:
+  int version() const { return __version; }
+  void setVersion(int v) { __version = v; }
+  double startTime() const { return __startTime; }
+  void setStartTime(double v) { __startTime = v; }
+  double endTime() const { return __endTime; }
+  void setEndTime(double v) { __endTime = v; }
+  js::array<GCStatistic *> statistics() const { return __statistics; }
+  void setStatistics(const js::array<GCStatistic *> &v) { __statistics = v; }
+};
+
 class Serializer {
  public:
   Serializer();
@@ -59,18 +266,18 @@ class GCProfiler {
  public:
   GCProfiler();
   void start();
-  js::value stop();
+  GCProfilerResult *stop();
 };
 
 buffer::Buffer *serialize(const js::value &value);
 js::value deserialize(const js::value &data);
 unsigned int cachedDataVersionTag();
 js::value getHeapSnapshot();
-js::value getHeapStatistics();
-js::value getHeapSpaceStatistics();
-js::value getHeapCodeStatistics();
-js::value getCppHeapStatistics();
-js::value getCppHeapStatistics(const std::string &detail);
+HeapInfo *getHeapStatistics();
+js::array<HeapSpaceInfo *> getHeapSpaceStatistics();
+HeapCodeStatistics *getHeapCodeStatistics();
+CppHeapStatistics *getCppHeapStatistics();
+CppHeapStatistics *getCppHeapStatistics(const std::string &detail);
 std::string writeHeapSnapshot();
 std::string writeHeapSnapshot(const std::string &filename);
 void setFlagsFromString(const std::string &flags);

@@ -8,6 +8,133 @@ namespace node {
 extern "JS" {
 namespace [[js::requires("node", 24), js::module("crypto")]] crypto {
 
+// A key of the Web Crypto API.
+class CryptoKey : public js::reference {
+  [[js::name("algorithm")]] js::object __algorithm;
+  [[js::name("extractable")]] bool __extractable;
+  [[js::name("type")]] std::string __type;
+  [[js::name("usages")]] js::array<std::string> __usages;
+ public:
+  js::object algorithm() const { return __algorithm; }
+  void setAlgorithm(const js::object &v) { __algorithm = v; }
+  bool extractable() const { return __extractable; }
+  void setExtractable(bool v) { __extractable = v; }
+  std::string type() const { return __type; }
+  void setType(const std::string &v) { __type = v; }
+  js::array<std::string> usages() const { return __usages; }
+  void setUsages(const js::array<std::string> &v) { __usages = v; }
+};
+
+// What `generateKey` gives for an asymmetric algorithm: `static_cast<CryptoKeyPair *>(value)`.
+class CryptoKeyPair : public js::reference {
+  [[js::name("privateKey")]] CryptoKey *__privateKey;
+  [[js::name("publicKey")]] CryptoKey *__publicKey;
+ public:
+  CryptoKey *privateKey() const { return __privateKey; }
+  void setPrivateKey(CryptoKey *v) { __privateKey = v; }
+  CryptoKey *publicKey() const { return __publicKey; }
+  void setPublicKey(CryptoKey *v) { __publicKey = v; }
+};
+
+// A key in the "jwk" format: `static_cast<JsonWebKey *>(value)`.
+class JsonWebKey : public js::reference {
+  [[js::name("kty")]] js::value __kty;
+  [[js::name("alg")]] js::value __alg;
+  [[js::name("crv")]] js::value __crv;
+  [[js::name("d")]] js::value __d;
+  [[js::name("dp")]] js::value __dp;
+  [[js::name("dq")]] js::value __dq;
+  [[js::name("e")]] js::value __e;
+  [[js::name("ext")]] js::value __ext;
+  [[js::name("k")]] js::value __k;
+  [[js::name("key_ops")]] js::value __keyOps;
+  [[js::name("n")]] js::value __n;
+  [[js::name("p")]] js::value __p;
+  [[js::name("q")]] js::value __q;
+  [[js::name("qi")]] js::value __qi;
+  [[js::name("use")]] js::value __use;
+  [[js::name("x")]] js::value __x;
+  [[js::name("y")]] js::value __y;
+ public:
+  std::string kty() const { return __kty.is_null() || __kty.is_undefined() ? std::string() : __kty.to_string(); }
+  void setKty(const std::string &v) { __kty = v; }
+  std::string alg() const { return __alg.is_null() || __alg.is_undefined() ? std::string() : __alg.to_string(); }
+  void setAlg(const std::string &v) { __alg = v; }
+  std::string crv() const { return __crv.is_null() || __crv.is_undefined() ? std::string() : __crv.to_string(); }
+  void setCrv(const std::string &v) { __crv = v; }
+  std::string d() const { return __d.is_null() || __d.is_undefined() ? std::string() : __d.to_string(); }
+  void setD(const std::string &v) { __d = v; }
+  std::string dp() const { return __dp.is_null() || __dp.is_undefined() ? std::string() : __dp.to_string(); }
+  void setDp(const std::string &v) { __dp = v; }
+  std::string dq() const { return __dq.is_null() || __dq.is_undefined() ? std::string() : __dq.to_string(); }
+  void setDq(const std::string &v) { __dq = v; }
+  std::string e() const { return __e.is_null() || __e.is_undefined() ? std::string() : __e.to_string(); }
+  void setE(const std::string &v) { __e = v; }
+  js::value ext() const { return __ext; }
+  void setExt(const js::value &v) { __ext = v; }
+  std::string k() const { return __k.is_null() || __k.is_undefined() ? std::string() : __k.to_string(); }
+  void setK(const std::string &v) { __k = v; }
+  js::value keyOps() const { return __keyOps; }
+  void setKeyOps(const js::value &v) { __keyOps = v; }
+  std::string n() const { return __n.is_null() || __n.is_undefined() ? std::string() : __n.to_string(); }
+  void setN(const std::string &v) { __n = v; }
+  std::string p() const { return __p.is_null() || __p.is_undefined() ? std::string() : __p.to_string(); }
+  void setP(const std::string &v) { __p = v; }
+  std::string q() const { return __q.is_null() || __q.is_undefined() ? std::string() : __q.to_string(); }
+  void setQ(const std::string &v) { __q = v; }
+  std::string qi() const { return __qi.is_null() || __qi.is_undefined() ? std::string() : __qi.to_string(); }
+  void setQi(const std::string &v) { __qi = v; }
+  std::string use() const { return __use.is_null() || __use.is_undefined() ? std::string() : __use.to_string(); }
+  void setUse(const std::string &v) { __use = v; }
+  std::string x() const { return __x.is_null() || __x.is_undefined() ? std::string() : __x.to_string(); }
+  void setX(const std::string &v) { __x = v; }
+  std::string y() const { return __y.is_null() || __y.is_undefined() ? std::string() : __y.to_string(); }
+  void setY(const std::string &v) { __y = v; }
+};
+
+class EncapsulatedBits : public js::reference {
+  [[js::name("sharedKey")]] js::value __sharedKey;
+  [[js::name("ciphertext")]] js::value __ciphertext;
+ public:
+  js::value sharedKey() const { return __sharedKey; }
+  void setSharedKey(const js::value &v) { __sharedKey = v; }
+  js::value ciphertext() const { return __ciphertext; }
+  void setCiphertext(const js::value &v) { __ciphertext = v; }
+};
+
+class EncapsulatedKey : public js::reference {
+  [[js::name("sharedKey")]] CryptoKey *__sharedKey;
+  [[js::name("ciphertext")]] js::value __ciphertext;
+ public:
+  CryptoKey *sharedKey() const { return __sharedKey; }
+  void setSharedKey(CryptoKey *v) { __sharedKey = v; }
+  js::value ciphertext() const { return __ciphertext; }
+  void setCiphertext(const js::value &v) { __ciphertext = v; }
+};
+
+// The names in a certificate; `get` reads any other field.
+class CertificateName : public js::reference {
+  [[js::name("C")]] js::value __C;
+  [[js::name("ST")]] js::value __ST;
+  [[js::name("L")]] js::value __L;
+  [[js::name("O")]] js::value __O;
+  [[js::name("OU")]] js::value __OU;
+  [[js::name("CN")]] js::value __CN;
+ public:
+  std::string C() const { return __C.is_null() || __C.is_undefined() ? std::string() : __C.to_string(); }
+  void setC(const std::string &v) { __C = v; }
+  std::string ST() const { return __ST.is_null() || __ST.is_undefined() ? std::string() : __ST.to_string(); }
+  void setST(const std::string &v) { __ST = v; }
+  std::string L() const { return __L.is_null() || __L.is_undefined() ? std::string() : __L.to_string(); }
+  void setL(const std::string &v) { __L = v; }
+  std::string O() const { return __O.is_null() || __O.is_undefined() ? std::string() : __O.to_string(); }
+  void setO(const std::string &v) { __O = v; }
+  std::string OU() const { return __OU.is_null() || __OU.is_undefined() ? std::string() : __OU.to_string(); }
+  void setOU(const std::string &v) { __OU = v; }
+  std::string CN() const { return __CN.is_null() || __CN.is_undefined() ? std::string() : __CN.to_string(); }
+  void setCN(const std::string &v) { __CN = v; }
+};
+
 // What a key of an asymmetric algorithm is made of; the parts that do not apply are 0 or empty.
 class KeyDetails : public js::reference {
   [[js::name("modulusLength")]] js::value __modulusLength;
@@ -42,7 +169,7 @@ class KeyObject : public js::reference {
   // `export` of Node.js, a reserved word of C++.
   [[js::name("export")]] js::value exportKey() const;
   [[js::name("export")]] js::value exportKey(const js::object &options) const;
-  js::value toCryptoKey(const js::value &algorithm, bool extractable, const js::array<std::string> &usages) const;
+  CryptoKey *toCryptoKey(const js::value &algorithm, bool extractable, const js::array<std::string> &usages) const;
 };
 
 class Hash : public stream::Transform {
@@ -179,8 +306,8 @@ class Certificate {
 
 // A certificate in the form of the `tls` module.
 class LegacyCertificate : public js::reference {
-  [[js::name("subject")]] js::object __subject;
-  [[js::name("issuer")]] js::object __issuer;
+  [[js::name("subject")]] CertificateName *__subject;
+  [[js::name("issuer")]] CertificateName *__issuer;
   [[js::name("subjectaltname")]] js::value __subjectaltname;
   [[js::name("ca")]] bool __ca;
   [[js::name("modulus")]] js::value __modulus;
@@ -196,8 +323,8 @@ class LegacyCertificate : public js::reference {
   [[js::name("serialNumber")]] std::string __serialNumber;
   [[js::name("raw")]] js::value __raw;
  public:
-  js::object subject() const { return __subject; }
-  js::object issuer() const { return __issuer; }
+  CertificateName *subject() const { return __subject; }
+  CertificateName *issuer() const { return __issuer; }
   std::string subjectAltName() const { return __subjectaltname.is_undefined() ? std::string() : __subjectaltname.to_string(); }
   bool ca() const { return __ca; }
   std::string modulus() const { return __modulus.is_undefined() ? std::string() : __modulus.to_string(); }
@@ -279,24 +406,24 @@ class SubtleCrypto : public js::reference {
       const js::value &data);
   js::promise<js::value> generateKey(const js::value &algorithm, bool extractable,
       const js::array<std::string> &usages);
-  js::promise<js::value> deriveKey(const js::value &algorithm, const js::value &baseKey,
+  js::promise<CryptoKey *> deriveKey(const js::value &algorithm, const js::value &baseKey,
       const js::value &derivedAlgorithm, bool extractable, const js::array<std::string> &usages);
   js::promise<js::value> deriveBits(const js::value &algorithm, const js::value &baseKey, int length);
-  js::promise<js::value> importKey(const std::string &format, const js::value &keyData, const js::value &algorithm,
+  js::promise<CryptoKey *> importKey(const std::string &format, const js::value &keyData, const js::value &algorithm,
       bool extractable, const js::array<std::string> &usages);
   js::promise<js::value> exportKey(const std::string &format, const js::value &key);
   js::promise<js::value> wrapKey(const std::string &format, const js::value &key, const js::value &wrappingKey,
       const js::value &wrapAlgorithm);
-  js::promise<js::value> unwrapKey(const std::string &format, const js::value &wrappedKey,
+  js::promise<CryptoKey *> unwrapKey(const std::string &format, const js::value &wrappedKey,
       const js::value &unwrappingKey, const js::value &unwrapAlgorithm, const js::value &unwrappedKeyAlgorithm,
       bool extractable, const js::array<std::string> &usages);
-  js::promise<js::value> getPublicKey(const js::value &key, const js::array<std::string> &usages);
-  js::promise<js::value> encapsulateBits(const js::value &algorithm, const js::value &key);
-  js::promise<js::value> encapsulateKey(const js::value &algorithm, const js::value &key,
+  js::promise<CryptoKey *> getPublicKey(const js::value &key, const js::array<std::string> &usages);
+  js::promise<EncapsulatedBits *> encapsulateBits(const js::value &algorithm, const js::value &key);
+  js::promise<EncapsulatedKey *> encapsulateKey(const js::value &algorithm, const js::value &key,
       const js::value &sharedKeyAlgorithm, bool extractable, const js::array<std::string> &usages);
   js::promise<js::value> decapsulateBits(const js::value &algorithm, const js::value &key,
       const js::value &ciphertext);
-  js::promise<js::value> decapsulateKey(const js::value &algorithm, const js::value &key,
+  js::promise<CryptoKey *> decapsulateKey(const js::value &algorithm, const js::value &key,
       const js::value &ciphertext, const js::value &sharedKeyAlgorithm, bool extractable,
       const js::array<std::string> &usages);
 };

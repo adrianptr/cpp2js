@@ -12,6 +12,8 @@ class CpuUsage {
  public:
   CpuUsage() : __user(0), __system(0) {}
   CpuUsage(double user, double system) : __user(user), __system(system) {}
+  // From the object of Node.js, as a promise gives it.
+  explicit CpuUsage(const js::value &o) : __user(o.get("user").to_double()), __system(o.get("system").to_double()) {}
   // Microseconds.
   double user() const { return __user; }
   void setUser(double v) { __user = v; }

@@ -41,6 +41,17 @@ class Worklet;
 class AudioWorklet;
 class AudioWorkletNode;
 
+// The same moment on the two clocks.
+class AudioTimestamp : public js::reference {
+  [[js::name("contextTime")]] double __contextTime;
+  [[js::name("performanceTime")]] double __performanceTime;
+ public:
+  double contextTime() const { return __contextTime; }
+  void setContextTime(double v) { __contextTime = v; }
+  double performanceTime() const { return __performanceTime; }
+  void setPerformanceTime(double v) { __performanceTime = v; }
+};
+
 class BaseAudioContext : public es5::EventTarget {
   [[js::name("audioWorklet")]] AudioWorklet *__audioWorklet;
   [[js::name("currentTime")]] double __currentTime;
@@ -102,7 +113,7 @@ class AudioContext : public BaseAudioContext {
   MediaElementAudioSourceNode *createMediaElementSource(es5::HTMLMediaElement *mediaElement);
   MediaStreamAudioDestinationNode *createMediaStreamDestination();
   MediaStreamAudioSourceNode *createMediaStreamSource(MediaStream *mediaStream);
-  js::value getOutputTimestamp();
+  AudioTimestamp *getOutputTimestamp();
   js::promise<js::value> resume();
   js::promise<js::value> suspend();
 };
