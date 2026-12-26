@@ -11,6 +11,7 @@
 #include <dom/core>
 #include <dom/html>
 #include <dom/window>
+#include <dom/css>
 
 namespace dom {
 

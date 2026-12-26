@@ -6,6 +6,7 @@ namespace dom {
 
 extern "JS" {
 
+class CSSStyleSheet;
 class ValidityState;
 class HTMLAnchorElement;
 class HTMLAreaElement;
@@ -711,8 +712,8 @@ class HTMLLinkElement : public HTMLElement {
   [[js::name("disabled")]] bool __disabled;
   bool disabled() const { return __disabled; }
   void setDisabled(bool v) { __disabled = v; }
-  [[js::name("sheet")]] js::value __sheet;
-  js::value sheet() const { return __sheet; }
+  [[js::name("sheet")]] CSSStyleSheet *__sheet;
+  inline CSSStyleSheet *sheet() const;
 };
 
 class HTMLMapElement : public HTMLElement {
@@ -1024,8 +1025,8 @@ class HTMLStyleElement : public HTMLElement {
   [[js::name("disabled")]] bool __disabled;
   bool disabled() const { return __disabled; }
   void setDisabled(bool v) { __disabled = v; }
-  [[js::name("sheet")]] js::value __sheet;
-  js::value sheet() const { return __sheet; }
+  [[js::name("sheet")]] CSSStyleSheet *__sheet;
+  inline CSSStyleSheet *sheet() const;
 };
 
 class HTMLTableCaptionElement : public HTMLElement {
@@ -1318,5 +1319,7 @@ inline js::array<HTMLTableCellElement *> HTMLTableRowElement::cells() const { re
 inline js::array<HTMLTableRowElement *> HTMLTableSectionElement::rows() const { return __rows; }
 inline HTMLFormElement *HTMLTextAreaElement::form() const { return __form; }
 inline ValidityState *HTMLTextAreaElement::validity() const { return __validity; }
+inline CSSStyleSheet *HTMLLinkElement::sheet() const { return __sheet; }
+inline CSSStyleSheet *HTMLStyleElement::sheet() const { return __sheet; }
 
 }  // namespace dom

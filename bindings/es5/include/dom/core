@@ -30,6 +30,7 @@ extern "JS" {
 
 class EventTarget;
 class Event;
+class CSSStyleSheet;
 class UIEvent;
 class MouseEvent;
 class KeyboardEvent;
@@ -511,14 +512,6 @@ class ClientRect : public js::reference {
   double height() const { return __height; }
 };
 
-class CSSStyleDeclaration : public js::reference {
- public:
-  std::string getPropertyValue(const char *name) const;
-  void setProperty(const char *name, const char *v);
-  void removeProperty(const char *name);
-  js::value operator[](const char *name) const { return get(name); }
-};
-
 class Element : public Node {
  public:
   [[js::name("tagName")]] std::string __tagName;
@@ -841,8 +834,8 @@ class Document : public Node {
   inline js::array<Element *> embeds() const;
   [[js::name("plugins")]] js::array<Element *> __plugins;
   inline js::array<Element *> plugins() const;
-  [[js::name("styleSheets")]] js::value __styleSheets;
-  js::value styleSheets() const { return __styleSheets; }
+  [[js::name("styleSheets")]] js::array<CSSStyleSheet *> __styleSheets;
+  inline js::array<CSSStyleSheet *> styleSheets() const;
   Element *createElement(const char *tag) const;
   Element *createElementNS(const char *namespaceURI, const char *name) const;
   Text *createTextNode(const char *text) const;
@@ -1093,5 +1086,6 @@ inline Node *MutationRecord::previousSibling() const { return __previousSibling;
 inline Node *MutationRecord::nextSibling() const { return __nextSibling; }
 inline js::array<Node *> MutationRecord::addedNodes() const { return __addedNodes; }
 inline js::array<Node *> MutationRecord::removedNodes() const { return __removedNodes; }
+inline js::array<CSSStyleSheet *> Document::styleSheets() const { return __styleSheets; }
 
 }  // namespace dom

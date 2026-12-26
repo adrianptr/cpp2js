@@ -54,6 +54,7 @@ test('<es5>: every function and method of the header compiles', function () {
     { file: path.join(__dirname, '../include/dom/core'), include: 'es5', min: 150 },
     { file: path.join(__dirname, '../include/dom/html'), include: 'es5', min: 50 },
     { file: path.join(__dirname, '../include/dom/window'), include: 'es5', min: 60 },
+    { file: path.join(__dirname, '../include/dom/css'), include: 'es5', min: 200 },
     { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 8 }
   ], ['es5', 'es6'], 'browser');
 });
@@ -212,4 +213,24 @@ test('<es5>: the window and the objects of the browser (D-146)', function () {
   listener(media);
   assert.strictEqual(pushed, '1,,/next');
   assert.deepEqual(logs, ['false no', 'h /p 1.5 800', '45.5 9', 'true']);
+});
+
+var STYLE = '#include <es5>\n' +
+  'int main() {\n' +
+  '  dom::CSSStyleDeclaration *style = dom::document()->body()->style();\n' +
+  '  style->setBackgroundColor("red"); style->setCssFloat("left");\n' +
+  '  dom::CSSStyleSheet *sheet = dom::document()->styleSheets()[0];\n' +
+  '  dom::CSSStyleRule *rule = static_cast<dom::CSSStyleRule *>(sheet->cssRules()[0]);\n' +
+  '  dom::console()->log(style->backgroundColor(), sheet->insertRule("p {}"), rule->selectorText(), rule->type() == dom::STYLE_RULE);\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es5>: style properties, style sheets and rules (D-146)', function () {
+  var logs = [];
+  var style = {};
+  var sheet = { cssRules: [{ selectorText: 'a', type: 1 }], insertRule: function (rule, at) { return at; } };
+  support.run(STYLE, {}, { document: { body: { style: style }, styleSheets: [sheet] },
+    console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+  assert.strictEqual(style.cssFloat, 'left');
+  assert.deepEqual(logs, ['red 0 a true']);
 });
