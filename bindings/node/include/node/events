@@ -1,0 +1,94 @@
+// <node/events> — the `events` module of Node.js, namespace node::events.
+#pragma once
+#include <node/__common>
+
+// Declares METHOD(event, listener) for listeners of zero to three parameters (`[]{}`, `[](js::value a){}`, ...).
+#define CPP2JS_LISTENER(RESULT, METHOD, BODY) \
+  RESULT METHOD(const js::value &event, const js::function<void()> &listener) { BODY } \
+  RESULT METHOD(const js::value &event, const js::function<void(js::value)> &listener) { BODY } \
+  RESULT METHOD(const js::value &event, const js::function<void(js::value, js::value)> &listener) { BODY } \
+  RESULT METHOD(const js::value &event, const js::function<void(js::value, js::value, js::value)> &listener) { BODY }
+
+namespace node {
+namespace events {
+
+inline js::value __module() { return js::value::require("events"); }
+
+#define CPP2JS_EMITTER_METHOD(NAME) \
+  CPP2JS_LISTENER(EventEmitter &, NAME, call(#NAME, event, listener.to_value()); return *this;)
+
+// An `EventEmitter`: a new one, or one that JavaScript returned. Event names are strings or symbols.
+class EventEmitter : public js::value {
+ public:
+  EventEmitter() : js::value(__module().get("EventEmitter").construct()) {}
+  EventEmitter(const js::value &emitter) : js::value(emitter) {}
+
+  CPP2JS_EMITTER_METHOD(on)
+  CPP2JS_EMITTER_METHOD(addListener)
+  CPP2JS_EMITTER_METHOD(once)
+  CPP2JS_EMITTER_METHOD(prependListener)
+  CPP2JS_EMITTER_METHOD(prependOnceListener)
+  // To remove a listener, keep it in a js::function and pass the same object to `on` and `off`.
+  CPP2JS_EMITTER_METHOD(off)
+  CPP2JS_EMITTER_METHOD(removeListener)
+
+  template<class... A> bool emit(const js::value &event, const A &... args) const {
+    return call("emit", event, args...).to_bool();
+  }
+  EventEmitter &removeAllListeners() { call("removeAllListeners"); return *this; }
+  EventEmitter &removeAllListeners(const js::value &event) { call("removeAllListeners", event); return *this; }
+  js::array<js::value> eventNames() const { return js::array<js::value>(call("eventNames")); }
+  js::array<js::value> listeners(const js::value &event) const { return js::array<js::value>(call("listeners", event)); }
+  js::array<js::value> rawListeners(const js::value &event) const {
+    return js::array<js::value>(call("rawListeners", event));
+  }
+  int listenerCount(const js::value &event) const { return call("listenerCount", event).to_int(); }
+  int getMaxListeners() const { return call("getMaxListeners").to_int(); }
+  EventEmitter &setMaxListeners(int n) { call("setMaxListeners", n); return *this; }
+};
+
+#undef CPP2JS_EMITTER_METHOD
+
+// An emitter whose events run in an async context of their own.
+class EventEmitterAsyncResource : public EventEmitter {
+ public:
+  explicit EventEmitterAsyncResource(const std::string &name)
+      : EventEmitter(__module().get("EventEmitterAsyncResource").construct(__options(name))) {}
+  static js::value __options(const std::string &name) {
+    js::value o = js::value::object();
+    o.set("name", name);
+    return o;
+  }
+  double asyncId() const { return get("asyncId").to_double(); }
+  double triggerAsyncId() const { return get("triggerAsyncId").to_double(); }
+  void emitDestroy() { call("emitDestroy"); }
+};
+
+// Fulfilled with the arguments of the next `event` of `emitter`.
+inline js::promise<js::value> once(const js::value &emitter, const js::value &event) {
+  return js::promise<js::value>(__module().call("once", emitter, event));
+}
+// An async iterator over the events (to hand to JavaScript code).
+inline js::value on(const js::value &emitter, const js::value &event) { return __module().call("on", emitter, event); }
+inline js::array<js::value> getEventListeners(const js::value &emitter, const js::value &event) {
+  return js::array<js::value>(__module().call("getEventListeners", emitter, event));
+}
+inline int getMaxListeners(const js::value &emitter) { return __module().call("getMaxListeners", emitter).to_int(); }
+inline void setMaxListeners(int n, const js::value &emitter) { __module().call("setMaxListeners", n, emitter); }
+inline int listenerCount(const js::value &emitter, const js::value &event) {
+  return __module().call("listenerCount", emitter, event).to_int();
+}
+// Calls `listener` when the AbortSignal `signal` aborts.
+inline js::value addAbortListener(const js::value &signal, const js::function<void(js::value)> &listener) {
+  return __module().call("addAbortListener", signal, listener.to_value());
+}
+// The event name that observes "error" without handling it.
+inline js::value errorMonitor() { return __module().get("errorMonitor"); }
+inline js::value captureRejectionSymbol() { return __module().get("captureRejectionSymbol"); }
+inline bool captureRejections() { return __module().get("captureRejections").to_bool(); }
+inline void setCaptureRejections(bool on) { __module().set("captureRejections", on); }
+inline int defaultMaxListeners() { return __module().get("defaultMaxListeners").to_int(); }
+inline void setDefaultMaxListeners(int n) { __module().set("defaultMaxListeners", n); }
+
+}  // namespace events
+}  // namespace node

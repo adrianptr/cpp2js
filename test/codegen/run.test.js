@@ -1475,3 +1475,15 @@ test('virtual calls made by constructors and destructors, and the insert iterato
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('a functional cast followed by a member access is an expression', function () {
+  var text = '#include <cstdio>\n' +
+    'struct V { int n; V(int n):n(n){} V get(const char*) const { return V(n+1); } };\n' +
+    'struct O { int n; O(const V&v):n(v.n){} void show(){ printf("%d\\n",n);} };\n' +
+    'V make(){ return V(1); }\n' +
+    'namespace p { V make(){ return V(5); } }\n' +
+    'int main(){ O(make().get("env")).show(); O(p::make().get("x")).show(); V v(3); O(v.get("a")).show(); }\n';
+  var expected = '2\n6\n4\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});

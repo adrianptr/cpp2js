@@ -12,13 +12,17 @@ var EXPORTS = {
     'extname', 'format', 'parse', 'matchesGlob', 'sep', 'delimiter', 'win32', 'posix'],
   os: ['arch', 'availableParallelism', 'cpus', 'endianness', 'freemem', 'getPriority', 'homedir', 'hostname',
     'loadavg', 'networkInterfaces', 'platform', 'release', 'setPriority', 'tmpdir', 'totalmem', 'type', 'userInfo',
-    'uptime', 'version', 'machine', 'constants', 'EOL', 'devNull']
+    'uptime', 'version', 'machine', 'constants', 'EOL', 'devNull'],
+  // `init` and `usingDomains` are internal; the other names are the methods of EventEmitter.
+  events: 'addAbortListener once on getEventListeners getMaxListeners listenerCount EventEmitter captureRejectionSymbol captureRejections EventEmitterAsyncResource errorMonitor defaultMaxListeners setMaxListeners addListener prependListener prependOnceListener removeListener off removeAllListeners listeners rawListeners eventNames emit'.split(' '),
+  // Without the internals: moduleLoadList, binding, domain, reallyExit, openStdin.
+  process: 'version versions arch platform release exitCode config dlopen uptime getActiveResourcesInfo loadEnvFile cpuUsage threadCpuUsage resourceUsage memoryUsage constrainedMemory availableMemory kill exit execve ref unref finalization register registerBeforeExit unregister hrtime bigint getuid geteuid getgid getegid getgroups allowedNodeEnvironmentFlags features setUncaughtExceptionCaptureCallback hasUncaughtExceptionCaptureCallback emitWarning nextTick sourceMapsEnabled setSourceMapsEnabled getBuiltinModule stdout stdin stderr abort umask chdir cwd initgroups setgroups setegid seteuid setgid setuid env title argv execArgv pid ppid execPath debugPort argv0 report writeReport getReport directory filename compact excludeNetwork signal reportOnFatalError reportOnSignal reportOnUncaughtException excludeEnv permission mainModule noDeprecation throwDeprecation traceDeprecation traceProcessWarnings channel connected send disconnect'.split(' ')
 };
 
-test('<node/path>, <node/os>: every export of the module has a binding (D-135)', function () {
+test('<node/path>, <node/os>, <node/events>, <node/process>: every export of the module has a binding (D-135)', function () {
   Object.keys(EXPORTS).forEach(function (name) {
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
-    var missing = EXPORTS[name].filter(function (e) { return header.indexOf('"' + e + '"') < 0; });
+    var missing = EXPORTS[name].filter(function (e) { return header.indexOf('"' + e + '"') < 0 && header.indexOf('CPP2JS_EMITTER_METHOD(' + e + ')') < 0; });
     assert.deepEqual(missing, [], name);
   });
 });

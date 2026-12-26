@@ -2,6 +2,7 @@
 #pragma once
 #include <string>
 #include <functional>
+#include <utility>
 #include <vector>
 
 namespace js {
@@ -130,7 +131,8 @@ template<class R, class... A> class function<R(A...)> {
  public:
   function() {}
   explicit function(const value &v) : f(v) {}
-  template<class F> function(F fn) {
+  // Only callables that accept `A...`: functions can then be overloaded on the parameters of their callbacks.
+  template<class F, class = decltype(std::declval<F &>()(std::declval<A>()...))> function(F fn) {
     std::function<R(A...)> *keep = new std::function<R(A...)>(fn);
     f = value::__from(__js__<void *>("(function (t, k, s, u) { return function () { var r = t(k, Array.prototype.slice.call(arguments)); return r instanceof s.constructor ? u(r) : r; }; })(%0, %1, %2, %3)" : (&function::__tramp), (*keep), (value()), (&value::__raw)));
   }

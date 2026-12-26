@@ -529,6 +529,27 @@ Parser.prototype.parseJsStatement = function () {
 };
 
 
+/** Whether `.` or `->` follows the parentheses that open at `offset`. */
+Parser.prototype._memberFollowsParens = function (offset) {
+  var depth = 0;
+  var tok;
+  var i;
+  for (i = offset; ; i++) {
+    tok = this.peek(i);
+    if (tok.kind === TokenKind.EOF) {
+      return false;
+    }
+    if (tok.kind === TokenKind.PUNCT && tok.value === '(') {
+      depth++;
+    } else if (tok.kind === TokenKind.PUNCT && tok.value === ')') {
+      depth--;
+      if (!depth) {
+        return this.isPunct('.', i + 1) || this.isPunct('->', i + 1);
+      }
+    }
+  }
+};
+
 /**
  * Tells whether the statement starts with `T(` followed by something that
  * cannot begin a declarator (a literal, for instance): `D(2);` is then an
@@ -546,6 +567,10 @@ Parser.prototype._isFunctionalCastStatement = function () {
   scan = this._scanQualifiedName(0);
   if (!scan || scan.error || scan.info.kind !== 'type' || !this.isPunct('(', scan.length)) {
     return false;
+  }
+  // `T(a.b()).f();`: no declarator is followed by a member access.
+  if (this._memberFollowsParens(scan.length)) {
+    return true;
   }
   next = this.peek(scan.length + 1);
   if (next.kind === TokenKind.IDENTIFIER || next.kind === TokenKind.KEYWORD) {

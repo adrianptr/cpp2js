@@ -233,8 +233,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Binding header `<es5>`: DOM of ES5 browsers, namespace `dom::` (D-025, D-117; platform check done, target check with `<es6>`).
 - [x] Binding header `<es6>`: includes `<es5>`, adds ES2015+ APIs (D-025, D-118): promises in `<js>`, `fetch`, `classList`.
 - [x] Node.js binding headers `<node/fs>`, `<node/path>`, `<node/os>`, `<node/process>`, `<node/child_process>` (D-025, D-118). Open: more modules (`http`, `crypto`, `stream`, `events`, ...).
-- [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`. Next: `process`, `fs`,
-  `child_process`, `events`, `util`, `url`, `querystring`, `crypto`, `stream`, `buffer`, `http`, `https`, `net`,
+- [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`. Next: `fs`,
+  `child_process`, `util`, `url`, `querystring`, `crypto`, `stream`, `buffer`, `http`, `https`, `net`,
   `dns`, `readline`, `zlib`, timers, the remaining modules.
 - [ ] Complete DOM bindings (`<es5>`, then `<es6>`) (D-135).
 - [ ] Complete Electron bindings (D-135).
@@ -381,3 +381,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — Core gaps closed: friend definitions, rounding, braced `new`, `std::tie`/`bind`, qualified members, inherited constructors, C memory and input functions, `constexpr` calls, `dynamic_cast` (D-133).
 - **2026-12-25** — First test campaign against g++: variadic ordering, by-value `operator=`, `initializer_list` deduction and temporaries, `char` containers, formatting and library fixes (D-134).
 - **2026-12-25** — Complete bindings started: `<node/path>` and `<node/os>` (D-135).
+- **2026-12-26** — `<node/events>` and `<node/process>` complete; functional-cast statements followed by a member access parse (D-136).

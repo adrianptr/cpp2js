@@ -2845,3 +2845,13 @@ a compile error. Workers may later be offered as a message-passing binding.
   (Node.js 24) and requires a binding for each; names starting with `_` are internal and left out.
 - **Shape**: typed functions and structs over `js::value`; strings are `const std::string &`; variadic JavaScript
   parameters are C++ variadic templates; variants of a module (`path.posix`, `path.win32`) are objects of one class.
+
+### D-136 — Callback overloads and the `process` object
+
+- **Status**: Accepted (agent, 2026-12-26, implements D-135).
+- **`js::function` constructor is constrained** (SFINAE on calling `F` with the signature), so functions can be
+  overloaded on their callbacks: `on()` takes listeners of zero to three `js::value` parameters. **Discarded**:
+  one name per arity (`on1`, `on2`), an unconstrained `js::value` listener (every lambda would need a wrapper).
+- **`<node/process>` includes `<node/events>`**; the streams are `stdoutStream()`, `stderrStream()`, `stdinStream()`
+  because `stdout` is a macro of `<cstdio>`. Internal names of `process` are left out of the coverage list.
+- **Parser**: a statement `T(...)` followed by `.` or `->` is an expression, never a declaration.
