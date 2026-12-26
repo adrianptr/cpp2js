@@ -1,0 +1,125 @@
+// <node/url> — the `url` module of Node.js, namespace node::url.
+#pragma once
+#include <node/__common>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("url")]] url {
+
+// The WHATWG query string of a URL. `get` of a missing name is empty: `has` tells the difference.
+class URLSearchParams : public js::reference {
+ public:
+  URLSearchParams();
+  explicit URLSearchParams(const std::string &query);
+  explicit URLSearchParams(const js::object &properties);
+  const int size;
+  void append(const std::string &name, const std::string &value);
+  [[js::name("delete")]] void remove(const std::string &name);
+  [[js::name("delete")]] void remove(const std::string &name, const std::string &value);
+  std::string get(const std::string &name) const;
+  js::array<std::string> getAll(const std::string &name) const;
+  bool has(const std::string &name) const;
+  bool has(const std::string &name, const std::string &value) const;
+  void set(const std::string &name, const std::string &value);
+  void sort();
+  // Called with the value and the name of every pair.
+  void forEach(const js::function<void(std::string, std::string)> &f) const;
+  js::value entries() const;
+  js::value keys() const;
+  js::value values() const;
+  std::string toString() const;
+};
+
+// The WHATWG URL.
+class URL : public js::reference {
+ public:
+  explicit URL(const std::string &input);
+  URL(const std::string &input, const std::string &base);
+  std::string href;
+  const std::string origin;
+  std::string protocol;
+  std::string username;
+  std::string password;
+  std::string host;
+  std::string hostname;
+  std::string port;
+  std::string pathname;
+  std::string search;
+  URLSearchParams searchParams;  // read-only
+  std::string hash;
+  std::string toString() const;
+  std::string toJSON() const;
+  static bool canParse(const std::string &input);
+  static bool canParse(const std::string &input, const std::string &base);
+  // Null (`is_null()`) when the input is not a URL.
+  static URL parse(const std::string &input);
+  static URL parse(const std::string &input, const std::string &base);
+  static std::string createObjectURL(const js::value &blob);
+  static void revokeObjectURL(const std::string &id);
+};
+
+class URLPattern : public js::reference {
+ public:
+  URLPattern();
+  explicit URLPattern(const js::value &input);
+  URLPattern(const std::string &input, const std::string &base);
+  const std::string protocol;
+  const std::string username;
+  const std::string password;
+  const std::string hostname;
+  const std::string port;
+  const std::string pathname;
+  const std::string search;
+  const std::string hash;
+  const bool hasRegExpGroups;
+  // Null when the URL does not match.
+  js::value exec(const js::value &input) const;
+  bool test(const js::value &input) const;
+};
+
+// The object of the legacy `url.parse()`. Missing parts are empty.
+class Url : public js::reference {
+ public:
+  Url();
+  std::string protocol;
+  bool slashes;
+  std::string auth;
+  std::string host;
+  std::string port;
+  std::string hostname;
+  std::string hash;
+  std::string search;
+  js::value query;
+  std::string pathname;
+  std::string path;
+  std::string href;
+  Url parse(const std::string &text);
+  std::string format() const;
+  Url resolve(const std::string &relative) const;
+  Url resolveObject(const std::string &relative) const;
+};
+
+Url parse(const std::string &text);
+Url parse(const std::string &text, bool parseQueryString);
+Url parse(const std::string &text, bool parseQueryString, bool slashesDenoteHost);
+std::string resolve(const std::string &from, const std::string &to);
+Url resolveObject(const std::string &from, const std::string &to);
+std::string format(const std::string &text);
+std::string format(const Url &url);
+std::string format(const URL &url);
+std::string format(const URL &url, const js::object &options);
+std::string format(const js::object &parts);
+
+std::string domainToASCII(const std::string &domain);
+std::string domainToUnicode(const std::string &domain);
+URL pathToFileURL(const std::string &path);
+URL pathToFileURL(const std::string &path, const js::object &options);
+std::string fileURLToPath(const std::string &url);
+std::string fileURLToPath(const URL &url);
+js::value fileURLToPathBuffer(const std::string &url);
+js::value fileURLToPathBuffer(const URL &url);
+js::object urlToHttpOptions(const URL &url);
+
+}  // namespace url
+}  // extern "JS"
+}  // namespace node

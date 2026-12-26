@@ -1,0 +1,35 @@
+// <node/querystring> — the `querystring` module of Node.js, namespace node::querystring.
+#pragma once
+#include <node/__common>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("querystring")]] querystring {
+
+std::string escape(const std::string &text);
+std::string unescape(const std::string &text);
+// The bytes of the decoded text, as a Buffer.
+js::value unescapeBuffer(const std::string &text);
+js::value unescapeBuffer(const std::string &text, bool decodeSpaces);
+
+// The query string of the properties of `object`; `encode` is another name of `stringify`.
+std::string stringify(const js::value &object);
+std::string stringify(const js::value &object, const std::string &sep, const std::string &eq);
+std::string stringify(const js::value &object, const std::string &sep, const std::string &eq,
+    const js::object &options);
+std::string encode(const js::value &object);
+std::string encode(const js::value &object, const std::string &sep, const std::string &eq);
+std::string encode(const js::value &object, const std::string &sep, const std::string &eq,
+    const js::object &options);
+
+// The properties of a query string; a repeated key has an array value. `decode` is another name of `parse`.
+js::object parse(const std::string &text);
+js::object parse(const std::string &text, const std::string &sep, const std::string &eq);
+js::object parse(const std::string &text, const std::string &sep, const std::string &eq, const js::object &options);
+js::object decode(const std::string &text);
+js::object decode(const std::string &text, const std::string &sep, const std::string &eq);
+js::object decode(const std::string &text, const std::string &sep, const std::string &eq, const js::object &options);
+
+}  // namespace querystring
+}  // extern "JS"
+}  // namespace node

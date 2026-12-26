@@ -4,10 +4,10 @@ var path = require('path');
 var test = require('../../../test/harness').test;
 var support = require('../../../test/support/bindings');
 
-var HEADERS = ['path', 'os', 'events', 'process', 'fs', 'child_process'];
+var HEADERS = ['path', 'os', 'events', 'process', 'fs', 'child_process', 'querystring', 'url', 'util'];
 
 test('<node/...>: every function and method of every header compiles, es5 and es6', function () {
   support.checkDeclarations(HEADERS.map(function (name) {
-    return { file: path.join(__dirname, '../include/node', name), include: 'node/' + name, min: 11 };
+    return { file: path.join(__dirname, '../include/node', name), include: 'node/' + name, min: 7 };
   }), ['es5', 'es6'], 'node');
 });

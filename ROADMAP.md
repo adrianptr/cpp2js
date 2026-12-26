@@ -236,7 +236,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Bindings written with `extern "JS"` (D-138): module loading, variables, conversions, `[[js::name]]` and classes
   done; all the bindings rewritten: the six Node.js modules, `<es5>`, `<es6>` and Electron.
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
-  `child_process`. Next: `util`, `url`, `querystring`, `crypto`, `stream`, `buffer`, `http`, `https`, `net`,
+  `child_process`, `querystring`, `url`, `util`. Next: `crypto`, `stream`, `buffer`, `http`, `https`, `net`,
   `dns`, `readline`, `zlib`, timers, the remaining modules.
 - [ ] Complete DOM bindings (`<es5>`, then `<es6>`) (D-135).
 - [ ] Complete Electron bindings (D-135).

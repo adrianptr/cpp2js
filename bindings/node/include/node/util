@@ -1,0 +1,148 @@
+// <node/util> — the `util` module of Node.js, namespace node::util.
+#pragma once
+#include <node/__common>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("util")]] util {
+
+// The checks of `util.types`.
+namespace types {
+
+bool isArgumentsObject(const js::value &value);
+bool isArrayBuffer(const js::value &value);
+bool isAsyncFunction(const js::value &value);
+bool isBigIntObject(const js::value &value);
+bool isBooleanObject(const js::value &value);
+bool isDate(const js::value &value);
+bool isExternal(const js::value &value);
+bool isGeneratorFunction(const js::value &value);
+bool isGeneratorObject(const js::value &value);
+bool isMap(const js::value &value);
+bool isMapIterator(const js::value &value);
+bool isModuleNamespaceObject(const js::value &value);
+bool isNativeError(const js::value &value);
+bool isNumberObject(const js::value &value);
+bool isPromise(const js::value &value);
+bool isProxy(const js::value &value);
+bool isRegExp(const js::value &value);
+bool isSet(const js::value &value);
+bool isSetIterator(const js::value &value);
+bool isSharedArrayBuffer(const js::value &value);
+bool isStringObject(const js::value &value);
+bool isSymbolObject(const js::value &value);
+bool isWeakMap(const js::value &value);
+bool isWeakSet(const js::value &value);
+bool isAnyArrayBuffer(const js::value &value);
+bool isBoxedPrimitive(const js::value &value);
+bool isArrayBufferView(const js::value &value);
+bool isDataView(const js::value &value);
+bool isTypedArray(const js::value &value);
+bool isUint8Array(const js::value &value);
+bool isUint8ClampedArray(const js::value &value);
+bool isUint16Array(const js::value &value);
+bool isUint32Array(const js::value &value);
+bool isInt8Array(const js::value &value);
+bool isInt16Array(const js::value &value);
+bool isInt32Array(const js::value &value);
+bool isFloat16Array(const js::value &value);
+bool isFloat32Array(const js::value &value);
+bool isFloat64Array(const js::value &value);
+bool isBigInt64Array(const js::value &value);
+bool isBigUint64Array(const js::value &value);
+bool isKeyObject(const js::value &value);
+bool isCryptoKey(const js::value &value);
+
+}  // namespace types
+
+class TextDecoder : public js::reference {
+ public:
+  TextDecoder();
+  explicit TextDecoder(const std::string &label);
+  TextDecoder(const std::string &label, const js::object &options);
+  const std::string encoding;
+  const bool fatal;
+  const bool ignoreBOM;
+  // `bytes` is a Buffer, a typed array or an ArrayBuffer.
+  std::string decode(const js::value &bytes);
+  std::string decode(const js::value &bytes, const js::object &options);
+};
+
+class TextEncoder : public js::reference {
+ public:
+  TextEncoder();
+  const std::string encoding;
+  // A Uint8Array.
+  js::value encode(const std::string &text) const;
+  js::object encodeInto(const std::string &text, const js::value &bytes) const;
+};
+
+class MIMEParams : public js::reference {
+ public:
+  MIMEParams();
+  [[js::name("delete")]] void remove(const std::string &name);
+  std::string get(const std::string &name) const;
+  bool has(const std::string &name) const;
+  void set(const std::string &name, const std::string &value);
+  js::value entries() const;
+  js::value keys() const;
+  js::value values() const;
+  std::string toString() const;
+  std::string toJSON() const;
+};
+
+class MIMEType : public js::reference {
+ public:
+  explicit MIMEType(const std::string &input);
+  std::string type;
+  std::string subtype;
+  const std::string essence;
+  MIMEParams params;  // read-only
+  std::string toString() const;
+  std::string toJSON() const;
+};
+
+template<class... A> std::string format(const A &... values);
+template<class... A> std::string formatWithOptions(const js::object &options, const A &... values);
+std::string inspect(const js::value &value);
+std::string inspect(const js::value &value, const js::object &options);
+// `format` is the name of a style ("red", "bold", ...) or an array of names.
+std::string styleText(const js::value &format, const std::string &text);
+std::string styleText(const js::value &format, const std::string &text, const js::object &options);
+std::string stripVTControlCharacters(const std::string &text);
+std::string toUSVString(const std::string &text);
+
+// The results are JavaScript functions.
+js::value callbackify(const js::value &function);
+js::value promisify(const js::value &function);
+js::value deprecate(const js::value &function, const std::string &message);
+js::value deprecate(const js::value &function, const std::string &message, const std::string &code);
+js::value debug(const std::string &section);
+js::value debuglog(const std::string &section);
+void inherits(const js::value &constructor, const js::value &superConstructor);
+
+bool isArray(const js::value &value);
+bool isDeepStrictEqual(const js::value &a, const js::value &b);
+bool isDeepStrictEqual(const js::value &a, const js::value &b, const js::object &options);
+js::value diff(const js::value &actual, const js::value &expected);
+
+js::object parseArgs();
+js::object parseArgs(const js::object &config);
+js::object parseEnv(const std::string &content);
+
+js::value getCallSites();
+js::value getCallSites(int frames);
+js::value getSystemErrorMap();
+std::string getSystemErrorName(int error);
+std::string getSystemErrorMessage(int error);
+int convertProcessSignalToExitCode(const std::string &signal);
+void setTraceSigInt(bool enable);
+
+js::value transferableAbortController();
+js::value transferableAbortSignal(const js::value &signal);
+// Fulfilled when `signal` aborts.
+js::promise<js::value> aborted(const js::value &signal, const js::value &resource);
+
+}  // namespace util
+}  // extern "JS"
+}  // namespace node
