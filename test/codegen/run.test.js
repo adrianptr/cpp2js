@@ -1543,3 +1543,43 @@ test('extern "JS": one variable per module, required at start-up; variables are 
     assert.equal(host.title, 'renamed');
   });
 });
+
+test('extern "JS": strings, values and callbacks are converted; [[js::name]] renames (D-138)', function () {
+  var program = '#include <js>\n' +
+    '#include <cstdio>\n' +
+    'extern "JS" {\n' +
+    '  namespace [[js::module("path")]] path {\n' +
+    '    std::string basename(const std::string &p);\n' +
+    '    std::string join(const std::string &a, const std::string &b);\n' +
+    '    [[js::name("basename")]] std::string fileName(const std::string &p, const std::string &suffix);\n' +
+    '    js::value parse(const std::string &p);\n' +
+    '  }\n' +
+    '  namespace [[js::module("fs")]] fs {\n' +
+    '    js::array<std::string> readdirSync(const std::string &p);\n' +
+    '    bool existsSync(const std::string &p);\n' +
+    '    void readFile(const std::string &p, const std::string &enc, const js::function<void(js::value, std::string)> &cb);\n' +
+    '  }\n' +
+    '  namespace [[js::module("events")]] events {}\n' +
+    '  namespace process { js::value memoryUsage(); [[js::name("cwd")]] std::string currentDirectory(); }\n' +
+    '  namespace Object { js::array<std::string> keys(const js::object &o); }\n' +
+    '}\n' +
+    'int main(){\n' +
+    '  std::string s = path::basename("/a/b.txt");\n' +
+    '  printf("%s %d %s %s\\n", s.c_str(), (int)s.size(), path::join(s, "c").c_str(), path::fileName("/x/y.js", ".js").c_str());\n' +
+    '  printf("%s %d\\n", path::parse("/a/b.txt").get("ext").to_string().c_str(), (int)process::currentDirectory().size() > 0);\n' +
+    '  js::object o; o.set("k", 1); o.set("z", 2);\n' +
+    '  printf("%d %s\\n", Object::keys(o).size(), Object::keys(o)[1].c_str());\n' +
+    '  fs::readFile("package.json", "utf8", [](js::value err, std::string data) { printf("%d %c\\n", err.is_null(), data[0]); });\n' +
+    '  return 0;\n' +
+    '}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? program : fs.readFileSync(f, 'utf8'); } });
+    var written = '';
+    assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    var cwd = process.cwd();
+    vm.runInNewContext(out.files[0].contents, { require: require, Object: Object,
+      process: { exitCode: undefined, cwd: function () { return cwd; }, stdout: { write: function (s) { written += s; } } } });
+    assert.ok(written.indexOf('b.txt 5 b.txt/c y\n.txt 1\n2 z\n') === 0, written);
+  });
+});

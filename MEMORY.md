@@ -2883,3 +2883,8 @@ a compile error. Workers may later be offered as a message-passing binding.
   **Discarded**: naming it after the namespace (two namespaces `m` overwrote each other), `require` at each use.
 - **Variables** of `extern "JS"` are converted when read and written, like parameters and results.
 - **Lookup**: before `::` only namespaces, types and class templates are considered (C++11 3.4.3/1).
+- **Conversions**: a class crosses the boundary through `__tojs()` / `__fromjs()`, so the compiler knows no library
+  type; a class without them is passed as the generated code holds it. **Discarded**: type names built into the
+  code generator. This supersedes the refusal of `std::string` results (D-082).
+- **Faults found**: the arguments of foreign calls were evaluated twice; the name of a class did not hide a member
+  of a base class inside it.

@@ -261,6 +261,13 @@ public:
   // The JavaScript string, for the other library headers.
   void *__js() const { return d; }
   void __setjs(void *v) { d = v; }
+  // How a string crosses an `extern "JS"` declaration; null and undefined are the empty string.
+  void *__tojs() const { return d; }
+  static basic_string __fromjs(void *v) {
+    basic_string r;
+    __js__("%0 = %1 === null || %1 === undefined ? '' : String(%1);" : "=" (r.d) : (v));
+    return r;
+  }
 };
 
 typedef basic_string<char> string;

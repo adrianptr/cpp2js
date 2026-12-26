@@ -157,4 +157,6 @@ Three tools, from the most structured:
   common parts of those APIs only.
 - **`js::value`** of `<js>`, to read, set and call anything JavaScript has.
 - **`extern "JS"`** declarations and **`__js__`** fragments, shown in the
-  [interoperability example](../examples/interop.md).
+  [interoperability example](../examples/interop.md). Numbers, booleans and `char` pointers cross as they are;
+  `std::string`, the types of `<js>` and any class with `void *__tojs() const` / `static T __fromjs(void *)` are
+  converted. `[[js::name("x")]]` gives a declaration another name in JavaScript.

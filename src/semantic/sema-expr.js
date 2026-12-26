@@ -1125,9 +1125,15 @@ Sema.prototype.actOnCall = function (callee, args, range) {
       return null;
     }
   }
-  return this._expr('CallExpr', range, { callee: calleeExpr, args: converted,
+  var node = this._expr('CallExpr', range, { callee: calleeExpr, args: converted,
     'function': target ? target.decl : null }, resultType(fnType.returnType),
     callCategory(fnType.returnType));
+  var self = this;
+  if (target && target.decl.linkage === 'JS') {
+    node.jsArgs = fnType.params.map(function (p) { return self.jsConversion(p, '__tojs'); });
+    node.jsResult = T.isReference(fnType.returnType) ? null : this.jsConversion(fnType.returnType, '__fromjs');
+  }
+  return node;
 };
 
 /** Adds the functions and templates that argument-dependent lookup finds to a callee. */

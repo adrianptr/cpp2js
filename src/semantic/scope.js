@@ -495,6 +495,10 @@ function lookupUnqualified(scope, name, options) {
     if (!decls.length && current.kind === ScopeKind.CLASS && current.entity &&
         !current.noMemberLookup) {
       member = lookupMember(current.entity, name);
+      // The name of the class is a member of it (C++11 9/2): it hides one of a base class.
+      if (member.decls.length && name === current.entity.name && member.owner !== current.entity) {
+        member = { decls: [current.entity], ambiguous: false };
+      }
       if (member.ambiguous) {
         return { decls: member.decls, ambiguous: true, scope: current };
       }

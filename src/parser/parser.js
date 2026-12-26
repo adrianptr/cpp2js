@@ -397,8 +397,30 @@ Parser.prototype.parseDeclaration = function () {
     }
     return [this.parseUsingDeclaration()];
   }
+  var named = attributes.filter(function (a) { return attributeName(a) === 'js::name'; });
+  var saved = this._jsName;
+  var decls;
+  if (named.length && this._linkage === 'JS') {
+    this._jsName = this._attributeString(named[0], 'js::name');
+    attributes = attributes.filter(function (a) { return a !== named[0]; });
+  }
   this.rejectAttributes(attributes, 'declarations');
-  return this.parseSimpleDeclaration();
+  decls = this.parseSimpleDeclaration();
+  this._jsName = saved;
+  return decls;
+};
+
+/** The string argument of an attribute such as `[[js::name("x")]]`, or null after an error. */
+Parser.prototype._attributeString = function (attribute, name) {
+  var args = attribute.args || [];
+  var text;
+  if (args.length !== 1 || args[0].kind !== TokenKind.STRING || args[0].value.encoding !== '' ||
+      !args[0].value.units.length) {
+    this.diagnostics.error('\'' + name + '\' attribute requires a non-empty string', attribute.range);
+    return null;
+  }
+  text = String.fromCharCode.apply(null, args[0].value.units);
+  return text;
 };
 
 // ---------------------------------------------------------------------------
@@ -888,6 +910,9 @@ Parser.prototype.parseSimpleDeclaration = function () {
       }
     }
     if (decl) {
+      if (this._jsName) {
+        decl.jsName = this._jsName;
+      }
       this.sema.checkLinkage(decl, this._linkage, decl.kind === 'VarDecl' && !!decl.init);
       decls.push(decl);
     }

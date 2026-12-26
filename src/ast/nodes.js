@@ -96,7 +96,7 @@ var NODE_KINDS = {
   MemberPointerExpr: { children: [], props: ['member', 'type', 'valueCategory'] },
   MemberPtrAccessExpr: { children: ['object', 'pointer'], props: ['isArrow', 'type',
     'valueCategory'] },
-  CallExpr: { children: ['callee', 'args'], props: ['function', 'isVirtualCall', 'type',
+  CallExpr: { children: ['callee', 'args'], props: ['function', 'isVirtualCall', 'jsArgs', 'jsResult', 'type',
     'valueCategory'] },
   ConstructExpr: { children: ['args'], props: ['constructorDecl', 'type', 'valueCategory',
     'isListInit', 'isArrayElement'] },

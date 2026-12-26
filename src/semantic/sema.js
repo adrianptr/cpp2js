@@ -990,12 +990,6 @@ Sema.prototype.checkLinkage = function (decl, linkage, isDefinition) {
   if (linkage !== 'JS' || !decl) {
     return;
   }
-  // A JavaScript string is not a `std::string` object (D-082).
-  if (decl.kind === 'FunctionDecl' && T.isRecord(decl.type.returnType) &&
-      decl.type.returnType.decl.name.indexOf('basic_string') === 0) {
-    this.error('function \'' + decl.name + '\' with \'JS\' linkage cannot return ' +
-      this.quote(decl.type.returnType) + ': return \'const char *\' instead', decl.range);
-  }
   if (isDefinition && decl.kind === 'FunctionDecl') {
     this.error('function \'' + decl.name + '\' with \'JS\' linkage cannot be defined: it is ' +
       'provided by JavaScript', decl.range);
@@ -1003,6 +997,29 @@ Sema.prototype.checkLinkage = function (decl, linkage, isDefinition) {
     this.error('variable \'' + decl.name + '\' with \'JS\' linkage cannot be initialized: it ' +
       'is provided by JavaScript', decl.range);
   }
+};
+
+/**
+ * The member a class defines to cross to JavaScript (D-138): `void *__tojs() const` gives the JavaScript value
+ * of an object, `static T __fromjs(void *)` makes the object of a value. Null when the type has none: the
+ * object is then passed as the generated code holds it.
+ */
+Sema.prototype.jsConversion = function (type, name) {
+  var t = type && T.removeReference(type).unqualified;
+  var decl;
+  var found;
+  if (!t || !T.isRecord(t) || !t.decl.complete) {
+    return null;
+  }
+  found = scopes.lookupMember(t.decl, name).decls.filter(function (d) {
+    return d.kind === 'FunctionDecl' && (name === '__tojs' ? !d.isStatic && !d.type.params.length :
+      d.isStatic && d.type.params.length === 1 && d.type.returnType.unqualified === t);
+  });
+  decl = found[0] || null;
+  if (decl) {
+    this.requireDefinition(decl);
+  }
+  return decl;
 };
 
 /**

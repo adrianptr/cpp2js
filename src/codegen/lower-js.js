@@ -53,7 +53,8 @@ Lowering.prototype.jsRef = function (decl) {
       expr = expr ? J.member(expr, ns.name) : J.id(ns.name);
     }
   });
-  return expr ? J.member(expr, decl.name) : J.id(decl.name);
+  var name = decl.jsName || decl.name;
+  return expr ? J.member(expr, name) : J.id(name);
 };
 
 /**
@@ -137,9 +138,20 @@ Lowering.prototype.jsCall = function (fn, callee, e) {
   var self = this;
   var params = fn.type.params || [];
   var args = e.args.map(function (a, i) {
-    return self.toJs(self.argument(a, params[i]), params[i] || a.type);
+    var conversion = e.jsArgs && e.jsArgs[i];
+    var js = self.argument(a, params[i]);
+    if (conversion) {
+      self.useMember(conversion);
+      return J.call(J.member(js, self.methodName(conversion)), []);
+    }
+    return self.toJs(js, params[i] || a.type);
   });
-  return this.fromJs(J.call(callee, args), fn.type.returnType);
+  var call = J.call(callee, args);
+  if (e.jsResult) {
+    this.useMember(e.jsResult);
+    return J.call(this.staticMemberRef(e.jsResult), [call]);
+  }
+  return this.fromJs(call, fn.type.returnType);
 };
 
 // ---------------------------------------------------------------------------

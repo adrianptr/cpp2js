@@ -801,6 +801,10 @@ Lowering.prototype._call = function (e) {
   if (fnType && fnType.params) {
     this._checkType(fnType.returnType, e.range);
   }
+  // A foreign function converts its arguments itself (each one is evaluated once).
+  if (e['function'] && e['function'].linkage === 'JS') {
+    return this.jsCall(e['function'], this.expr(callee), e);
+  }
   args = e.args.map(function (a, i) {
     return self.argument(a, fnType && fnType.params && fnType.params[i]);
   });
@@ -812,9 +816,6 @@ Lowering.prototype._call = function (e) {
     // `Base::f()` is not a virtual call: it names the function of that class.
     return J.call(J.member(J.member(J.member(this.recordRef(callee.member.parent), 'prototype'),
       this.methodName(callee.member)), 'call'), [this.memberObject(callee)].concat(args));
-  }
-  if (e['function'] && e['function'].linkage === 'JS') {
-    return this.jsCall(e['function'], this.expr(callee), e);
   }
   return J.call(T.isPointer(unqual(callee.type)) ?
     this.ptrCall(this.expr(callee), 'get') : this.expr(callee), args);

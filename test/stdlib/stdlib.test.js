@@ -519,9 +519,3 @@ test('threads: a deadlock is reported with status 134; a separate standard libra
 test('braced lists as arguments, const arrays, std::ref, sorting of move-only types and <cstring> searches (as g++)', function () {
   assert.equal(code('#include <cstring>\n#include <functional>\n#include <map>\n#include <memory>\n#include <string>\n#include <utility>\n#include <vector>\nstruct P { int x, y; };\nint sum(P p) { return p.x + p.y; }\nint sum2(const std::pair<int, int> &p) { return p.first * p.second; }\nint total(const std::vector<int> &v) { int s = 0; for (int x : v) s += x; return s; }\nint first(const int (&v)[3]) { int s = 0; for (auto &&x : v) s = s * 10 + x; return s; }\nvoid bump(int &v) { ++v; }\nint main() {\n  int r = sum({1, 2}) + sum2({3, 4}) * 10 + total({5, 6}) * 1000;\n  std::map<int, int> m;\n  m.insert({7, 8});\n  r += m[7] * 100000;\n  int a[] = {1, 2, 3};\n  r += first(a) * 1000000;\n  int n = 1;\n  auto w = std::ref(n);\n  bump(w);\n  r += n;\n  std::vector<std::unique_ptr<int>> p;\n  p.push_back(std::make_unique<int>(2));\n  char s[] = "a,,b c";\n  int tokens = 0;\n  for (char *t = std::strtok(s, ", "); t; t = std::strtok(nullptr, ", ")) ++tokens;\n  r += tokens * 10 + (int)std::strspn("aab", "a") + (int)std::strcspn("abc", "c") + *std::strpbrk("xyz", "zy") - \'y\' + *p[0];\n  return r % 1000003;\n}\n'), 810792);
 });
-
-test('an extern "JS" function cannot return std::string', function () {
-  var result = build('#include <string>\nextern "JS" { std::string name(); }\nint main() { return 0; }\n');
-  assert.ok(!result.success);
-  assert.ok(/cannot return .*const char \*/.test(report(result)), report(result));
-});
