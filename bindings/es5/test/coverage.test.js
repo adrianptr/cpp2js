@@ -109,6 +109,24 @@ var INTERFACES = {
     HTMLTrackElement: 'kind src srclang label default readyState track',
     HTMLUListElement: 'type compact',
     HTMLUnknownElement: ''
+  },
+  'dom/window': {
+    Storage: 'length key getItem setItem removeItem clear',
+    Location: 'href protocol host hostname port pathname search hash origin assign replace reload toString',
+    History: 'length state back forward go pushState replaceState',
+    Screen: 'width height availWidth availHeight colorDepth pixelDepth',
+    GeolocationCoordinates: 'latitude longitude accuracy altitude altitudeAccuracy heading speed',
+    GeolocationPosition: 'coords timestamp',
+    GeolocationPositionError: 'code message',
+    Geolocation: 'getCurrentPosition watchPosition clearWatch',
+    Navigator: 'userAgent appName appVersion appCodeName platform product vendor language onLine cookieEnabled maxTouchPoints geolocation plugins mimeTypes javaEnabled',
+    PerformanceEntry: 'name entryType startTime duration',
+    PerformanceTiming: 'navigationStart unloadEventStart unloadEventEnd redirectStart redirectEnd fetchStart domainLookupStart domainLookupEnd connectStart connectEnd secureConnectionStart requestStart responseStart responseEnd domLoading domInteractive domContentLoadedEventStart domContentLoadedEventEnd domComplete loadEventStart loadEventEnd',
+    PerformanceNavigation: 'type redirectCount',
+    Performance: 'timing navigation now mark measure getEntries getEntriesByName getEntriesByType clearMarks clearMeasures clearResourceTimings',
+    MediaQueryList: 'media matches addListener removeListener',
+    Console: 'dir dirxml clear count group groupCollapsed groupEnd time timeEnd profile profileEnd',
+    Window: 'document location history navigator screen performance console localStorage sessionStorage window self frames parent top opener frameElement length innerWidth innerHeight outerWidth outerHeight screenX screenY screenLeft screenTop pageXOffset pageYOffset devicePixelRatio closed name status alert confirm prompt print open close focus blur postMessage scroll scrollTo scrollBy moveTo moveBy resizeTo resizeBy setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame getComputedStyle matchMedia getSelection atob btoa onload onunload onbeforeunload onresize onscroll onhashchange onpopstate onmessage onstorage ononline onoffline onerror onfocus onblur onpagehide onpageshow ondevicemotion ondeviceorientation onclick onkeydown onkeyup onmousemove onmousedown onmouseup'
   }
 };
 

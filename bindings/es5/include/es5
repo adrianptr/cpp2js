@@ -10,38 +10,11 @@
 #include <string>
 #include <dom/core>
 #include <dom/html>
+#include <dom/window>
 
 namespace dom {
 
 extern "JS" {
-
-class Storage : public js::reference {
- public:
-  // A missing key gives an empty string: hasItem() tells the difference.
-  std::string getItem(const char *key) const;
-  bool hasItem(const char *key) const { return !call("getItem", key).is_null(); }
-  void setItem(const char *key, const char *v);
-  void removeItem(const char *key);
-  void clear();
-  [[js::name("length")]] double __length;
-  int length() const { return (int)__length; }
-};
-
-class Location : public js::reference {
- public:
-  [[js::name("href")]] std::string __href;
-  std::string href() const { return __href; }
-  void setHref(const char * v) { __href = v; }
-  [[js::name("pathname")]] std::string __pathname;
-  std::string pathName() const { return __pathname; }
-  [[js::name("search")]] std::string __search;
-  std::string search() const { return __search; }
-  [[js::name("hash")]] std::string __hash;
-  std::string hash() const { return __hash; }
-  [[js::name("hostname")]] std::string __hostname;
-  std::string hostName() const { return __hostname; }
-  void reload();
-};
 
 class XMLHttpRequest : public EventTarget {
  public:
@@ -68,47 +41,6 @@ class XMLHttpRequest : public EventTarget {
   void setOnError(const Callback &f) { __onerror = f; }
 };
 
-class Console : public js::reference {
- public:
-  template<class... A> void log(const A &... a);
-  template<class... A> void info(const A &... a);
-  template<class... A> void warn(const A &... a);
-  template<class... A> void error(const A &... a);
-};
-
-class Window : public EventTarget {
- public:
-  [[js::name("document")]] Document *__document;
-  Document *document() const { return __document; }
-  [[js::name("location")]] Location *__location;
-  Location *location() const { return __location; }
-  [[js::name("localStorage")]] Storage *__localStorage;
-  Storage *localStorage() const { return __localStorage; }
-  [[js::name("sessionStorage")]] Storage *__sessionStorage;
-  Storage *sessionStorage() const { return __sessionStorage; }
-  [[js::name("innerWidth")]] double __innerWidth;
-  int innerWidth() const { return (int)__innerWidth; }
-  [[js::name("innerHeight")]] double __innerHeight;
-  int innerHeight() const { return (int)__innerHeight; }
-  void alert(const char *m);
-  bool confirm(const char *m);
-  std::string prompt(const char *m, const char *def = "");
-  int setTimeout(const Callback &f, int ms);
-  void clearTimeout(int id);
-  int setInterval(const Callback &f, int ms);
-  void clearInterval(int id);
-};
-
-[[js::name("window")]] extern Window *__window;
-[[js::name("document")]] extern Document *__document;
-[[js::name("console")]] extern Console *__console;
-
 }  // extern "JS"
-
-// The global objects.
-inline Window *window() { return __window; }
-inline Document *document() { return __document; }
-inline Console *console() { return __console; }
-
 
 }  // namespace dom

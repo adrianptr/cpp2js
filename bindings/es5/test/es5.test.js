@@ -53,7 +53,8 @@ test('<es5>: every function and method of the header compiles', function () {
   support.checkDeclarations([
     { file: path.join(__dirname, '../include/dom/core'), include: 'es5', min: 150 },
     { file: path.join(__dirname, '../include/dom/html'), include: 'es5', min: 50 },
-    { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 30 }
+    { file: path.join(__dirname, '../include/dom/window'), include: 'es5', min: 60 },
+    { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 8 }
   ], ['es5', 'es6'], 'browser');
 });
 
@@ -179,4 +180,36 @@ test('<es5>: the elements of HTML have their own interfaces (D-146)', function (
   assert.strictEqual(input.maxLength, 4);
   assert.strictEqual(cell.colSpan, 2);
   assert.strictEqual(table.rows[0].at, -1);
+});
+
+var WINDOW = '#include <es5>\n' +
+  'int main() {\n' +
+  '  dom::Window *w = dom::window();\n' +
+  '  w->history()->pushState(1, "", "/next");\n' +
+  '  w->navigator()->geolocation()->getCurrentPosition(\n' +
+  '    [](dom::GeolocationPosition *p) { dom::console()->log(p->coords()->latitude(), p->timestamp()); });\n' +
+  '  dom::MediaQueryList *wide = w->matchMedia("(min-width: 9px)");\n' +
+  '  wide->addListener([](dom::MediaQueryList *m) { dom::console()->log(m->matches()); });\n' +
+  '  dom::console()->assertion(false, "no");\n' +
+  '  dom::console()->log(w->location()->hostName(), w->location()->pathName(), w->performance()->now(), w->innerWidth());\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es5>: the window and the objects of the browser (D-146)', function () {
+  var logs = [];
+  var pushed;
+  var position;
+  var listener;
+  var media = { matches: true, addListener: function (f) { listener = f; } };
+  support.run(WINDOW, {}, {
+    window: { history: { pushState: function (state, title, url) { pushed = [state, title, url].join(); } },
+      navigator: { geolocation: { getCurrentPosition: function (f) { position = f; } } },
+      matchMedia: function () { return media; }, location: { hostname: 'h', pathname: '/p' },
+      performance: { now: function () { return 1.5; } }, innerWidth: 800 },
+    console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); },
+      assert: function (condition, message) { logs.push(condition + ' ' + message); } } });
+  position({ coords: { latitude: 45.5 }, timestamp: 9 });
+  listener(media);
+  assert.strictEqual(pushed, '1,,/next');
+  assert.deepEqual(logs, ['false no', 'h /p 1.5 800', '45.5 9', 'true']);
 });
