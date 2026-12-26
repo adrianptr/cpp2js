@@ -6,7 +6,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("cluster")]] cluster {
+namespace [[js::requires("node", 24), js::module("cluster")]] cluster {
 
 class Worker : public events::EventEmitter {
  public:
@@ -62,7 +62,10 @@ inline int schedulingPolicy() { return __schedulingPolicy; }
 inline Worker *worker() { return __worker; }
 inline void setSchedulingPolicy(int policy) { __schedulingPolicy = policy; }
 // The events of the primary process: `emitter()->on("exit", ...)`.
-inline events::EventEmitter *emitter() { return __js__<events::EventEmitter *>("require('cluster')" : ); }
+inline events::EventEmitter *emitter() {
+  (void)__isPrimary;  // loads the module, and checks the version
+  return __js__<events::EventEmitter *>("require('cluster')" : );
+}
 
 }  // namespace cluster
 }  // namespace node

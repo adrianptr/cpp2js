@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("url")]] url {
+namespace [[js::requires("node", 24), js::module("url")]] url {
 
 // The WHATWG query string of a URL. `get` of a missing name is empty: `has` tells the difference.
 class URLSearchParams : public js::reference {

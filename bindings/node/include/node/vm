@@ -5,7 +5,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("vm")]] vm {
+namespace [[js::requires("node", 24), js::module("vm")]] vm {
 
 // A context is a `js::object`: its properties are the global variables of the code run in it.
 class Script {

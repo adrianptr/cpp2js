@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("util")]] util {
+namespace [[js::requires("node", 24), js::module("util")]] util {
 
 // The checks of `util.types`.
 namespace types {

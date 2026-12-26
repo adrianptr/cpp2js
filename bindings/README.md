@@ -64,3 +64,18 @@ used without it today only because they ship with the compiler.
 - It is not part of the shared standard library file (`--std-out`): its code is compiled into the program.
 - Its tests can be run from the cpp2js repository (`npm test`) while it lives here; from its own repository it can
   require `cpp2js/test/support/bindings` of the installed compiler.
+
+## Runtime versions
+
+A binding declares the oldest major version of the runtime it needs on a namespace of JavaScript:
+
+```cpp
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("fs")]] fs { ... }
+}
+```
+
+The name is a key of `process.versions`. A bundle that uses such a namespace checks it when it starts, before loading
+the modules, and throws an error on an older runtime or where the runtime is missing. The shipped bindings ask for
+`node` 24 (the version whose exports they cover) and `electron` 40 (the first one with Node.js 24). `<es5>` and
+`<es6>` ask for nothing: browsers have no `process.versions`.

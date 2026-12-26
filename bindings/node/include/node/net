@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("net")]] net {
+namespace [[js::requires("node", 24), js::module("net")]] net {
 
 // Where a server or a socket is bound; empty when it is not.
 class AddressInfo : public js::reference {

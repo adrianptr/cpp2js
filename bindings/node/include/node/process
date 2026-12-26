@@ -40,7 +40,7 @@ extern "JS" {
 // `process` as an emitter: "exit", "beforeExit", "uncaughtException", signals ("SIGINT"), "warning", ...
 [[js::name("process")]] extern events::EventEmitter *__process;
 
-namespace process {
+namespace [[js::requires("node", 24)]] process {
 
 // The memory the process uses, in bytes.
 class MemoryUsage : public js::reference {

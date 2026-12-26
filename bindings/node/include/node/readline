@@ -6,7 +6,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("readline")]] readline {
+namespace [[js::requires("node", 24), js::module("readline")]] readline {
 
 // Where the cursor is in the prompt and the line.
 class CursorPos {

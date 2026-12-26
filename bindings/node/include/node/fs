@@ -7,7 +7,7 @@
 namespace node {
 
 extern "JS" {
-namespace [[js::module("fs")]] fs {
+namespace [[js::requires("node", 24), js::module("fs")]] fs {
 
 // --- classes ---------------------------------------------------------------------------------------------------
 class Stats {

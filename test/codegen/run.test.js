@@ -1864,3 +1864,35 @@ test('pointers to JavaScript objects are wrappers; distinct objects are distinct
   });
   [4, 5].forEach(function (line) { assert.ok(lines.indexOf(line) >= 0, 'line ' + line + ' is rejected'); });
 });
+
+test('[[js::requires]]: the bundle stops on a runtime older than a binding it uses (D-144)', function () {
+  var program = 'extern "JS" {\n' +
+    '  namespace [[js::requires("host", 3)]] a { void ping(); }\n' +
+    '  namespace [[js::requires("host", 5)]] b { void pong(); }\n}\n' +
+    'int main() { a::ping(); b::pong(); return 0; }\n';
+  var rejected = 'namespace [[js::requires("host", 3)]] a {}\n' +
+    'extern "JS" { namespace [[js::requires("host")]] b {} }\nint main() { return 0; }\n';
+  var bindings = require('../support/bindings');
+  var errors;
+  ['es5', 'es6'].forEach(function (target) {
+    function start(versions) {
+      var calls = [];
+      var error = null;
+      try {
+        bindings.run(program, { target: target, platform: 'node' }, {
+          a: { ping: function () { calls.push('ping'); } }, b: { pong: function () { calls.push('pong'); } },
+          process: { exitCode: undefined, versions: versions } });
+      } catch (e) {
+        error = e.message;
+      }
+      return { calls: calls, error: error };
+    }
+    assert.deepEqual(start({ host: '5.1.0' }), { calls: ['ping', 'pong'], error: null });
+    assert.deepEqual(start({ host: '4.9.0' }), { calls: [],
+      error: 'cpp2js: this program needs host 5 or later, but runs on host 4.9.0' });
+    assert.deepEqual(start({}), { calls: [],
+      error: 'cpp2js: this program needs host 5 or later, but host is not available' });
+  });
+  errors = bindings.report(bindings.build(rejected, { platform: 'node' })).match(/^main\.cpp:\d+:\d+: error/gm);
+  assert.equal(errors && errors.length, 2);
+});

@@ -6,7 +6,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("worker_threads")]] worker_threads {
+namespace [[js::requires("node", 24), js::module("worker_threads")]] worker_threads {
 
 // One end of a channel; `on("message", ...)` receives what the other end posts.
 class MessagePort : public events::EventEmitter {

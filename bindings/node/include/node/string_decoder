@@ -6,7 +6,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("string_decoder")]] string_decoder {
+namespace [[js::requires("node", 24), js::module("string_decoder")]] string_decoder {
 
 class StringDecoder {
  public:

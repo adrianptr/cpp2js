@@ -45,7 +45,7 @@ class ParsedPath {
 }  // namespace path
 
 extern "JS" {
-namespace [[js::module("path")]] path {
+namespace [[js::requires("node", 24), js::module("path")]] path {
 
 // One flavour of the module: `posix()` and `win32()` give the two, the functions of this namespace use the one of
 // the running platform.

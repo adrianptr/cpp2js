@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("buffer")]] buffer {
+namespace [[js::requires("node", 24), js::module("buffer")]] buffer {
 
 // The bytes of a Node.js `Buffer`. A variable refers to the buffer: copying it does not copy the bytes.
 class Buffer : public js::reference {

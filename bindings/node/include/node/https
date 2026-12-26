@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("https")]] https {
+namespace [[js::requires("node", 24), js::module("https")]] https {
 
 using http::ClientRequest;
 using http::IncomingMessage;

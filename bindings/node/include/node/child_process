@@ -14,7 +14,7 @@ inline js::value __utf8(const js::object &options) {
 }  // namespace child_process
 
 extern "JS" {
-namespace [[js::module("child_process")]] child_process {
+namespace [[js::requires("node", 24), js::module("child_process")]] child_process {
 
 // The outcome of `spawnSync`.
 class SpawnResult : public js::reference {

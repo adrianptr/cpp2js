@@ -6,7 +6,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("stream")]] stream {
+namespace [[js::requires("node", 24), js::module("stream")]] stream {
 
 class Duplex;
 
@@ -217,7 +217,7 @@ js::promise<js::value> finished(const js::value &stream, const js::object &optio
 }  // namespace promises
 
 // `stream/consumers`: all the data of a stream.
-namespace [[js::module("stream/consumers")]] consumers {
+namespace [[js::requires("node", 24), js::module("stream/consumers")]] consumers {
 
 js::promise<std::string> text(const js::value &stream);
 js::promise<js::value> json(const js::value &stream);

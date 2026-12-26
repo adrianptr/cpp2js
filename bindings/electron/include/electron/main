@@ -7,7 +7,7 @@
 #include <electron/__common>
 
 extern "JS" {
-namespace [[js::module("electron")]] electron {
+namespace [[js::requires("electron", 40), js::module("electron")]] electron {
 
 class WebContents : public js::reference {
  public:

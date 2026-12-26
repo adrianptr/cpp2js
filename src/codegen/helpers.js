@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [], $jsNew: [], $jsExtends: [], $ref: ['$Ptr'],
+  $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [], $jsNew: [], $jsExtends: [], $ref: ['$Ptr'], $needs: [],
   $exportValue: [], $exportVar: []
 };
 
@@ -185,6 +185,17 @@ var HELPERS = {
     '  return (this.i === undefined || q.i === undefined) && this.get() === q.get();',
     '};',
     'var $nil = new $Ptr(null, undefined);'
+  ],
+  // A binding the program uses needs this major version of its runtime, or a newer one (D-144).
+  $needs: [
+    'function $needs(runtime, version) {',
+    '  var versions = typeof process === \'object\' && process.versions;',
+    '  var found = versions && versions[runtime];',
+    '  if (!found || parseInt(found, 10) < version) {',
+    '    throw new Error(\'cpp2js: this program needs \' + runtime + \' \' + version + \' or later, \' +',
+    '      (found ? \'but runs on \' + runtime + \' \' + found : \'but \' + runtime + \' is not available\'));',
+    '  }',
+    '}'
   ],
   // A pointer to a JavaScript object; null and undefined are the null pointer (D-143).
   $ref: [

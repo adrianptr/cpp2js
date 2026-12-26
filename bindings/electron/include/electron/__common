@@ -4,7 +4,7 @@
 #include <string>
 
 extern "JS" {
-namespace [[js::module("electron")]] electron {
+namespace [[js::requires("electron", 40), js::module("electron")]] electron {
 
 // The event object handed to IPC listeners.
 class IpcEvent : public js::reference {

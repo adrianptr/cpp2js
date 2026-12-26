@@ -8,7 +8,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("tls")]] tls {
+namespace [[js::requires("node", 24), js::module("tls")]] tls {
 
 class SecureContext {
  public:

@@ -502,8 +502,8 @@ Parser.prototype._attributeName = attributeName;
 Parser.prototype.rejectAttributes = function (attributes, what) {
   var i;
   for (i = 0; i < attributes.length; i++) {
-    if (attributeName(attributes[i]) === 'js::module') {
-      this.diagnostics.error('\'js::module\' attribute only applies to namespaces',
+    if (attributeName(attributes[i]) === 'js::module' || attributeName(attributes[i]) === 'js::requires') {
+      this.diagnostics.error('\'' + attributeName(attributes[i]) + '\' attribute only applies to namespaces',
         attributes[i].range);
     } else if (!STANDARD_ATTRIBUTES[attributeName(attributes[i])]) {
       this.diagnostics.warning('unknown attribute \'' + attributeName(attributes[i]) +
@@ -524,7 +524,7 @@ Parser.prototype._jsModuleAttribute = function (attributes) {
   var args;
   for (i = 0; i < attributes.length; i++) {
     if (attributeName(attributes[i]) !== 'js::module') {
-      if (STANDARD_ATTRIBUTES[attributeName(attributes[i])]) {
+      if (STANDARD_ATTRIBUTES[attributeName(attributes[i])] || attributeName(attributes[i]) === 'js::requires') {
         continue;
       }
       this.diagnostics.warning('unknown attribute \'' + attributeName(attributes[i]) +
@@ -548,6 +548,35 @@ Parser.prototype._jsModuleAttribute = function (attributes) {
   return module;
 };
 
+/**
+ * Extracts `[[js::requires("node", 24)]]` (D-144): the runtime a binding needs, and its oldest major version.
+ *
+ * @returns {?{runtime: string, version: number}}
+ */
+Parser.prototype._jsRequiresAttribute = function (attributes) {
+  var requirement = null;
+  var i;
+  var args;
+  var runtime;
+  var version;
+  for (i = 0; i < attributes.length; i++) {
+    if (attributeName(attributes[i]) !== 'js::requires') {
+      continue;
+    }
+    args = attributes[i].args || [];
+    runtime = args.length === 3 && args[0].kind === TokenKind.STRING && args[0].value.encoding === '' ?
+      String.fromCharCode.apply(null, args[0].value.units) : '';
+    version = args.length === 3 && args[1].value === ',' ? String(args[2].text || args[2].value) : '';
+    if (!/^[A-Za-z0-9_-]+$/.test(runtime) || !/^\d+$/.test(version)) {
+      this.diagnostics.error('\'js::requires\' attribute requires a runtime name and a major version, ' +
+        'as ("node", 24)', attributes[i].range);
+      continue;
+    }
+    requirement = { runtime: runtime, version: parseInt(version, 10) };
+  }
+  return requirement;
+};
+
 // ---------------------------------------------------------------------------
 // Namespaces, using, linkage specifications.
 
@@ -563,6 +592,7 @@ Parser.prototype.parseNamespace = function (isInline, leading) {
   var decl;
   var decls;
   var jsModule;
+  var jsRequires;
   var target;
   this.rejectAttributes(leading, 'namespaces');
   if (this.peek().kind === TokenKind.IDENTIFIER) {
@@ -577,6 +607,11 @@ Parser.prototype.parseNamespace = function (isInline, leading) {
   if (jsModule !== null) {
     this._checkJsModule(jsModule, attributes);
   }
+  jsRequires = this._jsRequiresAttribute(attributes);
+  if (jsRequires && this._linkage !== 'JS') {
+    this.diagnostics.error('\'js::requires\' attribute requires the namespace to be declared inside ' +
+      '\'extern "JS"\'', attributes[0].range);
+  }
   open = this.peek();
   if (!this.isPunct('{')) {
     this.fail('expected \'{\'');
@@ -584,6 +619,7 @@ Parser.prototype.parseNamespace = function (isInline, leading) {
   this.next();
   decl = this.sema.actOnStartNamespace(nameTok ? nameTok.value : null, isInline,
     this.rangeOf(nameTok || keyword), jsModule);
+  decl.jsRequires = jsRequires || (decl.previous ? decl.previous.jsRequires : null);
   decl.isJs = this._linkage === 'JS' || !!(decl.previous && decl.previous.isJs);
   // A namespace of JavaScript reopened by C++ code needs an object for what that code defines.
   if (this._linkage !== 'JS' && decl.previous && decl.previous.isJs) {

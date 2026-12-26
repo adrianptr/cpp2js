@@ -30,7 +30,7 @@ class ResourceOptions {
 }  // namespace events
 
 extern "JS" {
-namespace [[js::module("events")]] events {
+namespace [[js::requires("node", 24), js::module("events")]] events {
 
 // An `EventEmitter`: a new one, or one that JavaScript returned. Event names are strings or symbols.
 class EventEmitter {

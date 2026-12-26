@@ -8,7 +8,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("http2")]] http2 {
+namespace [[js::requires("node", 24), js::module("http2")]] http2 {
 
 // Headers are a `js::object`; the pseudo-headers are `:method`, `:path`, `:status`, ...
 class Http2Session : public events::EventEmitter {

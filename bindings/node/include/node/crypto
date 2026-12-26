@@ -6,7 +6,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("crypto")]] crypto {
+namespace [[js::requires("node", 24), js::module("crypto")]] crypto {
 
 // What a key of an asymmetric algorithm is made of; the parts that do not apply are 0 or empty.
 class KeyDetails : public js::reference {

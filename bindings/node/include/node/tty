@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("tty")]] tty {
+namespace [[js::requires("node", 24), js::module("tty")]] tty {
 
 bool isatty(int fd);
 

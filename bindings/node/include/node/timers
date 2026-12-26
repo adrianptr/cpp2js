@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("timers")]] timers {
+namespace [[js::requires("node", 24), js::module("timers")]] timers {
 
 // What `setTimeout` and `setInterval` return.
 class Timeout {

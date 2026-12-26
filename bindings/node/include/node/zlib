@@ -5,7 +5,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("zlib")]] zlib {
+namespace [[js::requires("node", 24), js::module("zlib")]] zlib {
 
 // What the compressing and decompressing streams share.
 class Zlib : public stream::Transform {

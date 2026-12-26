@@ -50,6 +50,9 @@ Lowering.prototype.jsRef = function (decl) {
     chain.shift();
   }
   chain.forEach(function (ns) {
+    if (ns.jsRequires) {
+      self.requireRuntime(ns.jsRequires);
+    }
     if (ns.jsModule) {
       expr = J.id(self.useModule(ns));
     } else {
@@ -58,6 +61,25 @@ Lowering.prototype.jsRef = function (decl) {
   });
   var name = decl.jsName || decl.name;
   return expr ? J.member(expr, name) : J.id(name);
+};
+
+/**
+ * A check, first thing when the program starts, that the runtime is not older than a binding it uses
+ * needs (D-144). One per runtime, for the newest version any binding asks for.
+ */
+Lowering.prototype.requireRuntime = function (requirement) {
+  var found = this.runtimeNeeds[requirement.runtime];
+  var stmt;
+  if (found) {
+    found.value = Math.max(found.value, requirement.version);
+    return;
+  }
+  found = J.literal(requirement.version);
+  this.runtimeNeeds[requirement.runtime] = found;
+  stmt = J.exprStmt(this.helperCall('$needs', [J.literal(requirement.runtime), found]));
+  stmt.startup = true;
+  // Before the modules are loaded: an old runtime may not have them.
+  this.requires.unshift(stmt);
 };
 
 /**

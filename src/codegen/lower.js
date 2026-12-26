@@ -89,6 +89,7 @@ function Lowering(options) {
   this.staticStorage = [];
   // `require` calls of CommonJS modules used through `extern "JS"` (D-082).
   this.requires = [];
+  this.runtimeNeeds = Object.create(null);
   this.moduleNames = {};
   this.moduleVariables = {};
 }

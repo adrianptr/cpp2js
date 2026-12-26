@@ -54,6 +54,10 @@ function run(text, options, globals) {
       context[key] = globals[key];
     }
   }
+  // The bindings check the version of their runtime (D-144): the fake hosts are of a supported one.
+  if (context.process && !context.process.versions) {
+    context.process.versions = { node: process.versions.node, electron: '40.0.0' };
+  }
   context = vm.createContext(context);
   vm.runInContext(result.files[0].contents, context);
   return { code: context.process.exitCode, context: context };

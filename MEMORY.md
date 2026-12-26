@@ -2983,3 +2983,14 @@ a compile error. Workers may later be offered as a message-passing binding.
   included: `diff` returned 0 for unrelated targets. `$Ptr` now numbers a container the first time it is compared or
   printed (`$order`, not enumerable). `%p` and `<<` print that number, so only the null pointer prints zero.
 - **Rejected**: `p - q` and `delete[]` on pointers to JavaScript objects.
+
+### D-144 — Bundles check the runtime version the bindings need
+
+- **Status**: Accepted (owner, 2026-12-26).
+- **Rule**: each binding asks for a major version or newer; on an older runtime the bundle throws at start, before
+  `main`. **Discarded** (owner): a minimum per module, checking that each member exists, a warning, a command-line
+  switch.
+- **Versions** (agent): `node` 24, the exports the bindings cover; `electron` 40, the first with Node.js 24.
+  `<es5>`/`<es6>` ask for none.
+- **Form**: `[[js::requires("node", 24)]]` on a namespace of `extern "JS"`, so that external binding packages can
+  declare theirs. **Discarded**: a table of the shipped bindings inside the compiler.

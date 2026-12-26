@@ -4,7 +4,7 @@
 
 namespace node {
 extern "JS" {
-namespace [[js::module("querystring")]] querystring {
+namespace [[js::requires("node", 24), js::module("querystring")]] querystring {
 
 std::string escape(const std::string &text);
 std::string unescape(const std::string &text);
