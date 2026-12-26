@@ -13,13 +13,16 @@ namespace node {
 namespace events {
 
 // The options of an EventEmitterAsyncResource: its name.
-struct ResourceOptions {
-  std::string name;
-  ResourceOptions(const char *resource) : name(resource) {}
-  ResourceOptions(const std::string &resource) : name(resource) {}
+class ResourceOptions {
+  std::string __name;
+
+ public:
+  ResourceOptions(const char *resource) : __name(resource) {}
+  ResourceOptions(const std::string &resource) : __name(resource) {}
+  std::string name() const { return __name; }
   void *__tojs() const {
     js::value o = js::value::object();
-    o.set("name", name);
+    o.set("name", __name);
     return o.__tojs();
   }
 };
@@ -58,8 +61,10 @@ class EventEmitter {
 class EventEmitterAsyncResource : public EventEmitter {
  public:
   explicit EventEmitterAsyncResource(const ResourceOptions &options);
-  double asyncId;
-  double triggerAsyncId;
+  [[js::name("asyncId")]] double __asyncId;
+  double asyncId() const { return __asyncId; }
+  [[js::name("triggerAsyncId")]] double __triggerAsyncId;
+  double triggerAsyncId() const { return __triggerAsyncId; }
   void emitDestroy();
 };
 

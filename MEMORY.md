@@ -2914,3 +2914,14 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Compiler** (same work): a member of a JavaScript class may have the type of a JavaScript class that is still
   incomplete; its members take no part in the implicit copy and move; `C(value)` is `static_cast<C>(value)`; `*this`
   of a JavaScript class is the reference itself, so that a null one stays null.
+
+### D-139 — Bindings expose methods, never data members
+
+- **Status**: Accepted (owner, 2026-12-26). Applies to every binding, existing and future.
+- **Rule**: a property is read with `x.name()` and written with `x.name(v)`. A result with a fixed shape (a JSON
+  object) is a class with such methods, not a struct nor a `js::value`. Dictionaries with free keys (`env`,
+  `parseEnv`, `querystring::parse`) stay `js::object`.
+- **Shape**: a class of `extern "JS"` over the object itself; `ParsedPath` and `CpuUsage`, which are also arguments,
+  are C++ classes with private fields, getters and setters. Supersedes the plain structs of D-135 and the member
+  properties of `url` and `util`; `Report::setX(v)` became `x(v)`.
+

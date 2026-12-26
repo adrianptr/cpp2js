@@ -12,7 +12,8 @@ class URLSearchParams : public js::reference {
   URLSearchParams();
   explicit URLSearchParams(const std::string &query);
   explicit URLSearchParams(const js::object &properties);
-  const int size;
+  [[js::name("size")]] int __size;
+  int size() const { return __size; }
   void append(const std::string &name, const std::string &value);
   [[js::name("delete")]] void remove(const std::string &name);
   [[js::name("delete")]] void remove(const std::string &name, const std::string &value);
@@ -35,18 +36,40 @@ class URL : public js::reference {
  public:
   explicit URL(const std::string &input);
   URL(const std::string &input, const std::string &base);
-  std::string href;
-  const std::string origin;
-  std::string protocol;
-  std::string username;
-  std::string password;
-  std::string host;
-  std::string hostname;
-  std::string port;
-  std::string pathname;
-  std::string search;
-  URLSearchParams searchParams;  // read-only
-  std::string hash;
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  void href(const std::string &v) { __href = v; }
+  [[js::name("origin")]] std::string __origin;
+  std::string origin() const { return __origin; }
+  [[js::name("protocol")]] std::string __protocol;
+  std::string protocol() const { return __protocol; }
+  void protocol(const std::string &v) { __protocol = v; }
+  [[js::name("username")]] std::string __username;
+  std::string username() const { return __username; }
+  void username(const std::string &v) { __username = v; }
+  [[js::name("password")]] std::string __password;
+  std::string password() const { return __password; }
+  void password(const std::string &v) { __password = v; }
+  [[js::name("host")]] std::string __host;
+  std::string host() const { return __host; }
+  void host(const std::string &v) { __host = v; }
+  [[js::name("hostname")]] std::string __hostname;
+  std::string hostname() const { return __hostname; }
+  void hostname(const std::string &v) { __hostname = v; }
+  [[js::name("port")]] std::string __port;
+  std::string port() const { return __port; }
+  void port(const std::string &v) { __port = v; }
+  [[js::name("pathname")]] std::string __pathname;
+  std::string pathname() const { return __pathname; }
+  void pathname(const std::string &v) { __pathname = v; }
+  [[js::name("search")]] std::string __search;
+  std::string search() const { return __search; }
+  void search(const std::string &v) { __search = v; }
+  [[js::name("searchParams")]] URLSearchParams __searchParams;
+  URLSearchParams searchParams() const { return __searchParams; }
+  [[js::name("hash")]] std::string __hash;
+  std::string hash() const { return __hash; }
+  void hash(const std::string &v) { __hash = v; }
   std::string toString() const;
   std::string toJSON() const;
   static bool canParse(const std::string &input);
@@ -63,36 +86,92 @@ class URLPattern : public js::reference {
   URLPattern();
   explicit URLPattern(const js::value &input);
   URLPattern(const std::string &input, const std::string &base);
-  const std::string protocol;
-  const std::string username;
-  const std::string password;
-  const std::string hostname;
-  const std::string port;
-  const std::string pathname;
-  const std::string search;
-  const std::string hash;
-  const bool hasRegExpGroups;
+  [[js::name("protocol")]] std::string __protocol;
+  std::string protocol() const { return __protocol; }
+  [[js::name("username")]] std::string __username;
+  std::string username() const { return __username; }
+  [[js::name("password")]] std::string __password;
+  std::string password() const { return __password; }
+  [[js::name("hostname")]] std::string __hostname;
+  std::string hostname() const { return __hostname; }
+  [[js::name("port")]] std::string __port;
+  std::string port() const { return __port; }
+  [[js::name("pathname")]] std::string __pathname;
+  std::string pathname() const { return __pathname; }
+  [[js::name("search")]] std::string __search;
+  std::string search() const { return __search; }
+  [[js::name("hash")]] std::string __hash;
+  std::string hash() const { return __hash; }
+  [[js::name("hasRegExpGroups")]] bool __hasRegExpGroups;
+  bool hasRegExpGroups() const { return __hasRegExpGroups; }
   // Null when the URL does not match.
   js::value exec(const js::value &input) const;
   bool test(const js::value &input) const;
+};
+
+// The options of `http.request` for a URL; `port` is 0 when the URL has none.
+class HttpOptions : public js::reference {
+ public:
+  [[js::name("protocol")]] std::string __protocol;
+  std::string protocol() const { return __protocol; }
+  [[js::name("hostname")]] std::string __hostname;
+  std::string hostname() const { return __hostname; }
+  [[js::name("hash")]] std::string __hash;
+  std::string hash() const { return __hash; }
+  [[js::name("search")]] std::string __search;
+  std::string search() const { return __search; }
+  [[js::name("pathname")]] std::string __pathname;
+  std::string pathname() const { return __pathname; }
+  [[js::name("path")]] std::string __path;
+  std::string path() const { return __path; }
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  [[js::name("auth")]] std::string __auth;
+  std::string auth() const { return __auth; }
+  [[js::name("port")]] int __port;
+  int port() const { return __port; }
 };
 
 // The object of the legacy `url.parse()`. Missing parts are empty.
 class Url : public js::reference {
  public:
   Url();
-  std::string protocol;
-  bool slashes;
-  std::string auth;
-  std::string host;
-  std::string port;
-  std::string hostname;
-  std::string hash;
-  std::string search;
-  js::value query;
-  std::string pathname;
-  std::string path;
-  std::string href;
+  [[js::name("protocol")]] std::string __protocol;
+  std::string protocol() const { return __protocol; }
+  void protocol(const std::string &v) { __protocol = v; }
+  [[js::name("slashes")]] bool __slashes;
+  bool slashes() const { return __slashes; }
+  void slashes(bool v) { __slashes = v; }
+  [[js::name("auth")]] std::string __auth;
+  std::string auth() const { return __auth; }
+  void auth(const std::string &v) { __auth = v; }
+  [[js::name("host")]] std::string __host;
+  std::string host() const { return __host; }
+  void host(const std::string &v) { __host = v; }
+  [[js::name("port")]] std::string __port;
+  std::string port() const { return __port; }
+  void port(const std::string &v) { __port = v; }
+  [[js::name("hostname")]] std::string __hostname;
+  std::string hostname() const { return __hostname; }
+  void hostname(const std::string &v) { __hostname = v; }
+  [[js::name("hash")]] std::string __hash;
+  std::string hash() const { return __hash; }
+  void hash(const std::string &v) { __hash = v; }
+  [[js::name("search")]] std::string __search;
+  std::string search() const { return __search; }
+  void search(const std::string &v) { __search = v; }
+  [[js::name("query")]] js::value __query;
+  js::value query() const { return __query; }
+  void query(const js::value &v) { __query = v; }
+  [[js::name("pathname")]] std::string __pathname;
+  std::string pathname() const { return __pathname; }
+  void pathname(const std::string &v) { __pathname = v; }
+  [[js::name("path")]] std::string __path;
+  std::string path() const { return __path; }
+  void path(const std::string &v) { __path = v; }
+  [[js::name("href")]] std::string __href;
+  std::string href() const { return __href; }
+  void href(const std::string &v) { __href = v; }
   Url parse(const std::string &text);
   std::string format() const;
   Url resolve(const std::string &relative) const;
@@ -118,7 +197,7 @@ std::string fileURLToPath(const std::string &url);
 std::string fileURLToPath(const URL &url);
 js::value fileURLToPathBuffer(const std::string &url);
 js::value fileURLToPathBuffer(const URL &url);
-js::object urlToHttpOptions(const URL &url);
+HttpOptions urlToHttpOptions(const URL &url);
 
 }  // namespace url
 }  // extern "JS"

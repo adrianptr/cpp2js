@@ -51,10 +51,10 @@ var PROGRAM = '#include <node/path>\n#include <node/os>\n#include <node/process>
   'int main() {\n' +
   '  std::string dir = "/a/b";\n' +
   '  p::ParsedPath f = p::parse("/x/y/z.tar.gz");\n' +
-  '  std::string out = p::join(dir, "c", "..", "d") + " " + p::relative("/a/b/c", "/a/d") + " " + f.dir + " " + f.name + f.ext;\n' +
-  '  f.base = ""; f.ext = ".zip";\n' +
+  '  std::string out = p::join(dir, "c", "..", "d") + " " + p::relative("/a/b/c", "/a/d") + " " + f.dir() + " " + f.name() + f.ext();\n' +
+  '  f.base(""); f.ext(".zip");\n' +
   '  out += " " + p::format(f) + " " + p::win32().join("a", "b") + " " + p::posix().sep() + p::delimiter();\n' +
-  '  out += " " + os::type() + " " + os::endianness() + " " + std::to_string(os::loadavg().size()) + " " + os::userInfo().username;\n' +
+  '  out += " " + os::type() + " " + os::endianness() + " " + std::to_string(os::loadavg().size()) + " " + os::userInfo().username() + " " + os::cpus()[0].model() + " " + std::to_string(os::cpus()[0].times().idle() > 0);\n' +
   '  out += " " + std::to_string((int)os::cpus().size() == os::cpuCount()) + " " + std::to_string(os::constants().get("signals").get("SIGINT").to_int());\n' +
   '  out += " " + std::to_string(os::interfaceNames().size()) + " " + std::to_string(os::networkInterfaces("none").size());\n' +
   '  node::process::write(out.c_str());\n' +
@@ -68,7 +68,7 @@ test('<node/path>, <node/os>: the values are those of Node.js, es5 and es6', fun
   var expected = [nodePath.join('/a/b', 'c', '..', 'd'), nodePath.relative('/a/b/c', '/a/d'), parsed.dir,
     parsed.name + parsed.ext, nodePath.format({ root: parsed.root, dir: parsed.dir, name: parsed.name, ext: '.zip' }),
     nodePath.win32.join('a', 'b'), '/' + nodePath.delimiter, os.type(), os.endianness(), os.loadavg().length,
-    os.userInfo().username, 1, os.constants.signals.SIGINT, Object.keys(os.networkInterfaces()).length, 0].join(' ');
+    os.userInfo().username, os.cpus()[0].model, 1, 1, os.constants.signals.SIGINT, Object.keys(os.networkInterfaces()).length, 0].join(' ');
   ['es5', 'es6'].forEach(function (target) {
     var out = [];
     support.run(PROGRAM, { target: target, platform: 'node' }, { require: require,

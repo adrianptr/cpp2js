@@ -4,40 +4,64 @@
 #include <vector>
 
 namespace node {
-namespace os {
-
-struct CpuTimes {
-  double user, nice, sys, idle, irq;  // milliseconds
-};
-struct CpuInfo {
-  std::string model;
-  int speed;  // MHz
-  CpuTimes times;
-};
-struct NetworkInterface {
-  std::string address, netmask, family, mac, cidr;
-  bool internal;
-};
-struct UserInfo {
-  std::string username, homedir, shell;
-  int uid, gid;
-
-  static UserInfo __fromjs(void *value) {
-    js::value o = js::value::__fromjs(value);
-    UserInfo u;
-    u.username = o.get("username").to_string();
-    u.homedir = o.get("homedir").to_string();
-    u.shell = o.get("shell").is_null() ? std::string() : o.get("shell").to_string();
-    u.uid = o.get("uid").to_int();
-    u.gid = o.get("gid").to_int();
-    return u;
-  }
-};
-
-}  // namespace os
-
 extern "JS" {
 namespace [[js::module("os")]] os {
+
+// Milliseconds a CPU spent in each state.
+class CpuTimes : public js::reference {
+ public:
+  [[js::name("user")]] double __user;
+  double user() const { return __user; }
+  [[js::name("nice")]] double __nice;
+  double nice() const { return __nice; }
+  [[js::name("sys")]] double __sys;
+  double sys() const { return __sys; }
+  [[js::name("idle")]] double __idle;
+  double idle() const { return __idle; }
+  [[js::name("irq")]] double __irq;
+  double irq() const { return __irq; }
+};
+// A logical CPU; `speed` is in MHz.
+class CpuInfo : public js::reference {
+ public:
+  [[js::name("model")]] std::string __model;
+  std::string model() const { return __model; }
+  [[js::name("speed")]] int __speed;
+  int speed() const { return __speed; }
+  [[js::name("times")]] CpuTimes __times;
+  CpuTimes times() const { return __times; }
+};
+// An address of a network interface.
+class NetworkInterface : public js::reference {
+ public:
+  [[js::name("address")]] std::string __address;
+  std::string address() const { return __address; }
+  [[js::name("netmask")]] std::string __netmask;
+  std::string netmask() const { return __netmask; }
+  [[js::name("family")]] std::string __family;
+  std::string family() const { return __family; }
+  [[js::name("mac")]] std::string __mac;
+  std::string mac() const { return __mac; }
+  [[js::name("cidr")]] std::string __cidr;
+  std::string cidr() const { return __cidr; }
+  [[js::name("internal")]] bool __internal;
+  bool internal() const { return __internal; }
+};
+// The user that runs the program.
+class UserInfo : public js::reference {
+ public:
+  [[js::name("username")]] std::string __username;
+  std::string username() const { return __username; }
+  [[js::name("homedir")]] std::string __homedir;
+  std::string homedir() const { return __homedir; }
+  [[js::name("uid")]] int __uid;
+  int uid() const { return __uid; }
+  [[js::name("gid")]] int __gid;
+  int gid() const { return __gid; }
+  [[js::name("shell")]] js::value __shell;
+  // Empty on Windows.
+  std::string shell() const { return __shell.is_null() ? std::string() : __shell.to_string(); }
+};
 
 std::string arch();
 int availableParallelism();
@@ -77,18 +101,7 @@ inline std::string EOL() { return __EOL; }
 inline std::vector<CpuInfo> cpus() {
   js::value list = __cpus();
   std::vector<CpuInfo> r;
-  for (int i = 0; i < list.length(); i++) {
-    js::value c = list[i], t = c.get("times");
-    CpuInfo info;
-    info.model = c.get("model").to_string();
-    info.speed = c.get("speed").to_int();
-    info.times.user = t.get("user").to_double();
-    info.times.nice = t.get("nice").to_double();
-    info.times.sys = t.get("sys").to_double();
-    info.times.idle = t.get("idle").to_double();
-    info.times.irq = t.get("irq").to_double();
-    r.push_back(info);
-  }
+  for (int i = 0; i < list.length(); i++) { r.push_back(static_cast<CpuInfo>(list[i])); }
   return r;
 }
 inline int cpuCount() { return __cpus().length(); }
@@ -102,17 +115,7 @@ inline std::vector<NetworkInterface> networkInterfaces(const std::string &name) 
   js::value list = __networkInterfaces().get(name.c_str());
   std::vector<NetworkInterface> r;
   if (list.is_undefined()) { return r; }
-  for (int i = 0; i < list.length(); i++) {
-    js::value o = list[i];
-    NetworkInterface n;
-    n.address = o.get("address").to_string();
-    n.netmask = o.get("netmask").to_string();
-    n.family = o.get("family").to_string();
-    n.mac = o.get("mac").to_string();
-    n.cidr = o.get("cidr").to_string();
-    n.internal = o.get("internal").to_bool();
-    r.push_back(n);
-  }
+  for (int i = 0; i < list.length(); i++) { r.push_back(static_cast<NetworkInterface>(list[i])); }
   return r;
 }
 

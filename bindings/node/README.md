@@ -3,7 +3,7 @@
 One header per module, namespace `node::<module>`: `<node/fs>`, `<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`,
 `<node/child_process>`,
 `<node/querystring>`, `<node/url>`, `<node/util>`. Modules are loaded with `require` at run time (D-031). Functions return `std::string`,
-`js::array<std::string>`, plain structs or `js::value`; callbacks are `js::function`.
+`js::array<std::string>`, objects or `js::value`; callbacks are `js::function`.
 
 The headers are `extern "JS"` declarations (D-138): the classes (`EventEmitter`, `Stats`, `ChildProcess`, ...) are the
 ones of Node.js, and a variable of one refers to the object. It converts to `js::value` by itself; a value is taken as
@@ -17,15 +17,15 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 `<node/querystring>`, `<node/url>` and `<node/util>` bind every public name of their module (checked by `test/coverage.test.js`). The other
 modules are partial; they are completed one at a time.
 
-- The properties of `url::URL`, `url::Url` and `util::MIMEType` are members (`u.pathname = "/z"`). `delete` is a C++
+- Objects have no data members: `x.name()` reads a property and `x.name(v)` writes it (`u.pathname("/z")`). `delete` is a C++
   keyword: `URLSearchParams` and `MIMEParams` call it `remove`. A missing value is an empty string.
 - `path::parse()` returns a `ParsedPath`; `path::posix()` and `path::win32()` give the two flavours.
-- `os::cpus()`, `os::networkInterfaces(name)` and `os::userInfo()` return structs; `os::constants()` is a `js::value`.
+- `os::cpus()`, `os::networkInterfaces(name)` and `os::userInfo()` return objects; `os::constants()` is a `js::value`.
 - Event listeners take zero to three `js::value` parameters. To remove one later, keep it in a `js::function`.
 - `process::stdoutStream()`, `stderrStream()` and `stdinStream()` are the standard streams (`stdout` is a C macro).
 - The value `main` returns replaces `process::setExitCode()` when `main` ends.
 - `fs` comes in the three forms of Node.js: `fs::readFileSync(p)`, `fs::readFile(p, callback)` and
   `fs::promises::readFile(p)`. Text is UTF-8; `readFileBytesSync` / `writeFileBytesSync` handle binary data.
   Options are a `js::object`. `promises::open` is fulfilled with a value to take as `static_cast<fs::promises::FileHandle>(value)`.
-- `child_process::spawnSync` returns a struct with the output and the status; the asynchronous functions return a
+- `child_process::spawnSync` returns a `SpawnResult` with the output and the status; the asynchronous functions return a
   `ChildProcess`.

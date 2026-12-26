@@ -11,32 +11,34 @@ inline js::value __utf8(const js::object &options) {
   return js::value::global("Object").call("assign", o, options);
 }
 
-// The outcome of `spawnSync`.
-struct SpawnResult {
-  int pid, status;            // status is -1 when a signal ended the child
-  std::string out, err;       // standard output and error
-  std::string signal, error;  // "" when there is none
-
-  static std::string __text(const js::value &v) {
-    return v.is_null() || v.is_undefined() ? std::string() : v.to_string();
-  }
-  static SpawnResult __fromjs(void *value) {
-    js::value r = js::value::__fromjs(value);
-    SpawnResult s;
-    s.pid = r.get("pid").to_int();
-    s.status = r.get("status").is_null() ? -1 : r.get("status").to_int();
-    s.out = __text(r.get("stdout"));
-    s.err = __text(r.get("stderr"));
-    s.signal = __text(r.get("signal"));
-    s.error = __text(r.get("error"));
-    return s;
-  }
-};
-
 }  // namespace child_process
 
 extern "JS" {
 namespace [[js::module("child_process")]] child_process {
+
+// The outcome of `spawnSync`.
+class SpawnResult : public js::reference {
+  static std::string __text(const js::value &v) {
+    return v.is_null() || v.is_undefined() ? std::string() : v.to_string();
+  }
+
+ public:
+  [[js::name("pid")]] int __pid;
+  [[js::name("status")]] js::value __status;
+  [[js::name("stdout")]] js::value __out;
+  [[js::name("stderr")]] js::value __err;
+  [[js::name("signal")]] js::value __signal;
+  [[js::name("error")]] js::value __error;
+  int pid() const { return __pid; }
+  // -1 when a signal ended the child.
+  int status() const { return __status.is_null() ? -1 : __status.to_int(); }
+  // Standard output and error.
+  std::string out() const { return __text(__out); }
+  std::string err() const { return __text(__err); }
+  // Empty when there is none.
+  std::string signal() const { return __text(__signal); }
+  std::string error() const { return __text(__error); }
+};
 
 // The pipe to the standard input of a child.
 class Pipe : public events::EventEmitter {

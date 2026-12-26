@@ -43,8 +43,10 @@ class ClassList : public js::reference {
 // The members that ES2015 browsers added to an element, seen through the functions below.
 class ModernElement : public Element {
  public:
-  ClassList classList;
-  js::object dataset;
+  [[js::name("classList")]] ClassList __classList;
+  [[js::name("dataset")]] js::object __dataset;
+  ClassList classList() const { return __classList; }
+  js::object dataset() const { return __dataset; }
   bool matches(const char *selector) const;
   Element closest(const char *selector) const;
   void remove();
@@ -54,11 +56,11 @@ class ModernElement : public Element {
 }  // extern "JS"
 
 inline ModernElement __modern(const Element &e) { return static_cast<ModernElement>(e); }
-inline ClassList classList(const Element &e) { return __modern(e).classList; }
+inline ClassList classList(const Element &e) { return __modern(e).classList(); }
 inline bool matches(const Element &e, const char *selector) { return __modern(e).matches(selector); }
 inline Element closest(const Element &e, const char *selector) { return __modern(e).closest(selector); }
 inline void remove(const Element &e) { __modern(e).remove(); }
 inline void append(const Element &e, const Node &child) { __modern(e).append(child); }
-inline js::object dataset(const Element &e) { return __modern(e).dataset; }
+inline js::object dataset(const Element &e) { return __modern(e).dataset(); }
 
 }  // namespace dom

@@ -6,26 +6,38 @@ namespace node {
 namespace path {
 
 // The object `path.parse()` returns and `path.format()` accepts. Empty fields are left out by format().
-struct ParsedPath {
-  std::string root, dir, base, ext, name;
+class ParsedPath {
+  std::string __root, __dir, __base, __ext, __name;
+
+ public:
+  std::string root() const { return __root; }
+  void root(const std::string &v) { __root = v; }
+  std::string dir() const { return __dir; }
+  void dir(const std::string &v) { __dir = v; }
+  std::string base() const { return __base; }
+  void base(const std::string &v) { __base = v; }
+  std::string ext() const { return __ext; }
+  void ext(const std::string &v) { __ext = v; }
+  std::string name() const { return __name; }
+  void name(const std::string &v) { __name = v; }
 
   void *__tojs() const {
     js::value o = js::value::object();
-    if (!root.empty()) { o.set("root", root); }
-    if (!dir.empty()) { o.set("dir", dir); }
-    if (!base.empty()) { o.set("base", base); }
-    if (!ext.empty()) { o.set("ext", ext); }
-    if (!name.empty()) { o.set("name", name); }
+    if (!__root.empty()) { o.set("root", __root); }
+    if (!__dir.empty()) { o.set("dir", __dir); }
+    if (!__base.empty()) { o.set("base", __base); }
+    if (!__ext.empty()) { o.set("ext", __ext); }
+    if (!__name.empty()) { o.set("name", __name); }
     return o.__tojs();
   }
   static ParsedPath __fromjs(void *value) {
     js::value o = js::value::__fromjs(value);
     ParsedPath r;
-    r.root = o.get("root").to_string();
-    r.dir = o.get("dir").to_string();
-    r.base = o.get("base").to_string();
-    r.ext = o.get("ext").to_string();
-    r.name = o.get("name").to_string();
+    r.__root = o.get("root").to_string();
+    r.__dir = o.get("dir").to_string();
+    r.__base = o.get("base").to_string();
+    r.__ext = o.get("ext").to_string();
+    r.__name = o.get("name").to_string();
     return r;
   }
 };

@@ -55,14 +55,38 @@ bool isCryptoKey(const js::value &value);
 
 }  // namespace types
 
+// What `encodeInto` did: characters read and bytes written.
+class EncodeResult : public js::reference {
+ public:
+  [[js::name("read")]] int __read;
+  int read() const { return __read; }
+  [[js::name("written")]] int __written;
+  int written() const { return __written; }
+};
+// A frame of the call stack.
+class CallSite : public js::reference {
+ public:
+  [[js::name("functionName")]] std::string __functionName;
+  std::string functionName() const { return __functionName; }
+  [[js::name("scriptName")]] std::string __scriptName;
+  std::string scriptName() const { return __scriptName; }
+  [[js::name("lineNumber")]] int __lineNumber;
+  int lineNumber() const { return __lineNumber; }
+  [[js::name("column")]] int __column;
+  int column() const { return __column; }
+};
+
 class TextDecoder : public js::reference {
  public:
   TextDecoder();
   explicit TextDecoder(const std::string &label);
   TextDecoder(const std::string &label, const js::object &options);
-  const std::string encoding;
-  const bool fatal;
-  const bool ignoreBOM;
+  [[js::name("encoding")]] std::string __encoding;
+  std::string encoding() const { return __encoding; }
+  [[js::name("fatal")]] bool __fatal;
+  bool fatal() const { return __fatal; }
+  [[js::name("ignoreBOM")]] bool __ignoreBOM;
+  bool ignoreBOM() const { return __ignoreBOM; }
   // `bytes` is a Buffer, a typed array or an ArrayBuffer.
   std::string decode(const js::value &bytes);
   std::string decode(const js::value &bytes, const js::object &options);
@@ -71,10 +95,20 @@ class TextDecoder : public js::reference {
 class TextEncoder : public js::reference {
  public:
   TextEncoder();
-  const std::string encoding;
+  [[js::name("encoding")]] std::string __encoding;
+  std::string encoding() const { return __encoding; }
   // A Uint8Array.
   js::value encode(const std::string &text) const;
-  js::object encodeInto(const std::string &text, const js::value &bytes) const;
+  EncodeResult encodeInto(const std::string &text, const js::value &bytes) const;
+};
+
+// What `parseArgs` found: the options by name, and the other arguments.
+class ParsedArgs : public js::reference {
+ public:
+  [[js::name("values")]] js::object __values;
+  js::object values() const { return __values; }
+  [[js::name("positionals")]] js::array<std::string> __positionals;
+  js::array<std::string> positionals() const { return __positionals; }
 };
 
 class MIMEParams : public js::reference {
@@ -94,10 +128,16 @@ class MIMEParams : public js::reference {
 class MIMEType : public js::reference {
  public:
   explicit MIMEType(const std::string &input);
-  std::string type;
-  std::string subtype;
-  const std::string essence;
-  MIMEParams params;  // read-only
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void type(const std::string &v) { __type = v; }
+  [[js::name("subtype")]] std::string __subtype;
+  std::string subtype() const { return __subtype; }
+  void subtype(const std::string &v) { __subtype = v; }
+  [[js::name("essence")]] std::string __essence;
+  std::string essence() const { return __essence; }
+  [[js::name("params")]] MIMEParams __params;
+  MIMEParams params() const { return __params; }
   std::string toString() const;
   std::string toJSON() const;
 };
@@ -126,12 +166,12 @@ bool isDeepStrictEqual(const js::value &a, const js::value &b);
 bool isDeepStrictEqual(const js::value &a, const js::value &b, const js::object &options);
 js::value diff(const js::value &actual, const js::value &expected);
 
-js::object parseArgs();
-js::object parseArgs(const js::object &config);
+ParsedArgs parseArgs();
+ParsedArgs parseArgs(const js::object &config);
 js::object parseEnv(const std::string &content);
 
-js::value getCallSites();
-js::value getCallSites(int frames);
+js::array<CallSite> getCallSites();
+js::array<CallSite> getCallSites(int frames);
 js::value getSystemErrorMap();
 std::string getSystemErrorName(int error);
 std::string getSystemErrorMessage(int error);

@@ -235,6 +235,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Node.js binding headers `<node/fs>`, `<node/path>`, `<node/os>`, `<node/process>`, `<node/child_process>` (D-025, D-118). Open: more modules (`http`, `crypto`, `stream`, `events`, ...).
 - [x] Bindings written with `extern "JS"` (D-138): module loading, variables, conversions, `[[js::name]]` and classes
   done; all the bindings rewritten: the six Node.js modules, `<es5>`, `<es6>` and Electron.
+- [x] Bindings expose methods only, and results with a fixed shape are objects (D-139).
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
   `child_process`, `querystring`, `url`, `util`. Next: `crypto`, `stream`, `buffer`, `http`, `https`, `net`,
   `dns`, `readline`, `zlib`, timers, the remaining modules.

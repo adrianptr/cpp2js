@@ -28,7 +28,7 @@ var PROGRAM = '#include <node/fs>\n#include <node/child_process>\n#include <node
   '  printf("%s", cp::execSync("echo shell").c_str());\n' +
   '  js::array<std::string> args; args.push_back("-e"); args.push_back("process.stdout.write(\'spawned\'); process.exit(3)");\n' +
   '  cp::SpawnResult r = cp::spawnSync(node::process::execPath(), args);\n' +
-  '  printf("%s %d\\n", r.out.c_str(), r.status);\n' +
+  '  printf("%s %d\\n", r.out().c_str(), r.status());\n' +
   '  fs::readFile(file, [file, dir](js::value err, std::string text) {\n' +
   '    printf("callback %d %s\\n", err.is_null(), text.c_str());\n' +
   '    fs::stat(file, [](js::value err, fs::Stats s) { printf("stat %d\\n", s.isFile()); });\n' +
