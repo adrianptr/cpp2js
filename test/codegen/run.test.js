@@ -1510,3 +1510,36 @@ test('nothing but declarations and one call is left outside functions (D-137)', 
     assert.equal(output(program, target), 'ctor\ninit\nmain\n');
   });
 });
+
+test('only namespaces and types are looked up before ::', function () {
+  var text = '#include <cstdio>\n' +
+    'namespace path { int f(const char *p) { return p[0]; } }\n' +
+    'struct T { static int n; }; int T::n = 3;\n' +
+    'int main(){ const char *path = "/a"; int T = 1; printf("%d %d %d\\n", path::f(path), T::n, T); }\n';
+  var expected = '47 3 1\n';
+  assert.equal(output(text, 'es5'), expected);
+  assert.equal(output(text, 'es6'), expected);
+});
+
+test('extern "JS": one variable per module, required at start-up; variables are converted (D-138)', function () {
+  var program = '#include <cstdio>\n#include <cstring>\n' +
+    'namespace a { extern "JS" { namespace [[js::module("path")]] m { const char *basename(const char *p); extern const char *sep; } } }\n' +
+    'namespace b { extern "JS" { namespace [[js::module("os")]] m { const char *type(); }\n' +
+    '  namespace [[js::module("path")]] again { const char *dirname(const char *p); } } }\n' +
+    'extern "JS" { namespace process { extern const char *title; } }\n' +
+    'struct G { G() { puts(a::m::basename("/g/lobal")); } } g;\n' +
+    'int main() { puts(a::m::basename("/a/b.txt")); puts(b::m::type()); puts(b::again::dirname("/x/y"));\n' +
+    '  printf("%d\\n", (int)strlen(a::m::sep)); process::title = "renamed"; puts(process::title); return 0; }\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? program : fs.readFileSync(f, 'utf8'); } });
+    var code = out.files[0].contents;
+    var written = '';
+    var host = { exitCode: undefined, title: '', stdout: { write: function (s) { written += s; } } };
+    assert.equal(code.split('require(\'path\')').length, 2);
+    assert.ok(!/^ {2}var \S+ = require\(/m.test(code), 'require at the top level');
+    vm.runInNewContext(code, { require: require, process: host });
+    assert.equal(written, 'lobal\nb.txt\n' + require('os').type() + '\n/x\n1\nrenamed\n');
+    assert.equal(host.title, 'renamed');
+  });
+});

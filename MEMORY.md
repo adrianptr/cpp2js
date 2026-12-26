@@ -2871,3 +2871,15 @@ a compile error. Workers may later be offered as a message-passing binding.
   Literal initializers stay as data. Built after the rewrite for threads, so `$startup` is not a coroutine. The
   separate standard library (`stdlib.js`) still initializes itself when loaded.
 - **Discarded**: rejecting global initializers that call code (valid C++ would not compile).
+
+### D-138 — The bindings use `extern "JS"`
+
+- **Status**: Accepted (owner, 2026-12-26). Covers Node.js, Electron, `<es5>` and `<es6>`. Supersedes the way of
+  writing bindings of D-117/D-118 (functions over `js::value`).
+- **Plan**: extend `extern "JS"` (strings, classes, callbacks, conversions), then rewrite the bindings; the binding
+  tests show that behaviour does not change.
+- **Reason**: a binding becomes a declaration and the output a direct call.
+- **Modules**: one variable per module, `$mod_<name>`, only when used, assigned by the start-up function (D-137).
+  **Discarded**: naming it after the namespace (two namespaces `m` overwrote each other), `require` at each use.
+- **Variables** of `extern "JS"` are converted when read and written, like parameters and results.
+- **Lookup**: before `::` only namespaces, types and class templates are considered (C++11 3.4.3/1).

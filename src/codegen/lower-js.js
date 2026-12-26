@@ -48,8 +48,7 @@ Lowering.prototype.jsRef = function (decl) {
   }
   chain.forEach(function (ns) {
     if (ns.jsModule) {
-      self.useModule(ns);
-      expr = J.id(ns.name);
+      expr = J.id(self.useModule(ns));
     } else {
       expr = expr ? J.member(expr, ns.name) : J.id(ns.name);
     }
@@ -57,15 +56,32 @@ Lowering.prototype.jsRef = function (decl) {
   return expr ? J.member(expr, decl.name) : J.id(decl.name);
 };
 
-/** `var name = require('module');`, once per module namespace. */
+/**
+ * The variable that holds a CommonJS module, declared once per module and named after it: a
+ * namespace name could be shared by two modules, or clash with a name of the program.
+ *
+ * @returns {string}
+ */
 Lowering.prototype.useModule = function (ns) {
-  var key = ns.name + '=' + ns.jsModule;
-  if (this.modulesSeen[key]) {
-    return;
+  var name = this.moduleNames[ns.jsModule];
+  var base;
+  var count = 1;
+  var stmt;
+  if (name) {
+    return name;
   }
-  this.modulesSeen[key] = true;
-  this.requires.push(J.varDecl('var', [{ name: ns.name,
-    init: J.call(J.id('require'), [J.literal(ns.jsModule)]) }]));
+  base = '$mod_' + ns.jsModule.replace(/[^A-Za-z0-9]+/g, '_');
+  name = base;
+  while (this.moduleVariables[name]) {
+    name = base + (++count);
+  }
+  this.moduleNames[ns.jsModule] = name;
+  this.moduleVariables[name] = true;
+  stmt = J.varDecl('var', [{ name: name, init: J.call(J.id('require'), [J.literal(ns.jsModule)]) }]);
+  // Loaded when the program starts, not at the top level of the output (D-137).
+  stmt.startup = true;
+  this.requires.push(stmt);
+  return name;
 };
 
 /** A C++ value of `type` as the JavaScript value a foreign function takes. */

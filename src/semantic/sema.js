@@ -136,6 +136,13 @@ Sema.prototype.classifyName = function (name) {
   return this._classify(scopes.lookupUnqualified(this.scope, name));
 };
 
+/** Like `classifyName`, for a name followed by `::`. */
+Sema.prototype.classifyScopeName = function (name) {
+  var found = scopes.lookupUnqualified(this.scope, name, { scopesOnly: true });
+  // With no namespace or type of that name, the ordinary lookup tells what is wrong.
+  return found.decls.length ? this._classify(found) : this.classifyName(name);
+};
+
 /**
  * Like `classifyName`, for `qualifier::name`.
  */

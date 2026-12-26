@@ -265,7 +265,12 @@ Lowering.prototype._placeDecl = function (e, pl) {
   }
   js = this.variableRef(d);
   pl.decl = d;
-  if (T.isReference(d.type) && isScalarType(referent(d.type))) {
+  // A variable of JavaScript holds a JavaScript value: it is converted when read and written.
+  if (names.canonical(d).linkage === 'JS') {
+    pl.kind = 'foreign';
+    pl.js = js;
+    pl.type = T.removeReference(d.type);
+  } else if (T.isReference(d.type) && isScalarType(referent(d.type))) {
     pl.kind = 'cell';
     pl.ptr = js;
   } else if (this.isBoxed(d)) {
@@ -391,6 +396,8 @@ Lowering.prototype.getPlace = function (pl) {
     case 'var':
     case 'val':
       return pl.js;
+    case 'foreign':
+      return this.fromJs(pl.js, pl.type);
     case 'elem':
       return J.member(pl.base, pl.computed ? pl.key : pl.key.value, pl.computed);
     case 'cell':
@@ -409,6 +416,8 @@ Lowering.prototype.setPlace = function (pl, value) {
     case 'var':
     case 'elem':
       return J.assign(this.getPlace(pl), value);
+    case 'foreign':
+      return J.assign(pl.js, this.toJs(value, pl.type));
     case 'cell':
       return this.ptrCall(pl.ptr, 'set', [value]);
     case 'dynIndex':

@@ -155,6 +155,16 @@ function applyTagHiding(decls, tagsOnly) {
 }
 
 /**
+ * Whether a declaration can name a scope: before `::` only namespaces, types and class templates are
+ * looked up (C++11 3.4.3/1).
+ */
+function namesScope(d) {
+  return d.kind === 'NamespaceDecl' || d.kind === 'NamespaceAliasDecl' || d.kind === 'RecordDecl' ||
+    d.kind === 'EnumDecl' || d.kind === 'TypedefDecl' || d.kind === 'TemplateTypeParmDecl' ||
+    !!d.templateKind && d.templateKind !== 'function';
+}
+
+/**
  * Two results from different places are ambiguous unless they denote the
  * same entities or are all functions (they form one overload set).
  */
@@ -459,6 +469,8 @@ function lookupQualified(qualifier, name, options) {
  */
 function lookupUnqualified(scope, name, options) {
   var tagsOnly = !!(options && options.tagsOnly);
+  var keep = options && options.scopesOnly ? function (list) { return list.filter(namesScope); } :
+    function (list) { return list; };
   var active = [];
   var current;
   var decls;
@@ -478,7 +490,7 @@ function lookupUnqualified(scope, name, options) {
       }
     }
 
-    decls = applyTagHiding(current.lookupLocal(name), tagsOnly);
+    decls = applyTagHiding(keep(current.lookupLocal(name)), tagsOnly);
 
     if (!decls.length && current.kind === ScopeKind.CLASS && current.entity &&
         !current.noMemberLookup) {
@@ -486,13 +498,13 @@ function lookupUnqualified(scope, name, options) {
       if (member.ambiguous) {
         return { decls: member.decls, ambiguous: true, scope: current };
       }
-      decls = applyTagHiding(member.decls, tagsOnly);
+      decls = applyTagHiding(keep(member.decls), tagsOnly);
     }
 
     if (current.kind === ScopeKind.NAMESPACE) {
       for (i = 0; i < active.length; i++) {
         if (active[i].at === current.entity && active[i].ns !== current.entity) {
-          appendUnique(decls, applyTagHiding(active[i].ns.scope.lookupLocal(name), tagsOnly));
+          appendUnique(decls, applyTagHiding(keep(active[i].ns.scope.lookupLocal(name)), tagsOnly));
         }
       }
     }

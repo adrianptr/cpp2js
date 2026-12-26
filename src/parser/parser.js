@@ -688,7 +688,7 @@ Parser.prototype._scanQualifiedName = function (offset) {
       return null;
     }
     info = qualifier ? this.sema.classifyQualifiedName(qualifier, tok.value) :
-      this.sema.classifyName(tok.value);
+      this.isPunct('::', i + 1) ? this.sema.classifyScopeName(tok.value) : this.sema.classifyName(tok.value);
     if (info.kind === 'type' && info.template && this.isPunct('<', i + 1)) {
       info = { kind: 'template', decls: [info.template] };
     }
