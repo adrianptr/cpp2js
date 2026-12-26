@@ -19,15 +19,15 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 2   | Infrastructure (CLI, diagnostics, tests)| In progress  | 7 / 8    |
 | 3   | Preprocessor                            | Done         | 9 / 9    |
 | 4   | Lexer                                   | Done         | 7 / 7    |
-| 5   | Parser and AST                          | Done         | 13 / 13  |
+| 5   | Parser and AST                          | In progress  | 13 / 14  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 18 / 24  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 19 / 25  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 143 / 156 items done.**
+**Overall: 144 / 158 items done.**
 
 ---
 
@@ -123,6 +123,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Syntax error recovery and diagnostics (D-069).
 - [x] `__js__` statements/expressions in the AST (D-026, D-058).
 - [x] `extern "JS"` blocks and `[[js::module("...")]]` attributes on namespaces (D-031).
+- [ ] A base named by a template-id in a member initializer (`: Box<int>(v)`) does not parse (found with D-141).
 
 ## Phase 6 — Semantic analysis
 
@@ -237,6 +238,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   done; all the bindings rewritten: the six Node.js modules, `<es5>`, `<es6>` and Electron.
 - [x] Bindings expose methods only, and results with a fixed shape are objects (D-139).
 - [x] Classes of JavaScript are used only through pointers; `delete` runs the destructors written in them (D-140).
+- [x] C++ classes can derive from classes of JavaScript, the bindings included (D-141).
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
   `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`. Next:
   `dns`, `readline`, `zlib`, timers, the remaining modules.
@@ -389,3 +391,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — Global initialization moved into a start-up function: only declarations and one call remain outside functions (D-137).
 - **2026-12-26** — `<node/fs>` (with `fs.promises`) and `<node/child_process>` complete; every Node.js binding is compiled by a test.
 - **2026-12-26** — Classes of JavaScript, and so the objects of every binding, are used through pointers (D-140).
+- **2026-12-26** — C++ classes derive from classes of JavaScript (D-141).

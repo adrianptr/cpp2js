@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [],
+  $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [], $jsNew: [], $jsExtends: [],
   $exportValue: [], $exportVar: []
 };
 
@@ -465,6 +465,32 @@ var HELPERS = {
     '  derived.prototype = Object.create(base.prototype);',
     '  Object.defineProperty(derived.prototype, \'constructor\',',
     '    { value: derived, writable: true, configurable: true });',
+    '}'
+  ],
+  // The object of a class derived from a JavaScript class: built by the base, given the prototype and the
+  // fields of the class (D-141).
+  $jsNew: [
+    'function $jsNew(self, base, args) {',
+    '  var type = self.constructor;',
+    '  var object;',
+    '  if (typeof Reflect === \'object\' && Reflect.construct) {',
+    '    object = Reflect.construct(base, args, type);',
+    '  } else {',
+    '    object = Object.create(type.prototype);',
+    '    object = base.apply(object, args) || object;',
+    '  }',
+    '  type.call(object);',
+    '  return object;',
+    '}'
+  ],
+  $jsExtends: [
+    'function $jsExtends(derived, base) {',
+    '  if (Object.setPrototypeOf) {',
+    '    Object.setPrototypeOf(derived.prototype, base.prototype);',
+    '    Object.setPrototypeOf(derived, base);',
+    '  } else {',
+    '    derived.prototype.__proto__ = base.prototype;',
+    '  }',
     '}'
   ],
   // `delete p`: runs the destructor of the object a non-null pointer designates.

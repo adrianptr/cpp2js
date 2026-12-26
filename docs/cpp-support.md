@@ -193,12 +193,39 @@ the static type of `p` decides which ones run. The bindings define none: close w
 
 A method without a body is the method of the object; one with a body is compiled. A converted property
 (`std::string name;`) is read as a constant temporary and written by assignment: `+=` or a non-constant method on it
-does not compile. Such a class derives only from other classes of JavaScript, a C++ class cannot derive from it, and
-its static data members cannot have a class type.
+does not compile. Such a class derives only from other classes of JavaScript, and its static data members cannot have
+a class type.
 
 A pointer converts to `js::value` by itself; the other way is written, `static_cast<Map *>(value)`, and nothing is
 checked at run time. `static_cast` to a pointer to a derived class of JavaScript is unchecked too. A parameter that is
 a reference to a number receives the value: JavaScript cannot change it.
+
+### C++ classes derived from a class of JavaScript
+
+A C++ class can derive from a class of JavaScript, and so from the classes of the bindings. It can have fields,
+constructors, a destructor and methods, and further C++ classes can derive from it:
+
+```cpp
+class Server : public node::events::EventEmitter {
+public:
+  int count = 0;
+  void add() { count++; emit("add", count); }
+};
+
+Server *s = new Server();
+```
+
+- Its objects are JavaScript objects: it is used only through pointers, like its base. It has exactly one base, not
+  virtual.
+- The initializer of the base gives the arguments of `new` (`: Base("name")`).
+- JavaScript sees the public methods under their names, with parameters and results converted, so a method replaces
+  the one of the base with the same name (`_write` of a stream, a custom element callback, ...). Such a method cannot
+  be overloaded, variadic or take a reference to a number. `Base::method()` calls the one of the base.
+- Fields, and the private and static members, are not seen by JavaScript under their names, so they never replace a
+  property of the base by chance.
+- `delete` runs the destructors by the usual rules of C++, including those of the members.
+- A constructor of the base runs before the fields of the class exist: it must not call a replaced method.
+- With `--target es5` a base written with `class` needs an engine with `Reflect.construct`.
 
 `js::reference` (in `<js>`) is a base class that gives `get`, `set`, `call`, `has`, `is_null`, `is_undefined` and
 `equals`.

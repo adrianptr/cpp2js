@@ -153,12 +153,21 @@ function needsDestructor(rec) {
     var r = !T.isReference(f.type) && recordOf(T.isArray(ft) ?
       require('./lower-ptr').elementOf(ft) : f.type);
     return !!r && needsDestructor(r);
-  }) || names.baseRecords(rec).some(needsDestructor);
+  }) || names.baseRecords(rec).some(needsDestructor) || !!jsDestructorBase(rec);
   return rec.cgNeedsDtor;
 }
 
 // ---------------------------------------------------------------------------
 // References and names.
+
+/** The JavaScript base of `rec` when it, or one of its bases, declares a destructor with a body. */
+function jsDestructorBase(rec) {
+  var base = rec.extendsJs && rec.bases[0] && (rec.bases[0].type.unqualified || rec.bases[0].type).decl;
+  return base && base.isJs && (function has(c) {
+    return !!(c.destructor && !c.destructor.isImplicit && c.destructor.body) ||
+      (c.bases || []).some(function (b) { return has((b.type.unqualified || b.type).decl); });
+  }(base)) ? base : null;
+}
 
 /** Expression naming a class (`P`, `ns.P`, `Outer.Inner`). */
 Lowering.prototype.recordRef = function (rec) {
@@ -225,7 +234,9 @@ Lowering.prototype._record = function (rec) {
   var stmts = [];
   var name;
   var base;
-  var es6 = this.target === 'es6';
+  // A class that extends a JavaScript class is built on the object the base creates, with a
+  // constructor function that only sets its own fields (D-141).
+  var es6 = this.target === 'es6' && !rec.extendsJs;
   var node;
   var virt;
   var union = null;
@@ -245,7 +256,11 @@ Lowering.prototype._record = function (rec) {
   }
   base = primaryIndex(rec) >= 0 ? recordOf(rec.bases[primaryIndex(rec)].type) : null;
   if (rec.bases) {
-    rec.bases.forEach(function (b) { self._record(recordOf(b.type)); });
+    rec.bases.forEach(function (b) {
+      if (recordOf(b.type)) {
+        self._record(recordOf(b.type));
+      }
+    });
   }
   // The classes with virtual bases pass the complete object (`$t`) down to the constructors of the bases.
   virt = hasVirtual(rec);
@@ -345,6 +360,60 @@ Lowering.prototype._record = function (rec) {
       default:
     }
   });
+  if (rec.extendsJs) {
+    this._extendsJs(rec);
+  }
+};
+
+/** Links the prototype to the JavaScript base and installs the methods JavaScript sees (D-141). */
+Lowering.prototype._extendsJs = function (rec) {
+  var self = this;
+  var base = (rec.bases[0].type.unqualified || rec.bases[0].type).decl;
+  var stmt;
+  if (base.isJs) {
+    // In the start-up function: the module of the base is loaded there.
+    stmt = J.exprStmt(this.helperCall('$jsExtends', [this.recordRef(rec), this.jsRef(base)]));
+    stmt.startup = true;
+    this.requires.push(stmt);
+  }
+  rec.members.forEach(function (m) {
+    var params;
+    var args;
+    var call;
+    var type;
+    if (!m.jsExport || !m.body || (m.overrides && m.overrides.length)) {
+      return;
+    }
+    type = m.type;
+    params = type.params.map(function (p, i) { return '$' + i; });
+    args = type.params.map(function (p, i) {
+      if (m.jsParams[i]) {
+        self.useMember(m.jsParams[i]);
+        return J.call(self.staticMemberRef(m.jsParams[i]), [J.id(params[i])]);
+      }
+      return self.fromJs(J.id(params[i]), p);
+    });
+    call = J.call(J.member(J.thisExpr(), self.methodName(m)), args);
+    if (m.jsReturn) {
+      self.useMember(m.jsReturn);
+      call = J.call(J.member(call, self.methodName(m.jsReturn)), []);
+    } else if (!T.isVoid(type.returnType.unqualified || type.returnType)) {
+      call = self.toJs(call, type.returnType);
+    }
+    self.methods.push(J.exprStmt(J.assign(J.member(J.member(self.recordRef(rec), 'prototype'), m.jsExport),
+      J.functionExpr(null, params, J.block([J.returnStmt(call)])))));
+  });
+};
+
+/** `return (function () { body }).call(object);`, for a constructor whose `this` is made by `creation`. */
+Lowering.prototype.onCreated = function (body, creation) {
+  return J.returnStmt(J.call(J.member(J.functionExpr(null, [], J.block(body)), 'call'), [creation]));
+};
+
+/** The JavaScript object a class gets from its JavaScript base, built with `args`. */
+Lowering.prototype.jsBaseObject = function (rec, args) {
+  var base = (rec.bases[0].type.unqualified || rec.bases[0].type).decl;
+  return this.helperCall('$jsNew', [J.thisExpr(), this.jsRef(base), J.array(args)]);
 };
 
 // ---------------------------------------------------------------------------
@@ -547,9 +616,17 @@ Lowering.prototype._constructorPrologue = function (decl) {
       this.unsupported('this delegating constructor', decl.range);
       return out;
     }
-    out.push(J.exprStmt(J.call(J.member(J.thisExpr(), this.methodName(call.constructorDecl)),
-      call.args.map(function (a) { return self.expr(a); }))));
+    call = J.call(J.member(J.thisExpr(), this.methodName(call.constructorDecl)),
+      call.args.map(function (a) { return self.expr(a); }));
+    if (decl.parent.extendsJs) {
+      this.fn.jsCreation = call;
+    } else {
+      out.push(J.exprStmt(call));
+    }
     return out;
+  }
+  if (decl.parent.extendsJs) {
+    this.fn.jsCreation = this._jsCreation(decl.parent, inits, decl.range);
   }
   virtualBasesOf(decl.parent).forEach(function (v) {
     var init = inits.filter(function (i) {
@@ -577,6 +654,10 @@ Lowering.prototype._constructorPrologue = function (decl) {
     if (decl.parent.bases[index].isVirtual) {
       return;
     }
+    if (decl.parent.extendsJs) {
+      // The call of the base constructor is what creates the object.
+      return;
+    }
     call = self.fullExpression(function () {
       if (init && init.args[0] && init.args[0].kind === 'ConstructExpr') {
         return self._baseCall(base, init.args[0].constructorDecl, init.args[0].args.map(
@@ -598,6 +679,38 @@ Lowering.prototype._constructorPrologue = function (decl) {
     }
   });
   return out;
+};
+
+/**
+ * How a constructor of a class derived from a JavaScript class gets its object: from the constructor of
+ * its C++ base, or from the JavaScript base with the arguments of its initializer.
+ */
+Lowering.prototype._jsCreation = function (rec, inits, range) {
+  var self = this;
+  var direct = (rec.bases[0].type.unqualified || rec.bases[0].type).decl;
+  var base = names.canonical(direct);
+  var init = inits.filter(function (i) {
+    return i.base && names.canonical((i.base.type.unqualified || i.base.type).decl) === base;
+  })[0];
+  var construct = init && init.args[0] && init.args[0].kind === 'ConstructExpr' ? init.args[0] : null;
+  return this.fullExpression(function () {
+    var value;
+    var ctor;
+    if (direct.isJs) {
+      value = construct && self.jsConstruct(direct, construct);
+      return self.jsBaseObject(rec, value && value.type === 'NewExpression' ? value.arguments : []);
+    }
+    if (construct) {
+      return self._baseCall(base, construct.constructorDecl,
+        construct.args.map(function (a) { return self.expr(a); }));
+    }
+    ctor = self._defaultConstructor(base);
+    if (!ctor) {
+      self.unsupported('base classes without a default constructor', range);
+      return J.thisExpr();
+    }
+    return self._baseCall(base, ctor, []);
+  }, true);
 };
 
 /** `if (!t.$vi) { t.$vi = true; call; }`: a virtual base is built by the first constructor that reaches it. */
@@ -719,6 +832,9 @@ Lowering.prototype._fieldDestructors = function (rec) {
         self.baseTarget(rec, b.index))));
     }
   });
+  if (jsDestructorBase(rec)) {
+    out.push(J.exprStmt(this.jsDelete(jsDestructorBase(rec), J.thisExpr())));
+  }
   if (virt) {
     // Only the destructor of the complete object (no argument) destroys the virtual bases, last.
     out.push(J.ifStmt(J.unary('!', J.id('$b')), J.block(virtualBasesOf(rec).reverse().filter(
@@ -1006,7 +1122,7 @@ Lowering.prototype._implicitMember = function (decl) {
     });
     names.baseRecords(rec).forEach(function (base, index) {
       var call;
-      if (rec.bases[index].isVirtual) {
+      if (rec.bases[index].isVirtual || rec.extendsJs) {
         return;
       }
       call = self._baseDefault(base, rec.range, self.baseTarget(rec, index));
@@ -1067,6 +1183,9 @@ Lowering.prototype._implicitMember = function (decl) {
   }
   if (kind !== 'destructor') {
     stmts.push(J.returnStmt(J.thisExpr()));
+  }
+  if (kind === 'default' && rec.extendsJs) {
+    stmts = [this.onCreated(stmts, this._jsCreation(rec, [], rec.range))];
   }
   this._addMethod(decl, params, J.block(stmts));
 };

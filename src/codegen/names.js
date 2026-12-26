@@ -320,8 +320,16 @@ NameTable.prototype.recordName = function (rec) {
 NameTable.prototype.dataMemberName = function (decl) {
   var root = canonical(decl);
   return this.isHidden(root) ? this.opaqueName(root) : memberName(root.name) +
-    this._hiding(root);
+    this._hiding(root) + ownSuffix(root, '$f');
 };
+
+/**
+ * The members of a class derived from a JavaScript class are suffixed, so that they never replace a
+ * property of the JavaScript object by chance (D-141).
+ */
+function ownSuffix(root, suffix) {
+  return root.parent && root.parent.extendsJs && !root.isStatic ? suffix : '';
+}
 
 /** Name of a constructor method (`$init`, `$init$int`, `$copy`, `$move`). */
 NameTable.prototype.constructorName = function (decl) {
@@ -358,13 +366,16 @@ NameTable.prototype.methodName = function (decl) {
     return this.opaqueName(root);
   }
   return memberName(this.functionName(root)) + (root.overrides && root.overrides.length ? '' :
-    this._hiding(root));
+    this._hiding(root)) + ownSuffix(root, '$m');
 };
 
 /** Class declarations of the direct bases of a class. */
 function baseRecords(rec) {
   return (canonical(rec).bases || []).map(function (b) {
     return canonical((b.type.unqualified || b.type).decl);
+  }).filter(function (b) {
+    // A JavaScript base has no C++ subobject: nothing to initialize, copy or destroy (D-141).
+    return !b.isJs;
   });
 }
 

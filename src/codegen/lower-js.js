@@ -104,7 +104,13 @@ Lowering.prototype.jsMethodCall = function (callee, e) {
     return method.isStatic ? J.call(J.id(this.jsHelperName(method)), args) :
       J.call(J.member(J.id(this.jsHelperName(method)), 'call'), [object].concat(args));
   }
-  return this.jsInvoke(J.member(object, method.jsName || method.name), method.type.returnType, e);
+  var target = J.member(object, method.jsName || method.name);
+  var own = this.fn && this.fn.decl && this.fn.decl.parent;
+  if (callee.isQualified && !method.isStatic && own && own.extendsJs) {
+    var inherited = J.member(J.member(this.jsRef(method.parent), 'prototype'), method.jsName || method.name);
+    target = J.call(J.member(inherited, 'bind'), [object]);
+  }
+  return this.jsInvoke(target, method.type.returnType, e);
 };
 
 /** `new C(args)` for a `extern "JS"` class; a copy is the same object. */

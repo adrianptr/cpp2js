@@ -80,14 +80,14 @@ Sema.prototype.isJsObjectType = function (type) {
     t = T.isReference(t) ? t.referee : (t.unqualified || t).element;
   }
   t = t && (t.unqualified || t);
-  return !!t && T.isRecord(t) && !!t.decl.isJs;
+  return !!t && T.isRecord(t) && !!(t.decl.isJs || t.decl.extendsJs);
 };
 
 /** Whether `type` is a pointer to a class of JavaScript: a reference to a JavaScript object (D-140). */
 Sema.prototype.isJsPointer = function (type) {
   var t = type && (type.unqualified || type);
   var p = t && T.isPointer(t) && (t.pointee.unqualified || t.pointee);
-  return !!p && T.isRecord(p) && !!p.decl.isJs;
+  return !!p && T.isRecord(p) && !!(p.decl.isJs || p.decl.extendsJs);
 };
 
 /**

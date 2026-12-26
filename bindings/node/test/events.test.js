@@ -39,3 +39,22 @@ test('<node/events>, <node/process>: listeners of different arities, environment
       '\n1 0\nprocess 5\ntick\n');
   });
 });
+
+test('<node/events>, <node/stream>: C++ classes extend the classes of Node.js (D-141)', function () {
+  var program = '#include <node/events>\n#include <node/stream>\n#include <cstdio>\n' +
+    'class Counter : public node::events::EventEmitter {\n public:\n  int n = 0;\n' +
+    '  void add() { n++; emit("add", n); }\n};\n' +
+    'class Sink : public node::stream::Writable {\n public:\n  int chunks = 0;\n' +
+    '  void _write(const js::value &chunk, const js::value &, const js::function<void()> &done) {\n' +
+    '    chunks++; printf("chunk %s\\n", chunk.call("toString").to_string().c_str()); done(); }\n};\n' +
+    'int main() {\n  Counter *c = new Counter;\n' +
+    '  c->on("add", [](js::value v) { printf("added %d\\n", v.to_int()); });\n  c->add(); c->add();\n' +
+    '  Sink *s = new Sink();\n  s->write("hi", "utf8"); s->write("yo", "utf8");\n' +
+    '  printf("%d %d\\n", s->chunks, c->listenerCount("add"));\n  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var written = '';
+    support.run(program, { target: target, platform: 'node' }, { require: require, Object: Object, Reflect: Reflect,
+      process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
+    assert.equal(written, 'added 1\nadded 2\nchunk hi\nchunk yo\n2 1\n');
+  });
+});

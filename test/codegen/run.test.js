@@ -1750,3 +1750,57 @@ test('extern "JS": strings, values and callbacks are converted; [[js::name]] ren
     assert.ok(written.indexOf('b.txt 5 b.txt/c y\n.txt 1\n2 z\n') === 0, written);
   });
 });
+
+test('extern "JS": a C++ class extends a JavaScript class (D-141)', function () {
+  var program = '#include <js>\n#include <cstdio>\n#include <string>\n' +
+    'extern "JS" {\n' +
+    '  class Base {\n  public:\n    Base();\n    explicit Base(const std::string &name);\n' +
+    '    std::string hello(int n);\n    std::string run(int n);\n    int size;\n  };\n' +
+    '}\n' +
+    'struct Tag { ~Tag() { printf("~Tag\\n"); } };\n' +
+    'class Mine : public Base {\npublic:\n  int count;\n  Tag tag;\n' +
+    '  Mine() : Base("mine"), count(3) { auto f = [this]() { printf("%s\\n", hello(count).c_str()); }; f(); }\n' +
+    '  explicit Mine(int c) : Mine() { count = c; }\n' +
+    '  virtual ~Mine() { printf("~Mine %d\\n", count); }\n' +
+    '  std::string hello(int n) { return "Mine " + Base::hello(n + 1); }\n' +
+    'private:\n  int secret = 9;\npublic:\n  int peek() { return secret; }\n};\n' +
+    'class Sub : public Mine {\npublic:\n  Sub() : Mine(7) {}\n  ~Sub() { printf("~Sub\\n"); }\n' +
+    '  std::string hello(int n) { return "Sub " + Mine::hello(n); }\n};\n' +
+    'struct Plain : public Base { int k = 4; };\n' +
+    'int main() {\n' +
+    '  Mine *m = new Mine();\n  printf("%d %d %d\\n", m->count, m->peek(), m->size);\n' +
+    '  printf("%s\\n", m->run(1).c_str());\n' +
+    '  Base *b = new Sub;\n  printf("%s\\n", b->hello(5).c_str());\n  printf("%s\\n", b->run(2).c_str());\n' +
+    '  printf("%d %d\\n", static_cast<Sub *>(b)->count, (new Plain)->k);\n' +
+    '  delete static_cast<Mine *>(b); delete m;\n' +
+    '  return 0;\n}\n';
+  var expected = 'Mine Base(mine,4)\n3 9 40\nrun Mine Base(mine,2)\nMine Base(mine,4)\n' +
+    'Sub Mine Base(mine,6)\nrun Sub Mine Base(mine,3)\n7 4\n~Sub\n~Mine 7\n~Tag\n~Mine 3\n~Tag\n';
+  var rejected = 'extern "JS" { class Base { public: void g(int); }; class Other {}; }\n' +
+    'class A : public Base, public Other {};\nclass B : public virtual Base {};\n' +
+    'class C : public Base { public: void g(int) {} void g(double) {} };\n' +
+    'class D : public Base { public: void g(int &r) {} };\nclass E : public Base {};\n' +
+    'int main() {\n  E e;\n  return 0;\n}\n';
+  function build(text, target, minify) {
+    return compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true, minify: minify,
+      readFile: function (f) { return f === 'main.cpp' ? text : fs.readFileSync(f, 'utf8'); } });
+  }
+  var lines;
+  [['es5', false], ['es6', false], ['es6', true]].forEach(function (mode) {
+    var out = build(program, mode[0], mode[1]);
+    var written = '';
+    assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    vm.runInNewContext('function Base(name) { this.name = name; this.size = 40; }\n' +
+      'Base.prototype.hello = function (n) { return "Base(" + this.name + "," + n + ")"; };\n' +
+      'Base.prototype.run = function (n) { return "run " + this.hello(n); };\n' + out.files[0].contents,
+    { process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
+    assert.equal(written, expected);
+  });
+  lines = require('../support/bindings').report(build(rejected, 'es5')).split('\n').map(function (l) {
+    var m = /^main\.cpp:(\d+):\d+: error/.exec(l);
+    return m ? +m[1] : 0;
+  });
+  [2, 3, 4, 5, 8].forEach(function (line) {
+    assert.ok(lines.indexOf(line) >= 0, 'line ' + line + ' is rejected');
+  });
+});

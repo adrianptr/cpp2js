@@ -2946,5 +2946,19 @@ a compile error. Workers may later be offered as a message-passing binding.
   **Discarded**: destructors that close them, since `delete` would have hidden effects.
 - **Output**: a pointer of this kind is the object itself (no `Ref`); tests of truth are `!!p`, comparisons with null
   are `== null`, so `undefined` is null.
-- **Not supported**: a C++ class cannot derive from a class of JavaScript, so a binding cannot be extended with
-  fields or constructors of its own (asked by the owner; possible as separate work).
+- **Not supported** (*superseded by D-141*): a C++ class cannot derive from a class of JavaScript.
+
+### D-141 — C++ classes derive from classes of JavaScript
+
+- **Status**: Accepted (owner, 2026-12-26).
+- **Scope**: one base, not virtual; fields, constructors, destructors, virtual methods and further derivation. The
+  objects are used through pointers, like all JavaScript objects (D-140).
+- **Construction**: the constructor function of such a class only sets its fields; `$init` runs its body on the object
+  returned by the constructor of the base, built with `$jsNew` (`Reflect.construct`). ES5-style functions are used in
+  the ES6 output too. **Discarded**: emitting ES6 `class extends`, whose `super()` does not fit the constructors with
+  separate overloads (`$init`, `$init$int`).
+- **Prototype**: linked in the start-up function (`$jsExtends`), where the module of the base is loaded (D-137).
+- **Names** (agent): fields and methods are suffixed (`$f`, `$m`) so that they never replace a property of the base;
+  public methods are also installed under their names, converting parameters and results. That is how a method
+  replaces one of the base. **Discarded**: replacing only the methods the binding declares, which would miss the ones
+  JavaScript calls by convention (`_write`, custom element callbacks).

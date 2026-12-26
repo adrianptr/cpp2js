@@ -33,7 +33,9 @@ function isHandle(type) {
   while (t && T.isReference(t)) {
     t = t.referee.unqualified || t.referee;
   }
-  return !!t && T.isPointer(t) && !!jsClassOf(t.pointee);
+  var p = t && T.isPointer(t) && (t.pointee.unqualified || t.pointee);
+  // A C++ class derived from a class of JavaScript is a JavaScript object too (D-141).
+  return !!p && T.isRecord(p) && !!(p.decl.isJs || p.decl.extendsJs);
 }
 
 /** The `extern "JS"` class of a type (or of what it refers to), or null. */
@@ -492,6 +494,9 @@ Lowering.prototype._functionBody = function (decl, extra) {
     body = boxes.concat(extra && extra.prologue ? extra.prologue() : []).concat(this.compound(decl.body));
     if (extra && extra.isConstructor) {
       body.push(J.returnStmt(J.thisExpr()));
+    }
+    if (ctx.jsCreation) {
+      body = boxes.concat([this.onCreated(body.slice(boxes.length), ctx.jsCreation)]);
     }
     tail = (extra && extra.epilogueFinally ? extra.epilogueFinally() : [])
       .concat(this.parameterDestructors(decl));

@@ -982,6 +982,14 @@ Lowering.prototype._newExpr = function (e) {
     // `new C` creates the object even when the class declares no constructor.
     return !value || (value.type === 'Literal' && value.value === null) ? J.newExpr(this.jsRef(js), []) : value;
   }
+  var rec = !e.arraySize && recordOfType(e.allocatedType);
+  if (rec && rec.extendsJs) {
+    // The constructor returns the object, which is the pointer itself (D-141).
+    if (e.args.length) {
+      return this.expr(e.args[0]);
+    }
+    return J.call(J.member(this.newObject(rec), this.methodName(this._defaultConstructor(rec))), []);
+  }
   if (!e.arraySize && recordOfType(e.allocatedType) && e.args.length) {
     // A constructor call, or the initializer list of an aggregate.
     return this.ptrObject(this.expr(e.args[0]));
@@ -1061,6 +1069,10 @@ Lowering.prototype._deleteExpr = function (e) {
     return J.unary('void', this.expr(e.operand));
   }
   this.useMember(rec.destructor);
+  if (rec.extendsJs) {
+    return J.call(J.functionExpr(null, ['$p'], J.block([J.ifStmt(J.id('$p'), J.block([
+      J.exprStmt(J.call(J.member(J.id('$p'), this.methodName(rec.destructor)), []))]))])), [this.expr(e.operand)]);
+  }
   return this.helperCall(e.isArray ? '$delArr' : '$del', [this.expr(e.operand)]);
 };
 

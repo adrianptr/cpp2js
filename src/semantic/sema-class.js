@@ -140,6 +140,69 @@ Sema.prototype.actOnAnonymousMember = function (record, anon) {
   record.members.push(holder);
 };
 
+function baseDecl(b) {
+  return b.type && (b.type.unqualified || b.type).decl;
+}
+
+/**
+ * A C++ class whose base is a class of JavaScript, or one that has such a base (D-141): its objects are
+ * JavaScript objects. Its public methods are visible to JavaScript under their names, with their
+ * parameters and results converted.
+ */
+Sema.prototype._checkExtendsJs = function (decl) {
+  var self = this;
+  var bases = decl.bases || [];
+  var base = bases.map(baseDecl).filter(function (c) { return c && (c.isJs || c.extendsJs); })[0];
+  var inherited = {};
+  var count = {};
+  var methods;
+  if (!base) {
+    return;
+  }
+  if (bases.length > 1 || bases[0].isVirtual) {
+    this.error('a class derived from a class of JavaScript has exactly one base, which is not virtual',
+      decl.range);
+    return;
+  }
+  decl.extendsJs = base.isJs ? base : base.extendsJs;
+  (function collect(c) {
+    (c.members || []).forEach(function (m) {
+      if (m.kind === 'FunctionDecl' && !m.methodKind && !m.isStatic ||
+          m.kind === 'TemplateDecl' && m.templateKind === 'function') {
+        inherited[m.jsName || m.name] = true;
+      }
+    });
+    (c.bases || []).forEach(function (b) { collect(baseDecl(b)); });
+  }(decl.extendsJs));
+  methods = (decl.members || []).filter(function (m) {
+    return m.kind === 'FunctionDecl' && !m.methodKind && !m.isStatic && !m.isImplicit && !m.isDeleted &&
+      m.access === 'public' && /^[A-Za-z_]\w*$/.test(m.name);
+  });
+  methods.forEach(function (m) {
+    var name = '$' + (m.jsName || m.name);
+    count[name] = (count[name] || 0) + 1;
+  });
+  methods.forEach(function (m) {
+    var name = m.jsName || m.name;
+    var params = m.type.params;
+    var scalarReference = params.some(function (t) {
+      return T.isReference(t) && !T.isRecord(t.referee.unqualified || t.referee);
+    });
+    var replaces = m.jsName || Object.prototype.hasOwnProperty.call(inherited, name);
+    if (count['$' + name] > 1 || scalarReference || m.type.variadic) {
+      // JavaScript cannot choose an overload, nor pass a reference to a number.
+      if (replaces) {
+        self.error('\'' + name + '\' replaces a method of a JavaScript class: it cannot be overloaded, ' +
+          'variadic or take a reference to a number', m.range);
+      }
+      return;
+    }
+    m.jsExport = name;
+    m.jsParams = params.map(function (t) { return self.jsConversion(t, '__fromjs'); });
+    m.jsReturn = T.isReference(m.type.returnType) ? null : self.jsConversion(m.type.returnType, '__tojs');
+  });
+};
+
 /** Opens a class body. */
 Sema.prototype.actOnStartClassBody = function (decl) {
   decl.isDefined = true;
@@ -172,13 +235,13 @@ Sema.prototype.actOnFinishClassBody = function (decl) {
       }
     });
   }
-  (decl.bases || []).forEach(function (b) {
-    var base = b.type && (b.type.unqualified || b.type).decl;
-    if (base && !!base.isJs !== decl.isJs) {
-      this.error(decl.isJs ? 'a class of JavaScript can only derive from another one' :
-        'a class cannot derive from a class declared in extern "JS": hold one as a member instead', decl.range);
+  if (decl.isJs) {
+    if ((decl.bases || []).some(function (b) { var c = baseDecl(b); return !!c && !c.isJs; })) {
+      this.error('a class of JavaScript can only derive from another one', decl.range);
     }
-  }, this);
+  } else {
+    this._checkExtendsJs(decl);
+  }
   decl.isAbstract = this.pureFunctions(decl).length > 0;
   delete decl.access;
   this._declareInheritedConstructors(decl);

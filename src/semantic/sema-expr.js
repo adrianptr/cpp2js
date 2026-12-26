@@ -1373,7 +1373,7 @@ Sema.prototype._jsDownCast = function (type, operand, range) {
   var from = operand.type;
   var toJs;
   var value;
-  if (!from || !T.isRecord(from) || from.decl.isJs) {
+  if (!from || !T.isRecord(from) || from.decl.isJs || from.decl.extendsJs) {
     return null;
   }
   toJs = this.jsConversion(from, '__tojs');
