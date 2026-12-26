@@ -1,39 +1,760 @@
-// <node/fs> — the `fs` module of Node.js, namespace node::fs.
+// <node/fs> — the `fs` module of Node.js, namespace node::fs (and node::fs::promises).
+// Text is read and written as UTF-8; the `Bytes` functions work on binary data.
 #pragma once
-#include <node/__common>
+#include <node/events>
+#include <vector>
 
 namespace node {
 namespace fs {
 
 inline js::value __module() { return js::value::require("fs"); }
+inline js::value __utf8() {
+  js::value o = js::value::object();
+  o.set("encoding", "utf8");
+  return o;
+}
+// The options of a call, with UTF-8 as the encoding when they give none.
+inline js::value __textOptions(const js::object &options) {
+  return js::value::global("Object").call("assign", __utf8(), options);
+}
+inline std::vector<unsigned char> __bytes(const js::value &buffer) {
+  std::vector<unsigned char> r;
+  for (int i = 0; i < buffer.length(); i++) { r.push_back((unsigned char)buffer[i].to_int()); }
+  return r;
+}
+inline js::value __buffer(const std::vector<unsigned char> &bytes) {
+  js::value a = js::value::array();
+  for (size_t i = 0; i < bytes.size(); i++) { a.push((int)bytes[i]); }
+  return js::value::require("buffer").get("Buffer").call("from", a);
+}
 
-inline std::string readFileSync(const char *path) { return __module().call("readFileSync", path, "utf8").to_string(); }
-inline void writeFileSync(const char *path, const char *data) { __module().call("writeFileSync", path, data); }
-inline void appendFileSync(const char *path, const char *data) { __module().call("appendFileSync", path, data); }
-inline bool existsSync(const char *path) { return __module().call("existsSync", path).to_bool(); }
-inline void mkdirSync(const char *path) { __module().call("mkdirSync", path); }
-inline void unlinkSync(const char *path) { __module().call("unlinkSync", path); }
-inline void renameSync(const char *from, const char *to) { __module().call("renameSync", from, to); }
-inline js::array<std::string> readdirSync(const char *path) { return js::array<std::string>(__module().call("readdirSync", path)); }
-
+// --- classes ---------------------------------------------------------------------------------------------------
 class Stats : public js::value {
  public:
   Stats() {}
   Stats(const js::value &v) : js::value(v) {}
   bool isFile() const { return call("isFile").to_bool(); }
   bool isDirectory() const { return call("isDirectory").to_bool(); }
+  bool isBlockDevice() const { return call("isBlockDevice").to_bool(); }
+  bool isCharacterDevice() const { return call("isCharacterDevice").to_bool(); }
+  bool isSymbolicLink() const { return call("isSymbolicLink").to_bool(); }
+  bool isFIFO() const { return call("isFIFO").to_bool(); }
+  bool isSocket() const { return call("isSocket").to_bool(); }
+  double dev() const { return get("dev").to_double(); }
+  double ino() const { return get("ino").to_double(); }
+  int mode() const { return get("mode").to_int(); }
+  int nlink() const { return get("nlink").to_int(); }
+  int uid() const { return get("uid").to_int(); }
+  int gid() const { return get("gid").to_int(); }
+  double rdev() const { return get("rdev").to_double(); }
   double size() const { return get("size").to_double(); }
+  double blksize() const { return get("blksize").to_double(); }
+  double blocks() const { return get("blocks").to_double(); }
+  // Times in milliseconds since 1970.
+  double atimeMs() const { return get("atimeMs").to_double(); }
   double mtimeMs() const { return get("mtimeMs").to_double(); }
+  double ctimeMs() const { return get("ctimeMs").to_double(); }
+  double birthtimeMs() const { return get("birthtimeMs").to_double(); }
 };
-inline Stats statSync(const char *path) { return Stats(__module().call("statSync", path)); }
 
-// Asynchronous reading: `cb(error, data)`; `error` is null on success.
-inline void readFile(const char *path, const js::function<void(js::value, std::string)> &cb) {
-  __module().call("readFile", path, "utf8", cb);
+class StatFs : public js::value {
+ public:
+  StatFs(const js::value &v) : js::value(v) {}
+  double type() const { return get("type").to_double(); }
+  double bsize() const { return get("bsize").to_double(); }
+  double frsize() const { return get("frsize").to_double(); }
+  double blocks() const { return get("blocks").to_double(); }
+  double bfree() const { return get("bfree").to_double(); }
+  double bavail() const { return get("bavail").to_double(); }
+  double files() const { return get("files").to_double(); }
+  double ffree() const { return get("ffree").to_double(); }
+};
+
+// An entry of a directory.
+class Dirent : public js::value {
+ public:
+  Dirent() {}
+  Dirent(const js::value &v) : js::value(v) {}
+  std::string name() const { return get("name").to_string(); }
+  std::string parentPath() const { return get("parentPath").to_string(); }
+  bool isFile() const { return call("isFile").to_bool(); }
+  bool isDirectory() const { return call("isDirectory").to_bool(); }
+  bool isBlockDevice() const { return call("isBlockDevice").to_bool(); }
+  bool isCharacterDevice() const { return call("isCharacterDevice").to_bool(); }
+  bool isSymbolicLink() const { return call("isSymbolicLink").to_bool(); }
+  bool isFIFO() const { return call("isFIFO").to_bool(); }
+  bool isSocket() const { return call("isSocket").to_bool(); }
+};
+
+// An open directory (`opendirSync`).
+class Dir : public js::value {
+ public:
+  Dir(const js::value &v) : js::value(v) {}
+  std::string path() const { return get("path").to_string(); }
+  // The next entry; `hasEntry` tells whether there was one.
+  bool readSync(Dirent &entry) {
+    js::value e = call("readSync");
+    if (e.is_null()) { return false; }
+    entry = Dirent(e);
+    return true;
+  }
+  void closeSync() { call("closeSync"); }
+  void read(const js::function<void(js::value, js::value)> &callback) { call("read", callback.to_value()); }
+  void close(const js::function<void(js::value)> &callback) { call("close", callback.to_value()); }
+  js::promise<js::value> read() { return js::promise<js::value>(call("read")); }
+  js::promise<js::value> close() { return js::promise<js::value>(call("close")); }
+  // An async iterator over the entries (to hand to JavaScript code).
+  js::value entries() const { return call("entries"); }
+};
+
+class ReadStream : public events::EventEmitter {
+ public:
+  ReadStream(const js::value &v) : events::EventEmitter(v) {}
+  std::string read() {
+    js::value chunk = call("read");
+    return chunk.is_null() ? std::string() : chunk.to_string();
+  }
+  void setEncoding(const std::string &encoding) { call("setEncoding", encoding); }
+  void pause() { call("pause"); }
+  void resume() { call("resume"); }
+  void pipe(const js::value &destination) { call("pipe", destination); }
+  void close() { call("close"); }
+  void destroy() { call("destroy"); }
+  double bytesRead() const { return get("bytesRead").to_double(); }
+  std::string path() const { return get("path").to_string(); }
+  bool pending() const { return get("pending").to_bool(); }
+};
+
+class WriteStream : public events::EventEmitter {
+ public:
+  WriteStream(const js::value &v) : events::EventEmitter(v) {}
+  bool write(const std::string &text) { return call("write", text).to_bool(); }
+  bool write(const std::string &text, const js::function<void()> &done) {
+    return call("write", text, done.to_value()).to_bool();
+  }
+  void end() { call("end"); }
+  void end(const std::string &text) { call("end", text); }
+  void close() { call("close"); }
+  void destroy() { call("destroy"); }
+  double bytesWritten() const { return get("bytesWritten").to_double(); }
+  std::string path() const { return get("path").to_string(); }
+  bool pending() const { return get("pending").to_bool(); }
+};
+typedef ReadStream FileReadStream;
+typedef WriteStream FileWriteStream;
+
+// A fast writer of UTF-8 text; `options` gives `dest` (a path) or `fd`.
+class Utf8Stream : public events::EventEmitter {
+ public:
+  explicit Utf8Stream(const js::object &options)
+      : events::EventEmitter(__module().get("Utf8Stream").construct(options)) {}
+  bool write(const std::string &text) { return call("write", text).to_bool(); }
+  void flush(const js::function<void(js::value)> &callback) { call("flush", callback.to_value()); }
+  void flushSync() { call("flushSync"); }
+  void reopen(const std::string &file) { call("reopen", file); }
+  void end() { call("end"); }
+  void destroy() { call("destroy"); }
+  int fd() const { return get("fd").to_int(); }
+  std::string file() const { return get("file").to_string(); }
+};
+
+// What `watch` returns; "change" and "error" are its events.
+class FSWatcher : public events::EventEmitter {
+ public:
+  FSWatcher(const js::value &v) : events::EventEmitter(v) {}
+  void close() { call("close"); }
+  void ref() { call("ref"); }
+  void unref() { call("unref"); }
+};
+
+// What `watchFile` returns.
+class StatWatcher : public events::EventEmitter {
+ public:
+  StatWatcher(const js::value &v) : events::EventEmitter(v) {}
+  void ref() { call("ref"); }
+  void unref() { call("unref"); }
+};
+
+// The constants of the module: `constant("O_APPEND")`.
+inline js::value constants() { return __module().get("constants"); }
+inline int constant(const char *name) { return constants().get(name).to_int(); }
+
+// --- synchronous ------------------------------------------------------------------------------------------
+inline void accessSync(const std::string &path) { __module().call("accessSync", path); }
+inline void accessSync(const std::string &path, int mode) { __module().call("accessSync", path, mode); }
+inline void appendFileSync(const std::string &path, const std::string &data) { __module().call("appendFileSync", path, data); }
+inline void appendFileSync(const std::string &path, const std::string &data, const js::object &options) { __module().call("appendFileSync", path, data, options); }
+inline void chmodSync(const std::string &path, int mode) { __module().call("chmodSync", path, mode); }
+inline void chownSync(const std::string &path, int uid, int gid) { __module().call("chownSync", path, uid, gid); }
+inline void closeSync(int fd) { __module().call("closeSync", fd); }
+inline void copyFileSync(const std::string &from, const std::string &to) { __module().call("copyFileSync", from, to); }
+inline void copyFileSync(const std::string &from, const std::string &to, int mode) { __module().call("copyFileSync", from, to, mode); }
+inline void cpSync(const std::string &from, const std::string &to) { __module().call("cpSync", from, to); }
+inline void cpSync(const std::string &from, const std::string &to, const js::object &options) { __module().call("cpSync", from, to, options); }
+inline void fchmodSync(int fd, int mode) { __module().call("fchmodSync", fd, mode); }
+inline void fchownSync(int fd, int uid, int gid) { __module().call("fchownSync", fd, uid, gid); }
+inline void fdatasyncSync(int fd) { __module().call("fdatasyncSync", fd); }
+inline Stats fstatSync(int fd) { return Stats(__module().call("fstatSync", fd)); }
+inline Stats fstatSync(int fd, const js::object &options) { return Stats(__module().call("fstatSync", fd, options)); }
+inline void fsyncSync(int fd) { __module().call("fsyncSync", fd); }
+inline void ftruncateSync(int fd) { __module().call("ftruncateSync", fd); }
+inline void ftruncateSync(int fd, int length) { __module().call("ftruncateSync", fd, length); }
+inline void futimesSync(int fd, double atime, double mtime) { __module().call("futimesSync", fd, atime, mtime); }
+inline void lchmodSync(const std::string &path, int mode) { __module().call("lchmodSync", path, mode); }
+inline void lchownSync(const std::string &path, int uid, int gid) { __module().call("lchownSync", path, uid, gid); }
+inline void linkSync(const std::string &existing, const std::string &path) { __module().call("linkSync", existing, path); }
+inline Stats lstatSync(const std::string &path) { return Stats(__module().call("lstatSync", path)); }
+inline Stats lstatSync(const std::string &path, const js::object &options) { return Stats(__module().call("lstatSync", path, options)); }
+inline void lutimesSync(const std::string &path, double atime, double mtime) { __module().call("lutimesSync", path, atime, mtime); }
+inline void mkdirSync(const std::string &path) { __module().call("mkdirSync", path); }
+inline void mkdirSync(const std::string &path, int mode) { __module().call("mkdirSync", path, mode); }
+inline void mkdirSync(const std::string &path, const js::object &options) { __module().call("mkdirSync", path, options); }
+inline std::string mkdtempSync(const std::string &prefix) { return __module().call("mkdtempSync", prefix).to_string(); }
+inline std::string mkdtempSync(const std::string &prefix, const js::object &options) { return __module().call("mkdtempSync", prefix, options).to_string(); }
+inline int openSync(const std::string &path, const std::string &flags) { return __module().call("openSync", path, flags).to_int(); }
+inline int openSync(const std::string &path, const std::string &flags, int mode) { return __module().call("openSync", path, flags, mode).to_int(); }
+inline Dir opendirSync(const std::string &path) { return Dir(__module().call("opendirSync", path)); }
+inline Dir opendirSync(const std::string &path, const js::object &options) { return Dir(__module().call("opendirSync", path, options)); }
+inline js::array<std::string> readdirSync(const std::string &path) { return js::array<std::string>(__module().call("readdirSync", path)); }
+inline js::array<std::string> readdirSync(const std::string &path, const js::object &options) { return js::array<std::string>(__module().call("readdirSync", path, options)); }
+inline std::string readlinkSync(const std::string &path) { return __module().call("readlinkSync", path).to_string(); }
+inline std::string readlinkSync(const std::string &path, const js::object &options) { return __module().call("readlinkSync", path, options).to_string(); }
+inline std::string realpathSync(const std::string &path) { return __module().call("realpathSync", path).to_string(); }
+inline std::string realpathSync(const std::string &path, const js::object &options) { return __module().call("realpathSync", path, options).to_string(); }
+inline void renameSync(const std::string &from, const std::string &to) { __module().call("renameSync", from, to); }
+inline void rmSync(const std::string &path) { __module().call("rmSync", path); }
+inline void rmSync(const std::string &path, const js::object &options) { __module().call("rmSync", path, options); }
+inline void rmdirSync(const std::string &path) { __module().call("rmdirSync", path); }
+inline void rmdirSync(const std::string &path, const js::object &options) { __module().call("rmdirSync", path, options); }
+inline Stats statSync(const std::string &path) { return Stats(__module().call("statSync", path)); }
+inline Stats statSync(const std::string &path, const js::object &options) { return Stats(__module().call("statSync", path, options)); }
+inline StatFs statfsSync(const std::string &path) { return StatFs(__module().call("statfsSync", path)); }
+inline StatFs statfsSync(const std::string &path, const js::object &options) { return StatFs(__module().call("statfsSync", path, options)); }
+inline void symlinkSync(const std::string &target, const std::string &path) { __module().call("symlinkSync", target, path); }
+inline void symlinkSync(const std::string &target, const std::string &path, const std::string &type) { __module().call("symlinkSync", target, path, type); }
+inline void truncateSync(const std::string &path) { __module().call("truncateSync", path); }
+inline void truncateSync(const std::string &path, int length) { __module().call("truncateSync", path, length); }
+inline void unlinkSync(const std::string &path) { __module().call("unlinkSync", path); }
+inline void utimesSync(const std::string &path, double atime, double mtime) { __module().call("utimesSync", path, atime, mtime); }
+inline void writeFileSync(const std::string &path, const std::string &data) { __module().call("writeFileSync", path, data); }
+inline void writeFileSync(const std::string &path, const std::string &data, const js::object &options) { __module().call("writeFileSync", path, data, options); }
+inline bool existsSync(const std::string &path) { return __module().call("existsSync", path).to_bool(); }
+inline std::string readFileSync(const std::string &path) {
+  return __module().call("readFileSync", path, "utf8").to_string();
 }
-inline void writeFile(const char *path, const char *data, const js::function<void(js::value)> &cb) {
-  __module().call("writeFile", path, data, cb);
+inline std::string readFileSync(const std::string &path, const std::string &encoding) {
+  return __module().call("readFileSync", path, encoding).to_string();
+}
+inline std::string readFileSync(const std::string &path, const js::object &options) {
+  return __module().call("readFileSync", path, __textOptions(options)).to_string();
+}
+inline std::string readFileSync(int fd) { return __module().call("readFileSync", fd, "utf8").to_string(); }
+inline std::vector<unsigned char> readFileBytesSync(const std::string &path) {
+  return __bytes(__module().call("readFileSync", path));
+}
+inline void writeFileBytesSync(const std::string &path, const std::vector<unsigned char> &bytes) {
+  __module().call("writeFileSync", path, __buffer(bytes));
+}
+inline void writeFileSync(int fd, const std::string &data) { __module().call("writeFileSync", fd, data); }
+inline js::array<Dirent> readdirWithTypesSync(const std::string &path) {
+  js::value options = js::value::object();
+  options.set("withFileTypes", true);
+  return js::array<Dirent>(__module().call("readdirSync", path, options));
+}
+inline js::array<std::string> globSync(const std::string &pattern) {
+  return js::array<std::string>(__module().call("globSync", pattern));
+}
+inline js::array<std::string> globSync(const std::string &pattern, const js::object &options) {
+  return js::array<std::string>(__module().call("globSync", pattern, options));
+}
+inline std::string realpathNativeSync(const std::string &path) {
+  return __module().get("realpathSync").call("native", path).to_string();
+}
+// A temporary directory with a `remove()` method.
+inline js::value mkdtempDisposableSync(const std::string &prefix) {
+  return __module().call("mkdtempDisposableSync", prefix);
+}
+// File descriptors. Buffers are Node.js `Buffer`s; a negative `position` reads or writes at the current one.
+inline js::value __position(int position) { return position < 0 ? js::value::null() : js::value(position); }
+inline int readSync(int fd, const js::value &buffer, int offset, int length, int position) {
+  return __module().call("readSync", fd, buffer, offset, length, __position(position)).to_int();
+}
+inline int writeSync(int fd, const std::string &text) { return __module().call("writeSync", fd, text).to_int(); }
+inline int writeSync(int fd, const js::value &buffer, int offset, int length, int position) {
+  return __module().call("writeSync", fd, buffer, offset, length, __position(position)).to_int();
+}
+inline int readvSync(int fd, const js::array<js::value> &buffers, int position) {
+  return __module().call("readvSync", fd, buffers, __position(position)).to_int();
+}
+inline int writevSync(int fd, const js::array<js::value> &buffers, int position) {
+  return __module().call("writevSync", fd, buffers, __position(position)).to_int();
 }
 
+// --- streams and watchers --------------------------------------------------------------------------------------
+inline ReadStream createReadStream(const std::string &path) {
+  return ReadStream(__module().call("createReadStream", path, __utf8()));
+}
+inline ReadStream createReadStream(const std::string &path, const js::object &options) {
+  return ReadStream(__module().call("createReadStream", path, options));
+}
+inline WriteStream createWriteStream(const std::string &path) {
+  return WriteStream(__module().call("createWriteStream", path));
+}
+inline WriteStream createWriteStream(const std::string &path, const js::object &options) {
+  return WriteStream(__module().call("createWriteStream", path, options));
+}
+// `listener(eventType, filename)` runs at every change.
+inline FSWatcher watch(const std::string &path, const js::function<void(std::string, std::string)> &listener) {
+  return FSWatcher(__module().call("watch", path, listener.to_value()));
+}
+inline FSWatcher watch(const std::string &path, const js::object &options,
+                       const js::function<void(std::string, std::string)> &listener) {
+  return FSWatcher(__module().call("watch", path, options, listener.to_value()));
+}
+// `listener(current, previous)`, found out by polling.
+inline StatWatcher watchFile(const std::string &path, const js::function<void(Stats, Stats)> &listener) {
+  return StatWatcher(__module().call("watchFile", path, listener.to_value()));
+}
+inline StatWatcher watchFile(const std::string &path, const js::object &options,
+                             const js::function<void(Stats, Stats)> &listener) {
+  return StatWatcher(__module().call("watchFile", path, options, listener.to_value()));
+}
+inline void unwatchFile(const std::string &path) { __module().call("unwatchFile", path); }
+inline void unwatchFile(const std::string &path, const js::function<void(Stats, Stats)> &listener) {
+  __module().call("unwatchFile", path, listener.to_value());
+}
+
+// --- with a callback: `callback(error[, result])`, `error` is null on success ------------------------------
+inline void access(const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("access", path, callback.to_value());
+}
+inline void access(const std::string &path, int mode, const js::function<void(js::value)> &callback) {
+  __module().call("access", path, mode, callback.to_value());
+}
+inline void appendFile(const std::string &path, const std::string &data, const js::function<void(js::value)> &callback) {
+  __module().call("appendFile", path, data, callback.to_value());
+}
+inline void appendFile(const std::string &path, const std::string &data, const js::object &options, const js::function<void(js::value)> &callback) {
+  __module().call("appendFile", path, data, options, callback.to_value());
+}
+inline void chmod(const std::string &path, int mode, const js::function<void(js::value)> &callback) {
+  __module().call("chmod", path, mode, callback.to_value());
+}
+inline void chown(const std::string &path, int uid, int gid, const js::function<void(js::value)> &callback) {
+  __module().call("chown", path, uid, gid, callback.to_value());
+}
+inline void close(int fd, const js::function<void(js::value)> &callback) {
+  __module().call("close", fd, callback.to_value());
+}
+inline void copyFile(const std::string &from, const std::string &to, const js::function<void(js::value)> &callback) {
+  __module().call("copyFile", from, to, callback.to_value());
+}
+inline void copyFile(const std::string &from, const std::string &to, int mode, const js::function<void(js::value)> &callback) {
+  __module().call("copyFile", from, to, mode, callback.to_value());
+}
+inline void cp(const std::string &from, const std::string &to, const js::function<void(js::value)> &callback) {
+  __module().call("cp", from, to, callback.to_value());
+}
+inline void cp(const std::string &from, const std::string &to, const js::object &options, const js::function<void(js::value)> &callback) {
+  __module().call("cp", from, to, options, callback.to_value());
+}
+inline void fchmod(int fd, int mode, const js::function<void(js::value)> &callback) {
+  __module().call("fchmod", fd, mode, callback.to_value());
+}
+inline void fchown(int fd, int uid, int gid, const js::function<void(js::value)> &callback) {
+  __module().call("fchown", fd, uid, gid, callback.to_value());
+}
+inline void fdatasync(int fd, const js::function<void(js::value)> &callback) {
+  __module().call("fdatasync", fd, callback.to_value());
+}
+inline void fstat(int fd, const js::function<void(js::value, Stats)> &callback) {
+  __module().call("fstat", fd, callback.to_value());
+}
+inline void fstat(int fd, const js::object &options, const js::function<void(js::value, Stats)> &callback) {
+  __module().call("fstat", fd, options, callback.to_value());
+}
+inline void fsync(int fd, const js::function<void(js::value)> &callback) {
+  __module().call("fsync", fd, callback.to_value());
+}
+inline void ftruncate(int fd, const js::function<void(js::value)> &callback) {
+  __module().call("ftruncate", fd, callback.to_value());
+}
+inline void ftruncate(int fd, int length, const js::function<void(js::value)> &callback) {
+  __module().call("ftruncate", fd, length, callback.to_value());
+}
+inline void futimes(int fd, double atime, double mtime, const js::function<void(js::value)> &callback) {
+  __module().call("futimes", fd, atime, mtime, callback.to_value());
+}
+inline void lchmod(const std::string &path, int mode, const js::function<void(js::value)> &callback) {
+  __module().call("lchmod", path, mode, callback.to_value());
+}
+inline void lchown(const std::string &path, int uid, int gid, const js::function<void(js::value)> &callback) {
+  __module().call("lchown", path, uid, gid, callback.to_value());
+}
+inline void link(const std::string &existing, const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("link", existing, path, callback.to_value());
+}
+inline void lstat(const std::string &path, const js::function<void(js::value, Stats)> &callback) {
+  __module().call("lstat", path, callback.to_value());
+}
+inline void lstat(const std::string &path, const js::object &options, const js::function<void(js::value, Stats)> &callback) {
+  __module().call("lstat", path, options, callback.to_value());
+}
+inline void lutimes(const std::string &path, double atime, double mtime, const js::function<void(js::value)> &callback) {
+  __module().call("lutimes", path, atime, mtime, callback.to_value());
+}
+inline void mkdir(const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("mkdir", path, callback.to_value());
+}
+inline void mkdir(const std::string &path, int mode, const js::function<void(js::value)> &callback) {
+  __module().call("mkdir", path, mode, callback.to_value());
+}
+inline void mkdir(const std::string &path, const js::object &options, const js::function<void(js::value)> &callback) {
+  __module().call("mkdir", path, options, callback.to_value());
+}
+inline void mkdtemp(const std::string &prefix, const js::function<void(js::value, std::string)> &callback) {
+  __module().call("mkdtemp", prefix, callback.to_value());
+}
+inline void mkdtemp(const std::string &prefix, const js::object &options, const js::function<void(js::value, std::string)> &callback) {
+  __module().call("mkdtemp", prefix, options, callback.to_value());
+}
+inline void open(const std::string &path, const std::string &flags, const js::function<void(js::value, int)> &callback) {
+  __module().call("open", path, flags, callback.to_value());
+}
+inline void open(const std::string &path, const std::string &flags, int mode, const js::function<void(js::value, int)> &callback) {
+  __module().call("open", path, flags, mode, callback.to_value());
+}
+inline void opendir(const std::string &path, const js::function<void(js::value, Dir)> &callback) {
+  __module().call("opendir", path, callback.to_value());
+}
+inline void opendir(const std::string &path, const js::object &options, const js::function<void(js::value, Dir)> &callback) {
+  __module().call("opendir", path, options, callback.to_value());
+}
+inline void readdir(const std::string &path, const js::function<void(js::value, js::array<std::string>)> &callback) {
+  __module().call("readdir", path, callback.to_value());
+}
+inline void readdir(const std::string &path, const js::object &options, const js::function<void(js::value, js::array<std::string>)> &callback) {
+  __module().call("readdir", path, options, callback.to_value());
+}
+inline void readlink(const std::string &path, const js::function<void(js::value, std::string)> &callback) {
+  __module().call("readlink", path, callback.to_value());
+}
+inline void readlink(const std::string &path, const js::object &options, const js::function<void(js::value, std::string)> &callback) {
+  __module().call("readlink", path, options, callback.to_value());
+}
+inline void realpath(const std::string &path, const js::function<void(js::value, std::string)> &callback) {
+  __module().call("realpath", path, callback.to_value());
+}
+inline void realpath(const std::string &path, const js::object &options, const js::function<void(js::value, std::string)> &callback) {
+  __module().call("realpath", path, options, callback.to_value());
+}
+inline void rename(const std::string &from, const std::string &to, const js::function<void(js::value)> &callback) {
+  __module().call("rename", from, to, callback.to_value());
+}
+inline void rm(const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("rm", path, callback.to_value());
+}
+inline void rm(const std::string &path, const js::object &options, const js::function<void(js::value)> &callback) {
+  __module().call("rm", path, options, callback.to_value());
+}
+inline void rmdir(const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("rmdir", path, callback.to_value());
+}
+inline void rmdir(const std::string &path, const js::object &options, const js::function<void(js::value)> &callback) {
+  __module().call("rmdir", path, options, callback.to_value());
+}
+inline void stat(const std::string &path, const js::function<void(js::value, Stats)> &callback) {
+  __module().call("stat", path, callback.to_value());
+}
+inline void stat(const std::string &path, const js::object &options, const js::function<void(js::value, Stats)> &callback) {
+  __module().call("stat", path, options, callback.to_value());
+}
+inline void statfs(const std::string &path, const js::function<void(js::value, StatFs)> &callback) {
+  __module().call("statfs", path, callback.to_value());
+}
+inline void statfs(const std::string &path, const js::object &options, const js::function<void(js::value, StatFs)> &callback) {
+  __module().call("statfs", path, options, callback.to_value());
+}
+inline void symlink(const std::string &target, const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("symlink", target, path, callback.to_value());
+}
+inline void symlink(const std::string &target, const std::string &path, const std::string &type, const js::function<void(js::value)> &callback) {
+  __module().call("symlink", target, path, type, callback.to_value());
+}
+inline void truncate(const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("truncate", path, callback.to_value());
+}
+inline void truncate(const std::string &path, int length, const js::function<void(js::value)> &callback) {
+  __module().call("truncate", path, length, callback.to_value());
+}
+inline void unlink(const std::string &path, const js::function<void(js::value)> &callback) {
+  __module().call("unlink", path, callback.to_value());
+}
+inline void utimes(const std::string &path, double atime, double mtime, const js::function<void(js::value)> &callback) {
+  __module().call("utimes", path, atime, mtime, callback.to_value());
+}
+inline void writeFile(const std::string &path, const std::string &data, const js::function<void(js::value)> &callback) {
+  __module().call("writeFile", path, data, callback.to_value());
+}
+inline void writeFile(const std::string &path, const std::string &data, const js::object &options, const js::function<void(js::value)> &callback) {
+  __module().call("writeFile", path, data, options, callback.to_value());
+}
+inline void readFile(const std::string &path, const js::function<void(js::value, std::string)> &callback) {
+  __module().call("readFile", path, "utf8", callback.to_value());
+}
+inline void readFile(const std::string &path, const std::string &encoding,
+                     const js::function<void(js::value, std::string)> &callback) {
+  __module().call("readFile", path, encoding, callback.to_value());
+}
+inline void readFile(const std::string &path, const js::object &options,
+                     const js::function<void(js::value, std::string)> &callback) {
+  __module().call("readFile", path, __textOptions(options), callback.to_value());
+}
+inline void exists(const std::string &path, const js::function<void(bool)> &callback) {
+  __module().call("exists", path, callback.to_value());
+}
+inline void glob(const std::string &pattern, const js::function<void(js::value, js::array<std::string>)> &callback) {
+  __module().call("glob", pattern, callback.to_value());
+}
+inline void glob(const std::string &pattern, const js::object &options,
+                 const js::function<void(js::value, js::array<std::string>)> &callback) {
+  __module().call("glob", pattern, options, callback.to_value());
+}
+// `callback(error, bytes, buffer)`.
+inline void read(int fd, const js::value &buffer, int offset, int length, int position,
+                 const js::function<void(js::value, int, js::value)> &callback) {
+  __module().call("read", fd, buffer, offset, length, __position(position), callback.to_value());
+}
+inline void write(int fd, const std::string &text, const js::function<void(js::value, int)> &callback) {
+  __module().call("write", fd, text, callback.to_value());
+}
+inline void write(int fd, const js::value &buffer, int offset, int length, int position,
+                  const js::function<void(js::value, int, js::value)> &callback) {
+  __module().call("write", fd, buffer, offset, length, __position(position), callback.to_value());
+}
+inline void readv(int fd, const js::array<js::value> &buffers, int position,
+                  const js::function<void(js::value, int, js::value)> &callback) {
+  __module().call("readv", fd, buffers, __position(position), callback.to_value());
+}
+inline void writev(int fd, const js::array<js::value> &buffers, int position,
+                   const js::function<void(js::value, int, js::value)> &callback) {
+  __module().call("writev", fd, buffers, __position(position), callback.to_value());
+}
+// A file as a `Blob`.
+inline js::promise<js::value> openAsBlob(const std::string &path) {
+  return js::promise<js::value>(__module().call("openAsBlob", path));
+}
+
+// --- promises --------------------------------------------------------------------------------------------------
+namespace promises {
+
+inline js::value __module() { return js::value::require("fs").get("promises"); }
+
+// An open file (`promises::open`): take it from the promise as `FileHandle(value)`.
+class FileHandle : public events::EventEmitter {
+ public:
+  FileHandle(const js::value &v) : events::EventEmitter(v) {}
+  int fd() const { return get("fd").to_int(); }
+  js::promise<js::value> appendFile(const std::string &data) { return __then("appendFile", data); }
+  js::promise<js::value> chmod(int mode) { return __then("chmod", mode); }
+  js::promise<js::value> chown(int uid, int gid) { return js::promise<js::value>(call("chown", uid, gid)); }
+  js::promise<js::value> datasync() { return js::promise<js::value>(call("datasync")); }
+  js::promise<js::value> sync() { return js::promise<js::value>(call("sync")); }
+  js::promise<js::value> close() { return js::promise<js::value>(call("close")); }
+  // Fulfilled with `{bytesRead, buffer}` / `{bytesWritten, buffer}`.
+  js::promise<js::value> read(const js::value &buffer, int offset, int length, int position) {
+    return js::promise<js::value>(call("read", buffer, offset, length, position));
+  }
+  js::promise<js::value> write(const std::string &text) { return __then("write", text); }
+  js::promise<js::value> write(const js::value &buffer, int offset, int length, int position) {
+    return js::promise<js::value>(call("write", buffer, offset, length, position));
+  }
+  js::promise<js::value> readv(const js::array<js::value> &buffers, int position) {
+    return js::promise<js::value>(call("readv", buffers, position));
+  }
+  js::promise<js::value> writev(const js::array<js::value> &buffers, int position) {
+    return js::promise<js::value>(call("writev", buffers, position));
+  }
+  js::promise<std::string> readFile() { return js::promise<std::string>(call("readFile", "utf8")); }
+  js::promise<js::value> writeFile(const std::string &data) { return __then("writeFile", data); }
+  js::promise<Stats> stat() { return js::promise<Stats>(call("stat")); }
+  js::promise<js::value> truncate(int length) { return __then("truncate", length); }
+  js::promise<js::value> utimes(double atime, double mtime) {
+    return js::promise<js::value>(call("utimes", atime, mtime));
+  }
+  // An interface that gives the lines one at a time (an emitter of "line" events).
+  events::EventEmitter readLines() { return events::EventEmitter(call("readLines")); }
+  js::value readableWebStream() { return call("readableWebStream"); }
+  ReadStream createReadStream() { return ReadStream(call("createReadStream", __utf8())); }
+  WriteStream createWriteStream() { return WriteStream(call("createWriteStream")); }
+
+ private:
+  js::promise<js::value> __then(const char *method, const js::value &argument) {
+    return js::promise<js::value>(call(method, argument));
+  }
+};
+
+inline js::value constants() { return __module().get("constants"); }
+inline js::promise<js::value> open(const std::string &path, const std::string &flags) {
+  return js::promise<js::value>(__module().call("open", path, flags));
+}
+inline js::promise<js::value> open(const std::string &path, const std::string &flags, int mode) {
+  return js::promise<js::value>(__module().call("open", path, flags, mode));
+}
+inline js::promise<std::string> readFile(const std::string &path) {
+  return js::promise<std::string>(__module().call("readFile", path, "utf8"));
+}
+inline js::promise<std::string> readFile(const std::string &path, const std::string &encoding) {
+  return js::promise<std::string>(__module().call("readFile", path, encoding));
+}
+inline js::promise<std::string> readFile(const std::string &path, const js::object &options) {
+  return js::promise<std::string>(__module().call("readFile", path, __textOptions(options)));
+}
+// Async iterators (to hand to JavaScript code).
+inline js::value glob(const std::string &pattern) { return __module().call("glob", pattern); }
+inline js::value watch(const std::string &path) { return __module().call("watch", path); }
+inline js::promise<js::value> mkdtempDisposable(const std::string &prefix) {
+  return js::promise<js::value>(__module().call("mkdtempDisposable", prefix));
+}
+inline js::promise<js::value> access(const std::string &path) {
+  return js::promise<js::value>(__module().call("access", path));
+}
+inline js::promise<js::value> access(const std::string &path, int mode) {
+  return js::promise<js::value>(__module().call("access", path, mode));
+}
+inline js::promise<js::value> appendFile(const std::string &path, const std::string &data) {
+  return js::promise<js::value>(__module().call("appendFile", path, data));
+}
+inline js::promise<js::value> appendFile(const std::string &path, const std::string &data, const js::object &options) {
+  return js::promise<js::value>(__module().call("appendFile", path, data, options));
+}
+inline js::promise<js::value> chmod(const std::string &path, int mode) {
+  return js::promise<js::value>(__module().call("chmod", path, mode));
+}
+inline js::promise<js::value> chown(const std::string &path, int uid, int gid) {
+  return js::promise<js::value>(__module().call("chown", path, uid, gid));
+}
+inline js::promise<js::value> copyFile(const std::string &from, const std::string &to) {
+  return js::promise<js::value>(__module().call("copyFile", from, to));
+}
+inline js::promise<js::value> copyFile(const std::string &from, const std::string &to, int mode) {
+  return js::promise<js::value>(__module().call("copyFile", from, to, mode));
+}
+inline js::promise<js::value> cp(const std::string &from, const std::string &to) {
+  return js::promise<js::value>(__module().call("cp", from, to));
+}
+inline js::promise<js::value> cp(const std::string &from, const std::string &to, const js::object &options) {
+  return js::promise<js::value>(__module().call("cp", from, to, options));
+}
+inline js::promise<js::value> lchmod(const std::string &path, int mode) {
+  return js::promise<js::value>(__module().call("lchmod", path, mode));
+}
+inline js::promise<js::value> lchown(const std::string &path, int uid, int gid) {
+  return js::promise<js::value>(__module().call("lchown", path, uid, gid));
+}
+inline js::promise<js::value> link(const std::string &existing, const std::string &path) {
+  return js::promise<js::value>(__module().call("link", existing, path));
+}
+inline js::promise<Stats> lstat(const std::string &path) {
+  return js::promise<Stats>(__module().call("lstat", path));
+}
+inline js::promise<Stats> lstat(const std::string &path, const js::object &options) {
+  return js::promise<Stats>(__module().call("lstat", path, options));
+}
+inline js::promise<js::value> lutimes(const std::string &path, double atime, double mtime) {
+  return js::promise<js::value>(__module().call("lutimes", path, atime, mtime));
+}
+inline js::promise<js::value> mkdir(const std::string &path) {
+  return js::promise<js::value>(__module().call("mkdir", path));
+}
+inline js::promise<js::value> mkdir(const std::string &path, int mode) {
+  return js::promise<js::value>(__module().call("mkdir", path, mode));
+}
+inline js::promise<js::value> mkdir(const std::string &path, const js::object &options) {
+  return js::promise<js::value>(__module().call("mkdir", path, options));
+}
+inline js::promise<std::string> mkdtemp(const std::string &prefix) {
+  return js::promise<std::string>(__module().call("mkdtemp", prefix));
+}
+inline js::promise<std::string> mkdtemp(const std::string &prefix, const js::object &options) {
+  return js::promise<std::string>(__module().call("mkdtemp", prefix, options));
+}
+inline js::promise<Dir> opendir(const std::string &path) {
+  return js::promise<Dir>(__module().call("opendir", path));
+}
+inline js::promise<Dir> opendir(const std::string &path, const js::object &options) {
+  return js::promise<Dir>(__module().call("opendir", path, options));
+}
+inline js::promise<js::array<std::string>> readdir(const std::string &path) {
+  return js::promise<js::array<std::string>>(__module().call("readdir", path));
+}
+inline js::promise<js::array<std::string>> readdir(const std::string &path, const js::object &options) {
+  return js::promise<js::array<std::string>>(__module().call("readdir", path, options));
+}
+inline js::promise<std::string> readlink(const std::string &path) {
+  return js::promise<std::string>(__module().call("readlink", path));
+}
+inline js::promise<std::string> readlink(const std::string &path, const js::object &options) {
+  return js::promise<std::string>(__module().call("readlink", path, options));
+}
+inline js::promise<std::string> realpath(const std::string &path) {
+  return js::promise<std::string>(__module().call("realpath", path));
+}
+inline js::promise<std::string> realpath(const std::string &path, const js::object &options) {
+  return js::promise<std::string>(__module().call("realpath", path, options));
+}
+inline js::promise<js::value> rename(const std::string &from, const std::string &to) {
+  return js::promise<js::value>(__module().call("rename", from, to));
+}
+inline js::promise<js::value> rm(const std::string &path) {
+  return js::promise<js::value>(__module().call("rm", path));
+}
+inline js::promise<js::value> rm(const std::string &path, const js::object &options) {
+  return js::promise<js::value>(__module().call("rm", path, options));
+}
+inline js::promise<js::value> rmdir(const std::string &path) {
+  return js::promise<js::value>(__module().call("rmdir", path));
+}
+inline js::promise<js::value> rmdir(const std::string &path, const js::object &options) {
+  return js::promise<js::value>(__module().call("rmdir", path, options));
+}
+inline js::promise<Stats> stat(const std::string &path) {
+  return js::promise<Stats>(__module().call("stat", path));
+}
+inline js::promise<Stats> stat(const std::string &path, const js::object &options) {
+  return js::promise<Stats>(__module().call("stat", path, options));
+}
+inline js::promise<StatFs> statfs(const std::string &path) {
+  return js::promise<StatFs>(__module().call("statfs", path));
+}
+inline js::promise<StatFs> statfs(const std::string &path, const js::object &options) {
+  return js::promise<StatFs>(__module().call("statfs", path, options));
+}
+inline js::promise<js::value> symlink(const std::string &target, const std::string &path) {
+  return js::promise<js::value>(__module().call("symlink", target, path));
+}
+inline js::promise<js::value> symlink(const std::string &target, const std::string &path, const std::string &type) {
+  return js::promise<js::value>(__module().call("symlink", target, path, type));
+}
+inline js::promise<js::value> truncate(const std::string &path) {
+  return js::promise<js::value>(__module().call("truncate", path));
+}
+inline js::promise<js::value> truncate(const std::string &path, int length) {
+  return js::promise<js::value>(__module().call("truncate", path, length));
+}
+inline js::promise<js::value> unlink(const std::string &path) {
+  return js::promise<js::value>(__module().call("unlink", path));
+}
+inline js::promise<js::value> utimes(const std::string &path, double atime, double mtime) {
+  return js::promise<js::value>(__module().call("utimes", path, atime, mtime));
+}
+inline js::promise<js::value> writeFile(const std::string &path, const std::string &data) {
+  return js::promise<js::value>(__module().call("writeFile", path, data));
+}
+inline js::promise<js::value> writeFile(const std::string &path, const std::string &data, const js::object &options) {
+  return js::promise<js::value>(__module().call("writeFile", path, data, options));
+}
+
+}  // namespace promises
 }  // namespace fs
 }  // namespace node

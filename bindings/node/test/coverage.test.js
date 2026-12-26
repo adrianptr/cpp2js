@@ -16,15 +16,29 @@ var EXPORTS = {
   // `init` and `usingDomains` are internal; the other names are the methods of EventEmitter.
   events: 'addAbortListener once on getEventListeners getMaxListeners listenerCount EventEmitter captureRejectionSymbol captureRejections EventEmitterAsyncResource errorMonitor defaultMaxListeners setMaxListeners addListener prependListener prependOnceListener removeListener off removeAllListeners listeners rawListeners eventNames emit'.split(' '),
   // Without the internals: moduleLoadList, binding, domain, reallyExit, openStdin.
-  process: 'version versions arch platform release exitCode config dlopen uptime getActiveResourcesInfo loadEnvFile cpuUsage threadCpuUsage resourceUsage memoryUsage constrainedMemory availableMemory kill exit execve ref unref finalization register registerBeforeExit unregister hrtime bigint getuid geteuid getgid getegid getgroups allowedNodeEnvironmentFlags features setUncaughtExceptionCaptureCallback hasUncaughtExceptionCaptureCallback emitWarning nextTick sourceMapsEnabled setSourceMapsEnabled getBuiltinModule stdout stdin stderr abort umask chdir cwd initgroups setgroups setegid seteuid setgid setuid env title argv execArgv pid ppid execPath debugPort argv0 report writeReport getReport directory filename compact excludeNetwork signal reportOnFatalError reportOnSignal reportOnUncaughtException excludeEnv permission mainModule noDeprecation throwDeprecation traceDeprecation traceProcessWarnings channel connected send disconnect'.split(' ')
+  process: 'version versions arch platform release exitCode config dlopen uptime getActiveResourcesInfo loadEnvFile cpuUsage threadCpuUsage resourceUsage memoryUsage constrainedMemory availableMemory kill exit execve ref unref finalization register registerBeforeExit unregister hrtime bigint getuid geteuid getgid getegid getgroups allowedNodeEnvironmentFlags features setUncaughtExceptionCaptureCallback hasUncaughtExceptionCaptureCallback emitWarning nextTick sourceMapsEnabled setSourceMapsEnabled getBuiltinModule stdout stdin stderr abort umask chdir cwd initgroups setgroups setegid seteuid setgid setuid env title argv execArgv pid ppid execPath debugPort argv0 report writeReport getReport directory filename compact excludeNetwork signal reportOnFatalError reportOnSignal reportOnUncaughtException excludeEnv permission mainModule noDeprecation throwDeprecation traceDeprecation traceProcessWarnings channel connected send disconnect'.split(' '),
+  fs: ('appendFile appendFileSync access accessSync chown chownSync chmod chmodSync close closeSync copyFile copyFileSync cp cpSync createReadStream createWriteStream exists existsSync fchown fchownSync fchmod fchmodSync fdatasync fdatasyncSync fstat fstatSync fsync fsyncSync ftruncate ftruncateSync futimes futimesSync glob globSync lchown lchownSync lchmod lchmodSync link linkSync lstat lstatSync lutimes lutimesSync mkdir mkdirSync mkdtemp mkdtempSync mkdtempDisposableSync open openSync openAsBlob readdir readdirSync read readSync readv readvSync readFile readFileSync readlink readlinkSync realpath realpathSync rename renameSync rm rmSync rmdir rmdirSync stat statfs statSync statfsSync symlink symlinkSync truncate truncateSync unwatchFile unlink unlinkSync utimes utimesSync watch watchFile writeFile writeFileSync write writeSync writev writevSync Dirent Stats ReadStream WriteStream FileReadStream FileWriteStream Utf8Stream Dir opendir opendirSync constants promises').split(' '),
+  child_process: 'ChildProcess exec execFile execFileSync execSync fork spawn spawnSync'.split(' ')
 };
 
-test('<node/path>, <node/os>, <node/events>, <node/process>: every export of the module has a binding (D-135)', function () {
+test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>: every export of the module has a binding (D-135)', function () {
   Object.keys(EXPORTS).forEach(function (name) {
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
-    var missing = EXPORTS[name].filter(function (e) { return header.indexOf('"' + e + '"') < 0 && header.indexOf('CPP2JS_EMITTER_METHOD(' + e + ')') < 0; });
+    // Bound by name, by the emitter macro, or as a class, a type or a namespace of that name.
+    var missing = EXPORTS[name].filter(function (e) {
+      return !new RegExp('"' + e + '"|CPP2JS_EMITTER_METHOD\\(' + e + '\\)|\\b(class|namespace|typedef \\w+) ' + e + '\\b')
+        .test(header);
+    });
     assert.deepEqual(missing, [], name);
   });
+});
+
+test('<node/fs>: every export of fs.promises has a binding (D-135)', function () {
+  var header = fs.readFileSync(path.join(__dirname, '../include/node/fs'), 'utf8');
+  var part = header.slice(header.indexOf('namespace promises {'));
+  assert.deepEqual('access copyFile cp glob open opendir rename truncate rm rmdir mkdir readdir readlink symlink lstat stat statfs link unlink chmod lchmod lchown chown utimes lutimes realpath mkdtemp mkdtempDisposable writeFile appendFile readFile watch constants'.split(' ').filter(function (e) {
+    return part.indexOf('"' + e + '"') < 0;
+  }), []);
 });
 
 var PROGRAM = '#include <node/path>\n#include <node/os>\n#include <node/process>\n' +

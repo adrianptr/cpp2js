@@ -2855,6 +2855,10 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **`<node/process>` includes `<node/events>`**; the streams are `stdoutStream()`, `stderrStream()`, `stdinStream()`
   because `stdout` is a macro of `<cstdio>`. Internal names of `process` are left out of the coverage list.
 - **Parser**: a statement `T(...)` followed by `.` or `->` is an expression, never a declaration.
+- **`<node/fs>`**: the three forms of the regular operations (sync, callback, promise) were written once by a
+  throwaway script and are maintained by hand. **Discarded**: keeping a generator in the repository (the header is
+  the source). `bindings/node/test/compile.test.js` calls every function and method of the headers, because code
+  that no program calls is never translated.
 
 ### D-137 — Nothing runs outside a function
 

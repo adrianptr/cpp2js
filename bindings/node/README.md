@@ -8,7 +8,8 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 
 ## Coverage
 
-`<node/path>`, `<node/os>`, `<node/events>` and `<node/process>` bind every public name of their module (checked by `test/coverage.test.js`). The other
+`<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`, `<node/fs>` and `<node/child_process>` bind every public name
+of their module (checked by `test/coverage.test.js`). The other
 modules are partial; they are completed one at a time.
 
 - `path::parse()` returns a `ParsedPath`; `path::posix()` and `path::win32()` give the two flavours.
@@ -16,3 +17,8 @@ modules are partial; they are completed one at a time.
 - Event listeners take zero to three `js::value` parameters. To remove one later, keep it in a `js::function`.
 - `process::stdoutStream()`, `stderrStream()` and `stdinStream()` are the standard streams (`stdout` is a C macro).
 - The value `main` returns replaces `process::setExitCode()` when `main` ends.
+- `fs` comes in the three forms of Node.js: `fs::readFileSync(p)`, `fs::readFile(p, callback)` and
+  `fs::promises::readFile(p)`. Text is UTF-8; `readFileBytesSync` / `writeFileBytesSync` handle binary data.
+  Options are a `js::object`. `promises::open` is fulfilled with a value to wrap as `fs::promises::FileHandle`.
+- `child_process::spawnSync` returns a struct with the output and the status; the asynchronous functions return a
+  `ChildProcess`.
