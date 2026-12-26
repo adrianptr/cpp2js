@@ -1,0 +1,25 @@
+// <node/trace_events> — the `trace_events` module of Node.js, namespace node::trace_events.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("trace_events")]] trace_events {
+
+class Tracing {
+ public:
+  void enable();
+  void disable();
+  [[js::name("enabled")]] bool __enabled;
+  bool enabled() const { return __enabled; }
+  [[js::name("categories")]] std::string __categories;
+  std::string categories() const { return __categories; }
+};
+
+Tracing *createTracing(const js::object &options);
+std::string getEnabledCategories();
+
+}  // namespace trace_events
+}  // extern "JS"
+}  // namespace node

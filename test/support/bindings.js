@@ -119,7 +119,7 @@ function callsOf(header) {
       scope = scopes[scopes.length - 1];
       // Constructors are not called by name.
       if (!hidden && m[5].indexOf('__') !== 0 && scope && scope.depth === 1 && m[5] !== scope.name &&
-          m[4].trim() !== 'explicit') {
+          m[4].trim() !== 'explicit' && m[4].indexOf('template<') < 0) {
         calls.push({ spaces: scopes.filter(function (s) { return s.kind === 'namespace'; }),
           text: (scope.kind === 'namespace' ? '' : '((' + scope.name + ' *)0)->') + m[5] + '(' +
             split(m[6]).map(function (p) {

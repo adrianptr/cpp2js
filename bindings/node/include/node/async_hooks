@@ -1,0 +1,57 @@
+// <node/async_hooks> — the `async_hooks` module of Node.js, namespace node::async_hooks.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("async_hooks")]] async_hooks {
+
+// A store that follows the asynchronous calls made while it is set.
+class AsyncLocalStorage {
+ public:
+  AsyncLocalStorage();
+  explicit AsyncLocalStorage(const js::object &options);
+  js::value run(const js::value &store, const js::function<void()> &callback);
+  js::value exit(const js::function<void()> &callback);
+  js::value getStore() const;
+  void enterWith(const js::value &store);
+  void disable();
+  static js::value bind(const js::value &fn);
+  static js::value snapshot();
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+};
+
+class AsyncResource {
+ public:
+  explicit AsyncResource(const std::string &type);
+  AsyncResource(const std::string &type, const js::object &options);
+  js::value runInAsyncScope(const js::value &fn);
+  AsyncResource *emitDestroy();
+  double asyncId() const;
+  double triggerAsyncId() const;
+  js::value bind(const js::value &fn);
+};
+
+class AsyncHook {
+ public:
+  AsyncHook *enable();
+  AsyncHook *disable();
+};
+
+AsyncHook *createHook(const js::object &callbacks);
+double executionAsyncId();
+double triggerAsyncId();
+js::value executionAsyncResource();
+[[js::name("asyncWrapProviders")]] extern js::object __asyncWrapProviders;
+
+}  // namespace async_hooks
+}  // extern "JS"
+
+namespace async_hooks {
+
+inline js::object asyncWrapProviders() { return __asyncWrapProviders; }
+
+}  // namespace async_hooks
+}  // namespace node

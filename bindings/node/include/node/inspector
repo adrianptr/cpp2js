@@ -1,0 +1,46 @@
+// <node/inspector> — the `inspector` module of Node.js, namespace node::inspector.
+#pragma once
+#include <node/events>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("inspector")]] inspector {
+
+class Session : public events::EventEmitter {
+ public:
+  Session();
+  void connect();
+  void connectToMainThread();
+  void disconnect();
+  void post(const std::string &method);
+  void post(const std::string &method, const js::function<void(js::value, js::value)> &done);
+  void post(const std::string &method, const js::object &params);
+  void post(const std::string &method, const js::object &params, const js::function<void(js::value, js::value)> &done);
+};
+
+void open();
+void open(int port);
+void open(int port, const std::string &host);
+void open(int port, const std::string &host, bool wait);
+void close();
+// Empty when the inspector is not open.
+std::string url();
+void waitForDebugger();
+[[js::name("console")]] extern js::value __remoteConsole;
+[[js::name("Network")]] extern js::value __network;
+[[js::name("NetworkResources")]] extern js::value __networkResources;
+[[js::name("DOMStorage")]] extern js::value __domStorage;
+
+}  // namespace inspector
+}  // extern "JS"
+
+namespace inspector {
+
+inline js::value remoteConsole() { return __remoteConsole; }
+inline js::value network() { return __network; }
+inline js::value networkResources() { return __networkResources; }
+inline js::value domStorage() { return __domStorage; }
+
+}  // namespace inspector
+}  // namespace node

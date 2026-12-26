@@ -1,0 +1,90 @@
+// <node/assert> — the `assert` module of Node.js, namespace node::assert.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("assert")]] assert {
+
+// Every check throws an `AssertionError` when it fails; `message` explains it.
+class AssertionError {
+ public:
+  explicit AssertionError(const js::object &options);
+  [[js::name("message")]] std::string __message;
+  std::string message() const { return __message; }
+  [[js::name("actual")]] js::value __actual;
+  js::value actual() const { return __actual; }
+  [[js::name("expected")]] js::value __expected;
+  js::value expected() const { return __expected; }
+  [[js::name("operator")]] std::string __comparison;
+  std::string comparison() const { return __comparison; }
+  [[js::name("code")]] std::string __code;
+  std::string code() const { return __code; }
+};
+
+// Deprecated in Node.js: counts the calls of functions.
+class CallTracker {
+ public:
+  CallTracker();
+  js::value calls(int exact);
+  js::value calls(const js::value &fn, int exact);
+  js::array<js::value> report() const;
+  void verify() const;
+  void reset();
+  js::array<js::value> getCalls(const js::value &fn) const;
+};
+
+// An instance with its own options (`diff`, `strict`); its checks are called on the value.
+class Assert {
+ public:
+  Assert();
+  explicit Assert(const js::object &options);
+};
+
+void ok(const js::value &value);
+void ok(const js::value &value, const std::string &message);
+void fail();
+void fail(const std::string &message);
+void equal(const js::value &actual, const js::value &expected);
+void equal(const js::value &actual, const js::value &expected, const std::string &message);
+void notEqual(const js::value &actual, const js::value &expected);
+void notEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void deepEqual(const js::value &actual, const js::value &expected);
+void deepEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void notDeepEqual(const js::value &actual, const js::value &expected);
+void notDeepEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void deepStrictEqual(const js::value &actual, const js::value &expected);
+void deepStrictEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void notDeepStrictEqual(const js::value &actual, const js::value &expected);
+void notDeepStrictEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void strictEqual(const js::value &actual, const js::value &expected);
+void strictEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void notStrictEqual(const js::value &actual, const js::value &expected);
+void notStrictEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void partialDeepStrictEqual(const js::value &actual, const js::value &expected);
+void partialDeepStrictEqual(const js::value &actual, const js::value &expected, const std::string &message);
+void match(const std::string &text, const js::value &regexp);
+void match(const std::string &text, const js::value &regexp, const std::string &message);
+void doesNotMatch(const std::string &text, const js::value &regexp);
+void doesNotMatch(const std::string &text, const js::value &regexp, const std::string &message);
+void throws(const js::function<void()> &fn);
+void throws(const js::function<void()> &fn, const js::value &error);
+void doesNotThrow(const js::function<void()> &fn);
+void doesNotThrow(const js::function<void()> &fn, const js::value &error);
+js::promise<js::value> rejects(const js::value &promise);
+js::promise<js::value> rejects(const js::value &promise, const js::value &error);
+js::promise<js::value> doesNotReject(const js::value &promise);
+js::promise<js::value> doesNotReject(const js::value &promise, const js::value &error);
+void ifError(const js::value &value);
+[[js::name("strict")]] extern js::value __strict;
+
+}  // namespace assert
+}  // extern "JS"
+
+namespace assert {
+
+inline js::value strict() { return __strict; }
+
+}  // namespace assert
+}  // namespace node

@@ -1,10 +1,9 @@
 # node — core modules of Node.js
 
-One header per module, namespace `node::<module>`: `<node/fs>`, `<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`,
-`<node/child_process>`,
-`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>`, `<node/crypto>`, `<node/dns>`, `<node/readline>`, `<node/zlib>`,
-`<node/timers>`, `<node/string_decoder>`, `<node/tty>`, `<node/dgram>`, `<node/tls>`, `<node/http2>`, `<node/worker_threads>`, `<node/cluster>`, `<node/vm>`. Modules are loaded with `require` at run time (D-031). Functions return `std::string`,
-`js::array<std::string>`, objects or `js::value`; callbacks are `js::function`.
+One header per module, namespace `node::<module>`: `<node/fs>`, `<node/path>`, `<node/os>`, ... `<node/sqlite>` and
+`<node/test>` (for `node:sqlite` and `node:test`), `<node/sea>` (for `node:sea`). Modules are loaded with `require` at
+run time (D-031). Functions return `std::string`, `js::array<std::string>`, objects or `js::value`; callbacks are
+`js::function`.
 
 The headers are `extern "JS"` declarations (D-138): the classes (`EventEmitter`, `Stats`, `ChildProcess`, ...) are the
 ones of Node.js, used only through pointers (`hash->update(text)`, D-140). A pointer converts to `js::value` by itself;
@@ -14,10 +13,8 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 
 ## Coverage
 
-`<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`, `<node/fs>`, `<node/child_process>`,
-`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>`, `<node/crypto>`, `<node/dns>`, `<node/readline>`, `<node/zlib>`, `<node/timers>`, `<node/string_decoder>`, `<node/tty>`, `<node/dgram>`, `<node/tls>`, `<node/http2>`, `<node/worker_threads>`, `<node/cluster>` and `<node/vm>` bind every public name
-of their module (checked by `test/coverage.test.js`). The other
-modules are partial; they are completed one at a time.
+Every header binds every public name of its module (checked by `test/coverage.test.js`). The deprecated modules
+`domain`, `punycode` and `constants` have no header.
 
 - Objects have no data members: `x->pathName()` reads a property and `x->setPathName(v)` writes
   it, in camelCase; functions and methods keep the names of Node.js (`os::homedir()`). `delete` is a C++
@@ -47,6 +44,8 @@ modules are partial; they are completed one at a time.
   `cluster::emitter()`.
 - The events of `http2` give `js::value`: a new stream is taken as
   `static_cast<http2::ServerHttp2Stream *>(value)`.
+- `console::assertion` is `console.assert` (`assert` is a macro of C) and `test::assertions()` is the `assert` of
+  `node:test`. `module::registerLoader` is `module.register` (a keyword of C++).
 - `fs` comes in the three forms of Node.js: `fs::readFileSync(p)`, `fs::readFile(p, callback)` and
   `fs::promises::readFile(p)`. Text is UTF-8; `readFileBytesSync` / `writeFileBytesSync` handle binary data.
   Options are a `js::object`. `promises::open` is fulfilled with a value to take as `static_cast<fs::promises::FileHandle *>(value)`.

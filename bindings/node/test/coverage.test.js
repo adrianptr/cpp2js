@@ -40,10 +40,24 @@ var EXPORTS = {
   http2: 'connect constants createServer createSecureServer getDefaultSettings getPackedSettings getUnpackedSettings performServerHandshake sensitiveHeaders Http2ServerRequest Http2ServerResponse'.split(' '),
   worker_threads: 'isInternalThread isMainThread MessagePort MessageChannel markAsUncloneable markAsUntransferable isMarkedAsUntransferable moveMessagePortToContext receiveMessageOnPort resourceLimits postMessageToThread threadId threadName SHARE_ENV Worker parentPort workerData BroadcastChannel setEnvironmentData getEnvironmentData locks'.split(' '),
   cluster: 'isWorker isMaster isPrimary Worker workers settings SCHED_NONE SCHED_RR schedulingPolicy setupPrimary setupMaster fork disconnect'.split(' '),
-  vm: 'Script createContext createScript runInContext runInNewContext runInThisContext isContext compileFunction measureMemory constants'.split(' ')
+  vm: 'Script createContext createScript runInContext runInNewContext runInThisContext isContext compileFunction measureMemory constants'.split(' '),
+  v8: 'cachedDataVersionTag getHeapSnapshot getHeapStatistics getHeapSpaceStatistics getHeapCodeStatistics getCppHeapStatistics setFlagsFromString Serializer Deserializer DefaultSerializer DefaultDeserializer deserialize takeCoverage stopCoverage serialize writeHeapSnapshot promiseHooks queryObjects startupSnapshot setHeapSnapshotNearHeapLimit GCProfiler isStringOneByteRepresentation startCpuProfile'.split(' '),
+  perf_hooks: 'Performance PerformanceEntry PerformanceMark PerformanceMeasure PerformanceObserver PerformanceObserverEntryList PerformanceResourceTiming monitorEventLoopDelay eventLoopUtilization timerify createHistogram performance constants'.split(' '),
+  assert: 'AssertionError CallTracker ok fail equal notEqual deepEqual notDeepEqual deepStrictEqual notDeepStrictEqual strictEqual notStrictEqual partialDeepStrictEqual match doesNotMatch throws rejects doesNotThrow doesNotReject ifError strict Assert'.split(' '),
+  console: 'log info debug warn error dir time timeEnd timeLog trace assert clear count countReset group groupEnd table dirxml groupCollapsed Console profile profileEnd timeStamp context createTask'.split(' '),
+  module: 'globalPaths isBuiltin createRequire syncBuiltinESMExports Module registerHooks builtinModules runMain register constants enableCompileCache findPackageJSON flushCompileCache getCompileCacheDir stripTypeScriptTypes findSourceMap SourceMap getSourceMapsSupport setSourceMapsSupport'.split(' '),
+  async_hooks: 'AsyncLocalStorage createHook executionAsyncId triggerAsyncId executionAsyncResource asyncWrapProviders AsyncResource'.split(' '),
+  diagnostics_channel: 'channel hasSubscribers subscribe tracingChannel unsubscribe Channel'.split(' '),
+  inspector: 'open close url waitForDebugger console Session Network NetworkResources DOMStorage'.split(' '),
+  test: 'expectFailure skip todo only after afterEach before beforeEach describe it run suite test mock snapshot assert'.split(' '),
+  sqlite: 'DatabaseSync StatementSync Session constants backup'.split(' '),
+  repl: 'start writer REPLServer REPL_MODE_SLOPPY REPL_MODE_STRICT Recoverable isValidSyntax'.split(' '),
+  trace_events: 'createTracing getEnabledCategories'.split(' '),
+  wasi: 'WASI'.split(' '),
+  sea: 'isSea getAsset getRawAsset getAssetAsBlob getAssetKeys'.split(' ')
 };
 
-test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>, <node/buffer>, <node/stream>, <node/net>, <node/http>, <node/https>, <node/crypto>, <node/dns>, <node/readline>, <node/zlib>, <node/timers>, <node/string_decoder>, <node/tty>, <node/dgram>, <node/tls>, <node/http2>, <node/worker_threads>, <node/cluster>, <node/vm>: every export of the module has a binding (D-135)', function () {
+test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>, <node/buffer>, <node/stream>, <node/net>, <node/http>, <node/https>, <node/crypto>, <node/dns>, <node/readline>, <node/zlib>, <node/timers>, <node/string_decoder>, <node/tty>, <node/dgram>, <node/tls>, <node/http2>, <node/worker_threads>, <node/cluster>, <node/vm>, <node/v8>, <node/perf_hooks>, <node/assert>, <node/console>, <node/module>, <node/async_hooks>, <node/diagnostics_channel>, <node/inspector>, <node/test>, <node/sqlite>, <node/repl>, <node/trace_events>, <node/wasi>, <node/sea>: every export of the module has a binding (D-135)', function () {
   Object.keys(EXPORTS).forEach(function (name) {
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
     // Bound by name (a function, or `js::name`), by the emitter macro, or as a class, a type or a namespace.

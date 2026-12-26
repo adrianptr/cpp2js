@@ -1,0 +1,85 @@
+// <node/console> — the `console` module of Node.js, namespace node::console.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("console")]] console {
+
+// The functions take any number of values: `console::log("x =", x)`.
+// A console that writes to the streams given.
+class Console {
+ public:
+  explicit Console(const js::value &output);
+  Console(const js::value &output, const js::value &errorOutput);
+  template<class... A> void log(const A &... args);
+  template<class... A> void info(const A &... args);
+  template<class... A> void debug(const A &... args);
+  template<class... A> void warn(const A &... args);
+  template<class... A> void error(const A &... args);
+  template<class... A> void trace(const A &... args);
+  template<class... A> void group(const A &... args);
+  template<class... A> void groupCollapsed(const A &... args);
+  template<class... A> void dirxml(const A &... args);
+  template<class... A> void timeStamp(const A &... args);
+  template<class... A> void timeLog(const std::string &label, const A &... args);
+  [[js::name("assert")]] void assertion(bool condition);
+  [[js::name("assert")]] void assertion(bool condition, const js::value &message);
+  void dir(const js::value &value);
+  void dir(const js::value &value, const js::object &options);
+  void table(const js::value &data);
+  void table(const js::value &data, const js::array<std::string> &columns);
+  void time();
+  void time(const std::string &label);
+  void timeEnd();
+  void timeEnd(const std::string &label);
+  void count();
+  void count(const std::string &label);
+  void countReset();
+  void countReset(const std::string &label);
+  void profile();
+  void profile(const std::string &label);
+  void profileEnd();
+  void profileEnd(const std::string &label);
+  void clear();
+  void groupEnd();
+};
+
+template<class... A> void log(const A &... args);
+template<class... A> void info(const A &... args);
+template<class... A> void debug(const A &... args);
+template<class... A> void warn(const A &... args);
+template<class... A> void error(const A &... args);
+template<class... A> void trace(const A &... args);
+template<class... A> void group(const A &... args);
+template<class... A> void groupCollapsed(const A &... args);
+template<class... A> void dirxml(const A &... args);
+template<class... A> void timeStamp(const A &... args);
+template<class... A> void timeLog(const std::string &label, const A &... args);
+[[js::name("assert")]] void assertion(bool condition);
+[[js::name("assert")]] void assertion(bool condition, const js::value &message);
+void dir(const js::value &value);
+void dir(const js::value &value, const js::object &options);
+void table(const js::value &data);
+void table(const js::value &data, const js::array<std::string> &columns);
+void time();
+void time(const std::string &label);
+void timeEnd();
+void timeEnd(const std::string &label);
+void count();
+void count(const std::string &label);
+void countReset();
+void countReset(const std::string &label);
+void profile();
+void profile(const std::string &label);
+void profileEnd();
+void profileEnd(const std::string &label);
+void clear();
+void groupEnd();
+js::value context(const std::string &name);
+js::value createTask(const std::string &name);
+
+}  // namespace console
+}  // extern "JS"
+}  // namespace node

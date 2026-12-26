@@ -1,0 +1,46 @@
+// <node/diagnostics_channel> — the `diagnostics_channel` module of Node.js, namespace node::diagnostics_channel.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("diagnostics_channel")]] diagnostics_channel {
+
+class Channel {
+ public:
+  void publish(const js::value &message);
+  void subscribe(const js::function<void(js::value, js::value)> &listener);
+  bool unsubscribe(const js::function<void(js::value, js::value)> &listener);
+  void bindStore(const js::value &store);
+  void bindStore(const js::value &store, const js::value &transform);
+  bool unbindStore(const js::value &store);
+  js::value runStores(const js::value &context, const js::function<void()> &fn);
+  [[js::name("hasSubscribers")]] bool __hasSubscribers;
+  bool hasSubscribers() const { return __hasSubscribers; }
+  [[js::name("name")]] js::value __name;
+  js::value name() const { return __name; }
+};
+
+class TracingChannel {
+ public:
+  void subscribe(const js::object &subscribers);
+  bool unsubscribe(const js::object &subscribers);
+  js::value traceSync(const js::value &fn);
+  js::value traceSync(const js::value &fn, const js::object &context);
+  js::value tracePromise(const js::value &fn);
+  js::value tracePromise(const js::value &fn, const js::object &context);
+  js::value traceCallback(const js::value &fn, int position, const js::object &context);
+  [[js::name("hasSubscribers")]] bool __hasSubscribers;
+  bool hasSubscribers() const { return __hasSubscribers; }
+};
+
+Channel *channel(const std::string &name);
+bool hasSubscribers(const std::string &name);
+void subscribe(const std::string &name, const js::function<void(js::value, js::value)> &listener);
+bool unsubscribe(const std::string &name, const js::function<void(js::value, js::value)> &listener);
+TracingChannel *tracingChannel(const js::value &nameOrChannels);
+
+}  // namespace diagnostics_channel
+}  // extern "JS"
+}  // namespace node

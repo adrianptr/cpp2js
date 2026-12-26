@@ -1,0 +1,86 @@
+// <node/sqlite> — the `node:sqlite` module of Node.js, namespace node::sqlite.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("node:sqlite")]] sqlite {
+
+class RunResult {
+ public:
+  [[js::name("changes")]] double __changes;
+  double changes() const { return __changes; }
+  [[js::name("lastInsertRowid")]] double __lastInsertRowid;
+  double lastInsertRowid() const { return __lastInsertRowid; }
+};
+
+// The arguments are the values of the parameters of the statement; a row is a `js::object`.
+class StatementSync {
+ public:
+  template<class... A> RunResult * run(const A &... args);
+  // Undefined (`is_undefined()`) without a row.
+  template<class... A> js::value get(const A &... args);
+  template<class... A> js::array<js::value> all(const A &... args);
+  template<class... A> js::value iterate(const A &... args);
+  js::array<js::value> columns() const;
+  void setAllowBareNamedParameters(bool allow);
+  void setAllowUnknownNamedParameters(bool allow);
+  void setReadBigInts(bool read);
+  void setReturnArrays(bool arrays);
+  [[js::name("sourceSQL")]] std::string __sourceSQL;
+  std::string sourceSQL() const { return __sourceSQL; }
+  [[js::name("expandedSQL")]] std::string __expandedSQL;
+  std::string expandedSQL() const { return __expandedSQL; }
+};
+
+class Session {
+ public:
+  js::value changeset();
+  js::value patchset();
+  void close();
+};
+
+class DatabaseSync {
+ public:
+  explicit DatabaseSync(const std::string &path);
+  DatabaseSync(const std::string &path, const js::object &options);
+  void open();
+  void close();
+  void exec(const std::string &sql);
+  StatementSync *prepare(const std::string &sql);
+  void function(const std::string &name, const js::value &fn);
+  void function(const std::string &name, const js::object &options, const js::value &fn);
+  void aggregate(const std::string &name, const js::object &options);
+  js::value createTagStore();
+  js::value createTagStore(int maxSize);
+  js::value location() const;
+  Session *createSession();
+  Session *createSession(const js::object &options);
+  bool applyChangeset(const js::value &changeset);
+  bool applyChangeset(const js::value &changeset, const js::object &options);
+  void enableLoadExtension(bool allow);
+  void enableDefensive(bool active);
+  void loadExtension(const std::string &path);
+  js::value serialize();
+  void deserialize(const js::value &data);
+  void setAuthorizer(const js::value &callback);
+  [[js::name("isOpen")]] bool __isOpen;
+  bool isOpen() const { return __isOpen; }
+  [[js::name("isTransaction")]] bool __isTransaction;
+  bool isTransaction() const { return __isTransaction; }
+};
+
+js::promise<js::value> backup(DatabaseSync *source, const std::string &path);
+js::promise<js::value> backup(DatabaseSync *source, const std::string &path, const js::object &options);
+[[js::name("constants")]] extern js::value __constants;
+
+}  // namespace sqlite
+}  // extern "JS"
+
+namespace sqlite {
+
+inline js::value constants() { return __constants; }
+
+}  // namespace sqlite
+}  // namespace node

@@ -1,0 +1,96 @@
+// <node/v8> — the `v8` module of Node.js, namespace node::v8.
+#pragma once
+#include <node/buffer>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("v8")]] v8 {
+
+class Serializer {
+ public:
+  Serializer();
+  void writeHeader();
+  bool writeValue(const js::value &value);
+  buffer::Buffer *releaseBuffer();
+  void transferArrayBuffer(int id, const js::value &buffer);
+  void writeUint32(unsigned int value);
+  void writeUint64(unsigned int high, unsigned int low);
+  void writeDouble(double value);
+  void writeRawBytes(const js::value &bytes);
+};
+class DefaultSerializer {
+ public:
+  DefaultSerializer();
+  void writeHeader();
+  bool writeValue(const js::value &value);
+  buffer::Buffer *releaseBuffer();
+  void transferArrayBuffer(int id, const js::value &buffer);
+  void writeUint32(unsigned int value);
+  void writeUint64(unsigned int high, unsigned int low);
+  void writeDouble(double value);
+  void writeRawBytes(const js::value &bytes);
+};
+class Deserializer {
+ public:
+  explicit Deserializer(const js::value &data);
+  bool readHeader();
+  js::value readValue();
+  int getWireFormatVersion();
+  void transferArrayBuffer(int id, const js::value &buffer);
+  unsigned int readUint32();
+  js::value readUint64();
+  double readDouble();
+  buffer::Buffer *readRawBytes(int length);
+};
+class DefaultDeserializer {
+ public:
+  explicit DefaultDeserializer(const js::value &data);
+  bool readHeader();
+  js::value readValue();
+  int getWireFormatVersion();
+  void transferArrayBuffer(int id, const js::value &buffer);
+  unsigned int readUint32();
+  js::value readUint64();
+  double readDouble();
+  buffer::Buffer *readRawBytes(int length);
+};
+// The garbage collections between `start` and `stop`.
+class GCProfiler {
+ public:
+  GCProfiler();
+  void start();
+  js::value stop();
+};
+
+buffer::Buffer *serialize(const js::value &value);
+js::value deserialize(const js::value &data);
+unsigned int cachedDataVersionTag();
+js::value getHeapSnapshot();
+js::value getHeapStatistics();
+js::value getHeapSpaceStatistics();
+js::value getHeapCodeStatistics();
+js::value getCppHeapStatistics();
+js::value getCppHeapStatistics(const std::string &detail);
+std::string writeHeapSnapshot();
+std::string writeHeapSnapshot(const std::string &filename);
+void setFlagsFromString(const std::string &flags);
+void takeCoverage();
+void stopCoverage();
+js::value queryObjects(const js::value &constructor);
+js::value queryObjects(const js::value &constructor, const js::object &options);
+void setHeapSnapshotNearHeapLimit(int limit);
+bool isStringOneByteRepresentation(const std::string &content);
+js::value startCpuProfile();
+[[js::name("promiseHooks")]] extern js::value __promiseHooks;
+[[js::name("startupSnapshot")]] extern js::value __startupSnapshot;
+
+}  // namespace v8
+}  // extern "JS"
+
+namespace v8 {
+
+inline js::value promiseHooks() { return __promiseHooks; }
+inline js::value startupSnapshot() { return __startupSnapshot; }
+
+}  // namespace v8
+}  // namespace node

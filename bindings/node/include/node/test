@@ -1,0 +1,76 @@
+// <node/test> — the `node:test` module of Node.js, namespace node::test.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("node:test")]] test {
+
+// The functions of a test receive nothing, or the test context as a `js::value`.
+js::promise<js::value> test(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> test(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> test(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> test(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+js::promise<js::value> it(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> it(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> it(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> it(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+js::promise<js::value> describe(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> describe(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> describe(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> describe(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+js::promise<js::value> suite(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> suite(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> suite(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> suite(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+js::promise<js::value> skip(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> skip(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> skip(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> skip(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+js::promise<js::value> todo(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> todo(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> todo(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> todo(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+js::promise<js::value> only(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> only(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> only(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> only(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+js::promise<js::value> expectFailure(const std::string &name, const js::function<void()> &fn);
+js::promise<js::value> expectFailure(const std::string &name, const js::object &options, const js::function<void()> &fn);
+js::promise<js::value> expectFailure(const std::string &name, const js::function<void(js::value)> &fn);
+js::promise<js::value> expectFailure(const std::string &name, const js::object &options, const js::function<void(js::value)> &fn);
+void before(const js::function<void()> &fn);
+void before(const js::function<void()> &fn, const js::object &options);
+void before(const js::function<void(js::value)> &fn);
+void before(const js::function<void(js::value)> &fn, const js::object &options);
+void after(const js::function<void()> &fn);
+void after(const js::function<void()> &fn, const js::object &options);
+void after(const js::function<void(js::value)> &fn);
+void after(const js::function<void(js::value)> &fn, const js::object &options);
+void beforeEach(const js::function<void()> &fn);
+void beforeEach(const js::function<void()> &fn, const js::object &options);
+void beforeEach(const js::function<void(js::value)> &fn);
+void beforeEach(const js::function<void(js::value)> &fn, const js::object &options);
+void afterEach(const js::function<void()> &fn);
+void afterEach(const js::function<void()> &fn, const js::object &options);
+void afterEach(const js::function<void(js::value)> &fn);
+void afterEach(const js::function<void(js::value)> &fn, const js::object &options);
+// A stream of the events of the run.
+js::value run();
+js::value run(const js::object &options);
+[[js::name("mock")]] extern js::value __mock;
+[[js::name("snapshot")]] extern js::value __snapshot;
+[[js::name("assert")]] extern js::value __assertions;
+
+}  // namespace test
+}  // extern "JS"
+
+namespace test {
+
+inline js::value mock() { return __mock; }
+inline js::value snapshot() { return __snapshot; }
+inline js::value assertions() { return __assertions; }
+
+}  // namespace test
+}  // namespace node

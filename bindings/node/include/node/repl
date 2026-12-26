@@ -1,0 +1,49 @@
+// <node/repl> — the `repl` module of Node.js, namespace node::repl.
+#pragma once
+#include <node/readline>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("repl")]] repl {
+
+class REPLServer : public readline::Interface {
+ public:
+  explicit REPLServer(const js::object &options);
+  void setupHistory(const std::string &path, const js::function<void(js::value)> &done);
+  void clearBufferedCommand();
+  js::value createContext();
+  void resetContext();
+  void displayPrompt();
+  void displayPrompt(bool preserveCursor);
+  void complete(const std::string &line, const js::function<void(js::value, js::value)> &done);
+  void completeOnEditorMode(const js::function<void(js::value, js::value)> &done);
+  void defineCommand(const std::string &keyword, const js::value &command);
+  [[js::name("context")]] js::object __context;
+  js::object context() const { return __context; }
+};
+
+// A syntax error that more input can complete.
+class Recoverable {
+ public:
+  explicit Recoverable(const js::value &error);
+};
+
+REPLServer *start();
+REPLServer *start(const std::string &prompt);
+REPLServer *start(const js::object &options);
+bool isValidSyntax(const std::string &code);
+[[js::name("writer")]] extern js::value __writer;
+[[js::name("REPL_MODE_SLOPPY")]] extern js::value __REPL_MODE_SLOPPY;
+[[js::name("REPL_MODE_STRICT")]] extern js::value __REPL_MODE_STRICT;
+
+}  // namespace repl
+}  // extern "JS"
+
+namespace repl {
+
+inline js::value writer() { return __writer; }
+inline js::value REPL_MODE_SLOPPY() { return __REPL_MODE_SLOPPY; }
+inline js::value REPL_MODE_STRICT() { return __REPL_MODE_STRICT; }
+
+}  // namespace repl
+}  // namespace node

@@ -1,0 +1,20 @@
+// <node/sea> — the `node:sea` module of Node.js, namespace node::sea.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("node:sea")]] sea {
+
+// The assets of a single executable application.
+bool isSea();
+js::value getAsset(const std::string &key);
+std::string getAsset(const std::string &key, const std::string &encoding);
+js::value getRawAsset(const std::string &key);
+js::value getAssetAsBlob(const std::string &key);
+js::array<std::string> getAssetKeys();
+
+}  // namespace sea
+}  // extern "JS"
+}  // namespace node

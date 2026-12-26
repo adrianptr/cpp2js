@@ -24,10 +24,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | In progress  | 6 / 7    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 21 / 27  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 22 / 27  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 147 / 161 items done.**
+**Overall: 148 / 161 items done.**
 
 ---
 
@@ -243,11 +243,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] C++ classes can derive from classes of JavaScript, the bindings included (D-141).
 - [x] Pointers to JavaScript objects are pointer wrappers; unrelated pointers have an order (D-143).
 - [x] Bundles check the runtime versions the bindings they use need (D-144).
-- [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
-  `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`, `dns`, `readline`, `zlib`, `timers`, `string_decoder`, `tty`, `dgram`, `tls`, `http2`, `worker_threads`, `cluster`, `vm`. Next:
-  `v8`, `perf_hooks`, `assert`,
-  `console`, `module`, `async_hooks`, `diagnostics_channel`, `inspector`, `test`, `sqlite`, `repl`, `trace_events`,
-  `wasi`, `sea`.
+- [x] Complete Node.js bindings, module by module (D-135): every module of Node.js 24 except the deprecated
+  `domain`, `punycode` and `constants`.
 - [ ] Complete DOM bindings (`<es5>`, then `<es6>`) (D-135).
 - [ ] Complete Electron bindings (D-135).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.
@@ -403,3 +400,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — Pointers to JavaScript objects are wrapped like the other pointers; sets and maps of pointers fixed (D-143).
 - **2026-12-26** — `<node/http2>`, `<node/worker_threads>`, `<node/cluster>` and `<node/vm>` complete (D-135).
 - **2026-12-26** — Runtime version checks of the bindings (D-144).
+- **2026-12-26** — Node.js bindings complete: `v8`, `perf_hooks`, `assert`, `console`, `module`, `async_hooks`, `diagnostics_channel`, `inspector`, `node:test`, `node:sqlite`, `repl`, `trace_events`, `wasi`, `node:sea`.

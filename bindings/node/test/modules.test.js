@@ -142,3 +142,43 @@ test('<node/http2>, <node/worker_threads>, <node/cluster>, <node/vm>: the module
     });
   });
 });
+
+test('<node/assert>, <node/console>, <node/sqlite> and the other tools of Node.js run, es5 and es6', function () {
+  var tools = '#include <node/assert>\n#include <node/console>\n#include <node/v8>\n#include <node/perf_hooks>\n' +
+    '#include <node/async_hooks>\n#include <node/diagnostics_channel>\n#include <node/module>\n#include <node/sea>\n' +
+    '#include <cstdio>\n' +
+    'int main() {\n' +
+    '  node::assert::strictEqual(2, 2);\n' +
+    '  node::assert::throws([]() { node::assert::fail("boom"); });\n' +
+    '  node::console::log("log", 1, "two");\n' +
+    '  node::console::assertion(true, "never");\n' +
+    '  printf("v8 %d\\n", node::v8::deserialize(node::v8::serialize(7)).to_int());\n' +
+    '  node::perf_hooks::Histogram *h = node::perf_hooks::createHistogram();\n  h->record(5);\n' +
+    '  printf("perf %d %d\\n", (int)h->count(), node::perf_hooks::performance()->now() > 0);\n' +
+    '  node::async_hooks::AsyncLocalStorage *store = new node::async_hooks::AsyncLocalStorage();\n' +
+    '  store->run(42, [store]() { printf("store %d\\n", store->getStore().to_int()); });\n' +
+    '  node::diagnostics_channel::Channel *c = node::diagnostics_channel::channel("c");\n' +
+    '  c->subscribe([](js::value m, js::value) { printf("published %d\\n", m.to_int()); });\n  c->publish(3);\n' +
+    '  printf("module %d %d\\n", node::module::isBuiltin("fs"), node::sea::isSea());\n' +
+    '  return 0;\n}\n';
+  var database = '#include <node/sqlite>\n#include <cstdio>\n' +
+    'int main() {\n' +
+    '  node::sqlite::DatabaseSync *db = new node::sqlite::DatabaseSync(":memory:");\n' +
+    '  db->exec("create table t (n integer)");\n' +
+    '  node::sqlite::StatementSync *insert = db->prepare("insert into t values (?)");\n' +
+    '  insert->run(4);\n  node::sqlite::RunResult *r = insert->run(5);\n' +
+    '  js::value row = db->prepare("select sum(n) as total from t")->get();\n' +
+    '  printf("sqlite %d %d\\n", row.get("total").to_int(), (int)r->changes());\n' +
+    '  db->close();\n  return 0;\n}\n';
+  var tests = '#include <node/test>\n#include <node/assert>\n#include <cstdio>\n' +
+    'int main() {\n  node::test::test("adds", []() { node::assert::equal(1 + 1, 2); printf("ran\\n"); });\n  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    [[tools, ['log 1 two', 'v8 7', 'perf 1 1', 'store 42', 'published 3', 'module 1 0']], [database, ['sqlite 9 1']],
+      [tests, ['ran']]].forEach(function (module) {
+      var lines = execute(module[0], target);
+      module[1].forEach(function (line) {
+        assert.ok(lines.indexOf(line) >= 0, line + ' in ' + lines.join('|'));
+      });
+    });
+  });
+});

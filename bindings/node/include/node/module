@@ -1,0 +1,69 @@
+// <node/module> — the `module` module of Node.js, namespace node::module.
+#pragma once
+#include <js>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::requires("node", 24), js::module("module")]] module {
+
+class Module {
+ public:
+  explicit Module(const std::string &id);
+  js::value require(const std::string &id);
+  [[js::name("id")]] std::string __id;
+  std::string id() const { return __id; }
+  [[js::name("filename")]] std::string __filename;
+  std::string filename() const { return __filename; }
+  [[js::name("exports")]] js::value __exports;
+  js::value exports() const { return __exports; }
+  [[js::name("paths")]] js::array<std::string> __paths;
+  js::array<std::string> paths() const { return __paths; }
+  [[js::name("loaded")]] bool __loaded;
+  bool loaded() const { return __loaded; }
+};
+
+class SourceMap {
+ public:
+  explicit SourceMap(const js::object &payload);
+  js::value findEntry(int line, int column) const;
+  js::value findOrigin(int line, int column) const;
+  [[js::name("payload")]] js::value __payload;
+  js::value payload() const { return __payload; }
+};
+
+bool isBuiltin(const std::string &name);
+// A `require` that resolves from `filename`.
+js::value createRequire(const std::string &filename);
+void syncBuiltinESMExports();
+js::value registerHooks(const js::object &hooks);
+[[js::name("register")]] void registerLoader(const std::string &specifier);
+[[js::name("register")]] void registerLoader(const std::string &specifier, const std::string &parentURL);
+void runMain();
+js::value enableCompileCache();
+js::value enableCompileCache(const std::string &directory);
+void flushCompileCache();
+js::value getCompileCacheDir();
+js::value findPackageJSON(const std::string &specifier);
+js::value findPackageJSON(const std::string &specifier, const std::string &base);
+std::string stripTypeScriptTypes(const std::string &code);
+std::string stripTypeScriptTypes(const std::string &code, const js::object &options);
+SourceMap *findSourceMap(const std::string &path);
+js::value getSourceMapsSupport();
+void setSourceMapsSupport(bool enabled);
+void setSourceMapsSupport(bool enabled, const js::object &options);
+[[js::name("builtinModules")]] extern js::array<std::string> __builtinModules;
+[[js::name("globalPaths")]] extern js::array<std::string> __globalPaths;
+[[js::name("constants")]] extern js::value __constants;
+
+}  // namespace module
+}  // extern "JS"
+
+namespace module {
+
+inline js::array<std::string> builtinModules() { return __builtinModules; }
+inline js::array<std::string> globalPaths() { return __globalPaths; }
+inline js::value constants() { return __constants; }
+
+}  // namespace module
+}  // namespace node
