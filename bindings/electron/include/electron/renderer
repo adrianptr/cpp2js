@@ -14,7 +14,7 @@ class IpcRenderer : public js::reference {
   void send(const char *channel, const js::value &data);
   // Sends a request to `ipcMain.handle` and returns the answer.
   js::promise<js::value> invoke(const char *channel, const js::value &data);
-  void on(const char *channel, const js::function<void(IpcEvent, js::value)> &f);
+  void on(const char *channel, const js::function<void(IpcEvent *, js::value)> &f);
   void removeAllListeners(const char *channel);
 };
 
@@ -29,17 +29,17 @@ class RendererClipboard : public js::reference {
   void writeText(const char *text);
 };
 
-[[js::name("ipcRenderer")]] extern IpcRenderer __ipcRenderer;
-[[js::name("shell")]] extern RendererShell __rendererShell;
-[[js::name("clipboard")]] extern RendererClipboard __rendererClipboard;
+[[js::name("ipcRenderer")]] extern IpcRenderer *__ipcRenderer;
+[[js::name("shell")]] extern RendererShell *__rendererShell;
+[[js::name("clipboard")]] extern RendererClipboard *__rendererClipboard;
 
 }  // namespace electron
 }  // extern "JS"
 
 namespace electron {
 
-inline IpcRenderer ipcRenderer() { return __ipcRenderer; }
-inline RendererShell rendererShell() { return __rendererShell; }
-inline RendererClipboard rendererClipboard() { return __rendererClipboard; }
+inline IpcRenderer *ipcRenderer() { return __ipcRenderer; }
+inline RendererShell *rendererShell() { return __rendererShell; }
+inline RendererClipboard *rendererClipboard() { return __rendererClipboard; }
 
 }  // namespace electron

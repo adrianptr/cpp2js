@@ -91,14 +91,8 @@ class Dir {
  public:
   [[js::name("path")]] std::string __path;
   std::string path() const { return __path; }
-  [[js::name("readSync")]] js::value __readSync();
-  // The next entry; `hasEntry` tells whether there was one.
-  bool readSync(Dirent &entry) {
-    js::value e = __readSync();
-    if (e.is_null()) { return false; }
-    entry = static_cast<Dirent>(e);
-    return true;
-  }
+  // The next entry, null when there are no more.
+  Dirent *readSync();
   void closeSync();
   void read(const js::function<void(js::value, js::value)> &callback);
   void close(const js::function<void(js::value)> &callback);
@@ -192,8 +186,8 @@ void cpSync(const std::string &from, const std::string &to, const js::object &op
 void fchmodSync(int fd, int mode);
 void fchownSync(int fd, int uid, int gid);
 void fdatasyncSync(int fd);
-Stats fstatSync(int fd);
-Stats fstatSync(int fd, const js::object &options);
+Stats *fstatSync(int fd);
+Stats *fstatSync(int fd, const js::object &options);
 void fsyncSync(int fd);
 void ftruncateSync(int fd);
 void ftruncateSync(int fd, int length);
@@ -201,8 +195,8 @@ void futimesSync(int fd, double atime, double mtime);
 void lchmodSync(const std::string &path, int mode);
 void lchownSync(const std::string &path, int uid, int gid);
 void linkSync(const std::string &existing, const std::string &path);
-Stats lstatSync(const std::string &path);
-Stats lstatSync(const std::string &path, const js::object &options);
+Stats *lstatSync(const std::string &path);
+Stats *lstatSync(const std::string &path, const js::object &options);
 void lutimesSync(const std::string &path, double atime, double mtime);
 void mkdirSync(const std::string &path);
 void mkdirSync(const std::string &path, int mode);
@@ -211,8 +205,8 @@ std::string mkdtempSync(const std::string &prefix);
 std::string mkdtempSync(const std::string &prefix, const js::object &options);
 int openSync(const std::string &path, const std::string &flags);
 int openSync(const std::string &path, const std::string &flags, int mode);
-Dir opendirSync(const std::string &path);
-Dir opendirSync(const std::string &path, const js::object &options);
+Dir *opendirSync(const std::string &path);
+Dir *opendirSync(const std::string &path, const js::object &options);
 js::array<std::string> readdirSync(const std::string &path);
 js::array<std::string> readdirSync(const std::string &path, const js::object &options);
 std::string readlinkSync(const std::string &path);
@@ -224,10 +218,10 @@ void rmSync(const std::string &path);
 void rmSync(const std::string &path, const js::object &options);
 void rmdirSync(const std::string &path);
 void rmdirSync(const std::string &path, const js::object &options);
-Stats statSync(const std::string &path);
-Stats statSync(const std::string &path, const js::object &options);
-StatFs statfsSync(const std::string &path);
-StatFs statfsSync(const std::string &path, const js::object &options);
+Stats *statSync(const std::string &path);
+Stats *statSync(const std::string &path, const js::object &options);
+StatFs *statfsSync(const std::string &path);
+StatFs *statfsSync(const std::string &path, const js::object &options);
 void symlinkSync(const std::string &target, const std::string &path);
 void symlinkSync(const std::string &target, const std::string &path, const std::string &type);
 void truncateSync(const std::string &path);
@@ -243,15 +237,15 @@ js::array<std::string> globSync(const std::string &pattern);
 js::array<std::string> globSync(const std::string &pattern, const js::object &options);
 js::value mkdtempDisposableSync(const std::string &prefix);
 int writeSync(int fd, const std::string &text);
-ReadStream createReadStream(const std::string &path, const js::object &options);
-WriteStream createWriteStream(const std::string &path);
-WriteStream createWriteStream(const std::string &path, const js::object &options);
-FSWatcher watch(const std::string &path, const js::function<void(std::string, std::string)> &listener);
-FSWatcher watch(const std::string &path, const js::object &options, const js::function<void(std::string, std::string)> &listener);
-StatWatcher watchFile(const std::string &path, const js::function<void(Stats, Stats)> &listener);
-StatWatcher watchFile(const std::string &path, const js::object &options, const js::function<void(Stats, Stats)> &listener);
+ReadStream *createReadStream(const std::string &path, const js::object &options);
+WriteStream *createWriteStream(const std::string &path);
+WriteStream *createWriteStream(const std::string &path, const js::object &options);
+FSWatcher *watch(const std::string &path, const js::function<void(std::string, std::string)> &listener);
+FSWatcher *watch(const std::string &path, const js::object &options, const js::function<void(std::string, std::string)> &listener);
+StatWatcher *watchFile(const std::string &path, const js::function<void(Stats *, Stats *)> &listener);
+StatWatcher *watchFile(const std::string &path, const js::object &options, const js::function<void(Stats *, Stats *)> &listener);
 void unwatchFile(const std::string &path);
-void unwatchFile(const std::string &path, const js::function<void(Stats, Stats)> &listener);
+void unwatchFile(const std::string &path, const js::function<void(Stats *, Stats *)> &listener);
 void access(const std::string &path, const js::function<void(js::value)> &callback);
 void access(const std::string &path, int mode, const js::function<void(js::value)> &callback);
 void appendFile(const std::string &path, const std::string &data, const js::function<void(js::value)> &callback);
@@ -266,8 +260,8 @@ void cp(const std::string &from, const std::string &to, const js::object &option
 void fchmod(int fd, int mode, const js::function<void(js::value)> &callback);
 void fchown(int fd, int uid, int gid, const js::function<void(js::value)> &callback);
 void fdatasync(int fd, const js::function<void(js::value)> &callback);
-void fstat(int fd, const js::function<void(js::value, Stats)> &callback);
-void fstat(int fd, const js::object &options, const js::function<void(js::value, Stats)> &callback);
+void fstat(int fd, const js::function<void(js::value, Stats *)> &callback);
+void fstat(int fd, const js::object &options, const js::function<void(js::value, Stats *)> &callback);
 void fsync(int fd, const js::function<void(js::value)> &callback);
 void ftruncate(int fd, const js::function<void(js::value)> &callback);
 void ftruncate(int fd, int length, const js::function<void(js::value)> &callback);
@@ -275,8 +269,8 @@ void futimes(int fd, double atime, double mtime, const js::function<void(js::val
 void lchmod(const std::string &path, int mode, const js::function<void(js::value)> &callback);
 void lchown(const std::string &path, int uid, int gid, const js::function<void(js::value)> &callback);
 void link(const std::string &existing, const std::string &path, const js::function<void(js::value)> &callback);
-void lstat(const std::string &path, const js::function<void(js::value, Stats)> &callback);
-void lstat(const std::string &path, const js::object &options, const js::function<void(js::value, Stats)> &callback);
+void lstat(const std::string &path, const js::function<void(js::value, Stats *)> &callback);
+void lstat(const std::string &path, const js::object &options, const js::function<void(js::value, Stats *)> &callback);
 void lutimes(const std::string &path, double atime, double mtime, const js::function<void(js::value)> &callback);
 void mkdir(const std::string &path, const js::function<void(js::value)> &callback);
 void mkdir(const std::string &path, int mode, const js::function<void(js::value)> &callback);
@@ -285,8 +279,8 @@ void mkdtemp(const std::string &prefix, const js::function<void(js::value, std::
 void mkdtemp(const std::string &prefix, const js::object &options, const js::function<void(js::value, std::string)> &callback);
 void open(const std::string &path, const std::string &flags, const js::function<void(js::value, int)> &callback);
 void open(const std::string &path, const std::string &flags, int mode, const js::function<void(js::value, int)> &callback);
-void opendir(const std::string &path, const js::function<void(js::value, Dir)> &callback);
-void opendir(const std::string &path, const js::object &options, const js::function<void(js::value, Dir)> &callback);
+void opendir(const std::string &path, const js::function<void(js::value, Dir *)> &callback);
+void opendir(const std::string &path, const js::object &options, const js::function<void(js::value, Dir *)> &callback);
 void readdir(const std::string &path, const js::function<void(js::value, js::array<std::string>)> &callback);
 void readdir(const std::string &path, const js::object &options, const js::function<void(js::value, js::array<std::string>)> &callback);
 void readlink(const std::string &path, const js::function<void(js::value, std::string)> &callback);
@@ -298,10 +292,10 @@ void rm(const std::string &path, const js::function<void(js::value)> &callback);
 void rm(const std::string &path, const js::object &options, const js::function<void(js::value)> &callback);
 void rmdir(const std::string &path, const js::function<void(js::value)> &callback);
 void rmdir(const std::string &path, const js::object &options, const js::function<void(js::value)> &callback);
-void stat(const std::string &path, const js::function<void(js::value, Stats)> &callback);
-void stat(const std::string &path, const js::object &options, const js::function<void(js::value, Stats)> &callback);
-void statfs(const std::string &path, const js::function<void(js::value, StatFs)> &callback);
-void statfs(const std::string &path, const js::object &options, const js::function<void(js::value, StatFs)> &callback);
+void stat(const std::string &path, const js::function<void(js::value, Stats *)> &callback);
+void stat(const std::string &path, const js::object &options, const js::function<void(js::value, Stats *)> &callback);
+void statfs(const std::string &path, const js::function<void(js::value, StatFs *)> &callback);
+void statfs(const std::string &path, const js::object &options, const js::function<void(js::value, StatFs *)> &callback);
 void symlink(const std::string &target, const std::string &path, const js::function<void(js::value)> &callback);
 void symlink(const std::string &target, const std::string &path, const std::string &type, const js::function<void(js::value)> &callback);
 void truncate(const std::string &path, const js::function<void(js::value)> &callback);
@@ -322,13 +316,13 @@ js::promise<js::value> openAsBlob(const std::string &path);
 [[js::name("readFileSync")]] std::string __readFileSync(int fd, const js::value &options);
 [[js::name("readFileSync")]] js::value __readFileBytes(const std::string &path);
 [[js::name("writeFileSync")]] void __writeFileBytes(const std::string &path, const js::value &buffer);
-[[js::name("readdirSync")]] js::array<Dirent> __readdirEntries(const std::string &path, const js::object &options);
+[[js::name("readdirSync")]] js::array<Dirent *> __readdirEntries(const std::string &path, const js::object &options);
 [[js::name("realpathSync")]] extern js::value __realpathSync;
 [[js::name("readSync")]] int __readSync(int fd, const js::value &buffer, int offset, int length, const js::value &position);
 [[js::name("writeSync")]] int __writeSync(int fd, const js::value &buffer, int offset, int length, const js::value &position);
 [[js::name("readvSync")]] int __readvSync(int fd, const js::array<js::value> &buffers, const js::value &position);
 [[js::name("writevSync")]] int __writevSync(int fd, const js::array<js::value> &buffers, const js::value &position);
-[[js::name("createReadStream")]] ReadStream __createReadStream(const std::string &path, const js::value &options);
+[[js::name("createReadStream")]] ReadStream *__createReadStream(const std::string &path, const js::value &options);
 [[js::name("readFile")]] void __readFile(const std::string &path, const js::value &options,
                                          const js::function<void(js::value, std::string)> &callback);
 [[js::name("read")]] void __read(int fd, const js::value &buffer, int offset, int length, const js::value &position,
@@ -363,19 +357,19 @@ class FileHandle : public events::EventEmitter {
   [[js::name("readFile")]] js::promise<std::string> __readFile(const std::string &encoding);
   js::promise<std::string> readFile() { return __readFile("utf8"); }
   js::promise<js::value> writeFile(const std::string &data);
-  js::promise<Stats> stat();
+  js::promise<Stats *> stat();
   js::promise<js::value> truncate(int length);
   js::promise<js::value> utimes(double atime, double mtime);
   // An interface that gives the lines one at a time (an emitter of "line" events).
-  events::EventEmitter readLines();
+  events::EventEmitter *readLines();
   js::value readableWebStream();
-  [[js::name("createReadStream")]] ReadStream __createReadStream(const js::value &options);
-  ReadStream createReadStream() {
+  [[js::name("createReadStream")]] ReadStream *__createReadStream(const js::value &options);
+  ReadStream *createReadStream() {
     js::value o = js::value::object();
     o.set("encoding", "utf8");
     return __createReadStream(o);
   }
-  WriteStream createWriteStream();
+  WriteStream *createWriteStream();
 };
 
 [[js::name("constants")]] extern js::value __constants;
@@ -398,16 +392,16 @@ js::promise<js::value> cp(const std::string &from, const std::string &to, const 
 js::promise<js::value> lchmod(const std::string &path, int mode);
 js::promise<js::value> lchown(const std::string &path, int uid, int gid);
 js::promise<js::value> link(const std::string &existing, const std::string &path);
-js::promise<Stats> lstat(const std::string &path);
-js::promise<Stats> lstat(const std::string &path, const js::object &options);
+js::promise<Stats *> lstat(const std::string &path);
+js::promise<Stats *> lstat(const std::string &path, const js::object &options);
 js::promise<js::value> lutimes(const std::string &path, double atime, double mtime);
 js::promise<js::value> mkdir(const std::string &path);
 js::promise<js::value> mkdir(const std::string &path, int mode);
 js::promise<js::value> mkdir(const std::string &path, const js::object &options);
 js::promise<std::string> mkdtemp(const std::string &prefix);
 js::promise<std::string> mkdtemp(const std::string &prefix, const js::object &options);
-js::promise<Dir> opendir(const std::string &path);
-js::promise<Dir> opendir(const std::string &path, const js::object &options);
+js::promise<Dir *> opendir(const std::string &path);
+js::promise<Dir *> opendir(const std::string &path, const js::object &options);
 js::promise<js::array<std::string>> readdir(const std::string &path);
 js::promise<js::array<std::string>> readdir(const std::string &path, const js::object &options);
 js::promise<std::string> readlink(const std::string &path);
@@ -419,10 +413,10 @@ js::promise<js::value> rm(const std::string &path);
 js::promise<js::value> rm(const std::string &path, const js::object &options);
 js::promise<js::value> rmdir(const std::string &path);
 js::promise<js::value> rmdir(const std::string &path, const js::object &options);
-js::promise<Stats> stat(const std::string &path);
-js::promise<Stats> stat(const std::string &path, const js::object &options);
-js::promise<StatFs> statfs(const std::string &path);
-js::promise<StatFs> statfs(const std::string &path, const js::object &options);
+js::promise<Stats *> stat(const std::string &path);
+js::promise<Stats *> stat(const std::string &path, const js::object &options);
+js::promise<StatFs *> statfs(const std::string &path);
+js::promise<StatFs *> statfs(const std::string &path, const js::object &options);
 js::promise<js::value> symlink(const std::string &target, const std::string &path);
 js::promise<js::value> symlink(const std::string &target, const std::string &path, const std::string &type);
 js::promise<js::value> truncate(const std::string &path);
@@ -473,7 +467,7 @@ inline std::vector<unsigned char> readFileBytesSync(const std::string &path) { r
 inline void writeFileBytesSync(const std::string &path, const std::vector<unsigned char> &bytes) {
   __writeFileBytes(path, __buffer(bytes));
 }
-inline js::array<Dirent> readdirWithTypesSync(const std::string &path) {
+inline js::array<Dirent *> readdirWithTypesSync(const std::string &path) {
   js::object options;
   options.set("withFileTypes", true);
   return __readdirEntries(path, options);
@@ -494,7 +488,7 @@ inline int readvSync(int fd, const js::array<js::value> &buffers, int position) 
 inline int writevSync(int fd, const js::array<js::value> &buffers, int position) {
   return __writevSync(fd, buffers, __position(position));
 }
-inline ReadStream createReadStream(const std::string &path) { return __createReadStream(path, __utf8()); }
+inline ReadStream *createReadStream(const std::string &path) { return __createReadStream(path, __utf8()); }
 inline void readFile(const std::string &path, const js::function<void(js::value, std::string)> &callback) {
   __readFile(path, "utf8", callback);
 }

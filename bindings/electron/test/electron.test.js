@@ -7,20 +7,20 @@ var support = require('../../../test/support/bindings');
 
 var MAIN = '#include <electron/main>\n' +
   'int main() {\n' +
-  '  electron::app().whenReady().done([](js::value) {\n' +
+  '  electron::app()->whenReady().done([](js::value) {\n' +
   '    js::object o; o.set("width", 800); o.set("height", 600);\n' +
-  '    electron::BrowserWindow w(o);\n' +
-  '    w.loadFile("index.html"); w.setTitle("hi");\n' +
-  '    electron::ipcMain().on("ping", [w](electron::IpcEvent e, js::value data) mutable { w.webContents().send("pong", data); });\n' +
-  '    electron::ipcMain().handle("sum", [](electron::IpcEvent e, js::value d) { return js::value(d.get("a").to_int() + d.get("b").to_int()); });\n' +
+  '    electron::BrowserWindow *w = new electron::BrowserWindow(o);\n' +
+  '    w->loadFile("index.html"); w->setTitle("hi");\n' +
+  '    electron::ipcMain()->on("ping", [w](electron::IpcEvent *e, js::value data) mutable { w->webContents()->send("pong", data); });\n' +
+  '    electron::ipcMain()->handle("sum", [](electron::IpcEvent *e, js::value d) { return js::value(d.get("a").to_int() + d.get("b").to_int()); });\n' +
   '  });\n' +
-  '  electron::app().on("window-all-closed", []() { electron::app().quit(); });\n' +
+  '  electron::app()->on("window-all-closed", []() { electron::app()->quit(); });\n' +
   '  return 0;\n' +
   '}\n';
 
 var RENDERER = '#include <electron/renderer>\n' +
-  'int main() { js::value d = js::value::object(); d.set("a", 1); electron::ipcRenderer().send("ping", d);\n' +
-  '  electron::ipcRenderer().invoke("sum", d).done([](js::value r) { electron::ipcRenderer().send("got", r); }); return 0; }\n';
+  'int main() { js::value d = js::value::object(); d.set("a", 1); electron::ipcRenderer()->send("ping", d);\n' +
+  '  electron::ipcRenderer()->invoke("sum", d).done([](js::value r) { electron::ipcRenderer()->send("got", r); }); return 0; }\n';
 
 function sync(value) {
   return { then: function (f) { return sync(f(value)); } };

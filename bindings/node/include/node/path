@@ -84,8 +84,8 @@ std::string toNamespacedPath(const std::string &p);
 ParsedPath parse(const std::string &p);
 std::string format(const ParsedPath &p);
 
-[[js::name("posix")]] extern PathModule __posix;
-[[js::name("win32")]] extern PathModule __win32;
+[[js::name("posix")]] extern PathModule *__posix;
+[[js::name("win32")]] extern PathModule *__win32;
 [[js::name("sep")]] extern std::string __sep;
 [[js::name("delimiter")]] extern std::string __delimiter;
 
@@ -94,8 +94,8 @@ std::string format(const ParsedPath &p);
 
 namespace path {
 
-inline PathModule posix() { return __posix; }
-inline PathModule win32() { return __win32; }
+inline PathModule *posix() { return __posix; }
+inline PathModule *win32() { return __win32; }
 inline std::string sep() { return __sep; }
 inline std::string delimiter() { return __delimiter; }
 

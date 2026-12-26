@@ -94,6 +94,6 @@ from the event loop
 ## What changes in translation
 
 - Names declared in `extern "JS"` are used as they are, unmangled.
-- A `char` pointer argument becomes a JavaScript string (`$jsStr`), a `char` pointer result a read-only C string (`$cstr`). Such a function cannot return `std::string`.
+- A `char` pointer argument becomes a JavaScript string (`$jsStr`), a `char` pointer result a read-only C string (`$cstr`). `std::string` is converted in both directions.
 - A function pointer argument is passed as the function itself.
 - Each `__js__` fragment is its own function, so names inside it cannot clash with the generated ones.

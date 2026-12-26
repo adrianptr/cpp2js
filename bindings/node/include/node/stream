@@ -22,10 +22,10 @@ class Readable : public Stream {
  public:
   Readable();
   explicit Readable(const js::object &options);
-  static Readable from(const js::value &iterable);
-  static Readable from(const js::value &iterable, const js::object &options);
-  static Readable fromWeb(const js::value &stream);
-  static js::value toWeb(const Readable &stream);
+  static Readable *from(const js::value &iterable);
+  static Readable *from(const js::value &iterable, const js::object &options);
+  static Readable *fromWeb(const js::value &stream);
+  static js::value toWeb(Readable *stream);
 
   js::value read();
   js::value read(int size);
@@ -43,14 +43,14 @@ class Readable : public Stream {
   void wrap(const js::value &stream);
   // An async iterator over the chunks (to hand to JavaScript code).
   js::value iterator() const;
-  Duplex compose(const js::value &stream);
+  Duplex *compose(const js::value &stream);
 
   // The operators: the functions they take are JavaScript functions.
-  Readable map(const js::function<js::value(js::value)> &f) const;
-  Readable filter(const js::function<bool(js::value)> &f) const;
-  Readable flatMap(const js::function<js::value(js::value)> &f) const;
-  Readable drop(int count) const;
-  Readable take(int count) const;
+  Readable *map(const js::function<js::value(js::value)> &f) const;
+  Readable *filter(const js::function<bool(js::value)> &f) const;
+  Readable *flatMap(const js::function<js::value(js::value)> &f) const;
+  Readable *drop(int count) const;
+  Readable *take(int count) const;
   js::promise<js::value> forEach(const js::function<void(js::value)> &f) const;
   js::promise<js::value> some(const js::function<bool(js::value)> &f) const;
   js::promise<js::value> every(const js::function<bool(js::value)> &f) const;
@@ -92,8 +92,8 @@ class Writable : public Stream {
  public:
   Writable();
   explicit Writable(const js::object &options);
-  static Writable fromWeb(const js::value &stream);
-  static js::value toWeb(const Writable &stream);
+  static Writable *fromWeb(const js::value &stream);
+  static js::value toWeb(Writable *stream);
 
   bool write(const js::value &chunk);
   bool write(const js::value &chunk, const js::function<void()> &done);
@@ -140,9 +140,9 @@ class Duplex : public Readable {
  public:
   Duplex();
   explicit Duplex(const js::object &options);
-  static Duplex from(const js::value &source);
-  static Duplex fromWeb(const js::value &pair);
-  static js::value toWeb(const Duplex &stream);
+  static Duplex *from(const js::value &source);
+  static Duplex *fromWeb(const js::value &pair);
+  static js::value toWeb(Duplex *stream);
 
   bool write(const js::value &chunk);
   bool write(const js::value &chunk, const js::function<void()> &done);
@@ -190,15 +190,15 @@ class PassThrough : public Transform {
 
 // `streams` are the streams to connect, followed by a `callback(error)`.
 template<class... A> js::value pipeline(const A &... streamsAndCallback);
-template<class... A> Duplex compose(const A &... streams);
+template<class... A> Duplex *compose(const A &... streams);
 // Calls `callback(error)` when the stream ends, fails or is closed; the result removes the listeners.
 js::value finished(const js::value &stream, const js::function<void(js::value)> &callback);
 js::value finished(const js::value &stream, const js::object &options, const js::function<void(js::value)> &callback);
 js::value addAbortSignal(const js::value &signal, const js::value &stream);
 void destroy(const js::value &stream);
 void destroy(const js::value &stream, const js::value &error);
-js::array<Duplex> duplexPair();
-js::array<Duplex> duplexPair(const js::object &options);
+js::array<Duplex *> duplexPair();
+js::array<Duplex *> duplexPair(const js::object &options);
 bool isDestroyed(const js::value &stream);
 bool isDisturbed(const js::value &stream);
 bool isErrored(const js::value &stream);
@@ -221,10 +221,10 @@ namespace [[js::module("stream/consumers")]] consumers {
 
 js::promise<std::string> text(const js::value &stream);
 js::promise<js::value> json(const js::value &stream);
-js::promise<node::buffer::Blob> blob(const js::value &stream);
+js::promise<node::buffer::Blob *> blob(const js::value &stream);
 js::promise<js::value> arrayBuffer(const js::value &stream);
 js::promise<js::value> bytes(const js::value &stream);
-js::promise<node::buffer::Buffer> buffer(const js::value &stream);
+js::promise<node::buffer::Buffer *> buffer(const js::value &stream);
 
 }  // namespace consumers
 }  // namespace stream

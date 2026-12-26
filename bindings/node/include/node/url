@@ -65,8 +65,8 @@ class URL : public js::reference {
   [[js::name("search")]] std::string __search;
   std::string search() const { return __search; }
   void setSearch(const std::string &v) { __search = v; }
-  [[js::name("searchParams")]] URLSearchParams __searchParams;
-  URLSearchParams searchParams() const { return __searchParams; }
+  [[js::name("searchParams")]] URLSearchParams *__searchParams;
+  URLSearchParams *searchParams() const { return __searchParams; }
   [[js::name("hash")]] std::string __hash;
   std::string hash() const { return __hash; }
   void setHash(const std::string &v) { __hash = v; }
@@ -75,8 +75,8 @@ class URL : public js::reference {
   static bool canParse(const std::string &input);
   static bool canParse(const std::string &input, const std::string &base);
   // Null (`is_null()`) when the input is not a URL.
-  static URL parse(const std::string &input);
-  static URL parse(const std::string &input, const std::string &base);
+  static URL *parse(const std::string &input);
+  static URL *parse(const std::string &input, const std::string &base);
   static std::string createObjectURL(const js::value &blob);
   static void revokeObjectURL(const std::string &id);
 };
@@ -172,32 +172,32 @@ class Url : public js::reference {
   [[js::name("href")]] std::string __href;
   std::string href() const { return __href; }
   void setHref(const std::string &v) { __href = v; }
-  Url parse(const std::string &text);
+  Url *parse(const std::string &text);
   std::string format() const;
-  Url resolve(const std::string &relative) const;
-  Url resolveObject(const std::string &relative) const;
+  Url *resolve(const std::string &relative) const;
+  Url *resolveObject(const std::string &relative) const;
 };
 
-Url parse(const std::string &text);
-Url parse(const std::string &text, bool parseQueryString);
-Url parse(const std::string &text, bool parseQueryString, bool slashesDenoteHost);
+Url *parse(const std::string &text);
+Url *parse(const std::string &text, bool parseQueryString);
+Url *parse(const std::string &text, bool parseQueryString, bool slashesDenoteHost);
 std::string resolve(const std::string &from, const std::string &to);
-Url resolveObject(const std::string &from, const std::string &to);
+Url *resolveObject(const std::string &from, const std::string &to);
 std::string format(const std::string &text);
-std::string format(const Url &url);
-std::string format(const URL &url);
-std::string format(const URL &url, const js::object &options);
+std::string format(Url *url);
+std::string format(URL *url);
+std::string format(URL *url, const js::object &options);
 std::string format(const js::object &parts);
 
 std::string domainToASCII(const std::string &domain);
 std::string domainToUnicode(const std::string &domain);
-URL pathToFileURL(const std::string &path);
-URL pathToFileURL(const std::string &path, const js::object &options);
+URL *pathToFileURL(const std::string &path);
+URL *pathToFileURL(const std::string &path, const js::object &options);
 std::string fileURLToPath(const std::string &url);
-std::string fileURLToPath(const URL &url);
+std::string fileURLToPath(URL *url);
 js::value fileURLToPathBuffer(const std::string &url);
-js::value fileURLToPathBuffer(const URL &url);
-HttpOptions urlToHttpOptions(const URL &url);
+js::value fileURLToPathBuffer(URL *url);
+HttpOptions *urlToHttpOptions(URL *url);
 
 }  // namespace url
 }  // extern "JS"

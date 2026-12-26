@@ -73,8 +73,59 @@ function Sema(diagnostics, source, options) {
  * Creates a declaration node with a unique `id` (needed by record and enum
  * types, D-039).
  */
+/** Whether `type` (or what it refers to, or its elements) is an object of a class of JavaScript. */
+Sema.prototype.isJsObjectType = function (type) {
+  var t = type;
+  while (t && (T.isReference(t) || T.isArray(t.unqualified || t))) {
+    t = T.isReference(t) ? t.referee : (t.unqualified || t).element;
+  }
+  t = t && (t.unqualified || t);
+  return !!t && T.isRecord(t) && !!t.decl.isJs;
+};
+
+/** Whether `type` is a pointer to a class of JavaScript: a reference to a JavaScript object (D-140). */
+Sema.prototype.isJsPointer = function (type) {
+  var t = type && (type.unqualified || type);
+  var p = t && T.isPointer(t) && (t.pointee.unqualified || t.pointee);
+  return !!p && T.isRecord(p) && !!p.decl.isJs;
+};
+
+/**
+ * Objects of JavaScript classes have no value in C++: they are only used through pointers (D-140).
+ *
+ * @returns {boolean} False after reporting `type` as such an object.
+ */
+Sema.prototype.checkNoJsObject = function (type, range) {
+  var t = type;
+  if (!this.isJsObjectType(type)) {
+    return true;
+  }
+  while (T.isReference(t) || T.isArray(t.unqualified || t)) {
+    t = T.isReference(t) ? t.referee : (t.unqualified || t).element;
+  }
+  t = (t.unqualified || t).decl;
+  this.error('\'' + t.name + '\' is a class of JavaScript: use it through a pointer (\'' + t.name + ' *\')', range);
+  return false;
+};
+
+/** The declarations whose types `checkNoJsObject` covers. */
+Sema.prototype._checkDeclaredType = function (decl, kind) {
+  var type = decl.type;
+  if (!type || this._implicitDeclaration) {
+    return;
+  }
+  if (kind === 'FunctionDecl') {
+    if (type.returnType && !decl.methodKind) {
+      this.checkNoJsObject(type.returnType, decl.range);
+    }
+  } else if (kind === 'VarDecl' || kind === 'ParamDecl' || kind === 'FieldDecl') {
+    this.checkNoJsObject(type, decl.range);
+  }
+};
+
 Sema.prototype.createDecl = function (kind, range, fields) {
   var decl = ast.createNode(kind, range, fields);
+  this._checkDeclaredType(decl, kind);
   decl.id = this._nextDeclId++;
   if (kind === 'TemplateDecl') {
     // Its specializations are declared outside the linkage specification it is in.

@@ -9,31 +9,31 @@ var PROGRAM = '#include <node/crypto>\n#include <cstdio>\n' +
   'namespace cr = node::crypto;\n' +
   'namespace buf = node::buffer;\n' +
   'int main() {\n' +
-  '  cr::Hash h = cr::createHash("sha256"); h.update("ab").update("c");\n' +
-  '  printf("%s\\n", h.digest("hex").c_str());\n' +
+  '  cr::Hash *h = cr::createHash("sha256"); h->update("ab")->update("c");\n' +
+  '  printf("%s\\n", h->digest("hex").c_str());\n' +
   '  printf("%s\\n", cr::hash("sha1", "abc").c_str());\n' +
-  '  printf("%s\\n", cr::createHmac("sha1", "k").update("abc").digest("base64").c_str());\n' +
-  '  buf::Buffer key = buf::Buffer::alloc(32, 1), iv = buf::Buffer::alloc(12, 2);\n' +
-  '  cr::Cipheriv c = cr::createCipheriv("aes-256-gcm", key, iv);\n' +
-  '  std::string sealed = c.update("secret", "utf8", "hex"); sealed += c.final("hex");\n' +
-  '  cr::Decipheriv d = cr::createDecipheriv("aes-256-gcm", key, iv); d.setAuthTag(c.getAuthTag());\n' +
-  '  std::string open = d.update(sealed, "hex", "utf8"); open += d.final("utf8");\n' +
+  '  printf("%s\\n", cr::createHmac("sha1", "k")->update("abc")->digest("base64").c_str());\n' +
+  '  buf::Buffer *key = buf::Buffer::alloc(32, 1), *iv = buf::Buffer::alloc(12, 2);\n' +
+  '  cr::Cipheriv *c = cr::createCipheriv("aes-256-gcm", key, iv);\n' +
+  '  std::string sealed = c->update("secret", "utf8", "hex"); sealed += c->final("hex");\n' +
+  '  cr::Decipheriv *d = cr::createDecipheriv("aes-256-gcm", key, iv); d->setAuthTag(c->getAuthTag());\n' +
+  '  std::string open = d->update(sealed, "hex", "utf8"); open += d->final("utf8");\n' +
   '  printf("%s %s\\n", sealed.c_str(), open.c_str());\n' +
-  '  cr::KeyPair pair = cr::generateKeyPairSync("ed25519");\n' +
-  '  buf::Buffer signature = cr::sign(js::value::null(), buf::Buffer::from("m"), pair.privateKey());\n' +
-  '  cr::KeyObject pub = static_cast<cr::KeyObject>(pair.publicKey());\n' +
+  '  cr::KeyPair *pair = cr::generateKeyPairSync("ed25519");\n' +
+  '  buf::Buffer *signature = cr::sign(js::value::null(), buf::Buffer::from("m"), pair->privateKey());\n' +
+  '  cr::KeyObject *pub = static_cast<cr::KeyObject *>(pair->publicKey());\n' +
   '  printf("%d %s %s\\n", cr::verify(js::value::null(), buf::Buffer::from("m"), pub, signature),\n' +
-  '    pub.type().c_str(), pub.asymmetricKeyType().c_str());\n' +
-  '  cr::ECDH a = cr::createECDH("prime256v1"), b = cr::createECDH("prime256v1");\n' +
-  '  a.generateKeys(); b.generateKeys();\n' +
-  '  printf("%d\\n", a.computeSecret(b.getPublicKey()).equals(b.computeSecret(a.getPublicKey())));\n' +
-  '  printf("%s\\n", cr::pbkdf2Sync("p", "s", 2, 8, "sha256").toString("hex").c_str());\n' +
-  '  printf("%d %d %d\\n", (int)cr::randomUUID().size(), cr::randomBytes(5).length(), cr::randomInt(3) < 3);\n' +
-  '  printf("%d %d %s\\n", cr::getHashes().index_of("sha256") >= 0, cr::getCipherInfo("aes-256-gcm").keyLength(),\n' +
-  '    cr::getCipherInfo("aes-256-gcm").mode().c_str());\n' +
+  '    pub->type().c_str(), pub->asymmetricKeyType().c_str());\n' +
+  '  cr::ECDH *a = cr::createECDH("prime256v1"), *b = cr::createECDH("prime256v1");\n' +
+  '  a->generateKeys(); b->generateKeys();\n' +
+  '  printf("%d\\n", a->computeSecret(b->getPublicKey())->equals(b->computeSecret(a->getPublicKey())));\n' +
+  '  printf("%s\\n", cr::pbkdf2Sync("p", "s", 2, 8, "sha256")->toString("hex").c_str());\n' +
+  '  printf("%d %d %d\\n", (int)cr::randomUUID().size(), cr::randomBytes(5)->length(), cr::randomInt(3) < 3);\n' +
+  '  printf("%d %d %s\\n", cr::getHashes().index_of("sha256") >= 0, cr::getCipherInfo("aes-256-gcm")->keyLength(),\n' +
+  '    cr::getCipherInfo("aes-256-gcm")->mode().c_str());\n' +
   '  printf("%d\\n", (int)cr::constant("RSA_PKCS1_OAEP_PADDING"));\n' +
-  '  cr::subtle().digest("SHA-1", buf::Buffer::from("abc")).done([](js::value v) {\n' +
-  '    printf("%s\\n", node::buffer::Buffer::from(v, 0).toString("hex").c_str());\n' +
+  '  cr::subtle()->digest("SHA-1", buf::Buffer::from("abc")).done([](js::value v) {\n' +
+  '    printf("%s\\n", node::buffer::Buffer::from(v, 0)->toString("hex").c_str());\n' +
   '  });\n' +
   '  return 0;\n' +
   '}\n';

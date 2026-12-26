@@ -171,25 +171,34 @@ extern "JS" {
   class Map {
   public:
     Map();                                       // new Map()
-    void set(const std::string &key, int value); // m.set(key, value)
+    void set(const std::string &key, int value); // m->set(key, value)
     int size;                                    // a property
     int twice() const { return size * 2; }       // written in C++
   };
 }
+
+Map *m = new Map();
+m->set("a", 1);
 ```
 
-A variable of such a class **refers** to the object: copying or assigning it copies no object, and there is no
-destructor. A method without a body is the method of the object; one with a body is compiled. A variable or member
-without an initializer gets `new C()` when the class declares a constructor without parameters, and `null` otherwise.
-A converted property (`std::string name;`) is read as a constant temporary and written by assignment: `+=` or a
-non-constant method on it does not compile. Such a class derives only from other classes of JavaScript, and its
-static data members cannot have a class type.
+Its objects belong to JavaScript, so such a class is used **only through a pointer**, as a variable, parameter,
+member or result. Declaring an object of it (`Map m;`), `*m`, arrays of objects, pointer arithmetic and casts from or
+to unrelated pointers are compile errors. The pointer is the reference of JavaScript: copying it copies no object, it
+compares with `==` and `nullptr`, and `undefined` counts as null.
 
-An object converts to `js::value` by itself; the other way is written, `static_cast<Map>(value)`, and nothing is
-checked at run time. `static_cast` to a derived class of JavaScript is unchecked too. A parameter that is a reference
-to a number receives the value: JavaScript cannot change it.
+`new C(...)` is `new` in JavaScript. JavaScript frees the object by itself: `delete p` only runs the destructors that
+the class and its bases define with a body, and does nothing on a null pointer. There are no virtual destructors, so
+the static type of `p` decides which ones run. The bindings define none: close what they open with their methods
+(`socket->destroy()`).
 
-A member of such a class may have the type of a class declared further on, or of the class itself
-(`Node parentNode;`), and, for a class without constructors,
-`Node(value)` is the same cast as `static_cast<Node>(value)`. `js::reference` (in `<js>`)
-is a base class that gives `get`, `set`, `call`, `has`, `is_null`, `is_undefined` and `equals`.
+A method without a body is the method of the object; one with a body is compiled. A converted property
+(`std::string name;`) is read as a constant temporary and written by assignment: `+=` or a non-constant method on it
+does not compile. Such a class derives only from other classes of JavaScript, a C++ class cannot derive from it, and
+its static data members cannot have a class type.
+
+A pointer converts to `js::value` by itself; the other way is written, `static_cast<Map *>(value)`, and nothing is
+checked at run time. `static_cast` to a pointer to a derived class of JavaScript is unchecked too. A parameter that is
+a reference to a number receives the value: JavaScript cannot change it.
+
+`js::reference` (in `<js>`) is a base class that gives `get`, `set`, `call`, `has`, `is_null`, `is_undefined` and
+`equals`.

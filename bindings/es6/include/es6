@@ -25,8 +25,8 @@ class Response : public js::reference {
   js::promise<js::value> json() const;
 };
 
-js::promise<Response> fetch(const char *url);
-js::promise<Response> fetch(const char *url, const js::object &init);
+js::promise<Response *> fetch(const char *url);
+js::promise<Response *> fetch(const char *url, const js::object &init);
 
 int requestAnimationFrame(const js::function<void(double)> &f);
 void cancelAnimationFrame(int id);
@@ -43,24 +43,24 @@ class ClassList : public js::reference {
 // The members that ES2015 browsers added to an element, seen through the functions below.
 class ModernElement : public Element {
  public:
-  [[js::name("classList")]] ClassList __classList;
+  [[js::name("classList")]] ClassList *__classList;
   [[js::name("dataset")]] js::object __dataset;
-  ClassList classList() const { return __classList; }
+  ClassList *classList() const { return __classList; }
   js::object dataSet() const { return __dataset; }
   bool matches(const char *selector) const;
-  Element closest(const char *selector) const;
+  Element *closest(const char *selector) const;
   void remove();
-  void append(const Node &child);
+  void append(Node *child);
 };
 
 }  // extern "JS"
 
-inline ModernElement __modern(const Element &e) { return static_cast<ModernElement>(e); }
-inline ClassList classList(const Element &e) { return __modern(e).classList(); }
-inline bool matches(const Element &e, const char *selector) { return __modern(e).matches(selector); }
-inline Element closest(const Element &e, const char *selector) { return __modern(e).closest(selector); }
-inline void remove(const Element &e) { __modern(e).remove(); }
-inline void append(const Element &e, const Node &child) { __modern(e).append(child); }
-inline js::object dataSet(const Element &e) { return __modern(e).dataSet(); }
+inline ModernElement *__modern(Element *e) { return static_cast<ModernElement *>(e); }
+inline ClassList *classList(Element *e) { return __modern(e)->classList(); }
+inline bool matches(Element *e, const char *selector) { return __modern(e)->matches(selector); }
+inline Element *closest(Element *e, const char *selector) { return __modern(e)->closest(selector); }
+inline void remove(Element *e) { __modern(e)->remove(); }
+inline void append(Element *e, Node *child) { __modern(e)->append(child); }
+inline js::object dataSet(Element *e) { return __modern(e)->dataSet(); }
 
 }  // namespace dom

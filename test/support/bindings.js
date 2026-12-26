@@ -117,7 +117,7 @@ function callsOf(header) {
       if (!hidden && m[5].indexOf('__') !== 0 && scope && scope.depth === 1 && m[5] !== scope.name &&
           m[4].trim() !== 'explicit') {
         calls.push({ spaces: scopes.filter(function (s) { return s.kind === 'namespace'; }),
-          text: (scope.kind === 'namespace' ? '' : '(*(' + scope.name + ' *)0).') + m[5] + '(' +
+          text: (scope.kind === 'namespace' ? '' : '((' + scope.name + ' *)0)->') + m[5] + '(' +
             split(m[6]).map(function (p) {
               var type = p.replace(/\s*=.*$/, '').replace(/^const /, '').replace(/\s*&?\s*\b\w+$/, '')
                 .replace(/\s*&$/, '');

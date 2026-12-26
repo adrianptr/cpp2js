@@ -37,24 +37,24 @@ class EventEmitter {
  public:
   EventEmitter();
 
-  CPP2JS_LISTENER(EventEmitter, on, ;)
-  CPP2JS_LISTENER(EventEmitter, addListener, ;)
-  CPP2JS_LISTENER(EventEmitter, once, ;)
-  CPP2JS_LISTENER(EventEmitter, prependListener, ;)
-  CPP2JS_LISTENER(EventEmitter, prependOnceListener, ;)
+  CPP2JS_LISTENER(EventEmitter *, on, ;)
+  CPP2JS_LISTENER(EventEmitter *, addListener, ;)
+  CPP2JS_LISTENER(EventEmitter *, once, ;)
+  CPP2JS_LISTENER(EventEmitter *, prependListener, ;)
+  CPP2JS_LISTENER(EventEmitter *, prependOnceListener, ;)
   // To remove a listener, keep it in a js::function and pass the same object to `on` and `off`.
-  CPP2JS_LISTENER(EventEmitter, off, ;)
-  CPP2JS_LISTENER(EventEmitter, removeListener, ;)
+  CPP2JS_LISTENER(EventEmitter *, off, ;)
+  CPP2JS_LISTENER(EventEmitter *, removeListener, ;)
 
   template<class... A> bool emit(const js::value &event, const A &... args) const;
-  EventEmitter removeAllListeners();
-  EventEmitter removeAllListeners(const js::value &event);
+  EventEmitter *removeAllListeners();
+  EventEmitter *removeAllListeners(const js::value &event);
   js::array<js::value> eventNames() const;
   js::array<js::value> listeners(const js::value &event) const;
   js::array<js::value> rawListeners(const js::value &event) const;
   int listenerCount(const js::value &event) const;
   int getMaxListeners() const;
-  EventEmitter setMaxListeners(int n);
+  EventEmitter *setMaxListeners(int n);
 };
 
 // An emitter whose events run in an async context of their own.

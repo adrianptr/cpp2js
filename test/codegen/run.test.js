@@ -1557,20 +1557,20 @@ test('extern "JS": classes are references to JavaScript objects (D-138)', functi
     '  }\n' +
     '  namespace [[js::module("stream")]] stream { class PassThrough : public events::EventEmitter { public: PassThrough(); }; }\n' +
     '}\n' +
-    'struct Holder { Map m; };\n' +
-    'Map make() { Map m; m.set("z", 1); return m; }\n' +
-    'void replace(Map &m) { m = make(); }\n' +
+    'struct Holder { Map *m; };\n' +
+    'Map *make() { Map *m = new Map(); m->set("z", 1); return m; }\n' +
+    'void replace(Map *&m) { m = make(); }\n' +
     'int main() {\n' +
-    '  Map m; m.set("a", 1); m.set("b", 2); Map copy = m; copy.set("c", 3);\n' +
-    '  printf("%d %d %d\\n", m.size, m.get("c"), m.twice("b"));\n' +
-    '  Map other; other = m; replace(m); printf("%d %d\\n", other.size, m.size);\n' +
-    '  Holder h; h.m.set("q", 9); Map arr[2]; arr[1].set("a", 1); Map *many = new Map[2];\n' +
-    '  printf("%d %d %d\\n", h.m.get("q"), arr[1].size, many[1].size);\n' +
-    '  Date d(86400000.0); printf("%.0f %d\\n", d.getTime(), Date::now() > 0);\n' +
-    '  Object o; o.name = "bob"; o.n = 3; o.n++; std::string s = o.name; o.name = s + "by";\n' +
-    '  printf("%s %s %d\\n", s.c_str(), o.name.c_str(), o.n);\n' +
-    '  stream::PassThrough p; events::EventEmitter &base = p;\n' +
-    '  base.on("t", [](int v) { printf("got %d\\n", v); }); p.emit("t", 3);\n' +
+    '  Map *m = new Map; m->set("a", 1); m->set("b", 2); Map *copy = m; copy->set("c", 3);\n' +
+    '  printf("%d %d %d\\n", m->size, m->get("c"), m->twice("b"));\n' +
+    '  Map *other = m; replace(m); printf("%d %d\\n", other->size, m->size);\n' +
+    '  Holder h = { new Map() }; h.m->set("q", 9); Map *arr[2] = {0, 0}; arr[1] = new Map; arr[1]->set("a", 1);\n' +
+    '  printf("%d %d %d\\n", h.m->get("q"), arr[1]->size, arr[0] == nullptr);\n' +
+    '  Date *d = new Date(86400000.0); printf("%.0f %d\\n", d->getTime(), Date::now() > 0);\n' +
+    '  Object *o = new Object; o->name = "bob"; o->n = 3; o->n++; std::string s = o->name; o->name = s + "by";\n' +
+    '  printf("%s %s %d\\n", s.c_str(), o->name.c_str(), o->n);\n' +
+    '  stream::PassThrough *p = new stream::PassThrough; events::EventEmitter *base = p;\n' +
+    '  base->on("t", [](int v) { printf("got %d\\n", v); }); p->emit("t", 3);\n' +
     '  printf("%d\\n", events::EventEmitter::defaultMaxListeners);\n' +
     '  return 0;\n}\n';
   ['es5', 'es6'].forEach(function (target) {
@@ -1580,7 +1580,7 @@ test('extern "JS": classes are references to JavaScript objects (D-138)', functi
     assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
     vm.runInNewContext(out.files[0].contents, { require: require,
       process: { exitCode: undefined, stdout: { write: function (s) { written += s; } } } });
-    assert.equal(written, '3 3 4\n3 1\n9 1 0\n86400000 1\nbob bobby 4\ngot 3\n10\n');
+    assert.equal(written, '3 3 4\n3 1\n9 1 1\n86400000 1\nbob bobby 4\ngot 3\n10\n');
   });
 });
 
@@ -1595,9 +1595,9 @@ test('extern "JS": objects and js::value, reopened namespaces, references passed
     'namespace path { std::string last() { return basename("/a/last"); } }\n' +
     'int size(const js::value &v) { return v.get("size").to_int(); }\n' +
     'int main() {\n' +
-    '  Map m; int n = 4; m.set("a", n); js::value v = m;\n' +
-    '  Map back = static_cast<Map>(v); back.set("b", 2);\n' +
-    '  printf("%d %d %d %s\\n", size(m), m.get("a"), m.twice("b"), path::last().c_str());\n' +
+    '  Map *m = new Map(); int n = 4; m->set("a", n); js::value v = m;\n' +
+    '  Map *back = static_cast<Map *>(v); back->set("b", 2);\n' +
+    '  printf("%d %d %d %s\\n", size(m), m->get("a"), m->twice("b"), path::last().c_str());\n' +
     '  return 0;\n}\n';
   ['es5', 'es6'].forEach(function (target) {
     var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
@@ -1610,20 +1610,21 @@ test('extern "JS": objects and js::value, reopened namespaces, references passed
   });
 });
 
-test('extern "JS": classes refer to each other, C(value) casts, a null reference stays null (D-138)', function () {
+test('extern "JS": classes refer to each other, a null pointer stays null (D-140)', function () {
   var program = '#include <js>\n#include <cstdio>\n' +
     'extern "JS" {\n' +
     '  class Leaf;\n' +
-    '  class Node : public js::reference { public: Node next; int id;\n' +
-    '    Node after() const { return next; } };\n' +
-    '  class Holder : public js::reference { public: Leaf first(); };\n' +
-    '  class Leaf : public Node { public: Holder owner; };\n' +
+    '  class Node : public js::reference { public: Node *next; int id;\n' +
+    '    Node *after() const { return next; } };\n' +
+    '  class Holder : public js::reference { public: Leaf *first(); };\n' +
+    '  class Leaf : public Node { public: Holder *owner; };\n' +
     '  class Box { public: Box(const js::value &options); int size; };\n' +
-    '  [[js::name("root")]] extern Node __root;\n' +
+    '  [[js::name("root")]] extern Node *__root;\n' +
     '}\n' +
     'int main() {\n' +
-    '  Node a = __root; js::value v = a; Node b = Node(v); Node end = b.after().after(); js::value e = end;\n' +
-    '  printf("%d %d %d %d %d\\n", b.after().id, end.is_null(), e.is_null(), a.is_null(), Box(v).size);\n' +
+    '  Node *a = __root; js::value v = a; Node *b = static_cast<Node *>(v); Node *end = b->after()->after();\n' +
+    '  js::value e = end; Box *box = new Box(v);\n' +
+    '  printf("%d %d %d %d %d\\n", b->after()->id, !end, e.is_null(), a->is_null(), box->size);\n' +
     '  return 0;\n}\n';
   ['es5', 'es6'].forEach(function (target) {
     var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
@@ -1657,11 +1658,54 @@ test('static and non-static overloads of one name; T(x.f()) in a direct initiali
   });
 });
 
+test('extern "JS": pointers only; delete runs the destructors the classes declare (D-140)', function () {
+  var program = '#include <js>\n#include <cstdio>\n' +
+    'extern "JS" {\n' +
+    '  class Base : public js::reference { public: ~Base() { __js__("out.push(\'base\');"); } };\n' +
+    '  class C : public Base { public: C(); ~C() { __js__("out.push(\'C\' + %0.n);" : : (this)); }\n' +
+    '    int n; C *none(); };\n' +
+    '  class D { public: int x; };\n' +
+    '}\n' +
+    'int main() {\n' +
+    '  C *c = new C(); c->n = 7; C *z = nullptr; D *d = new D; d->x = 1;\n' +
+    '  js::value v = c; Base *b = static_cast<C *>(v);\n' +
+    '  printf("%d %d %d %d\\n", c == b, !c->none(), c->none() == nullptr, d->x);\n' +
+    '  delete d; delete z; delete c; delete b;\n' +
+    '  return 0;\n}\n';
+  var rejected = 'extern "JS" { class C { public: C(); }; }\n' +
+    'void f(C c);\nvoid g(const C &c);\nstruct S { C m; };\n' +
+    'int main() {\n  C x;\n  C *p = new C();\n  C &r = *p;\n  p++;\n  p += 1;\n  p[0];\n  C *a = new C[2];\n' +
+    '  return 0;\n}\n';
+  function build(text, target) {
+    return compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? text : fs.readFileSync(f, 'utf8'); } });
+  }
+  var lines;
+  ['es5', 'es6'].forEach(function (target) {
+    var out = build(program, target);
+    var written = '';
+    var log = [];
+    assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    vm.runInNewContext(out.files[0].contents, { out: log, C: function () { this.none = function () {}; }, D: function () {},
+      process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
+    assert.equal(written, '1 1 1 1\n');
+    // The derived destructor first, then the base; through a base pointer only the base.
+    assert.deepEqual(log, ['C7', 'base', 'base']);
+  });
+  lines = require('../support/bindings').report(build(rejected, 'es5')).split('\n').map(function (l) {
+    var m = /^main\.cpp:(\d+):\d+: error/.exec(l);
+    return m ? +m[1] : 0;
+  });
+  [2, 3, 4, 6, 8, 9, 10, 11, 12].forEach(function (line) {
+    assert.ok(lines.indexOf(line) >= 0, 'line ' + line + ' is rejected');
+  });
+});
+
 test('extern "JS": a converted property cannot be modified through its temporary', function () {
   var out = compile({ inputs: ['main.cpp'], target: 'es5', platform: 'node', embedStd: true,
     readFile: function (f) {
       return f === 'main.cpp' ? '#include <string>\nextern "JS" { class O { public: O(); std::string name; }; }\n' +
-        'int main() { O o; o.name += "x"; o.name.clear(); return 0; }\n' : fs.readFileSync(f, 'utf8');
+        'int main() { O *o = new O; o->name += "x"; o->name.clear(); return 0; }\n' : fs.readFileSync(f, 'utf8');
     } });
   assert.ok(!out.success);
   assert.equal(out.diagnostics.getAll().filter(function (d) { return d.severity === 'error'; }).length, 2);

@@ -99,7 +99,7 @@ class TextEncoder : public js::reference {
   std::string encoding() const { return __encoding; }
   // A Uint8Array.
   js::value encode(const std::string &text) const;
-  EncodeResult encodeInto(const std::string &text, const js::value &bytes) const;
+  EncodeResult *encodeInto(const std::string &text, const js::value &bytes) const;
 };
 
 // What `parseArgs` found: the options by name, and the other arguments.
@@ -136,8 +136,8 @@ class MIMEType : public js::reference {
   void setSubType(const std::string &v) { __subtype = v; }
   [[js::name("essence")]] std::string __essence;
   std::string essence() const { return __essence; }
-  [[js::name("params")]] MIMEParams __params;
-  MIMEParams params() const { return __params; }
+  [[js::name("params")]] MIMEParams *__params;
+  MIMEParams *params() const { return __params; }
   std::string toString() const;
   std::string toJSON() const;
 };
@@ -166,12 +166,12 @@ bool isDeepStrictEqual(const js::value &a, const js::value &b);
 bool isDeepStrictEqual(const js::value &a, const js::value &b, const js::object &options);
 js::value diff(const js::value &actual, const js::value &expected);
 
-ParsedArgs parseArgs();
-ParsedArgs parseArgs(const js::object &config);
+ParsedArgs *parseArgs();
+ParsedArgs *parseArgs(const js::object &config);
 js::object parseEnv(const std::string &content);
 
-js::array<CallSite> getCallSites();
-js::array<CallSite> getCallSites(int frames);
+js::array<CallSite *> getCallSites();
+js::array<CallSite *> getCallSites(int frames);
 js::value getSystemErrorMap();
 std::string getSystemErrorName(int error);
 std::string getSystemErrorMessage(int error);

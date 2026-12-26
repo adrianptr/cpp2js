@@ -24,10 +24,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 17 / 23  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 18 / 24  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 142 / 155 items done.**
+**Overall: 143 / 156 items done.**
 
 ---
 
@@ -236,6 +236,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Bindings written with `extern "JS"` (D-138): module loading, variables, conversions, `[[js::name]]` and classes
   done; all the bindings rewritten: the six Node.js modules, `<es5>`, `<es6>` and Electron.
 - [x] Bindings expose methods only, and results with a fixed shape are objects (D-139).
+- [x] Classes of JavaScript are used only through pointers; `delete` runs the destructors written in them (D-140).
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
   `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`. Next:
   `dns`, `readline`, `zlib`, timers, the remaining modules.
@@ -387,3 +388,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — `<node/events>` and `<node/process>` complete; functional-cast statements followed by a member access parse (D-136).
 - **2026-12-26** — Global initialization moved into a start-up function: only declarations and one call remain outside functions (D-137).
 - **2026-12-26** — `<node/fs>` (with `fs.promises`) and `<node/child_process>` complete; every Node.js binding is compiled by a test.
+- **2026-12-26** — Classes of JavaScript, and so the objects of every binding, are used through pointers (D-140).

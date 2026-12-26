@@ -2888,7 +2888,7 @@ a compile error. Workers may later be offered as a message-passing binding.
   code generator. This supersedes the refusal of `std::string` results (D-082).
 - **Faults found**: the arguments of foreign calls were evaluated twice; the name of a class did not hide a member
   of a base class inside it.
-- **Classes** (2026-12-26): a variable of an `extern "JS"` class is a reference to the JavaScript object, used with
+- **Classes** (2026-12-26, *superseded by D-140*): a variable of an `extern "JS"` class is a reference to the JavaScript object, used with
   `.`; copy and assignment copy the reference, there are no destructors. The code generator treats it as a scalar.
   Methods without a body are the object's own; methods with a body become functions `$js_Class_method`, called with
   the object as `this`. A member without an initializer gets `new C()` when the class declares a constructor without
@@ -2901,7 +2901,7 @@ a compile error. Workers may later be offered as a message-passing binding.
   `extern "JS"` keep that linkage in their specializations. A C++ namespace reopened inside `extern "JS"` remembers
   the reopening (`jsReopening`) without becoming foreign itself. A namespace of JavaScript reopened by C++ code gets
   its object (`hasCpp`). Method bodies inside `extern "JS"` are C++.
-- **Objects and `js::value`** (owner, 2026-12-26): a JavaScript object converts to `js::value` implicitly, the other
+- **Objects and `js::value`** (owner, 2026-12-26; the cast is now to a pointer, D-140): a JavaScript object converts to `js::value` implicitly, the other
   direction needs `static_cast<C>(value)`, unchecked. Implemented in `<js>`: a constructor template of `value`,
   enabled by the built-in operator `__js_handle(x)` (valid only for those objects), and the member
   `__holdsAnyValue` that allows the cast. **Discarded**: implicit both ways (a wrong value would pass silently),
@@ -2933,3 +2933,18 @@ a compile error. Workers may later be offered as a message-passing binding.
   deriving `Readable` and `Writable`, whose common base would be ambiguous. Two compiler faults fixed with these
   modules: overloads of one name both static and not, and `T(x.f())` read as a parameter declaration.
 
+### D-140 — Classes of JavaScript are used through pointers
+
+- **Status**: Accepted (owner, 2026-12-26). Supersedes the "Classes" part of D-138 and the object syntax `x.name()`
+  of D-139 (now `x->name()`; the naming rules stay).
+- **Reason**: a JavaScript function returns a reference to an object, and a C++ pointer says so.
+- **Pointers only**: no objects, `*p`, arrays of objects, arithmetic or unrelated casts, so a value never pretends to
+  be copied. **Discarded**: allowing the object form too (two ways to write the same thing).
+- **`delete`** runs the destructors with a body of the class and of its bases, by static type; the memory is
+  JavaScript's. **Discarded**: making `delete` an error, or silently doing nothing.
+- **No destructors in the bindings** (owner): resources are closed with their methods (`socket->destroy()`).
+  **Discarded**: destructors that close them, since `delete` would have hidden effects.
+- **Output**: a pointer of this kind is the object itself (no `Ref`); tests of truth are `!!p`, comparisons with null
+  are `== null`, so `undefined` is null.
+- **Not supported**: a C++ class cannot derive from a class of JavaScript, so a binding cannot be extended with
+  fields or constructors of its own (asked by the owner; possible as separate work).

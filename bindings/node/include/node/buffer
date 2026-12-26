@@ -9,27 +9,27 @@ namespace [[js::module("buffer")]] buffer {
 // The bytes of a Node.js `Buffer`. A variable refers to the buffer: copying it does not copy the bytes.
 class Buffer : public js::reference {
  public:
-  static Buffer from(const std::string &text);
-  static Buffer from(const std::string &text, const std::string &encoding);
-  static Buffer from(const js::array<int> &bytes);
-  static Buffer from(const Buffer &other);
-  static Buffer from(const js::value &arrayBuffer, int byteOffset);
-  static Buffer from(const js::value &arrayBuffer, int byteOffset, int length);
-  template<class... A> static Buffer of(const A &... bytes);
-  static Buffer alloc(int size);
-  static Buffer alloc(int size, const js::value &fill);
-  static Buffer alloc(int size, const js::value &fill, const std::string &encoding);
-  static Buffer allocUnsafe(int size);
-  static Buffer allocUnsafeSlow(int size);
-  static Buffer copyBytesFrom(const js::value &view);
-  static Buffer copyBytesFrom(const js::value &view, int offset, int length);
+  static Buffer *from(const std::string &text);
+  static Buffer *from(const std::string &text, const std::string &encoding);
+  static Buffer *from(const js::array<int> &bytes);
+  static Buffer *from(Buffer *other);
+  static Buffer *from(const js::value &arrayBuffer, int byteOffset);
+  static Buffer *from(const js::value &arrayBuffer, int byteOffset, int length);
+  template<class... A> static Buffer *of(const A &... bytes);
+  static Buffer *alloc(int size);
+  static Buffer *alloc(int size, const js::value &fill);
+  static Buffer *alloc(int size, const js::value &fill, const std::string &encoding);
+  static Buffer *allocUnsafe(int size);
+  static Buffer *allocUnsafeSlow(int size);
+  static Buffer *copyBytesFrom(const js::value &view);
+  static Buffer *copyBytesFrom(const js::value &view, int offset, int length);
   static bool isBuffer(const js::value &value);
   static bool isEncoding(const std::string &encoding);
   static int byteLength(const std::string &text);
   static int byteLength(const std::string &text, const std::string &encoding);
-  static int compare(const Buffer &a, const Buffer &b);
-  static Buffer concat(const js::array<Buffer> &list);
-  static Buffer concat(const js::array<Buffer> &list, int totalLength);
+  static int compare(Buffer *a, Buffer *b);
+  static Buffer *concat(const js::array<Buffer *> &list);
+  static Buffer *concat(const js::array<Buffer *> &list, int totalLength);
   [[js::name("poolSize")]] static int __poolSize;
   static int poolSize() { return __poolSize; }
   static void setPoolSize(int size) { __poolSize = size; }
@@ -47,7 +47,7 @@ class Buffer : public js::reference {
 
   // The byte at `index` (from the end when negative), and its assignment.
   int at(int index) const;
-  void setAt(int index, int byte) { __js__("%0[%1] = %2;" : : (*this), (index), (byte)); }
+  void setAt(int index, int byte) { __js__("%0[%1] = %2;" : : (this), (index), (byte)); }
 
   std::string toString() const;
   std::string toString(const std::string &encoding) const;
@@ -58,27 +58,27 @@ class Buffer : public js::reference {
   int write(const std::string &text);
   int write(const std::string &text, const std::string &encoding);
   int write(const std::string &text, int offset, int length, const std::string &encoding);
-  Buffer fill(const js::value &value);
-  Buffer fill(const js::value &value, int offset, int end);
-  int copy(const Buffer &target) const;
-  int copy(const Buffer &target, int targetStart) const;
-  int copy(const Buffer &target, int targetStart, int sourceStart, int sourceEnd) const;
-  bool equals(const Buffer &other) const;
-  int compare(const Buffer &target) const;
-  int compare(const Buffer &target, int targetStart, int targetEnd, int sourceStart, int sourceEnd) const;
+  Buffer *fill(const js::value &value);
+  Buffer *fill(const js::value &value, int offset, int end);
+  int copy(Buffer *target) const;
+  int copy(Buffer *target, int targetStart) const;
+  int copy(Buffer *target, int targetStart, int sourceStart, int sourceEnd) const;
+  bool equals(Buffer *other) const;
+  int compare(Buffer *target) const;
+  int compare(Buffer *target, int targetStart, int targetEnd, int sourceStart, int sourceEnd) const;
   int indexOf(const js::value &value) const;
   int indexOf(const js::value &value, int offset) const;
   int lastIndexOf(const js::value &value) const;
   int lastIndexOf(const js::value &value, int offset) const;
   bool includes(const js::value &value) const;
   bool includes(const js::value &value, int offset) const;
-  Buffer subarray(int start) const;
-  Buffer subarray(int start, int end) const;
-  Buffer slice(int start) const;
-  Buffer slice(int start, int end) const;
-  Buffer swap16();
-  Buffer swap32();
-  Buffer swap64();
+  Buffer *subarray(int start) const;
+  Buffer *subarray(int start, int end) const;
+  Buffer *slice(int start) const;
+  Buffer *slice(int start, int end) const;
+  Buffer *swap16();
+  Buffer *swap32();
+  Buffer *swap64();
 
   // Numbers at an offset, little or big endian; the write functions return the offset after the number.
   int readInt8(int offset = 0) const;
@@ -153,8 +153,8 @@ class Blob : public js::reference {
   int size() const { return __size; }
   [[js::name("type")]] std::string __type;
   std::string type() const { return __type; }
-  Blob slice(int start, int end) const;
-  Blob slice(int start, int end, const std::string &type) const;
+  Blob *slice(int start, int end) const;
+  Blob *slice(int start, int end, const std::string &type) const;
   js::promise<std::string> text() const;
   js::promise<js::value> arrayBuffer() const;
   js::promise<js::value> bytes() const;
@@ -181,27 +181,27 @@ class Constants : public js::reference {
   int maxStringLength() const { return __maxStringLength; }
 };
 
-[[js::name("constants")]] extern Constants __constants;
+[[js::name("constants")]] extern Constants *__constants;
 [[js::name("kMaxLength")]] extern double __kMaxLength;
 [[js::name("kStringMaxLength")]] extern int __kStringMaxLength;
 [[js::name("INSPECT_MAX_BYTES")]] extern int __inspectMaxBytes;
 
 // Deprecated by Node.js: use `Buffer::allocUnsafeSlow`.
-Buffer SlowBuffer(int size);
-Buffer transcode(const Buffer &source, const std::string &from, const std::string &to);
+Buffer *SlowBuffer(int size);
+Buffer *transcode(Buffer *source, const std::string &from, const std::string &to);
 bool isUtf8(const js::value &input);
 bool isAscii(const js::value &input);
 std::string btoa(const std::string &data);
 std::string atob(const std::string &data);
 // Null when no Blob has the `blob:` URL.
-Blob resolveObjectURL(const std::string &url);
+Blob *resolveObjectURL(const std::string &url);
 
 }  // namespace buffer
 }  // extern "JS"
 
 namespace buffer {
 
-inline Constants constants() { return __constants; }
+inline Constants *constants() { return __constants; }
 inline double kMaxLength() { return __kMaxLength; }
 inline int kStringMaxLength() { return __kStringMaxLength; }
 inline int inspectMaxBytes() { return __inspectMaxBytes; }

@@ -27,6 +27,15 @@ function recordOfType(type) {
   return t && T.isRecord(t) && !t.decl.isJs ? names.canonical(t.decl) : null;
 }
 
+/** Whether `type` is a pointer to a `extern "JS"` class: the JavaScript reference itself (D-140). */
+function isHandle(type) {
+  var t = type && (type.unqualified || type);
+  while (t && T.isReference(t)) {
+    t = t.referee.unqualified || t.referee;
+  }
+  return !!t && T.isPointer(t) && !!jsClassOf(t.pointee);
+}
+
 /** The `extern "JS"` class of a type (or of what it refers to), or null. */
 function jsClassOf(type) {
   var t = type;
@@ -1070,6 +1079,7 @@ Lowering.prototype._switch = function (s, out) {
 module.exports = {
   Lowering: Lowering,
   jsClassOf: jsClassOf,
+  isHandle: isHandle,
   recordOfType: recordOfType
 };
 

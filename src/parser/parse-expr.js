@@ -534,7 +534,9 @@ Parser.prototype.parseFunctionalCast = function () {
   var open;
   var args;
   var range;
-  var cast;
+  if (this.sema.isJsObjectType(type)) {
+    this.sema.checkNoJsObject(type, this.rangeFrom(start));
+  }
   if (this.isPunct('{')) {
     args = this.parseBracedInitList();
     range = this.rangeFrom(start);
@@ -555,15 +557,6 @@ Parser.prototype.parseFunctionalCast = function () {
     return null;
   }
   if (T.isRecord(type)) {
-    // `C(value)` for a JavaScript class without constructors of its own is `static_cast<C>(value)`;
-    // with constructors it builds a new object, as in C++.
-    if (type.decl.isJs && args.length === 1 && !(type.decl.constructorTemplates || []).length &&
-        !(type.decl.constructors || []).some(function (c) { return !c.isImplicit; })) {
-      cast = this.sema._jsDownCast(type, args[0], range);
-      if (cast) {
-        return cast;
-      }
-    }
     return this.sema.construct(type.unqualified, args, 'direct', range);
   }
   if (!args.length) {

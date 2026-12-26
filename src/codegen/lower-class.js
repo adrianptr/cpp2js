@@ -236,7 +236,8 @@ Lowering.prototype._record = function (rec) {
   if (rec.isJs) {
     // The class itself is JavaScript's: only its methods written in C++ are generated.
     (rec.members || []).forEach(function (m) {
-      if (m.kind === 'FunctionDecl' && m.body && !m.methodKind && !m.isDeleted && !m.isImplicit) {
+      if (m.kind === 'FunctionDecl' && m.body && (!m.methodKind || m.methodKind === 'destructor') &&
+          !m.isDeleted && !m.isImplicit) {
         self._method(m);
       }
     });
@@ -464,11 +465,12 @@ Lowering.prototype._method = function (decl) {
       isConstructor: true,
       prologue: function () { return self._constructorPrologue(decl); }
     };
-  } else if (decl.methodKind === 'destructor') {
+  } else if (decl.methodKind === 'destructor' && !decl.parent.isJs) {
+    // The members of a JavaScript class live in the JavaScript object: nothing else to destroy.
     extra = { epilogueFinally: function () { return self._fieldDestructors(decl.parent); } };
   }
   fn = this._functionBody(decl, extra);
-  if (decl.methodKind === 'destructor' && hasVirtual(decl.parent)) {
+  if (decl.methodKind === 'destructor' && !decl.parent.isJs && hasVirtual(decl.parent)) {
     fn.params = fn.params.concat(['$b']);
   }
   this._addMethod(decl, fn.params, fn.body);
@@ -479,7 +481,7 @@ Lowering.prototype._addMethod = function (decl, params, body) {
   var rec = names.canonical(decl.parent);
   // A method of a JavaScript class written in C++ is a function of the program, called with the object as `this`.
   if (decl.parent.isJs) {
-    if (!decl.methodKind && this.once('J:' + this.jsHelperName(decl))) {
+    if ((!decl.methodKind || decl.methodKind === 'destructor') && this.once('J:' + this.jsHelperName(decl))) {
       this.functions.push(this.located(J.functionDecl(this.jsHelperName(decl), params, body), decl.range));
     }
     return;

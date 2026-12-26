@@ -6,8 +6,8 @@ One header per module, namespace `node::<module>`: `<node/fs>`, `<node/path>`, `
 `js::array<std::string>`, objects or `js::value`; callbacks are `js::function`.
 
 The headers are `extern "JS"` declarations (D-138): the classes (`EventEmitter`, `Stats`, `ChildProcess`, ...) are the
-ones of Node.js, and a variable of one refers to the object. It converts to `js::value` by itself; a value is taken as
-an object with `static_cast`: `static_cast<node::events::EventEmitter>(value)`.
+ones of Node.js, used only through pointers (`hash->update(text)`, D-140). A pointer converts to `js::value` by itself;
+a value is taken as an object with `static_cast`: `static_cast<node::events::EventEmitter *>(value)`.
 
 Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 
@@ -17,7 +17,7 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 `<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>` and `<node/crypto>` bind every public name of their module (checked by `test/coverage.test.js`). The other
 modules are partial; they are completed one at a time.
 
-- Objects have no data members: `x.pathName()` reads a property and `x.setPathName(v)` writes
+- Objects have no data members: `x->pathName()` reads a property and `x->setPathName(v)` writes
   it, in camelCase; functions and methods keep the names of Node.js (`os::homedir()`). `delete` is a C++
   keyword: `URLSearchParams` and `MIMEParams` call it `remove`. A missing value is an empty string.
 - `buffer::Buffer` reads a byte with `at(i)` and writes it with `setAt(i, byte)`; the internal methods
@@ -26,7 +26,7 @@ modules are partial; they are completed one at a time.
   derives `Readable` only (go through `js::value` to pass it as a `Writable`). `stream::promises` and
   `stream::consumers` are `stream/promises` and `stream/consumers`.
 - `net::Server::address()` and `net::Socket::address()` give an `AddressInfo`. `headers()` is a `js::object`
-  (`req.headers().get("host")`). The `timeout` of an `http::Server` is written with `setTimeout`, as in Node.js.
+  (`req->headers().get("host")`). The `timeout` of an `http::Server` is written with `setTimeout`, as in Node.js.
 - In `<node/crypto>` data is a `js::value` (text or bytes) and binary results are `buffer::Buffer`. `export` is a C++
   keyword: `KeyObject` calls it `exportKey`. The Web Crypto API (`subtle()`) takes its parameters as `js::value`.
 - `path::parse()` returns a `ParsedPath`; `path::posix()` and `path::win32()` give the two flavours.
@@ -36,6 +36,6 @@ modules are partial; they are completed one at a time.
 - The value `main` returns replaces `process::setExitCode()` when `main` ends.
 - `fs` comes in the three forms of Node.js: `fs::readFileSync(p)`, `fs::readFile(p, callback)` and
   `fs::promises::readFile(p)`. Text is UTF-8; `readFileBytesSync` / `writeFileBytesSync` handle binary data.
-  Options are a `js::object`. `promises::open` is fulfilled with a value to take as `static_cast<fs::promises::FileHandle>(value)`.
+  Options are a `js::object`. `promises::open` is fulfilled with a value to take as `static_cast<fs::promises::FileHandle *>(value)`.
 - `child_process::spawnSync` returns a `SpawnResult` with the output and the status; the asynchronous functions return a
   `ChildProcess`.

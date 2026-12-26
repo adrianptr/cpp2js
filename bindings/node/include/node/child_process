@@ -57,9 +57,9 @@ class ChildProcess : public events::EventEmitter {
   [[js::name("signalCode")]] std::string __signalCode;
   [[js::name("spawnfile")]] std::string __spawnfile;
   [[js::name("spawnargs")]] js::array<std::string> __spawnargs;
-  [[js::name("stdin")]] Pipe __stdin;
-  [[js::name("stdout")]] events::EventEmitter __stdout;
-  [[js::name("stderr")]] events::EventEmitter __stderr;
+  [[js::name("stdin")]] Pipe *__stdin;
+  [[js::name("stdout")]] events::EventEmitter *__stdout;
+  [[js::name("stderr")]] events::EventEmitter *__stderr;
   [[js::name("stdio")]] js::array<js::value> __stdio;
 
   int pid() const { return __pid; }
@@ -71,12 +71,12 @@ class ChildProcess : public events::EventEmitter {
   std::string spawnFile() const { return __spawnfile; }
   js::array<std::string> spawnArgs() const { return __spawnargs; }
   // The pipes to the child: a writable stream and two readable ones (null when not piped).
-  events::EventEmitter stdinStream() const { return __stdin; }
-  events::EventEmitter stdoutStream() const { return __stdout; }
-  events::EventEmitter stderrStream() const { return __stderr; }
+  events::EventEmitter *stdinStream() const { return __stdin; }
+  events::EventEmitter *stdoutStream() const { return __stdout; }
+  events::EventEmitter *stderrStream() const { return __stderr; }
   js::array<js::value> stdio() const { return __stdio; }
-  void write(const std::string &text) { __stdin.write(text); }
-  void closeInput() { __stdin.end(); }
+  void write(const std::string &text) { __stdin->write(text); }
+  void closeInput() { __stdin->end(); }
   bool kill();
   bool kill(const std::string &signal);
   bool send(const js::value &message);
@@ -88,24 +88,24 @@ class ChildProcess : public events::EventEmitter {
 [[js::name("execSync")]] std::string __execSync(const std::string &command, const js::value &options);
 [[js::name("execFileSync")]] std::string __execFileSync(const std::string &file, const js::array<std::string> &args,
                                                         const js::value &options);
-[[js::name("spawnSync")]] SpawnResult __spawnSync(const std::string &file, const js::array<std::string> &args,
+[[js::name("spawnSync")]] SpawnResult *__spawnSync(const std::string &file, const js::array<std::string> &args,
                                                   const js::value &options);
 
 // --- asynchronous -------------------------------------------------------------------------------------------------
 // `callback(error, stdout, stderr)`.
-ChildProcess exec(const std::string &command, const js::function<void(js::value, std::string, std::string)> &callback);
-ChildProcess exec(const std::string &command, const js::object &options,
+ChildProcess *exec(const std::string &command, const js::function<void(js::value, std::string, std::string)> &callback);
+ChildProcess *exec(const std::string &command, const js::object &options,
                   const js::function<void(js::value, std::string, std::string)> &callback);
-ChildProcess execFile(const std::string &file, const js::array<std::string> &args,
+ChildProcess *execFile(const std::string &file, const js::array<std::string> &args,
                       const js::function<void(js::value, std::string, std::string)> &callback);
-ChildProcess execFile(const std::string &file, const js::array<std::string> &args, const js::object &options,
+ChildProcess *execFile(const std::string &file, const js::array<std::string> &args, const js::object &options,
                       const js::function<void(js::value, std::string, std::string)> &callback);
-ChildProcess spawn(const std::string &file, const js::array<std::string> &args);
-ChildProcess spawn(const std::string &file, const js::array<std::string> &args, const js::object &options);
+ChildProcess *spawn(const std::string &file, const js::array<std::string> &args);
+ChildProcess *spawn(const std::string &file, const js::array<std::string> &args, const js::object &options);
 // A new Node.js process running `module`, with a message channel.
-ChildProcess fork(const std::string &module);
-ChildProcess fork(const std::string &module, const js::array<std::string> &args);
-ChildProcess fork(const std::string &module, const js::array<std::string> &args, const js::object &options);
+ChildProcess *fork(const std::string &module);
+ChildProcess *fork(const std::string &module, const js::array<std::string> &args);
+ChildProcess *fork(const std::string &module, const js::array<std::string> &args, const js::object &options);
 
 }  // namespace child_process
 }  // extern "JS"
@@ -125,10 +125,10 @@ inline std::string execFileSync(const std::string &file, const js::array<std::st
 inline std::string execFileSync(const std::string &file, const js::array<std::string> &args, const js::object &options) {
   return __execFileSync(file, args, __utf8(options));
 }
-inline SpawnResult spawnSync(const std::string &file, const js::array<std::string> &args) {
+inline SpawnResult *spawnSync(const std::string &file, const js::array<std::string> &args) {
   return __spawnSync(file, args, __utf8(js::object()));
 }
-inline SpawnResult spawnSync(const std::string &file, const js::array<std::string> &args, const js::object &options) {
+inline SpawnResult *spawnSync(const std::string &file, const js::array<std::string> &args, const js::object &options) {
   return __spawnSync(file, args, __utf8(options));
 }
 

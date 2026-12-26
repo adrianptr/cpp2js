@@ -59,9 +59,33 @@ Lowering.prototype.jsRef = function (decl) {
   return expr ? J.member(expr, name) : J.id(name);
 };
 
+/**
+ * `delete p` of a pointer to a JavaScript class: the destructors with a body that the class and its bases
+ * declare, on a pointer that is not null. The memory is JavaScript's (D-140).
+ */
+Lowering.prototype.jsDelete = function (rec, operand) {
+  var destructors = [];
+  var p = J.id('$p');
+  var self = this;
+  (function collect(c) {
+    if (c.destructor && !c.destructor.isImplicit && c.destructor.body) {
+      destructors.push(c.destructor);
+    }
+    (c.bases || []).forEach(function (b) { collect((b.type.unqualified || b.type).decl); });
+  }(rec));
+  if (!destructors.length) {
+    return J.unary('void', operand);
+  }
+  return J.call(J.functionExpr(null, ['$p'], J.block([J.ifStmt(p, J.block(destructors.map(function (d) {
+    self.useMember(d);
+    return J.exprStmt(J.call(J.member(J.id(self.jsHelperName(d)), 'call'), [p]));
+  })))])), [operand]);
+};
+
 /** The name of the function a method with a body of a JavaScript class becomes. */
 Lowering.prototype.jsHelperName = function (decl) {
-  return '$js_' + decl.parent.name + '_' + this.names.methodName(decl);
+  return '$js_' + decl.parent.name + '_' +
+    (decl.methodKind === 'destructor' ? 'destroy' : this.names.methodName(decl));
 };
 
 /**

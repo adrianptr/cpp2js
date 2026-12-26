@@ -23,7 +23,7 @@ class SocketAddress : public js::reference {
   explicit SocketAddress(const js::object &options);
   static bool isSocketAddress(const js::value &value);
   // Undefined (`is_undefined()`) when the text is not an address.
-  static SocketAddress parse(const std::string &input);
+  static SocketAddress *parse(const std::string &input);
   [[js::name("address")]] std::string __address;
   std::string address() const { return __address; }
   [[js::name("family")]] std::string __family;
@@ -59,22 +59,22 @@ class Socket : public stream::Duplex {
  public:
   Socket();
   explicit Socket(const js::object &options);
-  Socket connect(int port);
-  Socket connect(int port, const std::string &host);
-  Socket connect(int port, const js::function<void()> &connected);
-  Socket connect(int port, const std::string &host, const js::function<void()> &connected);
+  Socket *connect(int port);
+  Socket *connect(int port, const std::string &host);
+  Socket *connect(int port, const js::function<void()> &connected);
+  Socket *connect(int port, const std::string &host, const js::function<void()> &connected);
   // A Unix socket or a named pipe.
-  Socket connect(const std::string &path);
-  Socket connect(const std::string &path, const js::function<void()> &connected);
-  Socket connect(const js::object &options);
-  Socket connect(const js::object &options, const js::function<void()> &connected);
-  Socket setTimeout(int milliseconds);
-  Socket setTimeout(int milliseconds, const js::function<void()> &callback);
-  Socket setNoDelay(bool noDelay = true);
-  Socket setKeepAlive(bool enable, int initialDelay = 0);
+  Socket *connect(const std::string &path);
+  Socket *connect(const std::string &path, const js::function<void()> &connected);
+  Socket *connect(const js::object &options);
+  Socket *connect(const js::object &options, const js::function<void()> &connected);
+  Socket *setTimeout(int milliseconds);
+  Socket *setTimeout(int milliseconds, const js::function<void()> &callback);
+  Socket *setNoDelay(bool noDelay = true);
+  Socket *setKeepAlive(bool enable, int initialDelay = 0);
   void setTypeOfService(int type);
   int getTypeOfService() const;
-  AddressInfo address() const;
+  AddressInfo *address() const;
   void resetAndDestroy();
   void destroySoon();
   void ref();
@@ -112,23 +112,23 @@ class Server : public events::EventEmitter {
  public:
   Server();
   explicit Server(const js::object &options);
-  explicit Server(const js::function<void(Socket)> &connectionListener);
-  Server(const js::object &options, const js::function<void(Socket)> &connectionListener);
-  Server listen(int port);
-  Server listen(int port, const std::string &host);
-  Server listen(int port, const js::function<void()> &listening);
-  Server listen(int port, const std::string &host, const js::function<void()> &listening);
-  Server listen(const std::string &path);
-  Server listen(const std::string &path, const js::function<void()> &listening);
-  Server listen(const js::object &options);
-  Server listen(const js::object &options, const js::function<void()> &listening);
-  Server close();
+  explicit Server(const js::function<void(Socket *)> &connectionListener);
+  Server(const js::object &options, const js::function<void(Socket *)> &connectionListener);
+  Server *listen(int port);
+  Server *listen(int port, const std::string &host);
+  Server *listen(int port, const js::function<void()> &listening);
+  Server *listen(int port, const std::string &host, const js::function<void()> &listening);
+  Server *listen(const std::string &path);
+  Server *listen(const std::string &path, const js::function<void()> &listening);
+  Server *listen(const js::object &options);
+  Server *listen(const js::object &options, const js::function<void()> &listening);
+  Server *close();
   // `callback(error)` when every connection has ended.
-  Server close(const js::function<void(js::value)> &callback);
-  AddressInfo address() const;
+  Server *close(const js::function<void(js::value)> &callback);
+  AddressInfo *address() const;
   void getConnections(const js::function<void(js::value, int)> &callback) const;
-  Server ref();
-  Server unref();
+  Server *ref();
+  Server *unref();
   [[js::name("listening")]] bool __listening;
   bool listening() const { return __listening; }
   [[js::name("maxConnections")]] js::value __maxConnections;
@@ -136,28 +136,28 @@ class Server : public events::EventEmitter {
   void setMaxConnections(int v) { __maxConnections = v; }
 };
 
-Server createServer();
-Server createServer(const js::object &options);
-Server createServer(const js::function<void(Socket)> &connectionListener);
-Server createServer(const js::object &options, const js::function<void(Socket)> &connectionListener);
-Socket connect(int port);
-Socket connect(int port, const std::string &host);
-Socket connect(int port, const js::function<void()> &connected);
-Socket connect(int port, const std::string &host, const js::function<void()> &connected);
+Server *createServer();
+Server *createServer(const js::object &options);
+Server *createServer(const js::function<void(Socket *)> &connectionListener);
+Server *createServer(const js::object &options, const js::function<void(Socket *)> &connectionListener);
+Socket *connect(int port);
+Socket *connect(int port, const std::string &host);
+Socket *connect(int port, const js::function<void()> &connected);
+Socket *connect(int port, const std::string &host, const js::function<void()> &connected);
 // A Unix socket or a named pipe.
-Socket connect(const std::string &path);
-Socket connect(const std::string &path, const js::function<void()> &connected);
-Socket connect(const js::object &options);
-Socket connect(const js::object &options, const js::function<void()> &connected);
-Socket createConnection(int port);
-Socket createConnection(int port, const std::string &host);
-Socket createConnection(int port, const js::function<void()> &connected);
-Socket createConnection(int port, const std::string &host, const js::function<void()> &connected);
+Socket *connect(const std::string &path);
+Socket *connect(const std::string &path, const js::function<void()> &connected);
+Socket *connect(const js::object &options);
+Socket *connect(const js::object &options, const js::function<void()> &connected);
+Socket *createConnection(int port);
+Socket *createConnection(int port, const std::string &host);
+Socket *createConnection(int port, const js::function<void()> &connected);
+Socket *createConnection(int port, const std::string &host, const js::function<void()> &connected);
 // A Unix socket or a named pipe.
-Socket createConnection(const std::string &path);
-Socket createConnection(const std::string &path, const js::function<void()> &connected);
-Socket createConnection(const js::object &options);
-Socket createConnection(const js::object &options, const js::function<void()> &connected);
+Socket *createConnection(const std::string &path);
+Socket *createConnection(const std::string &path, const js::function<void()> &connected);
+Socket *createConnection(const js::object &options);
+Socket *createConnection(const js::object &options, const js::function<void()> &connected);
 
 // 4, 6, or 0 when the text is not an IP address.
 int isIP(const std::string &input);

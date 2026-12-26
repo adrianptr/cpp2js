@@ -28,8 +28,8 @@ class CpuInfo : public js::reference {
   std::string model() const { return __model; }
   [[js::name("speed")]] int __speed;
   int speed() const { return __speed; }
-  [[js::name("times")]] CpuTimes __times;
-  CpuTimes times() const { return __times; }
+  [[js::name("times")]] CpuTimes *__times;
+  CpuTimes *times() const { return __times; }
 };
 // An address of a network interface.
 class NetworkInterface : public js::reference {
@@ -79,7 +79,7 @@ std::string tmpdir();
 double totalmem();
 std::string type();
 double uptime();
-UserInfo userInfo();
+UserInfo *userInfo();
 std::string version();
 
 [[js::name("cpus")]] js::value __cpus();
@@ -98,10 +98,10 @@ namespace os {
 inline js::value constants() { return __constants; }
 inline std::string devNull() { return __devNull; }
 inline std::string EOL() { return __EOL; }
-inline std::vector<CpuInfo> cpus() {
+inline std::vector<CpuInfo *> cpus() {
   js::value list = __cpus();
-  std::vector<CpuInfo> r;
-  for (int i = 0; i < list.length(); i++) { r.push_back(static_cast<CpuInfo>(list[i])); }
+  std::vector<CpuInfo *> r;
+  for (int i = 0; i < list.length(); i++) { r.push_back(static_cast<CpuInfo *>(list[i])); }
   return r;
 }
 inline int cpuCount() { return __cpus().length(); }
@@ -111,11 +111,11 @@ inline std::vector<double> loadAvg() { return js::array<double>(__loadavg()).to_
 inline std::vector<std::string> interfaceNames() {
   return js::array<std::string>(js::object(__networkInterfaces()).keys()).to_vector();
 }
-inline std::vector<NetworkInterface> networkInterfaces(const std::string &name) {
+inline std::vector<NetworkInterface *> networkInterfaces(const std::string &name) {
   js::value list = __networkInterfaces().get(name.c_str());
-  std::vector<NetworkInterface> r;
+  std::vector<NetworkInterface *> r;
   if (list.is_undefined()) { return r; }
-  for (int i = 0; i < list.length(); i++) { r.push_back(static_cast<NetworkInterface>(list[i])); }
+  for (int i = 0; i < list.length(); i++) { r.push_back(static_cast<NetworkInterface *>(list[i])); }
   return r;
 }
 

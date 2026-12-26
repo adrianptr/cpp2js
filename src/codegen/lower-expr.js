@@ -19,6 +19,8 @@ var Lowering = require('./lower').Lowering;
 var recordOfType = require('./lower').recordOfType;
 var cls = require('./lower-class');
 var ptr = require('./lower-ptr');
+var isHandle = require('./lower').isHandle;
+var jsClassOf = require('./lower').jsClassOf;
 
 function unqual(type) {
   return type && (type.unqualified || type);
@@ -315,7 +317,7 @@ Lowering.prototype._expr = function (e) {
     case 'DefaultArgExpr':
       return this.expr(e.param.defaultArg);
     case 'ThisExpr':
-      return this.ptrObject(J.thisExpr());
+      return isHandle(e.type) ? J.thisExpr() : this.ptrObject(J.thisExpr());
     case 'MemberExpr':
       return this._memberExpr(e);
     case 'MemberPointerExpr':
@@ -461,6 +463,9 @@ Lowering.prototype._cast = function (e) {
     case 'PointerToBoolean':
       if (T.isMemberPointer(unqual(from))) {
         return J.binary('!==', this.expr(e.operand), J.literal(null));
+      }
+      if (isHandle(from)) {
+        return J.unary('!', J.unary('!', this.expr(e.operand)));
       }
       return J.binary('!==', this.isDataPointer(from) ? J.member(this.expr(e.operand), 'a') :
         this.expr(e.operand), J.literal(null));
@@ -970,6 +975,13 @@ Lowering.prototype._newExpr = function (e) {
   var self = this;
   var array;
   var temp;
+  var js = !e.arraySize && jsClassOf(e.allocatedType);
+  var value;
+  if (js) {
+    value = e.args.length ? this.expr(e.args[0]) : null;
+    // `new C` creates the object even when the class declares no constructor.
+    return !value || (value.type === 'Literal' && value.value === null) ? J.newExpr(this.jsRef(js), []) : value;
+  }
   if (!e.arraySize && recordOfType(e.allocatedType) && e.args.length) {
     // A constructor call, or the initializer list of an aggregate.
     return this.ptrObject(this.expr(e.args[0]));
@@ -1038,6 +1050,9 @@ Lowering.prototype._dynamicCast = function (e) {
 Lowering.prototype._deleteExpr = function (e) {
   var pointee = T.isPointer(unqual(e.operand.type)) ? unqual(e.operand.type).pointee : null;
   var rec = pointee && recordOfType(pointee);
+  if (pointee && jsClassOf(pointee)) {
+    return this.jsDelete(jsClassOf(pointee), this.expr(e.operand));
+  }
   if (!pointee) {
     this.unsupported('\'delete\' of this expression', e.range);
     return J.literal(null);

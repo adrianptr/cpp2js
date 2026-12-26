@@ -487,6 +487,9 @@ Sema.prototype.actOnUnaryOperator = function (op, operand, range) {
           range);
         return null;
       }
+      if (!this.checkNoJsObject(o.type.pointee, range)) {
+        return null;
+      }
       return this._unary(op, o, o.type.pointee, 'lvalue', range);
     case '+':
     case '-':
@@ -551,6 +554,10 @@ Sema.prototype._addressOf = function (operand, range) {
 Sema.prototype._incrementDecrement = function (op, operand, postfix, range) {
   var t = operand.type;
   var node;
+  if (this.isJsPointer(t)) {
+    this.error('a pointer to a class of JavaScript is a reference: it has no arithmetic', range);
+    return null;
+  }
   if (!(T.isArithmetic(t) || T.isPointer(t)) || (op === '--' && T.isBool(t))) {
     this.error('cannot ' + (op === '++' ? 'increment' : 'decrement') + ' value of type ' +
       this.quote(t), range);
@@ -768,6 +775,10 @@ Sema.prototype._arithmetic = function (op, left, right, range) {
 };
 
 Sema.prototype._pointerArithmetic = function (op, left, right, pointerType, range) {
+  if (this.isJsPointer(pointerType)) {
+    this.error('a pointer to a class of JavaScript is a reference: it has no arithmetic', range);
+    return null;
+  }
   if (!T.isComplete(pointerType.pointee)) {
     this.error('arithmetic on a pointer to an incomplete type ' +
       this.quote(pointerType.pointee), range);
@@ -939,7 +950,7 @@ Sema.prototype._compoundAssignment = function (op, left, right, range) {
   if (!r) {
     return null;
   }
-  if (T.isPointer(lt) && (base === '+' || base === '-') && isIntegralOrUnscoped(r.type)) {
+  if (T.isPointer(lt) && !this.isJsPointer(lt) && (base === '+' || base === '-') && isIntegralOrUnscoped(r.type)) {
     r = this._promoted(r);
     computation = lt;
   } else if (isArithmeticOrUnscoped(lt) && isArithmeticOrUnscoped(r.type) &&
@@ -1032,6 +1043,10 @@ Sema.prototype.actOnSubscript = function (base, index, range) {
   b = this.rvalue(base);
   i = this.rvalue(index);
   if (!b || !i) {
+    return null;
+  }
+  if (this.isJsPointer(b.type)) {
+    this.error('a pointer to a class of JavaScript is a reference: it cannot be subscripted', range);
     return null;
   }
   // `2[a]` is valid: either operand may be the pointer.
@@ -1288,14 +1303,22 @@ Sema.prototype.actOnCast = function (kind, type, operand, range) {
   if (!operand) {
     return null;
   }
-  if (kind === 'dynamic') {
+  if (kind === 'dynamic' && !this.isJsPointer(type)) {
     return this._dynamicCast(type, operand, range);
   }
-  if (kind === 'static' && T.isRecord(type) && type.decl.isJs) {
+  if (this.isJsObjectType(type)) {
+    this.checkNoJsObject(type, range);
+    return null;
+  }
+  if (kind === 'static' && this.isJsPointer(type)) {
     conversion = this._jsDownCast(type, operand, range);
     if (conversion) {
       return conversion;
     }
+  }
+  if (kind === 'dynamic' && this.isJsPointer(type)) {
+    this.error('\'dynamic_cast\' cannot check the class of a JavaScript object', range);
+    return null;
   }
   if (kind === 'functional' && T.isRecord(type)) {
     return this.construct(type.unqualified, [operand], 'direct', range);
@@ -1323,8 +1346,8 @@ Sema.prototype._handleType = function () {
 };
 
 /**
- * `__js_handle(x)`: valid only for an object of a `extern "JS"` class, so that a template can
- * accept those objects alone (SFINAE).
+ * `__js_handle(p)`: valid only for a pointer to a `extern "JS"` class, so that a template can
+ * accept those pointers alone (SFINAE).
  */
 Sema.prototype.actOnJsHandle = function (operand, range) {
   var type = operand && operand.type;
@@ -1335,42 +1358,34 @@ Sema.prototype.actOnJsHandle = function (operand, range) {
       type && type.kind === T.TypeKind.TEMPLATE_PARAM) {
     return this._expr('DependentExpr', range, { name: '__js_handle' }, this._handleType(), 'prvalue');
   }
-  if (!type || !T.isRecord(type) || !type.decl.isJs) {
-    this.error('\'__js_handle\' needs an object of a JavaScript class', range);
+  if (!this.isJsPointer(type)) {
+    this.error('\'__js_handle\' needs a pointer to a JavaScript class', range);
     return null;
   }
   return this.implicitCast(this.rvalue(operand), 'NoOp', this._handleType(), 'prvalue');
 };
 
 /**
- * `static_cast` to a JavaScript class, unchecked: from a value that may hold any object (a class
- * with a `__holdsAnyValue` member, as `js::value`), or from a base class of the target.
- * Null when the cast is of neither kind.
+ * `static_cast` of a value that may hold any object (a class with a `__holdsAnyValue` member, as `js::value`)
+ * to a pointer to a JavaScript class, unchecked. Null for another operand.
  */
 Sema.prototype._jsDownCast = function (type, operand, range) {
   var from = operand.type;
   var toJs;
   var value;
-  if (!from || !T.isRecord(from)) {
+  if (!from || !T.isRecord(from) || from.decl.isJs) {
     return null;
   }
-  if (from.decl.isJs) {
-    if (from.decl === type.decl || !this.isDerivedFrom(type.decl, from.decl)) {
-      return null;
-    }
-    value = this.rvalue(operand);
-  } else {
-    toJs = this.jsConversion(from, '__tojs');
-    if (!toJs || !scopes.lookupMember(from.decl, '__holdsAnyValue').decls.length) {
-      return null;
-    }
-    value = this._expr('CallExpr', range, {
-      callee: this._expr('MemberExpr', range, { object: operand, member: toJs, isArrow: false },
-        toJs.type, 'prvalue'),
-      args: [],
-      'function': toJs
-    }, this._handleType(), 'prvalue');
+  toJs = this.jsConversion(from, '__tojs');
+  if (!toJs || !scopes.lookupMember(from.decl, '__holdsAnyValue').decls.length) {
+    return null;
   }
+  value = this._expr('CallExpr', range, {
+    callee: this._expr('MemberExpr', range, { object: operand, member: toJs, isArrow: false },
+      toJs.type, 'prvalue'),
+    args: [],
+    'function': toJs
+  }, this._handleType(), 'prvalue');
   return this.implicitCast(value, 'NoOp', type.unqualified, 'prvalue');
 };
 
@@ -1651,6 +1666,10 @@ Sema.prototype.actOnNew = function (allocated, arraySize, args, style, range) {
   }
   if (!T.isComplete(element)) {
     this.error('allocation of incomplete type ' + this.quote(element), range);
+    return null;
+  }
+  if ((arraySize || T.isArray(allocated)) && this.isJsObjectType(element)) {
+    this.error('array \'new\' of a class of JavaScript: use js::array of pointers', range);
     return null;
   }
   if (arraySize && style === 'list' && args.length) {

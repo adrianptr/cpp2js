@@ -32,8 +32,8 @@ class BrowserWindow : public js::reference {
   void setTitle(const char *title);
   void setSize(int width, int height);
   bool isDestroyed() const;
-  [[js::name("webContents")]] WebContents __webContents;
-  WebContents webContents() const { return __webContents; }
+  [[js::name("webContents")]] WebContents *__webContents;
+  WebContents *webContents() const { return __webContents; }
   void on(const char *event, const js::function<void()> &f);
   void once(const char *event, const js::function<void()> &f);
 };
@@ -55,9 +55,9 @@ class App : public js::reference {
 class IpcMain : public js::reference {
  public:
   // `ipcRenderer.send(channel, data)` arrives here.
-  void on(const char *channel, const js::function<void(IpcEvent, js::value)> &f);
+  void on(const char *channel, const js::function<void(IpcEvent *, js::value)> &f);
   // `ipcRenderer.invoke(channel, data)` is answered by the value returned from `f`.
-  void handle(const char *channel, const js::function<js::value(IpcEvent, js::value)> &f);
+  void handle(const char *channel, const js::function<js::value(IpcEvent *, js::value)> &f);
   void removeHandler(const char *channel);
 };
 
@@ -84,11 +84,11 @@ class Clipboard : public js::reference {
   void writeText(const char *text);
 };
 
-[[js::name("app")]] extern App __app;
-[[js::name("ipcMain")]] extern IpcMain __ipcMain;
-[[js::name("dialog")]] extern Dialog __dialog;
-[[js::name("shell")]] extern Shell __shell;
-[[js::name("clipboard")]] extern Clipboard __clipboard;
+[[js::name("app")]] extern App *__app;
+[[js::name("ipcMain")]] extern IpcMain *__ipcMain;
+[[js::name("dialog")]] extern Dialog *__dialog;
+[[js::name("shell")]] extern Shell *__shell;
+[[js::name("clipboard")]] extern Clipboard *__clipboard;
 
 }  // namespace electron
 }  // extern "JS"
@@ -96,10 +96,10 @@ class Clipboard : public js::reference {
 namespace electron {
 
 // The singletons of the module.
-inline App app() { return __app; }
-inline IpcMain ipcMain() { return __ipcMain; }
-inline Dialog dialog() { return __dialog; }
-inline Shell shell() { return __shell; }
-inline Clipboard clipboard() { return __clipboard; }
+inline App *app() { return __app; }
+inline IpcMain *ipcMain() { return __ipcMain; }
+inline Dialog *dialog() { return __dialog; }
+inline Shell *shell() { return __shell; }
+inline Clipboard *clipboard() { return __clipboard; }
 
 }  // namespace electron

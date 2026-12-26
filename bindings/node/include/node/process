@@ -38,7 +38,7 @@ class CpuUsage {
 extern "JS" {
 
 // `process` as an emitter: "exit", "beforeExit", "uncaughtException", signals ("SIGINT"), "warning", ...
-[[js::name("process")]] extern events::EventEmitter __process;
+[[js::name("process")]] extern events::EventEmitter *__process;
 
 namespace process {
 
@@ -157,9 +157,9 @@ class Stream : public events::EventEmitter {
   int rows() const { return __rows; }
   int fd() const { return __fd; }
 };
-[[js::name("stdout")]] extern Stream __stdout;
-[[js::name("stderr")]] extern Stream __stderr;
-[[js::name("stdin")]] extern Stream __stdin;
+[[js::name("stdout")]] extern Stream *__stdout;
+[[js::name("stderr")]] extern Stream *__stderr;
+[[js::name("stdin")]] extern Stream *__stdin;
 
 // --- the running program ----------------------------------------------------------------------------------------------
 [[js::name("argv")]] extern js::array<std::string> __argv;
@@ -174,9 +174,9 @@ class Stream : public events::EventEmitter {
 [[js::name("arch")]] extern std::string __arch;
 [[js::name("version")]] extern std::string __version;
 [[js::name("versions")]] extern js::value __versions;
-[[js::name("release")]] extern Release __release;
+[[js::name("release")]] extern Release *__release;
 [[js::name("config")]] extern js::value __config;
-[[js::name("features")]] extern Features __features;
+[[js::name("features")]] extern Features *__features;
 [[js::name("allowedNodeEnvironmentFlags")]] extern js::value __allowedNodeEnvironmentFlags;
 double uptime();
 
@@ -216,13 +216,13 @@ void setgroups(const js::array<int> &groups);
 void initgroups(const std::string &user, int extraGroup);
 
 // --- resources ----------------------------------------------------------------------------------------------------------
-MemoryUsage memoryUsage();
+MemoryUsage *memoryUsage();
 CpuUsage cpuUsage();
 CpuUsage cpuUsage(const CpuUsage &since);
 CpuUsage threadCpuUsage();
 CpuUsage threadCpuUsage(const CpuUsage &since);
 // The counters of `getrusage`: "maxRSS", "userCPUTime", "fsRead", ...
-ResourceUsage resourceUsage();
+ResourceUsage *resourceUsage();
 double availableMemory();
 double constrainedMemory();
 js::array<std::string> getActiveResourcesInfo();
@@ -296,7 +296,7 @@ class Report {
   bool reportOnUncaughtException() const { return __reportOnUncaughtException; }
   void setReportOnUncaughtException(bool on) { __reportOnUncaughtException = on; }
 };
-[[js::name("report")]] extern Report __report;
+[[js::name("report")]] extern Report *__report;
 
 // `process.finalization`: callbacks run when the process ends while `ref` is still alive.
 namespace finalization {
@@ -312,16 +312,16 @@ namespace process {
 
 inline std::string __text(const js::value &v) { return v.is_undefined() || v.is_null() ? std::string() : v.to_string(); }
 
-inline events::EventEmitter emitter() { return __process; }
-CPP2JS_LISTENER(inline void, on, { emitter().on(event, listener); })
-CPP2JS_LISTENER(inline void, once, { emitter().once(event, listener); })
-CPP2JS_LISTENER(inline void, off, { emitter().off(event, listener); })
+inline events::EventEmitter *emitter() { return __process; }
+CPP2JS_LISTENER(inline void, on, { emitter()->on(event, listener); })
+CPP2JS_LISTENER(inline void, once, { emitter()->once(event, listener); })
+CPP2JS_LISTENER(inline void, off, { emitter()->off(event, listener); })
 
 // `process.stdout`, `process.stderr` and `process.stdin` (the C names are macros of <cstdio>).
-inline Stream stdoutStream() { return __stdout; }
-inline Stream stderrStream() { return __stderr; }
-inline Stream stdinStream() { return __stdin; }
-inline void write(const std::string &text) { __stdout.write(text); }
+inline Stream *stdoutStream() { return __stdout; }
+inline Stream *stderrStream() { return __stderr; }
+inline Stream *stdinStream() { return __stdin; }
+inline void write(const std::string &text) { __stdout->write(text); }
 
 inline js::array<std::string> argv() { return __argv; }
 inline std::string argv0() { return __argv0; }
@@ -338,9 +338,9 @@ inline std::string arch() { return __arch; }
 inline std::string version() { return __version; }
 // The version of one component ("node", "v8", "uv", "openssl", ...), "" when unknown.
 inline std::string versions(const std::string &component) { return __text(__versions.get(component.c_str())); }
-inline Release release() { return __release; }
+inline Release *release() { return __release; }
 inline js::value config() { return __config; }
-inline Features features() { return __features; }
+inline Features *features() { return __features; }
 inline js::value allowedNodeEnvironmentFlags() { return __allowedNodeEnvironmentFlags; }
 
 inline int exitCode() { return __exitCode; }
@@ -393,7 +393,7 @@ inline bool hasPermission(const std::string &scope, const std::string &reference
   js::value p = __permission;
   return p.is_undefined() || p.call("has", scope, reference).to_bool();
 }
-inline Report report() { return __report; }
+inline Report *report() { return __report; }
 
 }  // namespace process
 }  // namespace node

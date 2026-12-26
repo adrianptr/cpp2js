@@ -18,11 +18,11 @@ class value {
   // Raw access for the other classes of this header.
   static void *__raw(const value &x) { return x.__v; }
   static value __from(void *x) { value r; r.__v = x; return r; }
-  // A value may hold any object: `static_cast<C>(value)` takes it as one of the JavaScript class C.
+  // A value may hold any object: `static_cast<C *>(value)` takes it as one of the JavaScript class C.
   static const bool __holdsAnyValue = true;
-  // Objects of the JavaScript classes (declared in `extern "JS"`) convert by themselves.
-  template<class T, class = decltype(__js_handle(std::declval<const T &>()))>
-  value(const T &object) : __v(__js_handle(object)) {}
+  // Pointers to the JavaScript classes (declared in `extern "JS"`) convert by themselves.
+  template<class T, class = decltype(__js_handle(std::declval<const T *>()))>
+  value(const T *object) : __v(__js_handle(object)) {}
   // How a value crosses an `extern "JS"` declaration: it is the JavaScript value itself.
   void *__tojs() const { return __v; }
   static value __fromjs(void *x) { return __from(x); }
@@ -225,16 +225,16 @@ template<class T> class promise : public value {
 extern "JS" {
 class reference {
  public:
-  value get(const char *name) const { value v = *this; return v.get(name); }
-  void set(const char *name, const value &x) { value v = *this; v.set(name, x); }
+  value get(const char *name) const { value v = this; return v.get(name); }
+  void set(const char *name, const value &x) { value v = this; v.set(name, x); }
   template<class... A> value call(const char *name, const A &... a) const {
-    value v = *this;
+    value v = this;
     return v.call(name, a...);
   }
-  bool has(const char *name) const { value v = *this; return v.has(name); }
-  bool is_null() const { value v = *this; return v.is_null(); }
-  bool is_undefined() const { value v = *this; return v.is_undefined(); }
-  bool equals(const value &other) const { value v = *this; return v.equals(other); }
+  bool has(const char *name) const { value v = this; return v.has(name); }
+  bool is_null() const { value v = this; return v.is_null(); }
+  bool is_undefined() const { value v = this; return v.is_undefined(); }
+  bool equals(const value &other) const { value v = this; return v.equals(other); }
 };
 }  // extern "JS"
 
