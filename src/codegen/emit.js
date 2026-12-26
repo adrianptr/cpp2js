@@ -83,9 +83,12 @@ var DEFAULT_EXPORTS = { node: 'exports', browser: 'global', mixed: 'both' };
  * Statements that run `main()`: on Node.js its result becomes the exit
  * code of the process.
  */
-function entryPoint(main, platform, runExit, guard) {
+function entryPoint(main, platform, runExit, guard, startup) {
   var start = main.params.length ?
     J.call(J.id('$argmain'), [J.id('main'), J.literal(platform !== 'browser')]) : J.id('main');
+  if (startup) {
+    start = J.call(J.id('$startup'), [start]);
+  }
   var call = guard ? J.call(J.id('$run'), [start]) : J.call(start, []);
   var exitCode = J.member(J.id('process'), 'exitCode');
   var exits = runExit ? [J.exprStmt(J.call(J.id('$runExit'), []))] : [];
@@ -128,6 +131,71 @@ function helpersNamed(paths, available) {
   return found;
 }
 
+/** Whether evaluating the expression runs no code: it is data. */
+function isData(e) {
+  if (!e || e.type === 'Literal' || e.type === 'Identifier' && e.name === '$nil') {
+    return true;
+  }
+  if (e.type === 'UnaryExpression') {
+    return isData(e.argument);
+  }
+  return e.type === 'ArrayExpression' && e.elements.every(isData);
+}
+
+/**
+ * Separates the initialization code of the globals from the declarations: C++ runs it before `main`,
+ * so it goes into a function the entry point calls, and nothing but declarations and that call is left
+ * at the top level of the output (D-137).
+ *
+ * @returns {{body: Array.<Object>, run: Array.<Object>}}
+ */
+function startupCode(statements) {
+  var body = [];
+  var run = [];
+  statements.forEach(function (s) {
+    var e = s.type === 'ExpressionStatement' && s.expression;
+    if (!s.startup || e && e.type === 'AssignmentExpression' && e.operator === '=' && isData(e.right)) {
+      body.push(s);
+    } else if (s.type === 'VariableDeclaration') {
+      body.push(J.varDecl(s.kind, s.declarations.map(function (d) {
+        if (d.init && !isData(d.init)) {
+          run.push(J.exprStmt(J.assign(d.id, d.init)));
+          return { name: d.id.name };
+        }
+        return { name: d.id.name, init: d.init };
+      })));
+    } else {
+      run.push(s);
+    }
+  });
+  return { body: body, run: run };
+}
+
+/**
+ * The end of the program: declarations and one call. When there is code to run first, the call is
+ * `$startup(main)()`, where `$startup` initializes the globals, registers the exports and returns `main`.
+ *
+ * @param {?function(Array.<Object>, Array.<Object>): Array.<Object>} rewrite Rewrites the statements and the
+ *   entry point (for threads), one statement for each given.
+ */
+function assemble(statements, exportStmts, entry, rewrite, main, platform, runExit, guard) {
+  var split = startupCode(statements);
+  var body = split.body.concat(split.run);
+  var code;
+  if (split.run.length || exportStmts.length) {
+    entry = entryPoint(main, platform, runExit, guard, true);
+  }
+  if (rewrite) {
+    body = rewrite(body, entry);
+  }
+  code = body.slice(split.body.length).concat(exportStmts);
+  body = body.slice(0, split.body.length);
+  if (code.length) {
+    body.push(J.functionDecl('$startup', ['$main'], J.block(code.concat(J.returnStmt(J.id('$main'))))));
+  }
+  return body.concat(entry);
+}
+
 /**
  * The statements of the program after the unused standard library code was
  * dropped (D-102): the helpers it needs, the code and the entry point.
@@ -139,6 +207,7 @@ function program(lowering, body, exportStmts, options) {
   var result;
   var needed;
   var entry;
+  var rewrite = null;
   var out = [];
   var settled = function (paths) {
     var words = [];
@@ -167,8 +236,9 @@ function program(lowering, body, exportStmts, options) {
     if (coroutines.needsCoroutines(result.body)) {
       lowering.diagnostics.error('threads need the embedded standard library (--embed-std)');
     }
-    return linkedPrelude(std, needed, result, exportStmts, entry, options).concat(result.body,
-      exportStmts, entry);
+    out = linkedPrelude(std, needed, result, exportStmts, entry, options);
+    return out.concat(assemble(result.body, exportStmts, entry, null, lowering.main, options.platform, runExit,
+      guard));
   }
   Object.keys(needed).sort().forEach(function (name) {
     out.push(J.rawStmt(helpers.helperLines(name)));
@@ -177,10 +247,11 @@ function program(lowering, body, exportStmts, options) {
     if (exportStmts.length) {
       lowering.diagnostics.error('a program with threads cannot export functions');
     }
-    result.body = coroutines.transform(result.body, entry, options.target);
+    rewrite = function (body, calls) { return coroutines.transform(body, calls, options.target); };
     out.push(threadsRuntime.statement(needed, options.target));
   }
-  return out.concat(result.body, exportStmts, entry);
+  return out.concat(assemble(result.body, exportStmts, entry, rewrite, lowering.main, options.platform, runExit,
+    guard));
 }
 
 /**

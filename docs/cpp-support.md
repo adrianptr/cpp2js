@@ -54,6 +54,9 @@ Integers keep their width, signedness and wrap-around; `long long` is exact. `lo
 - Exceptions, `goto`, `switch` with fall-through, bit-fields.
 - Variable arguments: variadic templates, variadic macros, and C functions with `...` read through `<cstdarg>`
   (`va_list`, `va_start`, `va_arg`, `va_copy`, `va_end`).
+- As in C++, statements are allowed only inside functions. The initializers and constructors of global variables run
+  before `main`: the generated JavaScript keeps them in a start-up function, so that outside functions it has only
+  declarations, constant data and the one call that starts the program.
 - `int main()` and `int main(int argc, char **argv)`. In Node.js `argv[0]` is the path of the running script; in a
   browser there is one empty argument.
 

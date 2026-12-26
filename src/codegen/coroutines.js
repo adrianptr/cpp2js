@@ -743,7 +743,7 @@ function schedule(n) {
   eachChild(n, function (child, set) {
     var callee = child.type === 'CallExpression' && child.callee;
     if (callee && (callee.type === 'Identifier' && callee.name === 'main' ||
-        callee.type === 'CallExpression' && callee.callee.name === '$argmain')) {
+        callee.type === 'CallExpression' && (callee.callee.name === '$argmain' || callee.callee.name === '$startup'))) {
       set(J.call(J.id('$sched'), [callee]));
     } else if (callee && callee.type === 'Identifier' && callee.name === '$run') {
       set(J.call(J.id('$run'), [J.functionExpr(null, [], J.block([J.returnStmt(

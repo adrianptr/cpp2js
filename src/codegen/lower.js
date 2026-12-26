@@ -207,6 +207,8 @@ Lowering.prototype.lowerUnits = function (units) {
       return { name: t };
     })));
   }
+  // The initialization of the variables of static storage runs when the program starts (D-137).
+  this.variables.forEach(function (s) { s.startup = true; });
   return this.requires.concat(this.namespaces, this.classes, this.methods, this.functions, this.staticStorage,
     this.variables);
 };

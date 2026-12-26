@@ -2855,3 +2855,15 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **`<node/process>` includes `<node/events>`**; the streams are `stdoutStream()`, `stderrStream()`, `stdinStream()`
   because `stdout` is a macro of `<cstdio>`. Internal names of `process` are left out of the coverage list.
 - **Parser**: a statement `T(...)` followed by `.` or `->` is an expression, never a declaration.
+
+### D-137 — Nothing runs outside a function
+
+- **Status**: Accepted (owner, 2026-12-26, poll: as in C++, inside the start-up).
+- **Requirement**: the JavaScript output must not execute code at the top level; everything starts from `main`.
+  The C++ source already forbids statements outside functions. Initialization of globals stays allowed, as C++
+  requires.
+- **Implementation** (`assemble` in `src/codegen/emit.js`): initializers that run code, `atexit` registrations and
+  `extern "C"` exports go into `$startup(main)`, which returns `main`; the entry point is `$startup(main)()`.
+  Literal initializers stay as data. Built after the rewrite for threads, so `$startup` is not a coroutine. The
+  separate standard library (`stdlib.js`) still initializes itself when loaded.
+- **Discarded**: rejecting global initializers that call code (valid C++ would not compile).

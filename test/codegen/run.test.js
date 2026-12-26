@@ -1487,3 +1487,26 @@ test('a functional cast followed by a member access is an expression', function 
   assert.equal(output(text, 'es5'), expected);
   assert.equal(output(text, 'es6'), expected);
 });
+
+test('nothing but declarations and one call is left outside functions (D-137)', function () {
+  var program = '#include <cstdio>\n' +
+    'struct L { L() { puts("ctor"); } };\n' +
+    'int f() { puts("init"); return 3; }\n' +
+    'L g;\nint y = f();\nint table[3] = {1, 2, 3};\n' +
+    'extern "C" int twice(int x) { return 2 * x; }\n' +
+    'int main() { puts("main"); return y; }\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? program : fs.readFileSync(f, 'utf8'); } });
+    var code = out.files[0].contents;
+    // The lines directly inside the wrapping function: they start with exactly two spaces.
+    var top = code.split('\n').filter(function (l) { return /^  [^ }]/.test(l); });
+    // Definitions, the constants of the runtime and literal data.
+    var runs = top.filter(function (l) {
+      return !/^  ('use strict'|function |class |var \S+;$|var \$nil = |var \$imul = |var \S+ = (\d|\[|\{|null|function)|[\w$.]+ = (\{\};|function)|\$def\()/.test(l);
+    });
+    assert.equal(runs.length, 1, target + ': ' + runs.join('\n'));
+    assert.ok(/\$startup\(main\)\(\)/.test(runs[0]), runs[0]);
+    assert.equal(output(program, target), 'ctor\ninit\nmain\n');
+  });
+});

@@ -382,3 +382,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-25** — First test campaign against g++: variadic ordering, by-value `operator=`, `initializer_list` deduction and temporaries, `char` containers, formatting and library fixes (D-134).
 - **2026-12-25** — Complete bindings started: `<node/path>` and `<node/os>` (D-135).
 - **2026-12-26** — `<node/events>` and `<node/process>` complete; functional-cast statements followed by a member access parse (D-136).
+- **2026-12-26** — Global initialization moved into a start-up function: only declarations and one call remain outside functions (D-137).
