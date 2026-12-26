@@ -31,10 +31,15 @@ var EXPORTS = {
   dns: 'lookup lookupService Resolver getDefaultResultOrder setDefaultResultOrder setServers ADDRCONFIG ALL V4MAPPED NODATA FORMERR SERVFAIL NOTFOUND NOTIMP REFUSED BADQUERY BADNAME BADFAMILY BADRESP CONNREFUSED TIMEOUT EOF FILE NOMEM DESTRUCTION BADSTR BADFLAGS NONAME BADHINTS NOTINITIALIZED LOADIPHLPAPI ADDRGETNETWORKPARAMS CANCELLED getServers resolve resolve4 resolve6 resolveAny resolveCaa resolveCname resolveMx resolveNaptr resolveNs resolvePtr resolveSoa resolveSrv resolveTlsa resolveTxt reverse promises'.split(' '),
   readline: 'Interface clearLine clearScreenDown createInterface cursorTo emitKeypressEvents moveCursor promises Readline'.split(' '),
   zlib: 'crc32 Deflate Inflate Gzip Gunzip DeflateRaw InflateRaw Unzip BrotliCompress BrotliDecompress ZstdCompress ZstdDecompress deflate deflateSync gzip gzipSync deflateRaw deflateRawSync unzip unzipSync inflate inflateSync gunzip gunzipSync inflateRaw inflateRawSync brotliCompress brotliCompressSync brotliDecompress brotliDecompressSync zstdCompress zstdCompressSync zstdDecompress zstdDecompressSync createDeflate createInflate createDeflateRaw createInflateRaw createGzip createGunzip createUnzip createBrotliCompress createBrotliDecompress createZstdCompress createZstdDecompress constants codes'.split(' '),
-  timers: 'setTimeout clearTimeout setImmediate clearImmediate setInterval clearInterval promises scheduler'.split(' ')
+  timers: 'setTimeout clearTimeout setImmediate clearImmediate setInterval clearInterval promises scheduler'.split(' '),
+  string_decoder: ['StringDecoder'],
+  tty: ['isatty', 'ReadStream', 'WriteStream'],
+  // `_createSocketHandle` is internal.
+  dgram: ['createSocket', 'Socket'],
+  tls: 'CLIENT_RENEG_LIMIT CLIENT_RENEG_WINDOW DEFAULT_CIPHERS DEFAULT_ECDH_CURVE DEFAULT_MIN_VERSION DEFAULT_MAX_VERSION getCiphers rootCertificates getCACertificates setDefaultCACertificates convertALPNProtocols checkServerIdentity createSecureContext SecureContext TLSSocket Server createServer connect'.split(' ')
 };
 
-test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>, <node/buffer>, <node/stream>, <node/net>, <node/http>, <node/https>, <node/crypto>, <node/dns>, <node/readline>, <node/zlib>, <node/timers>: every export of the module has a binding (D-135)', function () {
+test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>, <node/querystring>, <node/url>, <node/util>, <node/buffer>, <node/stream>, <node/net>, <node/http>, <node/https>, <node/crypto>, <node/dns>, <node/readline>, <node/zlib>, <node/timers>, <node/string_decoder>, <node/tty>, <node/dgram>, <node/tls>: every export of the module has a binding (D-135)', function () {
   Object.keys(EXPORTS).forEach(function (name) {
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
     // Bound by name (a function, or `js::name`), by the emitter macro, or as a class, a type or a namespace.

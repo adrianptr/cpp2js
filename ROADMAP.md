@@ -240,8 +240,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Classes of JavaScript are used only through pointers; `delete` runs the destructors written in them (D-140).
 - [x] C++ classes can derive from classes of JavaScript, the bindings included (D-141).
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
-  `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`, `dns`, `readline`, `zlib`, `timers`. Next:
-  `string_decoder`, `tty`, `dgram`, `tls`, `http2`, `worker_threads`, `cluster`, `vm`, `v8`, `perf_hooks`, `assert`,
+  `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`, `dns`, `readline`, `zlib`, `timers`, `string_decoder`, `tty`, `dgram`, `tls`. Next:
+  `http2`, `worker_threads`, `cluster`, `vm`, `v8`, `perf_hooks`, `assert`,
   `console`, `module`, `async_hooks`, `diagnostics_channel`, `inspector`, `test`, `sqlite`, `repl`, `trace_events`,
   `wasi`, `sea`.
 - [ ] Complete DOM bindings (`<es5>`, then `<es6>`) (D-135).
@@ -395,3 +395,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — Classes of JavaScript, and so the objects of every binding, are used through pointers (D-140).
 - **2026-12-26** — C++ classes derive from classes of JavaScript (D-141).
 - **2026-12-26** — `<node/dns>`, `<node/readline>`, `<node/zlib>` and `<node/timers>` complete (D-135).
+- **2026-12-26** — `<node/string_decoder>`, `<node/tty>`, `<node/dgram>` and `<node/tls>` complete (D-135).

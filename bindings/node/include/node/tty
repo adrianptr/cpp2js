@@ -1,0 +1,44 @@
+// <node/tty> — the `tty` module of Node.js, namespace node::tty.
+#pragma once
+#include <node/net>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("tty")]] tty {
+
+bool isatty(int fd);
+
+class ReadStream : public net::Socket {
+ public:
+  explicit ReadStream(int fd);
+  ReadStream *setRawMode(bool mode);
+  [[js::name("isRaw")]] bool __isRaw;
+  bool isRaw() const { return __isRaw; }
+  [[js::name("isTTY")]] bool __isTTY;
+  bool isTTY() const { return __isTTY; }
+};
+
+class WriteStream : public net::Socket {
+ public:
+  explicit WriteStream(int fd);
+  int getColorDepth() const;
+  int getColorDepth(const js::object &env) const;
+  bool hasColors() const;
+  bool hasColors(int count) const;
+  bool cursorTo(int x);
+  bool cursorTo(int x, int y);
+  bool moveCursor(int dx, int dy);
+  bool clearLine(int direction);
+  bool clearScreenDown();
+  js::array<int> getWindowSize() const;
+  [[js::name("columns")]] int __columns;
+  int columns() const { return __columns; }
+  [[js::name("rows")]] int __rows;
+  int rows() const { return __rows; }
+  [[js::name("isTTY")]] bool __isTTY;
+  bool isTTY() const { return __isTTY; }
+};
+
+}  // namespace tty
+}  // extern "JS"
+}  // namespace node

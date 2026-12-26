@@ -1,0 +1,29 @@
+// <node/string_decoder> — the `string_decoder` module of Node.js, namespace node::string_decoder.
+// Turns bytes into text without splitting the characters of several bytes.
+#pragma once
+#include <node/buffer>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("string_decoder")]] string_decoder {
+
+class StringDecoder {
+ public:
+  StringDecoder();
+  explicit StringDecoder(const std::string &encoding);
+  std::string write(const js::value &data);
+  std::string end();
+  std::string end(const js::value &data);
+  std::string text(const js::value &data, int offset);
+  [[js::name("lastChar")]] buffer::Buffer * __lastChar;
+  buffer::Buffer * lastChar() const { return __lastChar; }
+  [[js::name("lastNeed")]] int __lastNeed;
+  int lastNeed() const { return __lastNeed; }
+  [[js::name("lastTotal")]] int __lastTotal;
+  int lastTotal() const { return __lastTotal; }
+};
+
+}  // namespace string_decoder
+}  // extern "JS"
+}  // namespace node

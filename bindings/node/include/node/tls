@@ -1,0 +1,155 @@
+// <node/tls> — the `tls` module of Node.js, namespace node::tls.
+// `options` gives the keys and the certificates.
+#pragma once
+#include <node/buffer>
+#include <node/crypto>
+#include <node/net>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("tls")]] tls {
+
+class SecureContext {
+ public:
+  [[js::name("context")]] js::value __context;
+  js::value context() const { return __context; }
+};
+
+// The certificate of one of the two ends.
+class Certificate {
+ public:
+  [[js::name("subject")]] js::value __subject;
+  js::value subject() const { return __subject; }
+  [[js::name("issuer")]] js::value __issuer;
+  js::value issuer() const { return __issuer; }
+  [[js::name("subjectaltname")]] std::string __subjectAltName;
+  std::string subjectAltName() const { return __subjectAltName; }
+  [[js::name("valid_from")]] std::string __validFrom;
+  std::string validFrom() const { return __validFrom; }
+  [[js::name("valid_to")]] std::string __validTo;
+  std::string validTo() const { return __validTo; }
+  [[js::name("fingerprint")]] std::string __fingerprint;
+  std::string fingerprint() const { return __fingerprint; }
+  [[js::name("fingerprint256")]] std::string __fingerprint256;
+  std::string fingerprint256() const { return __fingerprint256; }
+  [[js::name("serialNumber")]] std::string __serialNumber;
+  std::string serialNumber() const { return __serialNumber; }
+  [[js::name("raw")]] buffer::Buffer * __raw;
+  buffer::Buffer * raw() const { return __raw; }
+};
+
+class CipherInfo {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("standardName")]] std::string __standardName;
+  std::string standardName() const { return __standardName; }
+  [[js::name("version")]] std::string __version;
+  std::string version() const { return __version; }
+};
+
+class KeyInfo {
+ public:
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("size")]] int __size;
+  int size() const { return __size; }
+};
+
+class TLSSocket : public net::Socket {
+ public:
+  explicit TLSSocket(const js::value &socket);
+  TLSSocket(const js::value &socket, const js::object &options);
+  void disableRenegotiation();
+  bool renegotiate(const js::object &options, const js::function<void(js::value)> &done);
+  buffer::Buffer *exportKeyingMaterial(int length, const std::string &label);
+  buffer::Buffer *exportKeyingMaterial(int length, const std::string &label, const js::value &context);
+  bool setMaxSendFragment(int size);
+  void setServername(const std::string &name);
+  void setSession(const js::value &session);
+  void setKeyCert(const js::value &context);
+  Certificate *getPeerCertificate() const;
+  Certificate *getPeerCertificate(bool detailed) const;
+  Certificate *getCertificate() const;
+  crypto::X509Certificate *getPeerX509Certificate() const;
+  crypto::X509Certificate *getX509Certificate() const;
+  CipherInfo *getCipher() const;
+  js::array<std::string> getSharedSigalgs() const;
+  KeyInfo *getEphemeralKeyInfo() const;
+  buffer::Buffer *getFinished() const;
+  buffer::Buffer *getPeerFinished() const;
+  std::string getProtocol() const;
+  buffer::Buffer *getSession() const;
+  buffer::Buffer *getTLSTicket() const;
+  bool isSessionReused() const;
+  void enableTrace();
+  [[js::name("authorized")]] bool __authorized;
+  bool authorized() const { return __authorized; }
+  [[js::name("authorizationError")]] js::value __authorizationError;
+  js::value authorizationError() const { return __authorizationError; }
+  [[js::name("alpnProtocol")]] js::value __alpnProtocol;
+  js::value alpnProtocol() const { return __alpnProtocol; }
+  [[js::name("servername")]] js::value __servername;
+  js::value servername() const { return __servername; }
+  [[js::name("encrypted")]] bool __encrypted;
+  bool encrypted() const { return __encrypted; }
+};
+
+class Server : public net::Server {
+ public:
+  explicit Server(const js::object &options);
+  Server(const js::object &options, const js::function<void(TLSSocket *)> &connected);
+  void setSecureContext(const js::object &options);
+  buffer::Buffer *getTicketKeys() const;
+  void setTicketKeys(buffer::Buffer *keys);
+  void addContext(const std::string &hostname, const js::value &context);
+};
+
+Server *createServer(const js::object &options);
+Server *createServer(const js::object &options, const js::function<void(TLSSocket *)> &connected);
+TLSSocket *connect(int port);
+TLSSocket *connect(int port, const js::function<void()> &connected);
+TLSSocket *connect(int port, const std::string &host);
+TLSSocket *connect(int port, const std::string &host, const js::function<void()> &connected);
+TLSSocket *connect(int port, const js::object &options);
+TLSSocket *connect(int port, const js::object &options, const js::function<void()> &connected);
+TLSSocket *connect(int port, const std::string &host, const js::object &options);
+TLSSocket *connect(int port, const std::string &host, const js::object &options, const js::function<void()> &connected);
+TLSSocket *connect(const js::object &options);
+TLSSocket *connect(const js::object &options, const js::function<void()> &connected);
+
+SecureContext *createSecureContext();
+SecureContext *createSecureContext(const js::object &options);
+js::array<std::string> getCiphers();
+js::array<std::string> getCACertificates();
+js::array<std::string> getCACertificates(const std::string &type);
+void setDefaultCACertificates(const js::array<std::string> &certificates);
+void convertALPNProtocols(const js::value &protocols, const js::value &out);
+// An error object, undefined when the certificate is of the host.
+js::value checkServerIdentity(const std::string &hostname, Certificate *certificate);
+[[js::name("CLIENT_RENEG_LIMIT")]] extern int __CLIENT_RENEG_LIMIT;
+[[js::name("CLIENT_RENEG_WINDOW")]] extern int __CLIENT_RENEG_WINDOW;
+[[js::name("DEFAULT_CIPHERS")]] extern std::string __DEFAULT_CIPHERS;
+[[js::name("DEFAULT_ECDH_CURVE")]] extern std::string __DEFAULT_ECDH_CURVE;
+[[js::name("DEFAULT_MIN_VERSION")]] extern std::string __DEFAULT_MIN_VERSION;
+[[js::name("DEFAULT_MAX_VERSION")]] extern std::string __DEFAULT_MAX_VERSION;
+[[js::name("rootCertificates")]] extern js::array<std::string> __rootCertificates;
+
+}  // namespace tls
+}  // extern "JS"
+
+namespace tls {
+
+inline int CLIENT_RENEG_LIMIT() { return __CLIENT_RENEG_LIMIT; }
+inline int CLIENT_RENEG_WINDOW() { return __CLIENT_RENEG_WINDOW; }
+inline std::string DEFAULT_CIPHERS() { return __DEFAULT_CIPHERS; }
+inline std::string DEFAULT_ECDH_CURVE() { return __DEFAULT_ECDH_CURVE; }
+inline std::string DEFAULT_MIN_VERSION() { return __DEFAULT_MIN_VERSION; }
+inline std::string DEFAULT_MAX_VERSION() { return __DEFAULT_MAX_VERSION; }
+inline js::array<std::string> rootCertificates() { return __rootCertificates; }
+
+}  // namespace tls
+}  // namespace node

@@ -1,0 +1,79 @@
+// <node/dgram> — the `dgram` module of Node.js (UDP sockets), namespace node::dgram.
+#pragma once
+#include <node/buffer>
+#include <node/events>
+#include <node/net>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("dgram")]] dgram {
+
+// Who sent a message: the second argument of the "message" event.
+class RemoteInfo {
+ public:
+  [[js::name("address")]] std::string __address;
+  std::string address() const { return __address; }
+  [[js::name("family")]] std::string __family;
+  std::string family() const { return __family; }
+  [[js::name("port")]] int __port;
+  int port() const { return __port; }
+  [[js::name("size")]] int __size;
+  int size() const { return __size; }
+};
+
+class Socket : public events::EventEmitter {
+ public:
+  Socket *bind();
+  Socket *bind(const js::function<void()> &done);
+  Socket *bind(int port);
+  Socket *bind(int port, const js::function<void()> &done);
+  Socket *bind(int port, const std::string &address);
+  Socket *bind(int port, const std::string &address, const js::function<void()> &done);
+  Socket *bind(const js::object &options);
+  Socket *bind(const js::object &options, const js::function<void()> &done);
+  void connect(int port);
+  void connect(int port, const js::function<void()> &done);
+  void connect(int port, const std::string &address);
+  void connect(int port, const std::string &address, const js::function<void()> &done);
+  void send(const js::value &data);
+  void send(const js::value &data, const js::function<void(js::value)> &done);
+  void send(const js::value &data, int port);
+  void send(const js::value &data, int port, const js::function<void(js::value)> &done);
+  void send(const js::value &data, int port, const std::string &address);
+  void send(const js::value &data, int port, const std::string &address, const js::function<void(js::value)> &done);
+  void disconnect();
+  void close();
+  void close(const js::function<void()> &closed);
+  net::AddressInfo *address() const;
+  net::AddressInfo *remoteAddress() const;
+  void setBroadcast(bool on);
+  void setTTL(int ttl);
+  void setMulticastTTL(int ttl);
+  void setMulticastLoopback(bool on);
+  void setMulticastInterface(const std::string &multicastInterface);
+  void addMembership(const std::string &group);
+  void addMembership(const std::string &group, const std::string &multicastInterface);
+  void dropMembership(const std::string &group);
+  void dropMembership(const std::string &group, const std::string &multicastInterface);
+  void addSourceSpecificMembership(const std::string &source, const std::string &group);
+  void dropSourceSpecificMembership(const std::string &source, const std::string &group);
+  void setRecvBufferSize(int size);
+  void setSendBufferSize(int size);
+  int getRecvBufferSize() const;
+  int getSendBufferSize() const;
+  int getSendQueueSize() const;
+  int getSendQueueCount() const;
+  Socket *ref();
+  Socket *unref();
+};
+
+// `type` is "udp4" or "udp6".
+Socket *createSocket(const std::string &type);
+Socket *createSocket(const std::string &type, const js::function<void(buffer::Buffer *, RemoteInfo *)> &message);
+Socket *createSocket(const js::object &options);
+Socket *createSocket(const js::object &options, const js::function<void(buffer::Buffer *, RemoteInfo *)> &message);
+
+}  // namespace dgram
+}  // extern "JS"
+}  // namespace node

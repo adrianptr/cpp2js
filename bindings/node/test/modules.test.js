@@ -1,6 +1,10 @@
 'use strict';
 
 var assert = require('assert');
+var childProcess = require('child_process');
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
 var test = require('../../../test/harness').test;
 var support = require('../../../test/support/bindings');
 
@@ -33,28 +37,51 @@ var PROGRAM = '#include <node/dns>\n#include <node/readline>\n#include <node/zli
   '  return 0;\n' +
   '}\n';
 
+/** Compiles `program` and runs it in a Node.js process of its own; returns the lines it writes. */
+function execute(program, target) {
+  var out = support.build(program, { target: target, platform: 'node' });
+  var dir;
+  assert.ok(out.success, support.report(out));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpp2js-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'main.js'), out.files[0].contents);
+    return childProcess.execFileSync(process.execPath, [path.join(dir, 'main.js')],
+      { input: '', encoding: 'utf8', timeout: 30000 }).split('\n');
+  } finally {
+    fs.readdirSync(dir).forEach(function (f) { fs.unlinkSync(path.join(dir, f)); });
+    fs.rmdirSync(dir);
+  }
+}
+
 test('<node/dns>, <node/readline>, <node/zlib>, <node/timers>: the modules of Node.js, es5 and es6', function () {
   ['es5', 'es6'].forEach(function (target) {
-    var path = require('path');
-    var fs = require('fs');
-    var os = require('os');
-    var out = support.build(PROGRAM, { target: target, platform: 'node' });
-    var dir;
-    var lines;
-    assert.ok(out.success, support.report(out));
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpp2js-'));
-    try {
-      fs.writeFileSync(path.join(dir, 'main.js'), out.files[0].contents);
-      lines = require('child_process').execFileSync(process.execPath, [path.join(dir, 'main.js')],
-        { input: '', encoding: 'utf8' }).split('\n');
-    } finally {
-      fs.readdirSync(dir).forEach(function (f) { fs.unlinkSync(path.join(dir, f)); });
-      fs.rmdirSync(dir);
-    }
+    var lines = execute(PROGRAM, target);
     ['hello hello hello ' + require('zlib').crc32('abc'), 'inflated abc', 'lookup 127.0.0.1 4', 'promised 127.0.0.1 4',
       '127.0.0.1 ENOTFOUND 1', '? ', 'immediate', 'late'].forEach(function (line) {
       assert.ok(lines.some(function (l) { return l.indexOf(line) >= 0; }), line + ' in ' + lines.join('|'));
     });
     assert.equal(lines.indexOf('never'), -1);
+  });
+});
+
+test('<node/string_decoder>, <node/tty>, <node/dgram>, <node/tls>: the modules of Node.js, es5 and es6', function () {
+  var program = '#include <node/string_decoder>\n#include <node/tty>\n#include <node/dgram>\n#include <node/tls>\n' +
+    '#include <cstdio>\n' +
+    'namespace sd = node::string_decoder;\nnamespace dg = node::dgram;\n' +
+    'int main() {\n' +
+    '  sd::StringDecoder *d = new sd::StringDecoder("utf8");\n' +
+    '  printf("[%s][%s] %d %d\\n", d->write(node::buffer::Buffer::of(0xe2, 0x82)).c_str(), d->write(node::buffer::Buffer::of(0xac)).c_str(), d->lastTotal(), node::tty::isatty(0));\n' +
+    '  dg::Socket *server = dg::createSocket("udp4", [](node::buffer::Buffer *m, dg::RemoteInfo *from) {\n' +
+    '    printf("got %s %s %d\\n", m->toString().c_str(), from->address().c_str(), from->size());\n' +
+    '    __js__("process.exit(0)");\n  });\n' +
+    '  static dg::Socket *s;\n  s = server;\n' +
+    '  server->bind(0, "127.0.0.1", []() { dg::createSocket("udp4")->send("ping", s->address()->port(), "127.0.0.1"); });\n' +
+    '  printf("%d %s\\n", node::tls::getCiphers().size() > 0, node::tls::DEFAULT_ECDH_CURVE().c_str());\n' +
+    '  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var lines = execute(program, target);
+    ['[][€] 0 0', '1 auto', 'got ping 127.0.0.1 4'].forEach(function (line) {
+      assert.ok(lines.indexOf(line) >= 0, line + ' in ' + lines.join('|'));
+    });
   });
 });
