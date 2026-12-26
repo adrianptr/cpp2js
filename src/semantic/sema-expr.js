@@ -412,6 +412,11 @@ Sema.prototype.actOnIdExpression = function (name, range, qualifier, callFollows
   switch (decl.kind) {
     case 'VarDecl':
     case 'ParamDecl':
+      if (decl.linkage === 'JS' && this._isConvertedProperty(decl.type)) {
+        node = this._jsPropertyRead(this._expr('DeclRefExpr', range, { decl: decl },
+          this._rawPropertyType(), 'lvalue'), null, decl.type, false, range);
+        break;
+      }
       node = this._expr('DeclRefExpr', range, { decl: decl }, T.removeReference(decl.type),
         'lvalue');
       break;
@@ -877,11 +882,33 @@ Sema.prototype._comparison = function (op, left, right, range) {
   return this._invalidOperands(left, right, range);
 };
 
+/** `object.name = value` for a converted property: `object.name = value.__tojs()`. */
+Sema.prototype._assignProperty = function (left, right, range) {
+  var type = left.jsPropertyType;
+  var toJs = this.jsConversion(type, '__tojs');
+  var raw = left.jsProperty;
+  var value = this.initialize(type, right, 'copy', 'assign');
+  var call;
+  if (!value) {
+    return null;
+  }
+  call = this._expr('CallExpr', range, {
+    callee: this._expr('MemberExpr', range, { object: value.init, member: toJs, isArrow: false },
+      toJs.type, 'prvalue'),
+    args: [],
+    'function': toJs
+  }, raw.type, 'prvalue');
+  return this._binary('=', raw, call, raw.type, 'lvalue', range);
+};
+
 /** `a = b` for scalar types. */
 Sema.prototype.actOnAssignment = function (left, right, range) {
   var converted;
   if (!left || !right) {
     return null;
+  }
+  if (left.jsProperty) {
+    return this._assignProperty(left, right, range);
   }
   if (T.isRecord(left.type)) {
     // A class object need not be an lvalue: `bits[3] = true` assigns to the proxy `operator[]` returns.
@@ -1128,10 +1155,8 @@ Sema.prototype.actOnCall = function (callee, args, range) {
   var node = this._expr('CallExpr', range, { callee: calleeExpr, args: converted,
     'function': target ? target.decl : null }, resultType(fnType.returnType),
     callCategory(fnType.returnType));
-  var self = this;
-  if (target && target.decl.linkage === 'JS') {
-    node.jsArgs = fnType.params.map(function (p) { return self.jsConversion(p, '__tojs'); });
-    node.jsResult = T.isReference(fnType.returnType) ? null : this.jsConversion(fnType.returnType, '__fromjs');
+  if (target && (target.decl.linkage === 'JS' || target.decl.parent && target.decl.parent.isJs)) {
+    this.addJsConversions(node, fnType, fnType.returnType);
   }
   return node;
 };

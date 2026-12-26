@@ -999,6 +999,16 @@ Sema.prototype.checkLinkage = function (decl, linkage, isDefinition) {
   }
 };
 
+/** Records on a call or construction of a `extern "JS"` class how its arguments and result cross. */
+Sema.prototype.addJsConversions = function (node, type, returnType) {
+  var self = this;
+  if (node) {
+    node.jsArgs = type.params.map(function (p) { return self.jsConversion(p, '__tojs'); });
+    node.jsResult = !returnType || T.isReference(returnType) ? null : this.jsConversion(returnType, '__fromjs');
+  }
+  return node;
+};
+
 /**
  * The member a class defines to cross to JavaScript (D-138): `void *__tojs() const` gives the JavaScript value
  * of an object, `static T __fromjs(void *)` makes the object of a value. Null when the type has none: the

@@ -801,6 +801,14 @@ Lowering.prototype._call = function (e) {
   if (fnType && fnType.params) {
     this._checkType(fnType.returnType, e.range);
   }
+  if (callee.kind === 'MemberExpr' && callee.member.kind === 'FunctionDecl' && callee.member.parent &&
+      callee.member.parent.isJs) {
+    return this.jsMethodCall(callee, e);
+  }
+  if (callee.kind === 'DeclRefExpr' && callee.decl.kind === 'FunctionDecl' && callee.decl.isStatic &&
+      callee.decl.parent && callee.decl.parent.isJs) {
+    return this.jsMethodCall(callee, e);
+  }
   // A foreign function converts its arguments itself (each one is evaluated once).
   if (e['function'] && e['function'].linkage === 'JS') {
     return this.jsCall(e['function'], this.expr(callee), e);
@@ -876,7 +884,8 @@ Lowering.prototype._memberExpr = function (e) {
       if (T.isReference(m.type) && ptr.isScalarType(ptr.referent(m.type))) {
         return this.getValue(e);
       }
-      return J.member(this.memberObject(e), this.names.dataMemberName(m));
+      return J.member(this.memberObject(e), m.parent.isJs ? m.jsName || m.name :
+        this.names.dataMemberName(m));
     case 'VarDecl':
       return ptr.isScalarType(m.type) ? this.getValue(e) : this.staticMemberRef(m);
     case 'FunctionDecl':
@@ -938,6 +947,10 @@ Lowering.prototype._memberPtrCall = function (callee, args) {
 /** `new C().$init(args)`. */
 Lowering.prototype._constructExpr = function (e) {
   var rec = recordOfType(e.type);
+  var foreign = require('./lower').jsClassOf(e.type);
+  if (foreign) {
+    return this.jsConstruct(foreign, e);
+  }
   var self = this;
   if (rec && rec.isLambda && e.args.length === 1) {
     // Copying a closure shares the function (D-081).

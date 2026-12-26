@@ -160,3 +160,26 @@ Three tools, from the most structured:
   [interoperability example](../examples/interop.md). Numbers, booleans and `char` pointers cross as they are;
   `std::string`, the types of `<js>` and any class with `void *__tojs() const` / `static T __fromjs(void *)` are
   converted. `[[js::name("x")]]` gives a declaration another name in JavaScript.
+
+### Classes of JavaScript
+
+A class declared in `extern "JS"` is a class of JavaScript:
+
+```cpp
+extern "JS" {
+  class Map {
+  public:
+    Map();                                       // new Map()
+    void set(const std::string &key, int value); // m.set(key, value)
+    int size;                                    // a property
+    int twice() const { return size * 2; }       // written in C++
+  };
+}
+```
+
+A variable of such a class **refers** to the object: copying or assigning it copies no object, and there is no
+destructor. A method without a body is the method of the object; one with a body is compiled. A variable or member
+without an initializer gets `new C()` when the class declares a constructor without parameters, and `null` otherwise.
+A converted property (`std::string name;`) is read as a constant temporary and written by assignment: `+=` or a
+non-constant method on it does not compile. Such a class derives only from other classes of JavaScript, and its
+static data members cannot have a class type.

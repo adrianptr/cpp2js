@@ -57,6 +57,60 @@ Lowering.prototype.jsRef = function (decl) {
   return expr ? J.member(expr, name) : J.id(name);
 };
 
+/** The name of the function a method with a body of a JavaScript class becomes. */
+Lowering.prototype.jsHelperName = function (decl) {
+  return '$js_' + decl.parent.name + '_' + this.names.methodName(decl);
+};
+
+/**
+ * A call of a method of a `extern "JS"` class: a method without a body is the object's own; one written in
+ * C++ is the function it became, called on the object.
+ */
+Lowering.prototype.jsMethodCall = function (callee, e) {
+  var self = this;
+  var method = callee.member || callee.decl;
+  var params = method.type.params;
+  var object = method.isStatic ? this.jsRef(method.parent) : this.memberObject(callee);
+  var args;
+  if (method.body) {
+    args = e.args.map(function (a, i) { return self.argument(a, params[i]); });
+    this.useMember(method);
+    return method.isStatic ? J.call(J.id(this.jsHelperName(method)), args) :
+      J.call(J.member(J.id(this.jsHelperName(method)), 'call'), [object].concat(args));
+  }
+  return this.jsInvoke(J.member(object, method.jsName || method.name), method.type.returnType, e);
+};
+
+/** `new C(args)` for a `extern "JS"` class; a copy is the same object. */
+Lowering.prototype.jsConstruct = function (rec, e) {
+  var ctor = e.constructorDecl;
+  if (ctor && ctor.isImplicit && e.args.length === 1) {
+    return this.expr(e.args[0]);
+  }
+  if (!ctor || ctor.isImplicit) {
+    return J.literal(null);
+  }
+  return this.jsArguments(ctor.type, e, function (args) { return J.newExpr(this.jsRef(rec), args); });
+};
+
+/**
+ * The object a member of a `extern "JS"` class type gets without an initializer: a new one when the
+ * class declares a default constructor, none (null) otherwise.
+ */
+Lowering.prototype.jsDefaultObject = function (rec, range) {
+  var ctor = (rec.constructors || []).filter(function (c) {
+    return !c.isDeleted && !c.isImplicit && c.params.every(function (p) { return p.defaultArg; });
+  })[0];
+  if (!ctor) {
+    return J.literal(null);
+  }
+  if (ctor.params.length) {
+    this.unsupported('default arguments of the constructor that initializes a member (give the ' +
+      'member an initializer)', range);
+  }
+  return J.newExpr(this.jsRef(rec), []);
+};
+
 /**
  * The variable that holds a CommonJS module, declared once per module and named after it: a
  * namespace name could be shared by two modules, or clash with a name of the program.
@@ -135,8 +189,23 @@ Lowering.prototype.fromJs = function (js, type) {
 
 /** A call of an `extern "JS"` function. */
 Lowering.prototype.jsCall = function (fn, callee, e) {
+  return this.jsInvoke(callee, fn.type.returnType, e, fn.type);
+};
+
+/** Calls a JavaScript function or method with converted arguments and result. */
+Lowering.prototype.jsInvoke = function (callee, returnType, e, type) {
+  var call = this.jsArguments(type || e['function'].type, e, function (args) { return J.call(callee, args); });
+  if (e.jsResult) {
+    this.useMember(e.jsResult);
+    return J.call(this.staticMemberRef(e.jsResult), [call]);
+  }
+  return this.fromJs(call, returnType);
+};
+
+/** The arguments of a call of JavaScript code, converted, given to `build`. */
+Lowering.prototype.jsArguments = function (type, e, build) {
   var self = this;
-  var params = fn.type.params || [];
+  var params = type.params || [];
   var args = e.args.map(function (a, i) {
     var conversion = e.jsArgs && e.jsArgs[i];
     var js = self.argument(a, params[i]);
@@ -146,12 +215,7 @@ Lowering.prototype.jsCall = function (fn, callee, e) {
     }
     return self.toJs(js, params[i] || a.type);
   });
-  var call = J.call(callee, args);
-  if (e.jsResult) {
-    this.useMember(e.jsResult);
-    return J.call(this.staticMemberRef(e.jsResult), [call]);
-  }
-  return this.fromJs(call, fn.type.returnType);
+  return build.call(this, args);
 };
 
 // ---------------------------------------------------------------------------

@@ -99,7 +99,7 @@ var NODE_KINDS = {
   CallExpr: { children: ['callee', 'args'], props: ['function', 'isVirtualCall', 'jsArgs', 'jsResult', 'type',
     'valueCategory'] },
   ConstructExpr: { children: ['args'], props: ['constructorDecl', 'type', 'valueCategory',
-    'isListInit', 'isArrayElement'] },
+    'isListInit', 'isArrayElement', 'jsArgs', 'jsResult'] },
   NewExpr: { children: ['elements', 'arraySize', 'args'], props: ['allocatedType', 'constructorDecl',
     'type', 'valueCategory', 'initStyle'] },
   DeleteExpr: { children: ['operand'], props: ['isArray', 'type', 'valueCategory'] },

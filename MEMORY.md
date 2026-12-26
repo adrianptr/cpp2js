@@ -2888,3 +2888,10 @@ a compile error. Workers may later be offered as a message-passing binding.
   code generator. This supersedes the refusal of `std::string` results (D-082).
 - **Faults found**: the arguments of foreign calls were evaluated twice; the name of a class did not hide a member
   of a base class inside it.
+- **Classes** (2026-12-26): a variable of an `extern "JS"` class is a reference to the JavaScript object, used with
+  `.`; copy and assignment copy the reference, there are no destructors. The code generator treats it as a scalar.
+  Methods without a body are the object's own; methods with a body become functions `$js_Class_method`, called with
+  the object as `this`. A member without an initializer gets `new C()` when the class declares a constructor without
+  parameters. **Discarded**: pointer syntax (`Map *m`), which would change the code that uses the bindings.
+- **Class-typed properties and variables** (`std::string name;`): read as `T::__fromjs(x)`, a constant temporary, so
+  that modifying the copy is a compile error instead of being lost; assignment writes `value.__tojs()`.

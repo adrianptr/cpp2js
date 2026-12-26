@@ -23,7 +23,18 @@ function recordOfType(type) {
     t = t.referee;
   }
   t = t && (t.unqualified || t);
-  return t && T.isRecord(t) ? names.canonical(t.decl) : null;
+  // Objects of `extern "JS"` classes are references to JavaScript objects: values, not classes (D-138).
+  return t && T.isRecord(t) && !t.decl.isJs ? names.canonical(t.decl) : null;
+}
+
+/** The `extern "JS"` class of a type (or of what it refers to), or null. */
+function jsClassOf(type) {
+  var t = type;
+  while (t && T.isReference(t)) {
+    t = t.referee;
+  }
+  t = t && (t.unqualified || t);
+  return t && T.isRecord(t) && t.decl.isJs ? t.decl : null;
 }
 
 /**
@@ -516,7 +527,7 @@ Lowering.prototype.zeroValue = function (type, range) {
   if (T.isPointer(t) || T.isReference(type) || T.isMemberPointer(t)) {
     return J.literal(null);
   }
-  if (recordOfType(t)) {
+  if (recordOfType(t) || jsClassOf(t)) {
     return J.literal(null);
   }
   if (T.isArray(t)) {
@@ -549,10 +560,10 @@ Lowering.prototype.initialValue = function (decl) {
 Lowering.prototype.isSupportedObjectType = function (type) {
   var t = type.unqualified || type;
   if (T.isReference(type)) {
-    return !!recordOfType(type) || T.isScalar(type.referee.unqualified || type.referee) ||
+    return !!recordOfType(type) || !!jsClassOf(type) || T.isScalar(type.referee.unqualified || type.referee) ||
       T.isArray(type.referee.unqualified || type.referee);
   }
-  if (recordOfType(t)) {
+  if (recordOfType(t) || jsClassOf(t)) {
     return true;
   }
   if (T.isArray(t)) {
@@ -1058,6 +1069,7 @@ Lowering.prototype._switch = function (s, out) {
 
 module.exports = {
   Lowering: Lowering,
+  jsClassOf: jsClassOf,
   recordOfType: recordOfType
 };
 

@@ -23,6 +23,7 @@ var J = require('./js-ast');
 var T = require('../semantic/types');
 var names = require('./names');
 var Lowering = require('./lower').Lowering;
+var jsClassOf = require('./lower').jsClassOf;
 
 /** The class declaration of a (possibly cv-qualified or reference) type, or null. */
 function recordOf(type) {
@@ -31,7 +32,7 @@ function recordOf(type) {
     t = t.referee;
   }
   t = t && (t.unqualified || t);
-  return t && T.isRecord(t) ? names.canonical(t.decl) : null;
+  return t && T.isRecord(t) && !t.decl.isJs ? names.canonical(t.decl) : null;
 }
 
 /** Whether instances of the class (or of its bases) have data members. */
@@ -181,6 +182,9 @@ Lowering.prototype.methodName = function (decl) {
 /** Reference to a static member (data or function). */
 Lowering.prototype.staticMemberRef = function (decl) {
   var root = names.canonical(decl);
+  if (root.parent.isJs) {
+    return J.member(this.jsRef(root.parent), root.jsName || root.name);
+  }
   return J.member(this.recordRef(root.parent), root.kind === 'VarDecl' ?
     this.names.dataMemberName(root) : this.methodName(root));
 };
@@ -227,6 +231,15 @@ Lowering.prototype._record = function (rec) {
   var union = null;
   if (!rec.complete || rec.isDependent || this.seen(rec, 'lowered') ||
       !this.once('R:' + this._recordPath(rec))) {
+    return;
+  }
+  if (rec.isJs) {
+    // The class itself is JavaScript's: only its methods written in C++ are generated.
+    (rec.members || []).forEach(function (m) {
+      if (m.kind === 'FunctionDecl' && m.body && !m.methodKind && !m.isDeleted && !m.isImplicit) {
+        self._method(m);
+      }
+    });
     return;
   }
   base = primaryIndex(rec) >= 0 ? recordOf(rec.bases[primaryIndex(rec)].type) : null;
@@ -464,6 +477,13 @@ Lowering.prototype._method = function (decl) {
 /** Installs a function as a member of the prototype (or of the class when static). */
 Lowering.prototype._addMethod = function (decl, params, body) {
   var rec = names.canonical(decl.parent);
+  // A method of a JavaScript class written in C++ is a function of the program, called with the object as `this`.
+  if (decl.parent.isJs) {
+    if (!decl.methodKind && this.once('J:' + this.jsHelperName(decl))) {
+      this.functions.push(this.located(J.functionDecl(this.jsHelperName(decl), params, body), decl.range));
+    }
+    return;
+  }
   var name = this.names.methodName(decl);
   var target = decl.isStatic ? this.recordRef(rec) :
     J.member(this.recordRef(rec), 'prototype');
@@ -634,6 +654,9 @@ Lowering.prototype._fieldInitialValue = function (field, init) {
   if (field.init) {
     return this.expr(field.init);
   }
+  if (jsClassOf(field.type) && !T.isReference(field.type)) {
+    return this.jsDefaultObject(jsClassOf(field.type), field.range);
+  }
   if (rec) {
     ctor = this._defaultConstruct(rec, field.range);
     return ctor;
@@ -644,7 +667,7 @@ Lowering.prototype._fieldInitialValue = function (field, init) {
 /** Value of an array member: its initializer, or the default construction of its elements. */
 Lowering.prototype._arrayField = function (field, init) {
   var elem = require('./lower-ptr').elementOf(field.type);
-  if (!init && !recordOf(elem)) {
+  if (!init && !recordOf(elem) && !jsClassOf(elem)) {
     return null;
   }
   return this.arrayValue(field.type, init || null, null, field.range);
@@ -805,7 +828,8 @@ Lowering.prototype.memberObject = function (e) {
   var objType = e.isArrow ? unqualType(e.object.type).pointee : T.removeReference(e.object.type);
   var adj;
   var nc;
-  if (!m.parent || m.parent.kind !== 'RecordDecl' || m.isStatic) {
+  // A JavaScript object is used as it is, whatever the class that declares the member.
+  if (!m.parent || m.parent.kind !== 'RecordDecl' || m.isStatic || m.parent.isJs) {
     return js;
   }
   nc = e.namingClass && e.namingClass.kind === 'RecordDecl' ? e.namingClass : null;

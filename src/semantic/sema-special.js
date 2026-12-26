@@ -587,8 +587,12 @@ Sema.prototype.construct = function (type, args, style, range) {
       'explicit constructor declared here', chosen.decl.range);
     return null;
   }
-  return this._expr('ConstructExpr', range, { constructorDecl: chosen.decl, args: chosen.args,
+  var node = this._expr('ConstructExpr', range, { constructorDecl: chosen.decl, args: chosen.args,
     isListInit: style === 'list' || style === 'copy-list' }, type, 'prvalue');
+  if (record.isJs) {
+    this.addJsConversions(node, chosen.decl.type, null);
+  }
+  return node;
 };
 
 /** The element type X when `type` is (a reference to) `std::initializer_list<X>`, else null. */
@@ -768,6 +772,9 @@ Sema.prototype.copyObject = function (expr, type) {
  */
 Sema.prototype.assignObject = function (left, right, range) {
   var record = left.type.decl;
+  if (record.isJs) {
+    return this._assignReference(left, right, range);
+  }
   var found = record.scope.lookupLocal('operator=');
   var candidates = found.filter(function (d) {
     return d.kind === 'FunctionDecl';
@@ -794,6 +801,28 @@ Sema.prototype.assignObject = function (left, right, range) {
   }
   return this._expr('BinaryExpr', range, { operator: '=', left: left, right: chosen.args[0],
     'function': chosen.decl }, left.type, 'lvalue');
+};
+
+/**
+ * Assignment to a variable of a `extern "JS"` class: it refers to another object, nothing is
+ * copied.
+ */
+Sema.prototype._assignReference = function (left, right, range) {
+  var type = right.type && right.type.unqualified;
+  var target = left.type.unqualified;
+  function derives(record) {
+    return record === target.decl || (record.bases || []).some(function (b) {
+      var base = b.type && b.type.unqualified.decl || b.decl;
+      return !!base && derives(base);
+    });
+  }
+  if (!type || !type.decl || !derives(type.decl)) {
+    this.error('assigning to ' + this.quote(left.type) + ' from incompatible type ' +
+      this.quote(right.type), range);
+    return null;
+  }
+  return this._expr('BinaryExpr', range, { operator: '=', left: left, right: right }, left.type,
+    'lvalue');
 };
 
 /** Deleted functions may not be called (C++11 8.4.3/2). */

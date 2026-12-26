@@ -1544,6 +1544,56 @@ test('extern "JS": one variable per module, required at start-up; variables are 
   });
 });
 
+test('extern "JS": classes are references to JavaScript objects (D-138)', function () {
+  var program = '#include <js>\n#include <cstdio>\n' +
+    'extern "JS" {\n' +
+    '  class Map { public: Map(); void set(const std::string &k, int v); int get(const std::string &k) const;\n' +
+    '    int size; int twice(const std::string &k) const { return get(k) * 2; } };\n' +
+    '  class Date { public: Date(double ms); double getTime() const; static double now(); };\n' +
+    '  class Object { public: Object(); std::string name; int n; };\n' +
+    '  namespace [[js::module("events")]] events {\n' +
+    '    class EventEmitter { public: EventEmitter(); void on(const std::string &e, const js::function<void(int)> &l);\n' +
+    '      bool emit(const std::string &e, int v); static int defaultMaxListeners; };\n' +
+    '  }\n' +
+    '  namespace [[js::module("stream")]] stream { class PassThrough : public events::EventEmitter { public: PassThrough(); }; }\n' +
+    '}\n' +
+    'struct Holder { Map m; };\n' +
+    'Map make() { Map m; m.set("z", 1); return m; }\n' +
+    'void replace(Map &m) { m = make(); }\n' +
+    'int main() {\n' +
+    '  Map m; m.set("a", 1); m.set("b", 2); Map copy = m; copy.set("c", 3);\n' +
+    '  printf("%d %d %d\\n", m.size, m.get("c"), m.twice("b"));\n' +
+    '  Map other; other = m; replace(m); printf("%d %d\\n", other.size, m.size);\n' +
+    '  Holder h; h.m.set("q", 9); Map arr[2]; arr[1].set("a", 1); Map *many = new Map[2];\n' +
+    '  printf("%d %d %d\\n", h.m.get("q"), arr[1].size, many[1].size);\n' +
+    '  Date d(86400000.0); printf("%.0f %d\\n", d.getTime(), Date::now() > 0);\n' +
+    '  Object o; o.name = "bob"; o.n = 3; o.n++; std::string s = o.name; o.name = s + "by";\n' +
+    '  printf("%s %s %d\\n", s.c_str(), o.name.c_str(), o.n);\n' +
+    '  stream::PassThrough p; events::EventEmitter &base = p;\n' +
+    '  base.on("t", [](int v) { printf("got %d\\n", v); }); p.emit("t", 3);\n' +
+    '  printf("%d\\n", events::EventEmitter::defaultMaxListeners);\n' +
+    '  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? program : fs.readFileSync(f, 'utf8'); } });
+    var written = '';
+    assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    vm.runInNewContext(out.files[0].contents, { require: require,
+      process: { exitCode: undefined, stdout: { write: function (s) { written += s; } } } });
+    assert.equal(written, '3 3 4\n3 1\n9 1 0\n86400000 1\nbob bobby 4\ngot 3\n10\n');
+  });
+});
+
+test('extern "JS": a converted property cannot be modified through its temporary', function () {
+  var out = compile({ inputs: ['main.cpp'], target: 'es5', platform: 'node', embedStd: true,
+    readFile: function (f) {
+      return f === 'main.cpp' ? '#include <string>\nextern "JS" { class O { public: O(); std::string name; }; }\n' +
+        'int main() { O o; o.name += "x"; o.name.clear(); return 0; }\n' : fs.readFileSync(f, 'utf8');
+    } });
+  assert.ok(!out.success);
+  assert.equal(out.diagnostics.getAll().filter(function (d) { return d.severity === 'error'; }).length, 2);
+});
+
 test('extern "JS": strings, values and callbacks are converted; [[js::name]] renames (D-138)', function () {
   var program = '#include <js>\n' +
     '#include <cstdio>\n' +

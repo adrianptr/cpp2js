@@ -27,6 +27,7 @@ var T = require('../semantic/types');
 var names = require('./names');
 var Lowering = require('./lower').Lowering;
 var recordOfType = require('./lower').recordOfType;
+var jsClassOf = require('./lower').jsClassOf;
 
 function unparen(e) {
   while (e && e.kind === 'ParenExpr') {
@@ -42,7 +43,7 @@ function unqual(type) {
 /** Scalars: numbers, enumerations, pointers (the types that can be boxed). */
 function isScalarType(type) {
   var t = unqual(type);
-  return !!t && !T.isReference(t) && T.isScalar(t);
+  return !!t && !T.isReference(t) && (T.isScalar(t) || !!jsClassOf(t));
 }
 
 /** `char`, `signed char`, `unsigned char`: pointers to them may be strings. */
@@ -288,6 +289,13 @@ Lowering.prototype._placeDecl = function (e, pl) {
 Lowering.prototype._placeMember = function (e, pl) {
   var m = e.member;
   var obj;
+  if (m.parent && m.parent.isJs && (m.kind === 'FieldDecl' || m.kind === 'VarDecl')) {
+    // A property of the object, or of the class for a static member.
+    pl.kind = 'foreign';
+    pl.type = T.removeReference(m.type);
+    pl.js = J.member(m.kind === 'VarDecl' ? this.jsRef(m.parent) : this.memberObject(e), m.jsName || m.name);
+    return pl;
+  }
   if (m.kind === 'VarDecl') {
     return this._placeStatic(m, pl);
   }
@@ -558,6 +566,9 @@ Lowering.prototype._defaultElement = function (elemType, template, range) {
   if (rec) {
     return template ? this.expr(template) : this._defaultConstruct(rec, range);
   }
+  if (jsClassOf(t)) {
+    return template ? this.expr(template) : this.jsDefaultObject(jsClassOf(t), range);
+  }
   return this.zeroValue(t, range);
 };
 
@@ -735,6 +746,9 @@ Lowering.prototype.newArray = function (at, n, range, construct) {
       this._defaultConstruct(rec, range))]);
   } else if (T.isArray(at)) {
     array = this.helperCall('$array', [n, this._factory(this.arrayValue(at, null, null, range))]);
+  } else if (jsClassOf(at)) {
+    array = this.helperCall('$array', [n, this._factory(construct ? this.expr(construct) :
+      this.jsDefaultObject(jsClassOf(at), range))]);
   } else if (isScalarType(at)) {
     array = this.helperCall('$zeros', [n, this.zeroValue(at, range)]);
   } else {
@@ -751,7 +765,7 @@ Lowering.prototype.newNonClass = function (e) {
   var n;
   if (e.arraySize) {
     n = this.asNumber(this.expr(e.arraySize), e.arraySize.type);
-    return this.newArray(at, n, e.range, rec && e.args.length && e.args[0].kind === 'ConstructExpr' ?
+    return this.newArray(at, n, e.range, (rec || jsClassOf(at)) && e.args.length && e.args[0].kind === 'ConstructExpr' ?
       e.args[0] : null);
   }
   if (!isScalarType(at) && !T.isArray(at)) {

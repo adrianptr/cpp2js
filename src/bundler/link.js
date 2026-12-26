@@ -78,7 +78,7 @@ function describe(decl) {
   var isMember = decl.parent && decl.parent.kind === 'RecordDecl';
   var c = decl.linkage === 'C';
   var internal;
-  if ((decl.kind !== 'FunctionDecl' && decl.kind !== 'VarDecl') || !decl.parent || decl.linkage === 'JS' ||
+  if ((decl.kind !== 'FunctionDecl' && decl.kind !== 'VarDecl') || !decl.parent || decl.linkage === 'JS' || decl.parent.isJs ||
       isTemplated(decl) || decl.isDeleted) {
     return null;
   }

@@ -160,6 +160,25 @@ Sema.prototype.actOnFinishClassBody = function (decl) {
   this.scope = decl.scope.parent;
   this._layout(decl);
   decl.complete = true;
+  // A class declared in `extern "JS"` describes a JavaScript object: its values are references to one (D-138).
+  decl.isJs = !!this.parser && this.parser._linkage === 'JS';
+  if (decl.isJs) {
+    var self = this;
+    (decl.members || []).forEach(function (m) {
+      var t = m.kind === 'VarDecl' && m.type.unqualified;
+      if (t && T.isRecord(t) && !t.decl.isJs) {
+        self.error('a static data member of a JavaScript class cannot have a class type; use a ' +
+          'static method', m.range);
+      }
+    });
+  }
+  (decl.bases || []).forEach(function (b) {
+    var base = b.type && (b.type.unqualified || b.type).decl;
+    if (base && !!base.isJs !== decl.isJs) {
+      this.error(decl.isJs ? 'a class of JavaScript can only derive from another one' :
+        'a class cannot derive from a class declared in extern "JS": hold one as a member instead', decl.range);
+    }
+  }, this);
   decl.isAbstract = this.pureFunctions(decl).length > 0;
   delete decl.access;
   this._declareInheritedConstructors(decl);
@@ -637,6 +656,10 @@ Sema.prototype._buildMemberExpr = function (object, objType, isArrow, decls, ran
         member.type.isVolatile || objType.isVolatile) :
         this.types.addQualifiers(member.type, objType.isConst, objType.isVolatile);
     }
+    if (member.parent.isJs && this._isConvertedProperty(member.type)) {
+      return this._jsPropertyRead(this._expr('MemberExpr', range, { object: object, member: member,
+        isArrow: isArrow }, this._rawPropertyType(), 'lvalue'), object, member.type, isArrow, range);
+    }
     node = this._expr('MemberExpr', range, { object: object, member: member,
       isArrow: isArrow }, type, objectCategory === 'lvalue' ? 'lvalue' : 'xvalue');
     node.namingClass = namingClass;
@@ -858,10 +881,49 @@ Sema.prototype._objectConversion = function (method, objType) {
         fnType.methodVolatile) } };
 };
 
+/** Whether a property of this type is converted like the values of the foreign functions. */
+Sema.prototype._isConvertedProperty = function (type) {
+  var t = type && !T.isReference(type) && type.unqualified;
+  return !!t && T.isRecord(t) && !t.decl.isJs && !!this.jsConversion(t, '__fromjs') &&
+    !!this.jsConversion(t, '__tojs');
+};
+
+/** The type of a property before its conversion: any JavaScript value. */
+Sema.prototype._rawPropertyType = function () {
+  return this.types.pointer(this.types.builtin('void'));
+};
+
+/**
+ * The value of a converted property or variable of JavaScript: `T::__fromjs(raw)`, a constant
+ * temporary (modifying it would not change the property). `raw` is kept in `jsProperty`, for the
+ * assignment.
+ */
+Sema.prototype._jsPropertyRead = function (raw, object, type, isArrow, range) {
+  var fromJs = this.jsConversion(type, '__fromjs');
+  var call = this._expr('CallExpr', range, {
+    callee: this._expr('MemberExpr', range, { object: object, member: fromJs, isArrow: isArrow },
+      fromJs.type, 'prvalue'),
+    args: [raw],
+    'function': fromJs
+  }, this.types.qualified(type.unqualified, true, false), 'prvalue');
+  call.jsProperty = raw;
+  call.jsPropertyType = type.unqualified;
+  return call;
+};
+
 /**
  * Calls a member function through a MemberExpr callee.
  */
 Sema.prototype.actOnMemberCall = function (callee, args, range) {
+  var node = this._memberCall(callee, args, range);
+  var method = node && node['function'];
+  if (method && method.parent && method.parent.isJs) {
+    this.addJsConversions(node, method.type, method.type.returnType);
+  }
+  return node;
+};
+
+Sema.prototype._memberCall = function (callee, args, range) {
   var objType = callee.object ? (callee.isArrow ? callee.object.type.pointee :
     callee.object.type) : null;
   var call;
