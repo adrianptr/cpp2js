@@ -23,11 +23,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
-| 9   | Bundler                                 | Done         | 6 / 6    |
+| 9   | Bundler                                 | In progress  | 6 / 7    |
 | 10  | Runtime, standard library, JS bindings  | In progress  | 21 / 27  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 147 / 160 items done.**
+**Overall: 147 / 161 items done.**
 
 ---
 
@@ -201,6 +201,8 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Entry point: call `main()` and propagate its return code (D-011).
 - [x] Export `extern "C"` symbols: `exports` on Node.js, global object in the browser (D-014, D-101).
 - [x] Embed only the runtime helpers actually used (D-074).
+- [ ] Smaller bundles (not started, owner 2026-12-26): drop unused static variables of the library, emit only the
+  `$Ptr` methods used, and shake methods by class rather than by name (`js::value::get` stays because of `$Ptr`).
 
 ## Phase 10 — Runtime, standard library and JavaScript bindings
 
