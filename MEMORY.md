@@ -2944,7 +2944,7 @@ a compile error. Workers may later be offered as a message-passing binding.
   JavaScript's. **Discarded**: making `delete` an error, or silently doing nothing.
 - **No destructors in the bindings** (owner): resources are closed with their methods (`socket->destroy()`).
   **Discarded**: destructors that close them, since `delete` would have hidden effects.
-- **Output**: a pointer of this kind is the object itself (no `Ref`); tests of truth are `!!p`, comparisons with null
+- **Output** (*superseded by D-143*): a pointer of this kind is the object itself (no `Ref`); tests of truth are `!!p`, comparisons with null
   are `== null`, so `undefined` is null.
 - **Not supported** (*superseded by D-141*): a C++ class cannot derive from a class of JavaScript.
 
@@ -2970,3 +2970,16 @@ a compile error. Workers may later be offered as a message-passing binding.
 - The error codes keep their names, as `os::EOL()` does; `EOF` is a macro of C and becomes `EOFCODE()`.
 - `zlib::Zlib` gathers what the compressing streams share; JavaScript exports no such class. **Discarded**:
   repeating the members in the eleven classes.
+
+### D-143 — Pointers to JavaScript objects are pointer wrappers
+
+- **Status**: Accepted (owner, 2026-12-26). Supersedes the "Output" part of D-140; the rules on what a program may
+  write stay.
+- **Representation**: `new $Ptr(object)`, built by the helper `$ref(object)` (null and undefined give `$nil`).
+  JavaScript receives the object itself (`p.a`): at calls, properties, `__js_handle` and `js::value`. A method is
+  called on `p.a`, not `p.get()`, so that a null pointer stays null. **Discarded**: the raw object (proposed by the
+  agent: numbering only the objects that are compared), since the owner prefers one representation for every pointer.
+- **Order**: found while checking, sets and maps of pointers merged distinct objects, pointers to C++ classes
+  included: `diff` returned 0 for unrelated targets. `$Ptr` now numbers a container the first time it is compared or
+  printed (`$order`, not enumerable). `%p` and `<<` print that number, so only the null pointer prints zero.
+- **Rejected**: `p - q` and `delete[]` on pointers to JavaScript objects.

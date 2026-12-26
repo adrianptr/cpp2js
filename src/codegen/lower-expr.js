@@ -19,8 +19,8 @@ var Lowering = require('./lower').Lowering;
 var recordOfType = require('./lower').recordOfType;
 var cls = require('./lower-class');
 var ptr = require('./lower-ptr');
-var isHandle = require('./lower').isHandle;
 var jsClassOf = require('./lower').jsClassOf;
+var isHandle = require('./lower').isHandle;
 
 function unqual(type) {
   return type && (type.unqualified || type);
@@ -317,7 +317,7 @@ Lowering.prototype._expr = function (e) {
     case 'DefaultArgExpr':
       return this.expr(e.param.defaultArg);
     case 'ThisExpr':
-      return isHandle(e.type) ? J.thisExpr() : this.ptrObject(J.thisExpr());
+      return this.ptrObject(J.thisExpr());
     case 'MemberExpr':
       return this._memberExpr(e);
     case 'MemberPointerExpr':
@@ -430,6 +430,13 @@ Lowering.prototype._cast = function (e) {
     case 'Dynamic':
       return this._dynamicCast(e);
     case 'BitCast':
+      if (e.jsHandle) {
+        // `__js_handle(p)`: the JavaScript object of the pointer (null for the null pointer).
+        return J.member(this.expr(e.operand), 'a');
+      }
+      if (e.jsWrap) {
+        return this.helperCall('$ref', [this.expr(e.operand)]);
+      }
       if (this._allocationCall(e.operand, to)) {
         return this._typedAllocation(e, unqual(to).pointee);
       }
@@ -463,9 +470,6 @@ Lowering.prototype._cast = function (e) {
     case 'PointerToBoolean':
       if (T.isMemberPointer(unqual(from))) {
         return J.binary('!==', this.expr(e.operand), J.literal(null));
-      }
-      if (isHandle(from)) {
-        return J.unary('!', J.unary('!', this.expr(e.operand)));
       }
       return J.binary('!==', this.isDataPointer(from) ? J.member(this.expr(e.operand), 'a') :
         this.expr(e.operand), J.literal(null));
@@ -889,8 +893,11 @@ Lowering.prototype._memberExpr = function (e) {
       if (T.isReference(m.type) && ptr.isScalarType(ptr.referent(m.type))) {
         return this.getValue(e);
       }
-      return J.member(this.memberObject(e), m.parent.isJs ? m.jsName || m.name :
-        this.names.dataMemberName(m));
+      if (m.parent.isJs) {
+        var property = J.member(this.memberObject(e), m.jsName || m.name);
+        return isHandle(m.type) ? this.fromJs(property, m.type) : property;
+      }
+      return J.member(this.memberObject(e), this.names.dataMemberName(m));
     case 'VarDecl':
       return ptr.isScalarType(m.type) ? this.getValue(e) : this.staticMemberRef(m);
     case 'FunctionDecl':
@@ -980,15 +987,13 @@ Lowering.prototype._newExpr = function (e) {
   if (js) {
     value = e.args.length ? this.expr(e.args[0]) : null;
     // `new C` creates the object even when the class declares no constructor.
-    return !value || (value.type === 'Literal' && value.value === null) ? J.newExpr(this.jsRef(js), []) : value;
+    return this.helperCall('$ref', [!value || (value.type === 'Literal' && value.value === null) ?
+      J.newExpr(this.jsRef(js), []) : value]);
   }
   var rec = !e.arraySize && recordOfType(e.allocatedType);
-  if (rec && rec.extendsJs) {
-    // The constructor returns the object, which is the pointer itself (D-141).
-    if (e.args.length) {
-      return this.expr(e.args[0]);
-    }
-    return J.call(J.member(this.newObject(rec), this.methodName(this._defaultConstructor(rec))), []);
+  if (rec && rec.extendsJs && !e.args.length) {
+    return this.ptrObject(J.call(J.member(this.newObject(rec),
+      this.methodName(this._defaultConstructor(rec))), []));
   }
   if (!e.arraySize && recordOfType(e.allocatedType) && e.args.length) {
     // A constructor call, or the initializer list of an aggregate.
@@ -1059,7 +1064,7 @@ Lowering.prototype._deleteExpr = function (e) {
   var pointee = T.isPointer(unqual(e.operand.type)) ? unqual(e.operand.type).pointee : null;
   var rec = pointee && recordOfType(pointee);
   if (pointee && jsClassOf(pointee)) {
-    return this.jsDelete(jsClassOf(pointee), this.expr(e.operand));
+    return this.jsDelete(jsClassOf(pointee), J.member(this.expr(e.operand), 'a'));
   }
   if (!pointee) {
     this.unsupported('\'delete\' of this expression', e.range);
@@ -1069,10 +1074,6 @@ Lowering.prototype._deleteExpr = function (e) {
     return J.unary('void', this.expr(e.operand));
   }
   this.useMember(rec.destructor);
-  if (rec.extendsJs) {
-    return J.call(J.functionExpr(null, ['$p'], J.block([J.ifStmt(J.id('$p'), J.block([
-      J.exprStmt(J.call(J.member(J.id('$p'), this.methodName(rec.destructor)), []))]))])), [this.expr(e.operand)]);
-  }
   return this.helperCall(e.isArray ? '$delArr' : '$del', [this.expr(e.operand)]);
 };
 

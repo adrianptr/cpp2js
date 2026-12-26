@@ -61,7 +61,7 @@ public:
   ostream &operator<<(double v) { __out(__real(v), true); return *this; }
   ostream &operator<<(float v) { return *this << (double)v; }
   ostream &operator<<(long double v) { return *this << (double)v; }
-  ostream &operator<<(const void *p) { __out(__js__<void *>("'0x' + (%0 && %0.i !== undefined ? %0.i : 0).toString(16)" : (p)), false); return *this; }
+  ostream &operator<<(const void *p) { __out(__js__<void *>("'0x' + (%0 && %0.address ? %0.address() : 0).toString(16)" : (p)), false); return *this; }
   ostream &operator<<(const char *s) {
     __out(s ? __js__<void *>("%0" : (s)) : __js__<void *>("'(null)'"), false);
     return *this;

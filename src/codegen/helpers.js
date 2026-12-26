@@ -8,7 +8,7 @@
 
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
-  $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [], $jsNew: [], $jsExtends: [],
+  $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [], $jsNew: [], $jsExtends: [], $ref: ['$Ptr'],
   $exportValue: [], $exportVar: []
 };
 
@@ -145,8 +145,32 @@ var HELPERS = {
     '  }',
     '  return this.i === undefined ? $nil : new $Ptr(this.a, this.i + n);',
     '};',
+    // The order of two pointers: by index inside one container, else by the order the containers were first
+    // compared or printed, so that distinct objects are distinct keys of sets and maps.
     '$Ptr.prototype.diff = function (q) {',
-    '  return this.i === undefined || q.i === undefined ? 0 : this.i - q.i;',
+    '  if (this.a === q.a) {',
+    '    return this.i === undefined || q.i === undefined ? 0 : this.i - q.i;',
+    '  }',
+    '  if (this.eq(q)) {',
+    '    return 0;',
+    '  }',
+    '  if (typeof this.a === \'string\' && typeof q.a === \'string\') {',
+    '    return this.a < q.a ? -1 : 1;',
+    '  }',
+    '  return $Ptr.order(this.a) - $Ptr.order(q.a);',
+    '};',
+    '$Ptr.order = function (a) {',
+    '  if (a === null || typeof a !== \'object\' && typeof a !== \'function\') {',
+    '    return 0;',
+    '  }',
+    '  if (!Object.prototype.hasOwnProperty.call(a, \'$order\') && Object.isExtensible(a)) {',
+    '    Object.defineProperty(a, \'$order\', { value: ($Ptr.count = ($Ptr.count || 0) + 1) });',
+    '  }',
+    '  return a.$order || 0;',
+    '};',
+    // The number `%p` prints: zero for the null pointer only.
+    '$Ptr.prototype.address = function () {',
+    '  return this.a === null ? 0 : (typeof this.a === \'string\' ? 1 : $Ptr.order(this.a)) * 65536 + (this.i || 0);',
     '};',
     '$Ptr.prototype.eq = function (q) {',
     '  if (this === q) {',
@@ -161,6 +185,12 @@ var HELPERS = {
     '  return (this.i === undefined || q.i === undefined) && this.get() === q.get();',
     '};',
     'var $nil = new $Ptr(null, undefined);'
+  ],
+  // A pointer to a JavaScript object; null and undefined are the null pointer (D-143).
+  $ref: [
+    'function $ref(o) {',
+    '  return o === null || o === undefined ? $nil : new $Ptr(o);',
+    '}'
   ],
   // An array of `n` values made by `make(index)`.
   $array: [

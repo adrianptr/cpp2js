@@ -14,6 +14,7 @@
 var J = require('./js-ast');
 var T = require('../semantic/types');
 var Lowering = require('./lower').Lowering;
+var isHandle = require('./lower').isHandle;
 var ptr = require('./lower-ptr');
 
 function unqual(type) {
@@ -184,6 +185,9 @@ Lowering.prototype.toJs = function (js, type) {
     if (ptr.isCharLike(t.pointee)) {
       return this.helperCall('$jsStr', [js]);
     }
+    if (isHandle(t)) {
+      return J.member(js, 'a');
+    }
   }
   return js;
 };
@@ -202,6 +206,9 @@ Lowering.prototype.fromJs = function (js, type) {
   if (T.isPointer(t)) {
     if (T.isFunction(unqual(t.pointee))) {
       return this.helperCall('$fptr', [js]);
+    }
+    if (isHandle(t)) {
+      return this.helperCall('$ref', [js]);
     }
     return ptr.isCharLike(t.pointee) ? this.helperCall('$cstr', [js]) : js;
   }

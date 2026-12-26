@@ -22,7 +22,7 @@ class SocketAddress : public js::reference {
   SocketAddress();
   explicit SocketAddress(const js::object &options);
   static bool isSocketAddress(const js::value &value);
-  // Undefined (`is_undefined()`) when the text is not an address.
+  // `nullptr` when the text is not an address.
   static SocketAddress *parse(const std::string &input);
   [[js::name("address")]] std::string __address;
   std::string address() const { return __address; }

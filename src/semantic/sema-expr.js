@@ -763,6 +763,10 @@ Sema.prototype._arithmetic = function (op, left, right, range) {
     return this._pointerArithmetic(op, left, right, rt, range);
   }
   if (op === '-' && T.isPointer(lt) && T.isPointer(rt)) {
+    if (this.isJsPointer(lt)) {
+      this.error('a pointer to a class of JavaScript is a reference: it has no arithmetic', range);
+      return null;
+    }
     if (lt.pointee.unqualified !== rt.pointee.unqualified) {
       this.error(this.quote(lt) + ' and ' + this.quote(rt) + ' are not pointers to compatible ' +
         'types', range);
@@ -1362,7 +1366,9 @@ Sema.prototype.actOnJsHandle = function (operand, range) {
     this.error('\'__js_handle\' needs a pointer to a JavaScript class', range);
     return null;
   }
-  return this.implicitCast(this.rvalue(operand), 'NoOp', this._handleType(), 'prvalue');
+  var handle = this.implicitCast(this.rvalue(operand), 'BitCast', this._handleType(), 'prvalue');
+  handle.jsHandle = true;
+  return handle;
 };
 
 /**
@@ -1386,7 +1392,9 @@ Sema.prototype._jsDownCast = function (type, operand, range) {
     args: [],
     'function': toJs
   }, this._handleType(), 'prvalue');
-  return this.implicitCast(value, 'NoOp', type.unqualified, 'prvalue');
+  var cast = this.implicitCast(value, 'BitCast', type.unqualified, 'prvalue');
+  cast.jsWrap = true;
+  return cast;
 };
 
 /**
@@ -1738,6 +1746,10 @@ Sema.prototype._newArrayList = function (element, size, args, type, range) {
 Sema.prototype.actOnDelete = function (operand, isArray, range) {
   var o = this.rvalue(operand);
   if (!o) {
+    return null;
+  }
+  if (isArray && this.isJsPointer(o.type)) {
+    this.error('there are no arrays of JavaScript objects: use \'delete\'', range);
     return null;
   }
   if (!T.isPointer(o.type)) {

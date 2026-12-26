@@ -24,10 +24,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | Done         | 6 / 6    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 19 / 25  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 20 / 26  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 145 / 158 items done.**
+**Overall: 146 / 159 items done.**
 
 ---
 
@@ -239,6 +239,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Bindings expose methods only, and results with a fixed shape are objects (D-139).
 - [x] Classes of JavaScript are used only through pointers; `delete` runs the destructors written in them (D-140).
 - [x] C++ classes can derive from classes of JavaScript, the bindings included (D-141).
+- [x] Pointers to JavaScript objects are pointer wrappers; unrelated pointers have an order (D-143).
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
   `child_process`, `querystring`, `url`, `util`, `buffer`, `stream`, `net`, `http`, `https`, `crypto`, `dns`, `readline`, `zlib`, `timers`, `string_decoder`, `tty`, `dgram`, `tls`. Next:
   `http2`, `worker_threads`, `cluster`, `vm`, `v8`, `perf_hooks`, `assert`,
@@ -396,3 +397,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — C++ classes derive from classes of JavaScript (D-141).
 - **2026-12-26** — `<node/dns>`, `<node/readline>`, `<node/zlib>` and `<node/timers>` complete (D-135).
 - **2026-12-26** — `<node/string_decoder>`, `<node/tty>`, `<node/dgram>` and `<node/tls>` complete (D-135).
+- **2026-12-26** — Pointers to JavaScript objects are wrapped like the other pointers; sets and maps of pointers fixed (D-143).

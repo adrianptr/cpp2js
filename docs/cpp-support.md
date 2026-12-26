@@ -183,8 +183,10 @@ m->set("a", 1);
 
 Its objects belong to JavaScript, so such a class is used **only through a pointer**, as a variable, parameter,
 member or result. Declaring an object of it (`Map m;`), `*m`, arrays of objects, pointer arithmetic and casts from or
-to unrelated pointers are compile errors. The pointer is the reference of JavaScript: copying it copies no object, it
-compares with `==` and `nullptr`, and `undefined` counts as null.
+to unrelated pointers are compile errors, and so are `p - q` and `delete[]`. Copying the pointer copies no object. It
+behaves like the other pointers: `==`, `nullptr` (`undefined` counts as null), `<`, and it can be the key of a
+`std::set` or `std::map`. The order of unrelated objects is the order in which the program first compared or printed
+them. A method called through a null pointer throws a `TypeError`.
 
 `new C(...)` is `new` in JavaScript. JavaScript frees the object by itself: `delete p` only runs the destructors that
 the class and its bases define with a body, and does nothing on a null pointer. There are no virtual destructors, so

@@ -137,7 +137,7 @@ Lowering.prototype.ptrCall = function (p, name, args) {
 /** Whether `type` is a pointer (to data or to a function: both are wrappers). */
 Lowering.prototype.isDataPointer = function (type) {
   var t = unqual(type);
-  return !!t && T.isPointer(t) && !isHandle(t);
+  return !!t && T.isPointer(t);
 };
 
 /** Marks a variable as boxed (first pass). */
@@ -171,10 +171,11 @@ Lowering.prototype.objectOf = function (node, isPointer) {
   if (!isPointer) {
     return this.temporaryObject(node, this.expr(node));
   }
-  if (isHandle(node.type)) {
-    return this.expr(node);
-  }
   raw = this._rawObject(node);
+  if (!raw && isHandle(node.type)) {
+    // `.a` is null for the null pointer, which `get()` would not keep.
+    return J.member(this.expr(node), 'a');
+  }
   return raw || this.ptrCall(this.expr(node), 'get');
 };
 
@@ -544,14 +545,6 @@ Lowering.prototype.pointerComparison = function (e, strict) {
   var left;
   var right;
   var test;
-  if (isHandle(e.left.type) || isHandle(e.right.type)) {
-    // JavaScript gives undefined as well as null: both are the null pointer.
-    if (isNullConstant(e.left) || isNullConstant(e.right)) {
-      return J.binary(op === '==' ? '==' : '!=', this.expr(isNullConstant(e.left) ? e.right : e.left),
-        J.literal(null));
-    }
-    return J.binary(strict[op] || op, this.expr(e.left), this.expr(e.right));
-  }
   if ((op === '==' || op === '!=') && (isNullConstant(e.left) || isNullConstant(e.right))) {
     left = this.expr(isNullConstant(e.left) ? e.right : e.left);
     return J.binary(strict[op], J.member(left, 'a'), J.literal(null));

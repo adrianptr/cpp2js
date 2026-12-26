@@ -1824,3 +1824,43 @@ test('bases named by a template-id in a member initializer', function () {
     assert.equal(written, '1 c 5 2 7\n');
   });
 });
+
+test('pointers to JavaScript objects are wrappers; distinct objects are distinct keys (D-143)', function () {
+  var program = '#include <js>\n#include <cstdio>\n#include <set>\n#include <map>\n' +
+    'extern "JS" { class O { public: O(); int n; O *self(); O *nothing();\n' +
+    '  void each(const js::function<void(O *)> &f); }; }\n' +
+    'struct P {};\n' +
+    'int main() {\n' +
+    '  O *p = new O, *q = new O; p->n = 1; q->n = 2;\n' +
+    '  std::set<O *> s; s.insert(p); s.insert(q); s.insert(p->self());\n' +
+    '  std::map<O *, int> m; m[p] = 1; m[q] = 2; m[p->self()] += 10;\n' +
+    '  printf("%d %d %d %d\\n", (int)s.size(), m[p], m[q], (p < q) != (q < p));\n' +
+    '  printf("%d %d %d %d\\n", p->self() == p, p == q, p->nothing() == nullptr, !p->nothing());\n' +
+    '  p->each([p](O *o) { printf("%d %d\\n", o == p, o->n); });\n' +
+    '  js::array<O *> a; a.push_back(q); printf("%d %d\\n", a[0] == q, a[0]->n);\n' +
+    '  P x, y; std::set<P *> t; t.insert(&x); t.insert(&y); t.insert(&x);\n' +
+    '  printf("%d %d\\n", (int)t.size(), (&x < &y) != (&y < &x));\n' +
+    '  return 0;\n}\n';
+  var rejected = 'extern "JS" { class O { public: O(); }; }\n' +
+    'int main() {\n  O *p = new O, *q = new O;\n  int d = p - q;\n  delete[] p;\n  return d;\n}\n';
+  var bindings = require('../support/bindings');
+  var lines;
+  ['es5', 'es6'].forEach(function (target) {
+    var written = '';
+    bindings.run(program, { target: target, platform: 'node' }, {
+      O: (function () {
+        function O() {}
+        O.prototype.self = function () { return this; };
+        O.prototype.nothing = function () {};
+        O.prototype.each = function (f) { f(this); };
+        return O;
+      }()),
+      process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
+    assert.equal(written, '2 11 2 1\n1 0 1 1\n1 1\n1 2\n2 1\n');
+  });
+  lines = bindings.report(bindings.build(rejected, { platform: 'node' })).split('\n').map(function (l) {
+    var m = /^main\.cpp:(\d+):\d+: error/.exec(l);
+    return m ? +m[1] : 0;
+  });
+  [4, 5].forEach(function (line) { assert.ok(lines.indexOf(line) >= 0, 'line ' + line + ' is rejected'); });
+});

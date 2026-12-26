@@ -380,7 +380,7 @@ void verify(const js::value &algorithm, const js::value &data, const js::value &
 js::array<std::string> getCiphers();
 js::array<std::string> getCurves();
 js::array<std::string> getHashes();
-// Undefined (`is_undefined()`) for an unknown cipher.
+// `nullptr` for an unknown cipher.
 CipherInfo *getCipherInfo(const js::value &nameOrNid);
 CipherInfo *getCipherInfo(const js::value &nameOrNid, const js::object &options);
 

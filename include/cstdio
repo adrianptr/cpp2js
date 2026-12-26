@@ -74,7 +74,7 @@ inline void *format(const char *fmt, void *args, int from) {
     "    if (flags.indexOf('#') >= 0 && n !== 0) { sign = c === 'x' ? '0x' : (c === 'X' ? '0X' : (c === 'o' ? '0' : '')); }"
     "  } else if (c === 'c') { s = String.fromCharCode(+a); }"
     "  else if (c === 's') { s = a === null || a === undefined ? '(null)' : $jsStr(a); if (s === null) { s = '(null)'; } if (p !== undefined) { s = s.slice(0, p); } }"
-    "  else if (c === 'p') { s = '0x' + (a && a.i !== undefined ? a.i : 0).toString(16); }"
+    "  else if (c === 'p') { s = '0x' + (a && a.address ? a.address() : 0).toString(16); }"
     "  else {"
     "    n = +a; neg = n < 0 || (n === 0 && 1 / n < 0); n = Math.abs(n);"
     "    if (n !== n) { s = 'nan'; neg = false; } else if (n === Infinity) { s = 'inf'; }"
