@@ -3013,3 +3013,18 @@ a compile error. Workers may later be offered as a message-passing binding.
   collide; an `extern "C"` symbol with that name is an error.
 - **Limits** (agent): a library embeds the standard library (its exit functions are its own), so `--std-out` is an
   error; no threads. An exception during initialization reaches whoever loads the library.
+
+### D-146 — `<es5>` covers the interfaces of IE11
+
+- **Status**: Accepted (owner, 2026-12-26, poll). Implements D-135 for the DOM.
+- **Scope**: every interface IE11 has: DOM, events, HTML elements, forms, canvas 2D, media, SVG, files, XHR2,
+  history, workers, WebSocket, geolocation. Newer APIs belong to `<es6>`. **Discarded**: the core only; all of the
+  modern DOM.
+- **Layout** (agent): headers under `es5/include/dom/`, one per area, all included by `<es5>`. **Order**: core,
+  HTML elements, window, CSSOM, canvas and media, files and network, SVG.
+- **Coverage is tested** (`bindings/es5/test/coverage.test.js`): the member list of each interface; names were
+  checked once against TypeScript's `lib.dom.d.ts`. Headers were first written by a throwaway script, as in D-136,
+  and are maintained by hand.
+- **Compatibility** (agent): the form-control members (`value`, `checked`, `disabled`) and the mouse and keyboard
+  members stay on `Element` and `Event` too, so that common handlers need no cast.
+

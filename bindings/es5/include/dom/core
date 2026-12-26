@@ -1,0 +1,1097 @@
+// <dom/core> — events, nodes and documents of the DOM (part of <es5>): the interfaces IE11 has (D-146).
+#pragma once
+#include <js>
+#include <string>
+
+namespace dom {
+
+// `nodeType`.
+enum {
+  ELEMENT_NODE = 1, ATTRIBUTE_NODE = 2, TEXT_NODE = 3, CDATA_SECTION_NODE = 4, PROCESSING_INSTRUCTION_NODE = 7,
+  COMMENT_NODE = 8, DOCUMENT_NODE = 9, DOCUMENT_TYPE_NODE = 10, DOCUMENT_FRAGMENT_NODE = 11
+};
+// `Node::compareDocumentPosition`.
+enum {
+  DOCUMENT_POSITION_DISCONNECTED = 1, DOCUMENT_POSITION_PRECEDING = 2, DOCUMENT_POSITION_FOLLOWING = 4,
+  DOCUMENT_POSITION_CONTAINS = 8, DOCUMENT_POSITION_CONTAINED_BY = 16, DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = 32
+};
+// `Event::eventPhase`.
+enum { CAPTURING_PHASE = 1, AT_TARGET = 2, BUBBLING_PHASE = 3 };
+// `Range::compareBoundaryPoints`.
+enum { START_TO_START = 0, START_TO_END = 1, END_TO_END = 2, END_TO_START = 3 };
+// `Document::createTreeWalker` and `createNodeIterator`.
+const unsigned int SHOW_ALL = 0xFFFFFFFFu;
+const unsigned int SHOW_ELEMENT = 1;
+const unsigned int SHOW_TEXT = 4;
+const unsigned int SHOW_COMMENT = 128;
+const unsigned int SHOW_DOCUMENT = 256;
+
+extern "JS" {
+
+class EventTarget;
+class Event;
+class UIEvent;
+class MouseEvent;
+class KeyboardEvent;
+class WheelEvent;
+class PointerEvent;
+class FocusEvent;
+class CompositionEvent;
+class DataTransfer;
+class DragEvent;
+class ClipboardEvent;
+class CustomEvent;
+class MessageEvent;
+class ProgressEvent;
+class ErrorEvent;
+class PopStateEvent;
+class HashChangeEvent;
+class StorageEvent;
+class PageTransitionEvent;
+class BeforeUnloadEvent;
+class CloseEvent;
+class AnimationEvent;
+class TransitionEvent;
+class Node;
+class CharacterData;
+class Text;
+class Comment;
+class CDATASection;
+class ProcessingInstruction;
+class Attr;
+class NamedNodeMap;
+class DOMTokenList;
+class ClientRect;
+class CSSStyleDeclaration;
+class Element;
+class HTMLElement;
+class DocumentType;
+class DocumentFragment;
+class DOMImplementation;
+class Document;
+class Range;
+class Selection;
+class TreeWalker;
+class NodeIterator;
+class MutationRecord;
+class MutationObserver;
+class DOMParser;
+class XMLSerializer;
+class Window;
+class Location;
+class Storage;
+
+typedef js::function<void()> Callback;
+typedef js::function<void(Event *)> EventHandler;
+typedef js::function<void(js::array<MutationRecord *>)> MutationCallback;
+
+class EventTarget : public js::reference {
+ public:
+  void addEventListener(const char *type, const EventHandler &h, bool capture = false);
+  void removeEventListener(const char *type, const EventHandler &h, bool capture = false);
+  bool dispatchEvent(Event *e);
+};
+
+class Event : public js::reference {
+ public:
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  [[js::name("target")]] Node *__target;
+  inline Node *target() const;
+  [[js::name("currentTarget")]] Node *__currentTarget;
+  inline Node *currentTarget() const;
+  [[js::name("eventPhase")]] double __eventPhase;
+  int eventPhase() const { return (int)__eventPhase; }
+  [[js::name("bubbles")]] bool __bubbles;
+  bool bubbles() const { return __bubbles; }
+  [[js::name("cancelable")]] bool __cancelable;
+  bool cancelable() const { return __cancelable; }
+  [[js::name("defaultPrevented")]] bool __defaultPrevented;
+  bool defaultPrevented() const { return __defaultPrevented; }
+  [[js::name("isTrusted")]] bool __isTrusted;
+  bool isTrusted() const { return __isTrusted; }
+  [[js::name("timeStamp")]] double __timeStamp;
+  double timeStamp() const { return __timeStamp; }
+  void preventDefault();
+  void stopPropagation();
+  void stopImmediatePropagation();
+  void initEvent(const char *type, bool bubbles, bool cancelable);
+  // The members of mouse and keyboard events, so that a handler need not cast.
+  [[js::name("clientX")]] double __clientX;
+  int clientX() const { return (int)__clientX; }
+  [[js::name("clientY")]] double __clientY;
+  int clientY() const { return (int)__clientY; }
+  [[js::name("button")]] double __button;
+  int button() const { return (int)__button; }
+  [[js::name("keyCode")]] double __keyCode;
+  int keyCode() const { return (int)__keyCode; }
+  [[js::name("key")]] std::string __key;
+  std::string key() const { return __key; }
+  [[js::name("shiftKey")]] bool __shiftKey;
+  bool shiftKey() const { return __shiftKey; }
+  [[js::name("ctrlKey")]] bool __ctrlKey;
+  bool ctrlKey() const { return __ctrlKey; }
+  [[js::name("altKey")]] bool __altKey;
+  bool altKey() const { return __altKey; }
+};
+
+class UIEvent : public Event {
+ public:
+  [[js::name("view")]] Window *__view;
+  inline Window *view() const;
+  [[js::name("detail")]] double __detail;
+  int detail() const { return (int)__detail; }
+  void initUIEvent(const char *type, bool bubbles, bool cancelable, Window *view, int detail);
+};
+
+class MouseEvent : public UIEvent {
+ public:
+  [[js::name("screenX")]] double __screenX;
+  int screenX() const { return (int)__screenX; }
+  [[js::name("screenY")]] double __screenY;
+  int screenY() const { return (int)__screenY; }
+  [[js::name("pageX")]] double __pageX;
+  int pageX() const { return (int)__pageX; }
+  [[js::name("pageY")]] double __pageY;
+  int pageY() const { return (int)__pageY; }
+  [[js::name("offsetX")]] double __offsetX;
+  int offsetX() const { return (int)__offsetX; }
+  [[js::name("offsetY")]] double __offsetY;
+  int offsetY() const { return (int)__offsetY; }
+  [[js::name("x")]] double __x;
+  int x() const { return (int)__x; }
+  [[js::name("y")]] double __y;
+  int y() const { return (int)__y; }
+  [[js::name("buttons")]] double __buttons;
+  int buttons() const { return (int)__buttons; }
+  [[js::name("which")]] double __which;
+  int which() const { return (int)__which; }
+  [[js::name("metaKey")]] bool __metaKey;
+  bool metaKey() const { return __metaKey; }
+  [[js::name("relatedTarget")]] EventTarget *__relatedTarget;
+  inline EventTarget *relatedTarget() const;
+  bool getModifierState(const char *key) const;
+  void initMouseEvent(const char *type, bool bubbles, bool cancelable, Window *view, int detail, int screenX, int screenY, int clientX, int clientY, bool ctrlKey, bool altKey, bool shiftKey, bool metaKey, int button, EventTarget *related);
+};
+
+class KeyboardEvent : public UIEvent {
+ public:
+  [[js::name("charCode")]] double __charCode;
+  int charCode() const { return (int)__charCode; }
+  [[js::name("which")]] double __which;
+  int which() const { return (int)__which; }
+  [[js::name("location")]] double __location;
+  int location() const { return (int)__location; }
+  [[js::name("char")]] std::string __char;
+  std::string character() const { return __char; }
+  [[js::name("locale")]] std::string __locale;
+  std::string locale() const { return __locale; }
+  [[js::name("repeat")]] bool __repeat;
+  bool repeat() const { return __repeat; }
+  [[js::name("metaKey")]] bool __metaKey;
+  bool metaKey() const { return __metaKey; }
+  bool getModifierState(const char *key) const;
+};
+
+class WheelEvent : public MouseEvent {
+ public:
+  [[js::name("deltaX")]] double __deltaX;
+  double deltaX() const { return __deltaX; }
+  [[js::name("deltaY")]] double __deltaY;
+  double deltaY() const { return __deltaY; }
+  [[js::name("deltaZ")]] double __deltaZ;
+  double deltaZ() const { return __deltaZ; }
+  [[js::name("deltaMode")]] double __deltaMode;
+  int deltaMode() const { return (int)__deltaMode; }
+};
+
+class PointerEvent : public MouseEvent {
+ public:
+  [[js::name("pointerId")]] double __pointerId;
+  int pointerId() const { return (int)__pointerId; }
+  [[js::name("tiltX")]] double __tiltX;
+  int tiltX() const { return (int)__tiltX; }
+  [[js::name("tiltY")]] double __tiltY;
+  int tiltY() const { return (int)__tiltY; }
+  [[js::name("width")]] double __width;
+  double width() const { return __width; }
+  [[js::name("height")]] double __height;
+  double height() const { return __height; }
+  [[js::name("pressure")]] double __pressure;
+  double pressure() const { return __pressure; }
+  [[js::name("pointerType")]] std::string __pointerType;
+  std::string pointerType() const { return __pointerType; }
+  [[js::name("isPrimary")]] bool __isPrimary;
+  bool isPrimary() const { return __isPrimary; }
+};
+
+class FocusEvent : public UIEvent {
+ public:
+  [[js::name("relatedTarget")]] EventTarget *__relatedTarget;
+  inline EventTarget *relatedTarget() const;
+};
+
+class CompositionEvent : public UIEvent {
+ public:
+  [[js::name("data")]] std::string __data;
+  std::string data() const { return __data; }
+};
+
+class DataTransfer : public js::reference {
+ public:
+  [[js::name("dropEffect")]] std::string __dropEffect;
+  std::string dropEffect() const { return __dropEffect; }
+  void setDropEffect(const char *v) { __dropEffect = v; }
+  [[js::name("effectAllowed")]] std::string __effectAllowed;
+  std::string effectAllowed() const { return __effectAllowed; }
+  void setEffectAllowed(const char *v) { __effectAllowed = v; }
+  [[js::name("types")]] js::array<std::string> __types;
+  js::array<std::string> types() const { return __types; }
+  [[js::name("files")]] js::value __files;
+  js::value files() const { return __files; }
+  std::string getData(const char *format) const;
+  bool setData(const char *format, const char *data);
+  bool clearData();
+  bool clearData(const char *format);
+};
+
+class DragEvent : public MouseEvent {
+ public:
+  [[js::name("dataTransfer")]] DataTransfer *__dataTransfer;
+  inline DataTransfer *dataTransfer() const;
+};
+
+class ClipboardEvent : public Event {
+ public:
+  [[js::name("clipboardData")]] DataTransfer *__clipboardData;
+  inline DataTransfer *clipboardData() const;
+};
+
+class CustomEvent : public Event {
+ public:
+  [[js::name("detail")]] js::value __detail;
+  js::value detail() const { return __detail; }
+  void initCustomEvent(const char *type, bool bubbles, bool cancelable, const js::value &detail);
+};
+
+class MessageEvent : public Event {
+ public:
+  [[js::name("data")]] js::value __data;
+  js::value data() const { return __data; }
+  [[js::name("source")]] js::value __source;
+  js::value source() const { return __source; }
+  [[js::name("origin")]] std::string __origin;
+  std::string origin() const { return __origin; }
+};
+
+class ProgressEvent : public Event {
+ public:
+  [[js::name("lengthComputable")]] bool __lengthComputable;
+  bool lengthComputable() const { return __lengthComputable; }
+  [[js::name("loaded")]] double __loaded;
+  double loaded() const { return __loaded; }
+  [[js::name("total")]] double __total;
+  double total() const { return __total; }
+};
+
+class ErrorEvent : public Event {
+ public:
+  [[js::name("message")]] std::string __message;
+  std::string message() const { return __message; }
+  [[js::name("filename")]] std::string __filename;
+  std::string fileName() const { return __filename; }
+  [[js::name("lineno")]] double __lineno;
+  int lineNo() const { return (int)__lineno; }
+  [[js::name("colno")]] double __colno;
+  int colNo() const { return (int)__colno; }
+  [[js::name("error")]] js::value __error;
+  js::value error() const { return __error; }
+};
+
+class PopStateEvent : public Event {
+ public:
+  [[js::name("state")]] js::value __state;
+  js::value state() const { return __state; }
+};
+
+class HashChangeEvent : public Event {
+ public:
+};
+
+class StorageEvent : public Event {
+ public:
+  [[js::name("oldValue")]] std::string __oldValue;
+  std::string oldValue() const { return __oldValue; }
+  [[js::name("newValue")]] std::string __newValue;
+  std::string newValue() const { return __newValue; }
+  [[js::name("url")]] std::string __url;
+  std::string url() const { return __url; }
+  [[js::name("storageArea")]] Storage *__storageArea;
+  inline Storage *storageArea() const;
+};
+
+class PageTransitionEvent : public Event {
+ public:
+  [[js::name("persisted")]] bool __persisted;
+  bool persisted() const { return __persisted; }
+};
+
+class BeforeUnloadEvent : public Event {
+ public:
+  [[js::name("returnValue")]] std::string __returnValue;
+  std::string returnValue() const { return __returnValue; }
+  void setReturnValue(const char *v) { __returnValue = v; }
+};
+
+class CloseEvent : public Event {
+ public:
+  [[js::name("code")]] double __code;
+  int code() const { return (int)__code; }
+  [[js::name("reason")]] std::string __reason;
+  std::string reason() const { return __reason; }
+  [[js::name("wasClean")]] bool __wasClean;
+  bool wasClean() const { return __wasClean; }
+};
+
+class AnimationEvent : public Event {
+ public:
+  [[js::name("animationName")]] std::string __animationName;
+  std::string animationName() const { return __animationName; }
+  [[js::name("elapsedTime")]] double __elapsedTime;
+  double elapsedTime() const { return __elapsedTime; }
+};
+
+class TransitionEvent : public Event {
+ public:
+  [[js::name("propertyName")]] std::string __propertyName;
+  std::string propertyName() const { return __propertyName; }
+  [[js::name("elapsedTime")]] double __elapsedTime;
+  double elapsedTime() const { return __elapsedTime; }
+};
+
+class Node : public EventTarget {
+ public:
+  [[js::name("nodeType")]] double __nodeType;
+  int nodeType() const { return (int)__nodeType; }
+  [[js::name("nodeName")]] std::string __nodeName;
+  std::string nodeName() const { return __nodeName; }
+  [[js::name("localName")]] std::string __localName;
+  std::string localName() const { return __localName; }
+  [[js::name("namespaceURI")]] std::string __namespaceURI;
+  std::string namespaceURI() const { return __namespaceURI; }
+  [[js::name("prefix")]] std::string __prefix;
+  std::string prefix() const { return __prefix; }
+  [[js::name("nodeValue")]] std::string __nodeValue;
+  std::string nodeValue() const { return __nodeValue; }
+  void setNodeValue(const char *v) { __nodeValue = v; }
+  [[js::name("textContent")]] std::string __textContent;
+  std::string textContent() const { return __textContent; }
+  void setTextContent(const char *v) { __textContent = v; }
+  [[js::name("parentNode")]] Node *__parentNode;
+  inline Node *parentNode() const;
+  [[js::name("firstChild")]] Node *__firstChild;
+  inline Node *firstChild() const;
+  [[js::name("lastChild")]] Node *__lastChild;
+  inline Node *lastChild() const;
+  [[js::name("previousSibling")]] Node *__previousSibling;
+  inline Node *previousSibling() const;
+  [[js::name("nextSibling")]] Node *__nextSibling;
+  inline Node *nextSibling() const;
+  [[js::name("parentElement")]] Element *__parentElement;
+  inline Element *parentElement() const;
+  [[js::name("childNodes")]] js::array<Node *> __childNodes;
+  inline js::array<Node *> childNodes() const;
+  [[js::name("ownerDocument")]] Document *__ownerDocument;
+  inline Document *ownerDocument() const;
+  Node *appendChild(Node *child);
+  Node *insertBefore(Node *child, Node *before);
+  Node *removeChild(Node *child);
+  Node *replaceChild(Node *child, Node *old);
+  Node *cloneNode(bool deep = true) const;
+  bool hasChildNodes() const;
+  bool hasAttributes() const;
+  void normalize();
+  bool contains(Node *other) const;
+  int compareDocumentPosition(Node *other) const;
+  bool isEqualNode(Node *other) const;
+  bool isSameNode(Node *other) const;
+  bool isSupported(const char *feature, const char *version) const;
+  std::string lookupPrefix(const char *namespaceURI) const;
+  std::string lookupNamespaceURI(const char *prefix) const;
+  bool isDefaultNamespace(const char *namespaceURI) const;
+};
+
+class CharacterData : public Node {
+ public:
+  [[js::name("data")]] std::string __data;
+  std::string data() const { return __data; }
+  void setData(const char *v) { __data = v; }
+  [[js::name("length")]] double __length;
+  int length() const { return (int)__length; }
+  std::string substringData(int offset, int count) const;
+  void appendData(const char *data);
+  void insertData(int offset, const char *data);
+  void deleteData(int offset, int count);
+  void replaceData(int offset, int count, const char *data);
+};
+
+class Text : public CharacterData {
+ public:
+  [[js::name("wholeText")]] std::string __wholeText;
+  std::string wholeText() const { return __wholeText; }
+  Text *splitText(int offset);
+  Text *replaceWholeText(const char *content);
+};
+
+class Comment : public CharacterData {
+ public:
+};
+
+class CDATASection : public Text {
+ public:
+};
+
+class ProcessingInstruction : public CharacterData {
+ public:
+  [[js::name("target")]] std::string __target;
+  std::string target() const { return __target; }
+};
+
+class Attr : public Node {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("specified")]] bool __specified;
+  bool specified() const { return __specified; }
+  [[js::name("ownerElement")]] Element *__ownerElement;
+  inline Element *ownerElement() const;
+};
+
+class NamedNodeMap : public js::reference {
+ public:
+  [[js::name("length")]] double __length;
+  int length() const { return (int)__length; }
+  Attr *item(int index) const;
+  Attr *getNamedItem(const char *name) const;
+  Attr *setNamedItem(Attr *attr);
+  Attr *removeNamedItem(const char *name);
+  Attr *getNamedItemNS(const char *namespaceURI, const char *localName) const;
+  Attr *setNamedItemNS(Attr *attr);
+  Attr *removeNamedItemNS(const char *namespaceURI, const char *localName);
+};
+
+class DOMTokenList : public js::reference {
+ public:
+  [[js::name("length")]] double __length;
+  int length() const { return (int)__length; }
+  std::string item(int index) const;
+  bool contains(const char *token) const;
+  void add(const char *token);
+  void remove(const char *token);
+  bool toggle(const char *token);
+  std::string toString() const;
+};
+
+class ClientRect : public js::reference {
+ public:
+  [[js::name("top")]] double __top;
+  double top() const { return __top; }
+  [[js::name("right")]] double __right;
+  double right() const { return __right; }
+  [[js::name("bottom")]] double __bottom;
+  double bottom() const { return __bottom; }
+  [[js::name("left")]] double __left;
+  double left() const { return __left; }
+  [[js::name("width")]] double __width;
+  double width() const { return __width; }
+  [[js::name("height")]] double __height;
+  double height() const { return __height; }
+};
+
+class CSSStyleDeclaration : public js::reference {
+ public:
+  std::string getPropertyValue(const char *name) const;
+  void setProperty(const char *name, const char *v);
+  void removeProperty(const char *name);
+  js::value operator[](const char *name) const { return get(name); }
+};
+
+class Element : public Node {
+ public:
+  [[js::name("tagName")]] std::string __tagName;
+  std::string tagName() const { return __tagName; }
+  [[js::name("id")]] std::string __id;
+  std::string id() const { return __id; }
+  void setId(const char *v) { __id = v; }
+  [[js::name("className")]] std::string __className;
+  std::string className() const { return __className; }
+  void setClassName(const char *v) { __className = v; }
+  [[js::name("innerHTML")]] std::string __innerHTML;
+  std::string innerHTML() const { return __innerHTML; }
+  void setInnerHTML(const char *v) { __innerHTML = v; }
+  [[js::name("outerHTML")]] std::string __outerHTML;
+  std::string outerHTML() const { return __outerHTML; }
+  void setOuterHTML(const char *v) { __outerHTML = v; }
+  [[js::name("clientTop")]] double __clientTop;
+  int clientTop() const { return (int)__clientTop; }
+  [[js::name("clientLeft")]] double __clientLeft;
+  int clientLeft() const { return (int)__clientLeft; }
+  [[js::name("clientWidth")]] double __clientWidth;
+  int clientWidth() const { return (int)__clientWidth; }
+  [[js::name("clientHeight")]] double __clientHeight;
+  int clientHeight() const { return (int)__clientHeight; }
+  [[js::name("offsetWidth")]] double __offsetWidth;
+  int offsetWidth() const { return (int)__offsetWidth; }
+  [[js::name("offsetHeight")]] double __offsetHeight;
+  int offsetHeight() const { return (int)__offsetHeight; }
+  [[js::name("scrollWidth")]] double __scrollWidth;
+  int scrollWidth() const { return (int)__scrollWidth; }
+  [[js::name("scrollHeight")]] double __scrollHeight;
+  int scrollHeight() const { return (int)__scrollHeight; }
+  [[js::name("childElementCount")]] double __childElementCount;
+  int childElementCount() const { return (int)__childElementCount; }
+  [[js::name("scrollTop")]] double __scrollTop;
+  int scrollTop() const { return (int)__scrollTop; }
+  void setScrollTop(int v) { __scrollTop = v; }
+  [[js::name("scrollLeft")]] double __scrollLeft;
+  int scrollLeft() const { return (int)__scrollLeft; }
+  void setScrollLeft(int v) { __scrollLeft = v; }
+  [[js::name("attributes")]] NamedNodeMap *__attributes;
+  inline NamedNodeMap *attributes() const;
+  [[js::name("classList")]] DOMTokenList *__classList;
+  inline DOMTokenList *classList() const;
+  [[js::name("children")]] js::array<Element *> __children;
+  inline js::array<Element *> children() const;
+  [[js::name("firstElementChild")]] Element *__firstElementChild;
+  inline Element *firstElementChild() const;
+  [[js::name("lastElementChild")]] Element *__lastElementChild;
+  inline Element *lastElementChild() const;
+  [[js::name("previousElementSibling")]] Element *__previousElementSibling;
+  inline Element *previousElementSibling() const;
+  [[js::name("nextElementSibling")]] Element *__nextElementSibling;
+  inline Element *nextElementSibling() const;
+  [[js::name("style")]] CSSStyleDeclaration *__style;
+  inline CSSStyleDeclaration *style() const;
+  std::string getAttribute(const char *name) const;
+  void setAttribute(const char *name, const char *v);
+  void removeAttribute(const char *name);
+  bool hasAttribute(const char *name) const;
+  std::string getAttributeNS(const char *namespaceURI, const char *localName) const;
+  void setAttributeNS(const char *namespaceURI, const char *name, const char *v);
+  void removeAttributeNS(const char *namespaceURI, const char *localName);
+  bool hasAttributeNS(const char *namespaceURI, const char *localName) const;
+  Attr *getAttributeNode(const char *name) const;
+  Attr *setAttributeNode(Attr *attr);
+  Attr *removeAttributeNode(Attr *attr);
+  Attr *getAttributeNodeNS(const char *namespaceURI, const char *localName) const;
+  Attr *setAttributeNodeNS(Attr *attr);
+  Element *querySelector(const char *selector) const;
+  js::array<Element *> querySelectorAll(const char *selector) const;
+  js::array<Element *> getElementsByTagName(const char *name) const;
+  js::array<Element *> getElementsByTagNameNS(const char *namespaceURI, const char *localName) const;
+  js::array<Element *> getElementsByClassName(const char *name) const;
+  ClientRect *getBoundingClientRect() const;
+  js::array<ClientRect *> getClientRects() const;
+  void scrollIntoView();
+  void scrollIntoView(bool alignToTop);
+  void insertAdjacentHTML(const char *position, const char *html);
+  Element *insertAdjacentElement(const char *position, Element *element);
+  void insertAdjacentText(const char *position, const char *text);
+  void setPointerCapture(int pointerId);
+  void releasePointerCapture(int pointerId);
+  void focus();
+  void blur();
+  void click();
+  // The properties of form controls, so that the element of an id need not be cast.
+  [[js::name("value")]] std::string __value;
+  std::string value() const { return __value; }
+  void setValue(const char *v) { __value = v; }
+  [[js::name("checked")]] bool __checked;
+  bool checked() const { return __checked; }
+  void setChecked(bool v) { __checked = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+};
+
+class HTMLElement : public Element {
+ public:
+  [[js::name("title")]] std::string __title;
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  [[js::name("lang")]] std::string __lang;
+  std::string lang() const { return __lang; }
+  void setLang(const char *v) { __lang = v; }
+  [[js::name("dir")]] std::string __dir;
+  std::string dir() const { return __dir; }
+  void setDir(const char *v) { __dir = v; }
+  [[js::name("accessKey")]] std::string __accessKey;
+  std::string accessKey() const { return __accessKey; }
+  void setAccessKey(const char *v) { __accessKey = v; }
+  [[js::name("contentEditable")]] std::string __contentEditable;
+  std::string contentEditable() const { return __contentEditable; }
+  void setContentEditable(const char *v) { __contentEditable = v; }
+  [[js::name("innerText")]] std::string __innerText;
+  std::string innerText() const { return __innerText; }
+  void setInnerText(const char *v) { __innerText = v; }
+  [[js::name("outerText")]] std::string __outerText;
+  std::string outerText() const { return __outerText; }
+  void setOuterText(const char *v) { __outerText = v; }
+  [[js::name("tabIndex")]] double __tabIndex;
+  int tabIndex() const { return (int)__tabIndex; }
+  void setTabIndex(int v) { __tabIndex = v; }
+  [[js::name("draggable")]] bool __draggable;
+  bool draggable() const { return __draggable; }
+  void setDraggable(bool v) { __draggable = v; }
+  [[js::name("hidden")]] bool __hidden;
+  bool hidden() const { return __hidden; }
+  void setHidden(bool v) { __hidden = v; }
+  [[js::name("spellcheck")]] bool __spellcheck;
+  bool spellcheck() const { return __spellcheck; }
+  void setSpellcheck(bool v) { __spellcheck = v; }
+  [[js::name("isContentEditable")]] bool __isContentEditable;
+  bool isContentEditable() const { return __isContentEditable; }
+  [[js::name("offsetTop")]] double __offsetTop;
+  int offsetTop() const { return (int)__offsetTop; }
+  [[js::name("offsetLeft")]] double __offsetLeft;
+  int offsetLeft() const { return (int)__offsetLeft; }
+  [[js::name("offsetParent")]] Element *__offsetParent;
+  inline Element *offsetParent() const;
+  [[js::name("dataset")]] js::object __dataset;
+  js::object dataSet() const { return __dataset; }
+  [[js::name("onclick")]] EventHandler __onclick;
+  void setOnClick(const EventHandler &f) { __onclick = f; }
+  [[js::name("ondblclick")]] EventHandler __ondblclick;
+  void setOnDblClick(const EventHandler &f) { __ondblclick = f; }
+  [[js::name("onmousedown")]] EventHandler __onmousedown;
+  void setOnMouseDown(const EventHandler &f) { __onmousedown = f; }
+  [[js::name("onmouseup")]] EventHandler __onmouseup;
+  void setOnMouseUp(const EventHandler &f) { __onmouseup = f; }
+  [[js::name("onmousemove")]] EventHandler __onmousemove;
+  void setOnMouseMove(const EventHandler &f) { __onmousemove = f; }
+  [[js::name("onmouseover")]] EventHandler __onmouseover;
+  void setOnMouseOver(const EventHandler &f) { __onmouseover = f; }
+  [[js::name("onmouseout")]] EventHandler __onmouseout;
+  void setOnMouseOut(const EventHandler &f) { __onmouseout = f; }
+  [[js::name("onmouseenter")]] EventHandler __onmouseenter;
+  void setOnMouseEnter(const EventHandler &f) { __onmouseenter = f; }
+  [[js::name("onmouseleave")]] EventHandler __onmouseleave;
+  void setOnMouseLeave(const EventHandler &f) { __onmouseleave = f; }
+  [[js::name("oncontextmenu")]] EventHandler __oncontextmenu;
+  void setOnContextMenu(const EventHandler &f) { __oncontextmenu = f; }
+  [[js::name("onwheel")]] EventHandler __onwheel;
+  void setOnWheel(const EventHandler &f) { __onwheel = f; }
+  [[js::name("onkeydown")]] EventHandler __onkeydown;
+  void setOnKeyDown(const EventHandler &f) { __onkeydown = f; }
+  [[js::name("onkeyup")]] EventHandler __onkeyup;
+  void setOnKeyUp(const EventHandler &f) { __onkeyup = f; }
+  [[js::name("onkeypress")]] EventHandler __onkeypress;
+  void setOnKeyPress(const EventHandler &f) { __onkeypress = f; }
+  [[js::name("onfocus")]] EventHandler __onfocus;
+  void setOnFocus(const EventHandler &f) { __onfocus = f; }
+  [[js::name("onblur")]] EventHandler __onblur;
+  void setOnBlur(const EventHandler &f) { __onblur = f; }
+  [[js::name("onchange")]] EventHandler __onchange;
+  void setOnChange(const EventHandler &f) { __onchange = f; }
+  [[js::name("oninput")]] EventHandler __oninput;
+  void setOnInput(const EventHandler &f) { __oninput = f; }
+  [[js::name("onsubmit")]] EventHandler __onsubmit;
+  void setOnSubmit(const EventHandler &f) { __onsubmit = f; }
+  [[js::name("onreset")]] EventHandler __onreset;
+  void setOnReset(const EventHandler &f) { __onreset = f; }
+  [[js::name("onselect")]] EventHandler __onselect;
+  void setOnSelect(const EventHandler &f) { __onselect = f; }
+  [[js::name("onload")]] EventHandler __onload;
+  void setOnLoad(const EventHandler &f) { __onload = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+  [[js::name("onscroll")]] EventHandler __onscroll;
+  void setOnScroll(const EventHandler &f) { __onscroll = f; }
+  [[js::name("ondrag")]] EventHandler __ondrag;
+  void setOnDrag(const EventHandler &f) { __ondrag = f; }
+  [[js::name("ondragstart")]] EventHandler __ondragstart;
+  void setOnDragStart(const EventHandler &f) { __ondragstart = f; }
+  [[js::name("ondragend")]] EventHandler __ondragend;
+  void setOnDragEnd(const EventHandler &f) { __ondragend = f; }
+  [[js::name("ondragenter")]] EventHandler __ondragenter;
+  void setOnDragEnter(const EventHandler &f) { __ondragenter = f; }
+  [[js::name("ondragleave")]] EventHandler __ondragleave;
+  void setOnDragLeave(const EventHandler &f) { __ondragleave = f; }
+  [[js::name("ondragover")]] EventHandler __ondragover;
+  void setOnDragOver(const EventHandler &f) { __ondragover = f; }
+  [[js::name("ondrop")]] EventHandler __ondrop;
+  void setOnDrop(const EventHandler &f) { __ondrop = f; }
+  [[js::name("oncopy")]] EventHandler __oncopy;
+  void setOnCopy(const EventHandler &f) { __oncopy = f; }
+  [[js::name("oncut")]] EventHandler __oncut;
+  void setOnCut(const EventHandler &f) { __oncut = f; }
+  [[js::name("onpaste")]] EventHandler __onpaste;
+  void setOnPaste(const EventHandler &f) { __onpaste = f; }
+  [[js::name("onpointerdown")]] EventHandler __onpointerdown;
+  void setOnPointerDown(const EventHandler &f) { __onpointerdown = f; }
+  [[js::name("onpointerup")]] EventHandler __onpointerup;
+  void setOnPointerUp(const EventHandler &f) { __onpointerup = f; }
+  [[js::name("onpointermove")]] EventHandler __onpointermove;
+  void setOnPointerMove(const EventHandler &f) { __onpointermove = f; }
+  [[js::name("onpointerover")]] EventHandler __onpointerover;
+  void setOnPointerOver(const EventHandler &f) { __onpointerover = f; }
+  [[js::name("onpointerout")]] EventHandler __onpointerout;
+  void setOnPointerOut(const EventHandler &f) { __onpointerout = f; }
+  [[js::name("onpointerenter")]] EventHandler __onpointerenter;
+  void setOnPointerEnter(const EventHandler &f) { __onpointerenter = f; }
+  [[js::name("onpointerleave")]] EventHandler __onpointerleave;
+  void setOnPointerLeave(const EventHandler &f) { __onpointerleave = f; }
+  [[js::name("onpointercancel")]] EventHandler __onpointercancel;
+  void setOnPointerCancel(const EventHandler &f) { __onpointercancel = f; }
+};
+
+class DocumentType : public Node {
+ public:
+  [[js::name("name")]] std::string __name;
+  std::string name() const { return __name; }
+  [[js::name("publicId")]] std::string __publicId;
+  std::string publicId() const { return __publicId; }
+  [[js::name("systemId")]] std::string __systemId;
+  std::string systemId() const { return __systemId; }
+};
+
+class DocumentFragment : public Node {
+ public:
+  Element *querySelector(const char *selector) const;
+  js::array<Element *> querySelectorAll(const char *selector) const;
+};
+
+class DOMImplementation : public js::reference {
+ public:
+  Document *createDocument(const char *namespaceURI, const char *qualifiedName, DocumentType *doctype);
+  DocumentType *createDocumentType(const char *name, const char *publicId, const char *systemId);
+  Document *createHTMLDocument();
+  Document *createHTMLDocument(const char *title);
+  bool hasFeature(const char *feature, const char *version) const;
+};
+
+class Document : public Node {
+ public:
+  [[js::name("doctype")]] DocumentType *__doctype;
+  inline DocumentType *doctype() const;
+  [[js::name("documentElement")]] Element *__documentElement;
+  inline Element *documentElement() const;
+  [[js::name("head")]] Element *__head;
+  inline Element *head() const;
+  [[js::name("activeElement")]] Element *__activeElement;
+  inline Element *activeElement() const;
+  [[js::name("body")]] Element *__body;
+  inline Element *body() const;
+  void setBody(Element *v) { __body = v; }
+  [[js::name("title")]] std::string __title;
+  std::string title() const { return __title; }
+  void setTitle(const char *v) { __title = v; }
+  [[js::name("cookie")]] std::string __cookie;
+  std::string cookie() const { return __cookie; }
+  void setCookie(const char *v) { __cookie = v; }
+  [[js::name("domain")]] std::string __domain;
+  std::string domain() const { return __domain; }
+  void setDomain(const char *v) { __domain = v; }
+  [[js::name("designMode")]] std::string __designMode;
+  std::string designMode() const { return __designMode; }
+  void setDesignMode(const char *v) { __designMode = v; }
+  [[js::name("dir")]] std::string __dir;
+  std::string dir() const { return __dir; }
+  void setDir(const char *v) { __dir = v; }
+  [[js::name("URL")]] std::string __URL;
+  std::string url() const { return __URL; }
+  [[js::name("documentURI")]] std::string __documentURI;
+  std::string documentURI() const { return __documentURI; }
+  [[js::name("referrer")]] std::string __referrer;
+  std::string referrer() const { return __referrer; }
+  [[js::name("readyState")]] std::string __readyState;
+  std::string readyState() const { return __readyState; }
+  [[js::name("characterSet")]] std::string __characterSet;
+  std::string characterSet() const { return __characterSet; }
+  [[js::name("charset")]] std::string __charset;
+  std::string charset() const { return __charset; }
+  [[js::name("compatMode")]] std::string __compatMode;
+  std::string compatMode() const { return __compatMode; }
+  [[js::name("lastModified")]] std::string __lastModified;
+  std::string lastModified() const { return __lastModified; }
+  [[js::name("visibilityState")]] std::string __visibilityState;
+  std::string visibilityState() const { return __visibilityState; }
+  [[js::name("hidden")]] bool __hidden;
+  bool hidden() const { return __hidden; }
+  [[js::name("defaultView")]] Window *__defaultView;
+  inline Window *defaultView() const;
+  [[js::name("location")]] Location *__location;
+  inline Location *location() const;
+  [[js::name("implementation")]] DOMImplementation *__implementation;
+  inline DOMImplementation *implementation() const;
+  [[js::name("forms")]] js::array<Element *> __forms;
+  inline js::array<Element *> forms() const;
+  [[js::name("images")]] js::array<Element *> __images;
+  inline js::array<Element *> images() const;
+  [[js::name("links")]] js::array<Element *> __links;
+  inline js::array<Element *> links() const;
+  [[js::name("anchors")]] js::array<Element *> __anchors;
+  inline js::array<Element *> anchors() const;
+  [[js::name("scripts")]] js::array<Element *> __scripts;
+  inline js::array<Element *> scripts() const;
+  [[js::name("embeds")]] js::array<Element *> __embeds;
+  inline js::array<Element *> embeds() const;
+  [[js::name("plugins")]] js::array<Element *> __plugins;
+  inline js::array<Element *> plugins() const;
+  [[js::name("styleSheets")]] js::value __styleSheets;
+  js::value styleSheets() const { return __styleSheets; }
+  Element *createElement(const char *tag) const;
+  Element *createElementNS(const char *namespaceURI, const char *name) const;
+  Text *createTextNode(const char *text) const;
+  Comment *createComment(const char *data) const;
+  CDATASection *createCDATASection(const char *data) const;
+  ProcessingInstruction *createProcessingInstruction(const char *target, const char *data) const;
+  DocumentFragment *createDocumentFragment() const;
+  Attr *createAttribute(const char *name) const;
+  Attr *createAttributeNS(const char *namespaceURI, const char *name) const;
+  Event *createEvent(const char *type) const;
+  Range *createRange() const;
+  TreeWalker *createTreeWalker(Node *root, double whatToShow = 0xFFFFFFFFu);
+  NodeIterator *createNodeIterator(Node *root, double whatToShow = 0xFFFFFFFFu);
+  Element *getElementById(const char *id) const;
+  js::array<Element *> getElementsByName(const char *name) const;
+  js::array<Element *> getElementsByTagName(const char *name) const;
+  js::array<Element *> getElementsByTagNameNS(const char *namespaceURI, const char *localName) const;
+  js::array<Element *> getElementsByClassName(const char *name) const;
+  Element *querySelector(const char *selector) const;
+  js::array<Element *> querySelectorAll(const char *selector) const;
+  Node *importNode(Node *node, bool deep = true);
+  Node *adoptNode(Node *node);
+  Element *elementFromPoint(double x, double y) const;
+  bool hasFocus() const;
+  Selection *getSelection() const;
+  void open();
+  void close();
+  void write(const char *html);
+  void writeln(const char *html);
+  bool execCommand(const char *command, bool showUI = false, const char *value = "");
+  bool queryCommandEnabled(const char *command) const;
+  bool queryCommandIndeterm(const char *command) const;
+  bool queryCommandState(const char *command) const;
+  bool queryCommandSupported(const char *command) const;
+  std::string queryCommandValue(const char *command) const;
+  [[js::name("onreadystatechange")]] EventHandler __onreadystatechange;
+  void setOnReadyStateChange(const EventHandler &f) { __onreadystatechange = f; }
+  [[js::name("onvisibilitychange")]] EventHandler __onvisibilitychange;
+  void setOnVisibilityChange(const EventHandler &f) { __onvisibilitychange = f; }
+  [[js::name("onclick")]] EventHandler __onclick;
+  void setOnClick(const EventHandler &f) { __onclick = f; }
+  [[js::name("ondblclick")]] EventHandler __ondblclick;
+  void setOnDblClick(const EventHandler &f) { __ondblclick = f; }
+  [[js::name("onmousedown")]] EventHandler __onmousedown;
+  void setOnMouseDown(const EventHandler &f) { __onmousedown = f; }
+  [[js::name("onmouseup")]] EventHandler __onmouseup;
+  void setOnMouseUp(const EventHandler &f) { __onmouseup = f; }
+  [[js::name("onmousemove")]] EventHandler __onmousemove;
+  void setOnMouseMove(const EventHandler &f) { __onmousemove = f; }
+  [[js::name("onkeydown")]] EventHandler __onkeydown;
+  void setOnKeyDown(const EventHandler &f) { __onkeydown = f; }
+  [[js::name("onkeyup")]] EventHandler __onkeyup;
+  void setOnKeyUp(const EventHandler &f) { __onkeyup = f; }
+  [[js::name("onkeypress")]] EventHandler __onkeypress;
+  void setOnKeyPress(const EventHandler &f) { __onkeypress = f; }
+};
+
+class Range : public js::reference {
+ public:
+  [[js::name("startContainer")]] Node *__startContainer;
+  inline Node *startContainer() const;
+  [[js::name("endContainer")]] Node *__endContainer;
+  inline Node *endContainer() const;
+  [[js::name("commonAncestorContainer")]] Node *__commonAncestorContainer;
+  inline Node *commonAncestorContainer() const;
+  [[js::name("startOffset")]] double __startOffset;
+  int startOffset() const { return (int)__startOffset; }
+  [[js::name("endOffset")]] double __endOffset;
+  int endOffset() const { return (int)__endOffset; }
+  [[js::name("collapsed")]] bool __collapsed;
+  bool collapsed() const { return __collapsed; }
+  void setStart(Node *node, int offset);
+  void setEnd(Node *node, int offset);
+  void setStartBefore(Node *node);
+  void setStartAfter(Node *node);
+  void setEndBefore(Node *node);
+  void setEndAfter(Node *node);
+  void collapse(bool toStart = false);
+  void selectNode(Node *node);
+  void selectNodeContents(Node *node);
+  int compareBoundaryPoints(int how, Range *source) const;
+  void deleteContents();
+  DocumentFragment *extractContents();
+  DocumentFragment *cloneContents() const;
+  void insertNode(Node *node);
+  void surroundContents(Node *parent);
+  Range *cloneRange() const;
+  void detach();
+  std::string toString() const;
+  ClientRect *getBoundingClientRect() const;
+  js::array<ClientRect *> getClientRects() const;
+  DocumentFragment *createContextualFragment(const char *html) const;
+};
+
+class Selection : public js::reference {
+ public:
+  [[js::name("anchorNode")]] Node *__anchorNode;
+  inline Node *anchorNode() const;
+  [[js::name("focusNode")]] Node *__focusNode;
+  inline Node *focusNode() const;
+  [[js::name("anchorOffset")]] double __anchorOffset;
+  int anchorOffset() const { return (int)__anchorOffset; }
+  [[js::name("focusOffset")]] double __focusOffset;
+  int focusOffset() const { return (int)__focusOffset; }
+  [[js::name("rangeCount")]] double __rangeCount;
+  int rangeCount() const { return (int)__rangeCount; }
+  [[js::name("isCollapsed")]] bool __isCollapsed;
+  bool isCollapsed() const { return __isCollapsed; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  Range *getRangeAt(int index) const;
+  void addRange(Range *range);
+  void removeRange(Range *range);
+  void removeAllRanges();
+  void collapse(Node *node, int offset = 0);
+  void collapseToStart();
+  void collapseToEnd();
+  void selectAllChildren(Node *node);
+  void deleteFromDocument();
+  bool containsNode(Node *node, bool partly = false) const;
+  std::string toString() const;
+};
+
+class TreeWalker : public js::reference {
+ public:
+  [[js::name("root")]] Node *__root;
+  inline Node *root() const;
+  [[js::name("whatToShow")]] double __whatToShow;
+  double whatToShow() const { return __whatToShow; }
+  [[js::name("currentNode")]] Node *__currentNode;
+  inline Node *currentNode() const;
+  void setCurrentNode(Node *v) { __currentNode = v; }
+  Node *parentNode();
+  Node *firstChild();
+  Node *lastChild();
+  Node *previousSibling();
+  Node *nextSibling();
+  Node *previousNode();
+  Node *nextNode();
+};
+
+class NodeIterator : public js::reference {
+ public:
+  [[js::name("root")]] Node *__root;
+  inline Node *root() const;
+  [[js::name("whatToShow")]] double __whatToShow;
+  double whatToShow() const { return __whatToShow; }
+  Node *nextNode();
+  Node *previousNode();
+  void detach();
+};
+
+class MutationRecord : public js::reference {
+ public:
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  [[js::name("attributeName")]] std::string __attributeName;
+  std::string attributeName() const { return __attributeName; }
+  [[js::name("attributeNamespace")]] std::string __attributeNamespace;
+  std::string attributeNamespace() const { return __attributeNamespace; }
+  [[js::name("oldValue")]] std::string __oldValue;
+  std::string oldValue() const { return __oldValue; }
+  [[js::name("target")]] Node *__target;
+  inline Node *target() const;
+  [[js::name("previousSibling")]] Node *__previousSibling;
+  inline Node *previousSibling() const;
+  [[js::name("nextSibling")]] Node *__nextSibling;
+  inline Node *nextSibling() const;
+  [[js::name("addedNodes")]] js::array<Node *> __addedNodes;
+  inline js::array<Node *> addedNodes() const;
+  [[js::name("removedNodes")]] js::array<Node *> __removedNodes;
+  inline js::array<Node *> removedNodes() const;
+};
+
+class MutationObserver : public js::reference {
+ public:
+  MutationObserver(const MutationCallback &callback);
+  void observe(Node *target, const js::object &options);
+  void disconnect();
+  js::array<MutationRecord *> takeRecords();
+};
+
+class DOMParser : public js::reference {
+ public:
+  DOMParser();
+  Document *parseFromString(const char *text, const char *type) const;
+};
+
+class XMLSerializer : public js::reference {
+ public:
+  XMLSerializer();
+  std::string serializeToString(Node *node) const;
+};
+
+}  // extern "JS"
+
+inline Node *Event::target() const { return __target; }
+inline Node *Event::currentTarget() const { return __currentTarget; }
+inline Window *UIEvent::view() const { return __view; }
+inline EventTarget *MouseEvent::relatedTarget() const { return __relatedTarget; }
+inline EventTarget *FocusEvent::relatedTarget() const { return __relatedTarget; }
+inline DataTransfer *DragEvent::dataTransfer() const { return __dataTransfer; }
+inline DataTransfer *ClipboardEvent::clipboardData() const { return __clipboardData; }
+inline Storage *StorageEvent::storageArea() const { return __storageArea; }
+inline Node *Node::parentNode() const { return __parentNode; }
+inline Node *Node::firstChild() const { return __firstChild; }
+inline Node *Node::lastChild() const { return __lastChild; }
+inline Node *Node::previousSibling() const { return __previousSibling; }
+inline Node *Node::nextSibling() const { return __nextSibling; }
+inline Element *Node::parentElement() const { return __parentElement; }
+inline js::array<Node *> Node::childNodes() const { return __childNodes; }
+inline Document *Node::ownerDocument() const { return __ownerDocument; }
+inline Element *Attr::ownerElement() const { return __ownerElement; }
+inline NamedNodeMap *Element::attributes() const { return __attributes; }
+inline DOMTokenList *Element::classList() const { return __classList; }
+inline js::array<Element *> Element::children() const { return __children; }
+inline Element *Element::firstElementChild() const { return __firstElementChild; }
+inline Element *Element::lastElementChild() const { return __lastElementChild; }
+inline Element *Element::previousElementSibling() const { return __previousElementSibling; }
+inline Element *Element::nextElementSibling() const { return __nextElementSibling; }
+inline CSSStyleDeclaration *Element::style() const { return __style; }
+inline Element *HTMLElement::offsetParent() const { return __offsetParent; }
+inline DocumentType *Document::doctype() const { return __doctype; }
+inline Element *Document::documentElement() const { return __documentElement; }
+inline Element *Document::head() const { return __head; }
+inline Element *Document::activeElement() const { return __activeElement; }
+inline Element *Document::body() const { return __body; }
+inline Window *Document::defaultView() const { return __defaultView; }
+inline Location *Document::location() const { return __location; }
+inline DOMImplementation *Document::implementation() const { return __implementation; }
+inline js::array<Element *> Document::forms() const { return __forms; }
+inline js::array<Element *> Document::images() const { return __images; }
+inline js::array<Element *> Document::links() const { return __links; }
+inline js::array<Element *> Document::anchors() const { return __anchors; }
+inline js::array<Element *> Document::scripts() const { return __scripts; }
+inline js::array<Element *> Document::embeds() const { return __embeds; }
+inline js::array<Element *> Document::plugins() const { return __plugins; }
+inline Node *Range::startContainer() const { return __startContainer; }
+inline Node *Range::endContainer() const { return __endContainer; }
+inline Node *Range::commonAncestorContainer() const { return __commonAncestorContainer; }
+inline Node *Selection::anchorNode() const { return __anchorNode; }
+inline Node *Selection::focusNode() const { return __focusNode; }
+inline Node *TreeWalker::root() const { return __root; }
+inline Node *TreeWalker::currentNode() const { return __currentNode; }
+inline Node *NodeIterator::root() const { return __root; }
+inline Node *MutationRecord::target() const { return __target; }
+inline Node *MutationRecord::previousSibling() const { return __previousSibling; }
+inline Node *MutationRecord::nextSibling() const { return __nextSibling; }
+inline js::array<Node *> MutationRecord::addedNodes() const { return __addedNodes; }
+inline js::array<Node *> MutationRecord::removedNodes() const { return __removedNodes; }
+
+}  // namespace dom

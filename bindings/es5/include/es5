@@ -8,169 +8,11 @@
 #endif
 #include <js>
 #include <string>
+#include <dom/core>
 
 namespace dom {
 
 extern "JS" {
-
-class Node;
-class Element;
-class Document;
-class Event;
-
-typedef js::function<void()> Callback;
-
-class Event : public js::reference {
- public:
-  [[js::name("type")]] std::string __type;
-  std::string type() const { return __type; }
-  [[js::name("target")]] Node *__target;
-  [[js::name("currentTarget")]] Node *__currentTarget;
-  inline Node *target() const;
-  inline Node *currentTarget() const;
-  void preventDefault();
-  void stopPropagation();
-  [[js::name("bubbles")]] bool __bubbles;
-  bool bubbles() const { return __bubbles; }
-  [[js::name("defaultPrevented")]] bool __defaultPrevented;
-  bool defaultPrevented() const { return __defaultPrevented; }
-  // Mouse and keyboard events.
-  [[js::name("clientX")]] double __clientX;
-  int clientX() const { return (int)__clientX; }
-  [[js::name("clientY")]] double __clientY;
-  int clientY() const { return (int)__clientY; }
-  [[js::name("button")]] double __button;
-  int button() const { return (int)__button; }
-  [[js::name("keyCode")]] double __keyCode;
-  int keyCode() const { return (int)__keyCode; }
-  [[js::name("key")]] std::string __key;
-  std::string key() const { return __key; }
-  [[js::name("shiftKey")]] bool __shiftKey;
-  bool shiftKey() const { return __shiftKey; }
-  [[js::name("ctrlKey")]] bool __ctrlKey;
-  bool ctrlKey() const { return __ctrlKey; }
-  [[js::name("altKey")]] bool __altKey;
-  bool altKey() const { return __altKey; }
-};
-
-typedef js::function<void(Event *)> EventHandler;
-
-class EventTarget : public js::reference {
- public:
-  void addEventListener(const char *type, const EventHandler &h, bool capture = false);
-  void removeEventListener(const char *type, const EventHandler &h, bool capture = false);
-};
-
-class Node : public EventTarget {
- public:
-  [[js::name("nodeType")]] double __nodeType;
-  int nodeType() const { return (int)__nodeType; }
-  [[js::name("nodeName")]] std::string __nodeName;
-  std::string nodeName() const { return __nodeName; }
-  [[js::name("textContent")]] std::string __textContent;
-  std::string textContent() const { return __textContent; }
-  void setTextContent(const char * v) { __textContent = v; }
-  [[js::name("parentNode")]] Node *__parentNode;
-  Node *parentNode() const { return __parentNode; }
-  [[js::name("firstChild")]] Node *__firstChild;
-  Node *firstChild() const { return __firstChild; }
-  [[js::name("lastChild")]] Node *__lastChild;
-  Node *lastChild() const { return __lastChild; }
-  [[js::name("nextSibling")]] Node *__nextSibling;
-  Node *nextSibling() const { return __nextSibling; }
-  [[js::name("previousSibling")]] Node *__previousSibling;
-  Node *previousSibling() const { return __previousSibling; }
-  [[js::name("childNodes")]] js::array<Node *> __childNodes;
-  js::array<Node *> childNodes() const { return __childNodes; }
-  bool hasChildNodes() const;
-  Node *appendChild(Node *child);
-  Node *removeChild(Node *child);
-  Node *insertBefore(Node *child, Node *before);
-  Node *replaceChild(Node *child, Node *old);
-  Node *cloneNode(bool deep = true) const;
-  bool contains(Node *other) const;
-};
-
-class CSSStyleDeclaration : public js::reference {
- public:
-  std::string getPropertyValue(const char *name) const;
-  void setProperty(const char *name, const char *v);
-  void removeProperty(const char *name);
-  js::value operator[](const char *name) const { return get(name); }
-};
-
-class Element : public Node {
- public:
-  [[js::name("tagName")]] std::string __tagName;
-  std::string tagName() const { return __tagName; }
-  [[js::name("id")]] std::string __id;
-  std::string id() const { return __id; }
-  void setId(const char * v) { __id = v; }
-  [[js::name("className")]] std::string __className;
-  std::string className() const { return __className; }
-  void setClassName(const char * v) { __className = v; }
-  [[js::name("innerHTML")]] std::string __innerHTML;
-  std::string innerHTML() const { return __innerHTML; }
-  void setInnerHTML(const char * v) { __innerHTML = v; }
-  std::string getAttribute(const char *name) const;
-  void setAttribute(const char *name, const char *v);
-  void removeAttribute(const char *name);
-  bool hasAttribute(const char *name) const;
-  Element *querySelector(const char *selector) const;
-  js::array<Element *> querySelectorAll(const char *selector) const;
-  js::array<Element *> getElementsByTagName(const char *name) const;
-  [[js::name("children")]] js::array<Element *> __children;
-  js::array<Element *> children() const { return __children; }
-  [[js::name("style")]] CSSStyleDeclaration *__style;
-  CSSStyleDeclaration *style() const { return __style; }
-  [[js::name("clientWidth")]] double __clientWidth;
-  int clientWidth() const { return (int)__clientWidth; }
-  [[js::name("clientHeight")]] double __clientHeight;
-  int clientHeight() const { return (int)__clientHeight; }
-  [[js::name("offsetWidth")]] double __offsetWidth;
-  int offsetWidth() const { return (int)__offsetWidth; }
-  [[js::name("offsetHeight")]] double __offsetHeight;
-  int offsetHeight() const { return (int)__offsetHeight; }
-  [[js::name("scrollTop")]] double __scrollTop;
-  int scrollTop() const { return (int)__scrollTop; }
-  void setScrollTop(int v) { __scrollTop = v; }
-  void focus();
-  void blur();
-  void click();
-  // Form controls (<input>, <textarea>, <select>).
-  [[js::name("value")]] std::string __value;
-  std::string value() const { return __value; }
-  void setValue(const char * v) { __value = v; }
-  [[js::name("checked")]] bool __checked;
-  bool checked() const { return __checked; }
-  void setChecked(bool v) { __checked = v; }
-  [[js::name("disabled")]] bool __disabled;
-  bool disabled() const { return __disabled; }
-  void setDisabled(bool v) { __disabled = v; }
-};
-
-class Document : public Node {
- public:
-  Element *getElementById(const char *id) const;
-  Element *createElement(const char *tag) const;
-  Node *createTextNode(const char *text) const;
-  Element *querySelector(const char *selector) const;
-  js::array<Element *> querySelectorAll(const char *selector) const;
-  js::array<Element *> getElementsByTagName(const char *name) const;
-  js::array<Element *> getElementsByClassName(const char *name) const;
-  [[js::name("body")]] Element *__body;
-  Element *body() const { return __body; }
-  [[js::name("documentElement")]] Element *__documentElement;
-  Element *documentElement() const { return __documentElement; }
-  [[js::name("title")]] std::string __title;
-  std::string title() const { return __title; }
-  void setTitle(const char * v) { __title = v; }
-  [[js::name("readyState")]] std::string __readyState;
-  std::string readyState() const { return __readyState; }
-  [[js::name("cookie")]] std::string __cookie;
-  std::string cookie() const { return __cookie; }
-  void setCookie(const char * v) { __cookie = v; }
-};
 
 class Storage : public js::reference {
  public:
@@ -267,7 +109,5 @@ inline Window *window() { return __window; }
 inline Document *document() { return __document; }
 inline Console *console() { return __console; }
 
-inline Node *Event::target() const { return __target; }
-inline Node *Event::currentTarget() const { return __currentTarget; }
 
 }  // namespace dom

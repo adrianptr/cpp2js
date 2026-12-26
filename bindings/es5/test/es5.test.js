@@ -51,7 +51,8 @@ test('<es5>: the typed DOM works on a browser and is an error on Node.js (D-025,
 
 test('<es5>: every function and method of the header compiles', function () {
   support.checkDeclarations([
-    { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 60 }
+    { file: path.join(__dirname, '../include/dom/core'), include: 'es5', min: 150 },
+    { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 30 }
   ], ['es5', 'es6'], 'browser');
 });
 
@@ -99,5 +100,53 @@ test('<es5>: objects are references, numbers become int, any value casts back (D
     assert.strictEqual(removed, added);
     assert.strictEqual(box.scrollTop, 3);
     assert.deepEqual(logs, ['GET /a true', '200 ok', 'v true false 0 1', 'box true 3 true', '7 DIV']);
+  });
+});
+
+var CORE = '#include <es5>\n' +
+  'int main() {\n' +
+  '  dom::Document *doc = dom::document();\n' +
+  '  dom::HTMLElement *box = static_cast<dom::HTMLElement *>(doc->getElementById("box"));\n' +
+  '  box->setTitle("t"); box->setTabIndex(2);\n' +
+  '  box->setOnClick([](dom::Event *e) {\n' +
+  '    dom::MouseEvent *m = static_cast<dom::MouseEvent *>(e);\n' +
+  '    dom::console()->log(m->pageX(), m->target()->nodeName(), m->relatedTarget() == nullptr);\n' +
+  '  });\n' +
+  '  dom::MutationObserver *watch = new dom::MutationObserver([](js::array<dom::MutationRecord *> records) {\n' +
+  '    dom::console()->log((int)records.size(), records[0]->type(), records[0]->addedNodes()[0]->nodeName());\n' +
+  '  });\n' +
+  '  js::object options;\n' +
+  '  options.set("childList", true);\n' +
+  '  watch->observe(box, options);\n' +
+  '  dom::Range *range = doc->createRange();\n' +
+  '  range->selectNode(box);\n' +
+  '  dom::Node *first = box->firstChild();\n' +
+  '  dom::console()->log(range->toString(), box->classList()->contains("a"), box->getBoundingClientRect()->width(), first == nullptr, box->nodeType() == dom::ELEMENT_NODE);\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es5>: the nodes, events, ranges and observers of the DOM work (D-146)', function () {
+  ['es5', 'es6'].forEach(function (target) {
+    var logs = [];
+    var observed;
+    var notify;
+    var box = { nodeType: 1, nodeName: 'DIV', firstChild: null, classList: { contains: function () { return true; } },
+      getBoundingClientRect: function () { return { width: 12.5 }; } };
+    support.run(CORE, { target: target }, {
+      MutationObserver: function (callback) {
+        notify = callback;
+        this.observe = function (node, options) { observed = [node, options.childList]; };
+      },
+      document: { getElementById: function () { return box; }, createRange: function () {
+        return { selectNode: function () {}, toString: function () { return 'selected'; } };
+      } },
+      console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+    assert.strictEqual(box.title, 't');
+    assert.strictEqual(box.tabIndex, 2);
+    assert.strictEqual(observed[0], box);
+    assert.strictEqual(observed[1], true);
+    box.onclick({ pageX: 3, target: box, relatedTarget: null });
+    notify([{ type: 'childList', addedNodes: [{ nodeName: 'P' }] }]);
+    assert.deepEqual(logs, ['selected true 12.5 true true', '3 DIV true', '1 childList P']);
   });
 });
