@@ -12,24 +12,24 @@ public:
 class ostringstream : public ostream {
 public:
   ostringstream() {}
-  explicit ostringstream(const string &s) { __buf = s.__js(); }
+  explicit ostringstream(const string &s) { __buf = s.__tojs(); }
   string str() const { string r; r.__setjs(__buf); return r; }
-  void str(const string &s) { __buf = s.__js(); }
+  void str(const string &s) { __buf = s.__tojs(); }
 };
 
 class istringstream : public istream {
 public:
   istringstream() {}
-  explicit istringstream(const string &s) { __buf = s.__js(); }
+  explicit istringstream(const string &s) { __buf = s.__tojs(); }
   string str() const { string r; r.__setjs(__buf); return r; }
-  void str(const string &s) { __buf = s.__js(); __pos = 0; __state = 0; }
+  void str(const string &s) { __buf = s.__tojs(); __pos = 0; __state = 0; }
 };
 
 class stringstream : public iostream {
 public:
   stringstream() {}
-  explicit stringstream(const string &s) { __buf = s.__js(); }
+  explicit stringstream(const string &s) { __buf = s.__tojs(); }
   string str() const { string r; r.__setjs(__buf); return r; }
-  void str(const string &s) { __buf = s.__js(); __pos = 0; __state = 0; }
+  void str(const string &s) { __buf = s.__tojs(); __pos = 0; __state = 0; }
 };
 }

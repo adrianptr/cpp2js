@@ -85,8 +85,8 @@ inline ostream &ends(ostream &s) { s.__emit(__js__<void *>("'\\0'")); return s; 
 inline ostream &flush(ostream &s) { return s; }
 
 template<class C> inline ostream &operator<<(ostream &os, const basic_string<C> &s) {
-  os.__out(s.__js(), false);
+  os.__out(s.__tojs(), false);
   return os;
 }
-inline ostream &operator<<(ostream &os, const string &s) { os.__out(s.__js(), false); return os; }
+inline ostream &operator<<(ostream &os, const string &s) { os.__out(s.__tojs(), false); return os; }
 }

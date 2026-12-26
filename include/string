@@ -258,11 +258,10 @@ public:
     return size() >= s.size() && substr(size() - s.size()).compare(s) == 0;
   }
 
-  // The JavaScript string, for the other library headers.
-  void *__js() const { return d; }
-  void __setjs(void *v) { d = v; }
-  // How a string crosses an `extern "JS"` declaration; null and undefined are the empty string.
+  // How a string crosses an `extern "JS"` declaration (and reaches the other library headers); from
+  // JavaScript, null and undefined are the empty string.
   void *__tojs() const { return d; }
+  void __setjs(void *v) { d = v; }
   static basic_string __fromjs(void *v) {
     basic_string r;
     __js__("%0 = %1 === null || %1 === undefined ? '' : String(%1);" : "=" (r.d) : (v));
@@ -335,13 +334,13 @@ inline string to_string(double v) {
 }
 inline string to_string(float v) { return to_string((double)v); }
 inline int stoi(const string &s, size_t *pos = 0, int base = 10) {
-  int r = __js__<int>("parseInt(%0, %1) || 0" : (s.__js()), (base));
+  int r = __js__<int>("parseInt(%0, %1) || 0" : (s.__tojs()), (base));
   if (pos) { *pos = s.size(); }
   return r;
 }
 inline long stol(const string &s, size_t *pos = 0, int base = 10) { return stoi(s, pos, base); }
 inline double stod(const string &s, size_t *pos = 0) {
-  double r = __js__<double>("parseFloat(%0) || 0" : (s.__js()));
+  double r = __js__<double>("parseFloat(%0) || 0" : (s.__tojs()));
   if (pos) { *pos = s.size(); }
   return r;
 }
@@ -350,7 +349,7 @@ inline float stof(const string &s, size_t *pos = 0) { return (float)stod(s, pos)
 template<> struct hash<basic_string<char> > {
   size_t operator()(const basic_string<char> &s) const {
     unsigned int h;
-    __js__("var h = 5381, i, t = %1; for (i = 0; i < t.length; i++) { h = (((h << 5) + h) ^ t.charCodeAt(i)) >>> 0; } %0 = h;" : "=" (h) : (s.__js()));
+    __js__("var h = 5381, i, t = %1; for (i = 0; i < t.length; i++) { h = (((h << 5) + h) ^ t.charCodeAt(i)) >>> 0; } %0 = h;" : "=" (h) : (s.__tojs()));
     return h;
   }
 };
