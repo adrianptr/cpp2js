@@ -2,7 +2,7 @@
 #pragma once
 #include <dom/core>
 
-namespace dom {
+namespace es5 {
 
 extern "JS" {
 
@@ -1566,4 +1566,4 @@ inline SVGAnimatedInteger *SVGFETurbulenceElement::numOctaves() const { return _
 inline SVGAnimatedEnumeration *SVGFETurbulenceElement::stitchTiles() const { return __stitchTiles; }
 inline SVGAnimatedEnumeration *SVGFETurbulenceElement::type() const { return __type; }
 
-}  // namespace dom
+}  // namespace es5

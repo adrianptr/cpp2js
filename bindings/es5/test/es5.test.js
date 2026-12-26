@@ -8,14 +8,14 @@ var support = require('../../../test/support/bindings');
 var PROGRAM = '#include <es5>\n' +
   'int clicks = 0;\n' +
   'int main() {\n' +
-  '  dom::Document *doc = dom::document();\n' +
-  '  dom::Element *b = doc->getElementById("btn");\n' +
-  '  dom::Element *p = doc->createElement("p");\n' +
+  '  es5::Document *doc = es5::document();\n' +
+  '  es5::Element *b = doc->getElementById("btn");\n' +
+  '  es5::Element *p = doc->createElement("p");\n' +
   '  p->setInnerHTML("hi"); p->style()->setProperty("color", "red");\n' +
   '  doc->body()->appendChild(p);\n' +
-  '  b->addEventListener("click", [](dom::Event *e) { clicks += e->clientX(); dom::console()->log("clicked", e->type()); });\n' +
-  '  dom::window()->setTimeout([]() { dom::console()->log("timer", clicks); }, 10);\n' +
-  '  dom::console()->log(doc->querySelectorAll("p").size(), p->tagName(), doc->title());\n' +
+  '  b->addEventListener("click", [](es5::Event *e) { clicks += e->clientX(); es5::console()->log("clicked", e->type()); });\n' +
+  '  es5::window()->setTimeout([]() { es5::console()->log("timer", clicks); }, 10);\n' +
+  '  es5::console()->log(doc->querySelectorAll("p").size(), p->tagName(), doc->title());\n' +
   '  return 0;\n' +
   '}\n';
 
@@ -61,20 +61,20 @@ test('<es5>: every function and method of the header compiles', function () {
 
 var OBJECTS = '#include <es5>\n' +
   'int main() {\n' +
-  '  dom::XMLHttpRequest *x = new dom::XMLHttpRequest();\n' +
+  '  es5::XMLHttpRequest *x = new es5::XMLHttpRequest();\n' +
   '  x->open("GET", "/a");\n' +
-  '  x->setOnLoad([x]() { dom::console()->log(x->status(), x->responseText()); });\n' +
+  '  x->setOnLoad([x]() { es5::console()->log(x->status(), x->responseText()); });\n' +
   '  x->send();\n' +
-  '  dom::Storage *s = dom::window()->localStorage();\n' +
+  '  es5::Storage *s = es5::window()->localStorage();\n' +
   '  s->setItem("k", "v");\n' +
-  '  dom::console()->log(s->getItem("k"), s->hasItem("k"), s->hasItem("z"), s->getItem("z").size(), s->length());\n' +
-  '  dom::Element *e = dom::document()->getElementById("box");\n' +
+  '  es5::console()->log(s->getItem("k"), s->hasItem("k"), s->hasItem("z"), s->getItem("z").size(), s->length());\n' +
+  '  es5::Element *e = es5::document()->getElementById("box");\n' +
   '  js::value any = e;\n' +
-  '  dom::Element *same = static_cast<dom::Element *>(any);\n' +
-  '  dom::Node *node = same;\n' +
-  '  dom::console()->log(static_cast<dom::Element *>(any)->id(), node->parentNode()->is_null(), e->get("extra").to_int(), e->equals(node));\n' +
+  '  es5::Element *same = static_cast<es5::Element *>(any);\n' +
+  '  es5::Node *node = same;\n' +
+  '  es5::console()->log(static_cast<es5::Element *>(any)->id(), node->parentNode()->is_null(), e->get("extra").to_int(), e->equals(node));\n' +
   '  e->setScrollTop(e->scrollTop() + 1);\n' +
-  '  dom::EventHandler h = [](dom::Event *ev) { dom::console()->log(ev->clientX(), ev->target()->nodeName()); };\n' +
+  '  es5::EventHandler h = [](es5::Event *ev) { es5::console()->log(ev->clientX(), ev->target()->nodeName()); };\n' +
   '  e->addEventListener("click", h);\n' +
   '  e->removeEventListener("click", h);\n' +
   '  return 0;\n' +
@@ -108,23 +108,23 @@ test('<es5>: objects are references, numbers become int, any value casts back (D
 
 var CORE = '#include <es5>\n' +
   'int main() {\n' +
-  '  dom::Document *doc = dom::document();\n' +
-  '  dom::HTMLElement *box = static_cast<dom::HTMLElement *>(doc->getElementById("box"));\n' +
+  '  es5::Document *doc = es5::document();\n' +
+  '  es5::HTMLElement *box = static_cast<es5::HTMLElement *>(doc->getElementById("box"));\n' +
   '  box->setTitle("t"); box->setTabIndex(2);\n' +
-  '  box->setOnClick([](dom::Event *e) {\n' +
-  '    dom::MouseEvent *m = static_cast<dom::MouseEvent *>(e);\n' +
-  '    dom::console()->log(m->pageX(), m->target()->nodeName(), m->relatedTarget() == nullptr);\n' +
+  '  box->setOnClick([](es5::Event *e) {\n' +
+  '    es5::MouseEvent *m = static_cast<es5::MouseEvent *>(e);\n' +
+  '    es5::console()->log(m->pageX(), m->target()->nodeName(), m->relatedTarget() == nullptr);\n' +
   '  });\n' +
-  '  dom::MutationObserver *watch = new dom::MutationObserver([](js::array<dom::MutationRecord *> records) {\n' +
-  '    dom::console()->log((int)records.size(), records[0]->type(), records[0]->addedNodes()[0]->nodeName());\n' +
+  '  es5::MutationObserver *watch = new es5::MutationObserver([](js::array<es5::MutationRecord *> records) {\n' +
+  '    es5::console()->log((int)records.size(), records[0]->type(), records[0]->addedNodes()[0]->nodeName());\n' +
   '  });\n' +
   '  js::object options;\n' +
   '  options.set("childList", true);\n' +
   '  watch->observe(box, options);\n' +
-  '  dom::Range *range = doc->createRange();\n' +
+  '  es5::Range *range = doc->createRange();\n' +
   '  range->selectNode(box);\n' +
-  '  dom::Node *first = box->firstChild();\n' +
-  '  dom::console()->log(range->toString(), box->classList()->contains("a"), box->getBoundingClientRect()->width(), first == nullptr, box->nodeType() == dom::ELEMENT_NODE);\n' +
+  '  es5::Node *first = box->firstChild();\n' +
+  '  es5::console()->log(range->toString(), box->classList()->contains("a"), box->getBoundingClientRect()->width(), first == nullptr, box->nodeType() == es5::ELEMENT_NODE);\n' +
   '  return 0;\n' +
   '}\n';
 
@@ -156,12 +156,12 @@ test('<es5>: the nodes, events, ranges and observers of the DOM work (D-146)', f
 
 var ELEMENTS = '#include <es5>\n' +
   'int main() {\n' +
-  '  dom::HTMLInputElement *in = static_cast<dom::HTMLInputElement *>(dom::document()->getElementById("in"));\n' +
+  '  es5::HTMLInputElement *in = static_cast<es5::HTMLInputElement *>(es5::document()->getElementById("in"));\n' +
   '  in->setValue("7"); in->setMaxLength(4);\n' +
-  '  dom::HTMLTableElement *table = static_cast<dom::HTMLTableElement *>(dom::document()->getElementById("t"));\n' +
-  '  dom::HTMLTableCellElement *cell = table->insertRow()->insertCell();\n' +
+  '  es5::HTMLTableElement *table = static_cast<es5::HTMLTableElement *>(es5::document()->getElementById("t"));\n' +
+  '  es5::HTMLTableCellElement *cell = table->insertRow()->insertCell();\n' +
   '  cell->setColSpan(2);\n' +
-  '  dom::console()->log(in->value(), in->checkValidity(), in->validity()->valueMissing(), in->form() == nullptr, (int)table->rows().size());\n' +
+  '  es5::console()->log(in->value(), in->checkValidity(), in->validity()->valueMissing(), in->form() == nullptr, (int)table->rows().size());\n' +
   '  return 0;\n' +
   '}\n';
 
@@ -185,14 +185,14 @@ test('<es5>: the elements of HTML have their own interfaces (D-146)', function (
 
 var WINDOW = '#include <es5>\n' +
   'int main() {\n' +
-  '  dom::Window *w = dom::window();\n' +
+  '  es5::Window *w = es5::window();\n' +
   '  w->history()->pushState(1, "", "/next");\n' +
   '  w->navigator()->geolocation()->getCurrentPosition(\n' +
-  '    [](dom::GeolocationPosition *p) { dom::console()->log(p->coords()->latitude(), p->timestamp()); });\n' +
-  '  dom::MediaQueryList *wide = w->matchMedia("(min-width: 9px)");\n' +
-  '  wide->addListener([](dom::MediaQueryList *m) { dom::console()->log(m->matches()); });\n' +
-  '  dom::console()->assertion(false, "no");\n' +
-  '  dom::console()->log(w->location()->hostName(), w->location()->pathName(), w->performance()->now(), w->innerWidth());\n' +
+  '    [](es5::GeolocationPosition *p) { es5::console()->log(p->coords()->latitude(), p->timestamp()); });\n' +
+  '  es5::MediaQueryList *wide = w->matchMedia("(min-width: 9px)");\n' +
+  '  wide->addListener([](es5::MediaQueryList *m) { es5::console()->log(m->matches()); });\n' +
+  '  es5::console()->assertion(false, "no");\n' +
+  '  es5::console()->log(w->location()->hostName(), w->location()->pathName(), w->performance()->now(), w->innerWidth());\n' +
   '  return 0;\n' +
   '}\n';
 
@@ -217,11 +217,11 @@ test('<es5>: the window and the objects of the browser (D-146)', function () {
 
 var STYLE = '#include <es5>\n' +
   'int main() {\n' +
-  '  dom::CSSStyleDeclaration *style = dom::document()->body()->style();\n' +
+  '  es5::CSSStyleDeclaration *style = es5::document()->body()->style();\n' +
   '  style->setBackgroundColor("red"); style->setCssFloat("left");\n' +
-  '  dom::CSSStyleSheet *sheet = dom::document()->styleSheets()[0];\n' +
-  '  dom::CSSStyleRule *rule = static_cast<dom::CSSStyleRule *>(sheet->cssRules()[0]);\n' +
-  '  dom::console()->log(style->backgroundColor(), sheet->insertRule("p {}"), rule->selectorText(), rule->type() == dom::STYLE_RULE);\n' +
+  '  es5::CSSStyleSheet *sheet = es5::document()->styleSheets()[0];\n' +
+  '  es5::CSSStyleRule *rule = static_cast<es5::CSSStyleRule *>(sheet->cssRules()[0]);\n' +
+  '  es5::console()->log(style->backgroundColor(), sheet->insertRule("p {}"), rule->selectorText(), rule->type() == es5::STYLE_RULE);\n' +
   '  return 0;\n' +
   '}\n';
 
@@ -237,19 +237,19 @@ test('<es5>: style properties, style sheets and rules (D-146)', function () {
 
 var CANVAS = '#include <es5>\n' +
   'int main() {\n' +
-  '  dom::HTMLCanvasElement *canvas = static_cast<dom::HTMLCanvasElement *>(dom::document()->getElementById("c"));\n' +
+  '  es5::HTMLCanvasElement *canvas = static_cast<es5::HTMLCanvasElement *>(es5::document()->getElementById("c"));\n' +
   '  canvas->setWidth(20);\n' +
-  '  dom::CanvasRenderingContext2D *g = canvas->getContext("2d");\n' +
+  '  es5::CanvasRenderingContext2D *g = canvas->getContext("2d");\n' +
   '  g->setFillStyle("red"); g->setLineWidth(1.5); g->fillRect(0, 0, 4, 4);\n' +
-  '  dom::ImageData *pixels = g->getImageData(0, 0, 1, 1);\n' +
+  '  es5::ImageData *pixels = g->getImageData(0, 0, 1, 1);\n' +
   '  js::array<int> data = pixels->data();\n' +
   '  data.set(0, data[0] + 1);\n' +
   '  g->putImageData(pixels, 0, 0);\n' +
-  '  dom::Image *image = new dom::Image();\n' +
+  '  es5::Image *image = new es5::Image();\n' +
   '  image->setSrc("a.png");\n' +
   '  g->drawImage(image, 1, 2);\n' +
-  '  (new dom::Audio("a.mp3"))->play();\n' +
-  '  dom::console()->log(g->measureText("ab")->width(), data[0]);\n' +
+  '  (new es5::Audio("a.mp3"))->play();\n' +
+  '  es5::console()->log(g->measureText("ab")->width(), data[0]);\n' +
   '  return 0;\n' +
   '}\n';
 
@@ -276,19 +276,19 @@ test('<es5>: canvas 2D, images and audio (D-146)', function () {
 
 var IO = '#include <es5>\n' +
   'int main() {\n' +
-  '  dom::FileReader *reader = new dom::FileReader();\n' +
-  '  dom::HTMLInputElement *input = static_cast<dom::HTMLInputElement *>(dom::document()->getElementById("f"));\n' +
-  '  dom::File *file = input->files()[0];\n' +
-  '  reader->setOnLoad([reader]() { dom::console()->log(reader->result().to_string()); });\n' +
+  '  es5::FileReader *reader = new es5::FileReader();\n' +
+  '  es5::HTMLInputElement *input = static_cast<es5::HTMLInputElement *>(es5::document()->getElementById("f"));\n' +
+  '  es5::File *file = input->files()[0];\n' +
+  '  reader->setOnLoad([reader]() { es5::console()->log(reader->result().to_string()); });\n' +
   '  reader->readAsText(file);\n' +
-  '  dom::console()->log(file->name(), file->size(), dom::URL::createObjectURL(file));\n' +
-  '  dom::Worker *worker = new dom::Worker("w.js");\n' +
-  '  worker->setOnMessage([](dom::MessageEvent *e) { dom::console()->log(e->data().to_int()); });\n' +
+  '  es5::console()->log(file->name(), file->size(), es5::URL::createObjectURL(file));\n' +
+  '  es5::Worker *worker = new es5::Worker("w.js");\n' +
+  '  worker->setOnMessage([](es5::MessageEvent *e) { es5::console()->log(e->data().to_int()); });\n' +
   '  worker->postMessage(2);\n' +
-  '  dom::IDBOpenDBRequest *open = dom::window()->indexedDB()->open("db", 1);\n' +
-  '  open->setOnUpgradeNeeded([](dom::IDBVersionChangeEvent *e) { dom::console()->log(e->newVersion()); });\n' +
-  '  dom::keyRange()->only(3);\n' +
-  '  dom::workerScope()->postMessage("up");\n' +
+  '  es5::IDBOpenDBRequest *open = es5::window()->indexedDB()->open("db", 1);\n' +
+  '  open->setOnUpgradeNeeded([](es5::IDBVersionChangeEvent *e) { es5::console()->log(e->newVersion()); });\n' +
+  '  es5::keyRange()->only(3);\n' +
+  '  es5::workerScope()->postMessage("up");\n' +
   '  return 0;\n' +
   '}\n';
 

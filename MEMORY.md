@@ -3032,3 +3032,16 @@ a compile error. Workers may later be offered as a message-passing binding.
   functions (`IDBKeyRange`) are a class with one global pointer (`dom::keyRange()`), since `js::name` does not
   rename a global namespace.
 
+### D-147 — `es5::` and `es6::`: modern members in classes that extend the old ones
+
+- **Status**: Accepted (owner, 2026-12-26). Supersedes the `dom::` namespace of D-117/D-118 and the free functions of
+  `<es6>`.
+- **Rule**: `<es5>` declares `namespace es5`; `<es6>` declares `namespace es6`, where `es6::Element : es5::Element`
+  and so on. **Discarded**: members added inside the classes of es5 under a macro, reopening classes (not C++),
+  `override` (it cannot add members), free functions.
+- **Entry points** (agent): `es6::document()` and `es6::window()` return es6 classes, whose methods return es6
+  pointers, so casts are rarely needed. Classes with nothing new are named in `es6` with `using`.
+- **Limit**: one base class, so `es6::HTMLElement : es5::HTMLElement` is not an `es6::Element`; the modern members are
+  repeated.
+- **Scope of `<es6>`** (owner): the common modern APIs plus WebGL, WebAudio and WebRTC.
+

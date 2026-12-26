@@ -2,7 +2,7 @@
 #pragma once
 #include <dom/core>
 
-namespace dom {
+namespace es5 {
 
 // `CSSRule::type`.
 enum {
@@ -809,4 +809,4 @@ inline CSSStyleDeclaration *CSSPageRule::style() const { return __style; }
 inline js::array<CSSRule *> CSSKeyframesRule::cssRules() const { return __cssRules; }
 inline CSSStyleDeclaration *CSSKeyframeRule::style() const { return __style; }
 
-}  // namespace dom
+}  // namespace es5

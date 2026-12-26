@@ -3,7 +3,7 @@
 #include <dom/core>
 #include <dom/html>
 
-namespace dom {
+namespace es5 {
 
 extern "JS" {
 
@@ -229,7 +229,7 @@ class Worker : public EventTarget {
   void setOnMessage(const MessageHandler &f) { __onmessage = f; }
   [[js::name("onerror")]] EventHandler __onerror;
   void setOnError(const EventHandler &f) { __onerror = f; }
-  // The global object inside a worker: `dom::workerScope()`.
+  // The global object inside a worker: `es5::workerScope()`.
 };
 
 class DedicatedWorkerGlobalScope : public EventTarget {
@@ -421,7 +421,7 @@ std::string createObjectURL(Blob *blob);
 void revokeObjectURL(const char *url);
 }
 
-// The ranges of keys of IndexedDB: `dom::keyRange()->only(1)`.
+// The ranges of keys of IndexedDB: `es5::keyRange()->only(1)`.
 class IDBKeyRangeFactory : public js::reference {
  public:
   IDBKeyRange *only(const js::value &value);
@@ -448,4 +448,4 @@ inline IDBDatabase *IDBTransaction::db() const { return __db; }
 inline IDBTransaction *IDBObjectStore::transaction() const { return __transaction; }
 inline IDBObjectStore *IDBIndex::objectStore() const { return __objectStore; }
 
-}  // namespace dom
+}  // namespace es5

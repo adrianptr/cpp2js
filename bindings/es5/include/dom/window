@@ -2,7 +2,7 @@
 #pragma once
 #include <dom/core>
 
-namespace dom {
+namespace es5 {
 
 extern "JS" {
 
@@ -492,4 +492,4 @@ inline Window *Window::opener() const { return __opener; }
 inline Element *Window::frameElement() const { return __frameElement; }
 inline IDBFactory *Window::indexedDB() const { return __indexedDB; }
 
-}  // namespace dom
+}  // namespace es5

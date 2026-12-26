@@ -2,7 +2,7 @@
 #pragma once
 #include <dom/core>
 
-namespace dom {
+namespace es5 {
 
 extern "JS" {
 
@@ -1326,4 +1326,4 @@ inline CSSStyleSheet *HTMLStyleElement::sheet() const { return __sheet; }
 inline TextTrack *HTMLTrackElement::track() const { return __track; }
 inline js::array<File *> HTMLInputElement::files() const { return __files; }
 
-}  // namespace dom
+}  // namespace es5

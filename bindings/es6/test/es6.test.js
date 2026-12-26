@@ -7,14 +7,14 @@ var support = require('../../../test/support/bindings');
 
 var PROGRAM = '#include <es6>\n' +
   'int main() {\n' +
-  '  dom::Element *e = dom::document()->getElementById("box");\n' +
-  '  dom::classList(e)->add("on");\n' +
-  '  dom::console()->log(dom::classList(e)->contains("on"), dom::matches(e, ".on"));\n' +
-  '  dom::fetch("/data").then([](dom::Response *r) { return r->text(); })' +
-  '.done([](js::value v) { dom::console()->log("got", v.to_string()); })' +
-  '.fail([](js::value err) { dom::console()->log("failed"); });\n' +
-  '  js::promise<int>::resolve(41).done([](int n) { dom::console()->log("n", n + 1); });\n' +
-  '  dom::requestAnimationFrame([](double t) { dom::console()->log("frame"); });\n' +
+  '  es5::Element *e = es5::document()->getElementById("box");\n' +
+  '  es5::classList(e)->add("on");\n' +
+  '  es5::console()->log(es5::classList(e)->contains("on"), es5::matches(e, ".on"));\n' +
+  '  es5::fetch("/data").then([](es5::Response *r) { return r->text(); })' +
+  '.done([](js::value v) { es5::console()->log("got", v.to_string()); })' +
+  '.fail([](js::value err) { es5::console()->log("failed"); });\n' +
+  '  js::promise<int>::resolve(41).done([](int n) { es5::console()->log("n", n + 1); });\n' +
+  '  es5::requestAnimationFrame([](double t) { es5::console()->log("frame"); });\n' +
   '  return 0;\n' +
   '}\n';
 

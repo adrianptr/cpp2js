@@ -7,7 +7,7 @@
 #endif
 #include <es5>
 
-namespace dom {
+namespace es5 {
 
 extern "JS" {
 
@@ -63,4 +63,4 @@ inline void remove(Element *e) { __modern(e)->remove(); }
 inline void append(Element *e, Node *child) { __modern(e)->append(child); }
 inline js::object dataSet(Element *e) { return __modern(e)->dataSet(); }
 
-}  // namespace dom
+}  // namespace es5

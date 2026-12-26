@@ -3,7 +3,7 @@
 #include <dom/core>
 #include <dom/html>
 
-namespace dom {
+namespace es5 {
 
 extern "JS" {
 
@@ -427,4 +427,4 @@ inline js::array<AudioTrack *> HTMLMediaElement::audioTracks() const { return __
 inline js::array<VideoTrack *> HTMLMediaElement::videoTracks() const { return __videoTracks; }
 inline js::array<TextTrack *> HTMLMediaElement::textTracks() const { return __textTracks; }
 
-}  // namespace dom
+}  // namespace es5

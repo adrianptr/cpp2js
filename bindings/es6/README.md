@@ -1,8 +1,8 @@
 # es6 — DOM and language APIs of ES2015+ browsers
 
 `#include <es6>` includes `<es5>` and adds: `js::promise<T>` (`then`, `done`, `fail`, `always`, `resolve`, `reject`),
-`dom::fetch` and `dom::Response`, `dom::requestAnimationFrame`, `dom::classList`, `dom::matches`, `dom::closest`,
-`dom::remove`, `dom::append`, `dom::dataset`.
+`es5::fetch` and `es5::Response`, `es5::requestAnimationFrame`, `es5::classList`, `es5::matches`, `es5::closest`,
+`es5::remove`, `es5::append`, `es5::dataset`.
 
 The element functions take the objects of `<es5>`.
 

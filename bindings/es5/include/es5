@@ -1,4 +1,4 @@
-// <es5> — the DOM of ES5 browsers, typed (D-025). Namespace dom::. Every class describes a JavaScript object
+// <es5> — the DOM of ES5 browsers, typed (D-025). Namespace es5::. Every class describes a JavaScript object
 // (D-138): a variable is a reference to it, and `x.name()` / `x.setName(v)` read and write its properties.
 // Every class is a js::reference, with get, set, call, is_null, ... for what is not declared here;
 // an object converts to js::value by itself, and `static_cast<C>(value)` goes back.

@@ -3,7 +3,7 @@
 #include <js>
 #include <string>
 
-namespace dom {
+namespace es5 {
 
 // `nodeType`.
 enum {
@@ -20,11 +20,7 @@ enum { CAPTURING_PHASE = 1, AT_TARGET = 2, BUBBLING_PHASE = 3 };
 // `Range::compareBoundaryPoints`.
 enum { START_TO_START = 0, START_TO_END = 1, END_TO_END = 2, END_TO_START = 3 };
 // `Document::createTreeWalker` and `createNodeIterator`.
-const unsigned int SHOW_ALL = 0xFFFFFFFFu;
-const unsigned int SHOW_ELEMENT = 1;
-const unsigned int SHOW_TEXT = 4;
-const unsigned int SHOW_COMMENT = 128;
-const unsigned int SHOW_DOCUMENT = 256;
+enum { SHOW_ALL = 0xFFFFFFFFu, SHOW_ELEMENT = 1, SHOW_TEXT = 4, SHOW_COMMENT = 128, SHOW_DOCUMENT = 256 };
 
 extern "JS" {
 
@@ -1090,4 +1086,4 @@ inline js::array<Node *> MutationRecord::removedNodes() const { return __removed
 inline js::array<CSSStyleSheet *> Document::styleSheets() const { return __styleSheets; }
 inline js::array<File *> DataTransfer::files() const { return __files; }
 
-}  // namespace dom
+}  // namespace es5
