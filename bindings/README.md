@@ -17,6 +17,7 @@ particular package.
 | ---------- | ---------------------------------------------------------------- | ---------------------------------- |
 | `es5`      | `<es5>`                                                          | `--platform browser` or `mixed`    |
 | `es6`      | `<es6>` (includes `<es5>`)                                       | `--target es6`, browser or mixed   |
+| `dom`      | `<dom>` (`dom::` is `es5::` or `es6::`)                          | `--platform browser` or `mixed`    |
 | `node`     | `<node/fs>`, `<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`, `<node/child_process>`, `<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>`, `<node/crypto>` | `--platform node` or `mixed` |
 | `electron` | `<electron/main>`, `<electron/renderer>`                         | main: node or mixed; renderer: mixed |
 

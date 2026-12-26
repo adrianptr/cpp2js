@@ -1,6 +1,6 @@
-// <dom/svg> — SVG (part of <es5>): the interfaces IE11 has (D-146).
+// <dom5/svg> — SVG (part of <es5>): the interfaces IE11 has (D-146).
 #pragma once
-#include <dom/core>
+#include <dom5/core>
 
 namespace es5 {
 

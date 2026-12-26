@@ -3045,3 +3045,12 @@ a compile error. Workers may later be offered as a message-passing binding.
   repeated.
 - **Scope of `<es6>`** (owner): the common modern APIs plus WebGL, WebAudio and WebRTC.
 
+### D-148 — `<dom>`: one name for the DOM
+
+- **Status**: Accepted (owner, 2026-12-26).
+- **Rule**: `<dom>` declares `namespace dom` as an alias of `es6` with `--target es6`, of `es5` otherwise;
+  `CPP2JS_DOM_ES5` keeps `es5` for an ES6 target (agent). `es6` has `using namespace es5`, so every name of `es5`
+  exists in `dom`.
+- **Layout** (agent): a package of its own (`bindings/dom`), so that `es5` does not depend on `es6`. The headers of
+  `es5` moved from `dom/` to `dom5/`, which freed the name; those of `es6` are in `dom6/`.
+

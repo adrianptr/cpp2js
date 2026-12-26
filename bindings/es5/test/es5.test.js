@@ -51,11 +51,11 @@ test('<es5>: the typed DOM works on a browser and is an error on Node.js (D-025,
 
 test('<es5>: every function and method of the header compiles', function () {
   support.checkDeclarations([
-    { file: path.join(__dirname, '../include/dom/core'), include: 'es5', min: 150 },
-    { file: path.join(__dirname, '../include/dom/html'), include: 'es5', min: 50 },
-    { file: path.join(__dirname, '../include/dom/window'), include: 'es5', min: 60 },
-    { file: path.join(__dirname, '../include/dom/css'), include: 'es5', min: 200 },
-    { file: path.join(__dirname, '../include/dom/graphics'), include: 'es5', min: 70 }
+    { file: path.join(__dirname, '../include/dom5/core'), include: 'es5', min: 150 },
+    { file: path.join(__dirname, '../include/dom5/html'), include: 'es5', min: 50 },
+    { file: path.join(__dirname, '../include/dom5/window'), include: 'es5', min: 60 },
+    { file: path.join(__dirname, '../include/dom5/css'), include: 'es5', min: 200 },
+    { file: path.join(__dirname, '../include/dom5/graphics'), include: 'es5', min: 70 }
   ], ['es5', 'es6'], 'browser');
 });
 

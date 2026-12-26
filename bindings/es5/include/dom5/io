@@ -1,7 +1,7 @@
-// <dom/io> — files, requests, sockets, workers, messages and IndexedDB (part of <es5>): the interfaces IE11 has (D-146).
+// <dom5/io> — files, requests, sockets, workers, messages and IndexedDB (part of <es5>): the interfaces IE11 has (D-146).
 #pragma once
-#include <dom/core>
-#include <dom/html>
+#include <dom5/core>
+#include <dom5/html>
 
 namespace es5 {
 

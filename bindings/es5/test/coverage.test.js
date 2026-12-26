@@ -7,7 +7,7 @@ var test = require('../../../test/harness').test;
 
 // The members of each interface in IE11, the baseline of <es5> (D-146); members of a base class are listed there.
 var INTERFACES = {
-  'dom/core': {
+  'dom5/core': {
     EventTarget: 'addEventListener removeEventListener dispatchEvent',
     Event: 'type target currentTarget eventPhase bubbles cancelable defaultPrevented isTrusted timeStamp preventDefault stopPropagation stopImmediatePropagation initEvent clientX clientY button keyCode key shiftKey ctrlKey altKey',
     UIEvent: 'view detail initUIEvent',
@@ -54,7 +54,7 @@ var INTERFACES = {
     DOMParser: 'parseFromString',
     XMLSerializer: 'serializeToString'
   },
-  'dom/html': {
+  'dom5/html': {
     ValidityState: 'valueMissing typeMismatch patternMismatch tooLong rangeUnderflow rangeOverflow stepMismatch badInput customError valid',
     HTMLAnchorElement: 'href target rel rev charset coords hreflang name shape type text hash host hostname pathname port protocol search toString',
     HTMLAreaElement: 'alt coords shape href target hash host hostname pathname port protocol search noHref toString',
@@ -109,7 +109,7 @@ var INTERFACES = {
     HTMLUListElement: 'type compact',
     HTMLUnknownElement: ''
   },
-  'dom/window': {
+  'dom5/window': {
     Storage: 'length key getItem setItem removeItem clear',
     Location: 'href protocol host hostname port pathname search hash origin assign replace reload toString',
     History: 'length state back forward go pushState replaceState',
@@ -127,7 +127,7 @@ var INTERFACES = {
     Console: 'dir dirxml clear count group groupCollapsed groupEnd time timeEnd profile profileEnd',
     Window: 'indexedDB document location history navigator screen performance console localStorage sessionStorage window self frames parent top opener frameElement length innerWidth innerHeight outerWidth outerHeight screenX screenY screenLeft screenTop pageXOffset pageYOffset devicePixelRatio closed name status alert confirm prompt print open close focus blur postMessage scroll scrollTo scrollBy moveTo moveBy resizeTo resizeBy setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame getComputedStyle matchMedia getSelection atob btoa onload onunload onbeforeunload onresize onscroll onhashchange onpopstate onmessage onstorage ononline onoffline onerror onfocus onblur onpagehide onpageshow ondevicemotion ondeviceorientation onclick onkeydown onkeyup onmousemove onmousedown onmouseup'
   },
-  'dom/css': {
+  'dom5/css': {
     CSSStyleDeclaration: 'alignContent alignItems alignSelf animation animationDelay animationDirection animationDuration animationFillMode animationIterationCount animationName animationPlayState animationTimingFunction backfaceVisibility background backgroundAttachment backgroundClip backgroundColor backgroundImage backgroundOrigin backgroundPosition backgroundRepeat backgroundSize border borderBottom borderBottomColor borderBottomLeftRadius borderBottomRightRadius borderBottomStyle borderBottomWidth borderCollapse borderColor borderImage borderImageOutset borderImageRepeat borderImageSlice borderImageSource borderImageWidth borderLeft borderLeftColor borderLeftStyle borderLeftWidth borderRadius borderRight borderRightColor borderRightStyle borderRightWidth borderSpacing borderStyle borderTop borderTopColor borderTopLeftRadius borderTopRightRadius borderTopStyle borderTopWidth borderWidth bottom boxShadow boxSizing breakAfter breakBefore breakInside captionSide clear clip clipPath clipRule color columnCount columnFill columnGap columnRule columnRuleColor columnRuleStyle columnRuleWidth columns columnSpan columnWidth content counterIncrement counterReset cssFloat cssText cursor direction display dominantBaseline emptyCells enableBackground fill fillOpacity fillRule filter flex flexBasis flexDirection flexFlow flexGrow flexShrink flexWrap floodColor floodOpacity font fontFamily fontFeatureSettings fontSize fontSizeAdjust fontStretch fontStyle fontVariant fontWeight glyphOrientationHorizontal glyphOrientationVertical height justifyContent left letterSpacing lightingColor lineHeight listStyle listStyleImage listStylePosition listStyleType margin marginBottom marginLeft marginRight marginTop marker markerEnd markerMid markerStart mask maxHeight maxWidth minHeight minWidth opacity order orphans outline outlineColor outlineStyle outlineWidth overflow overflowX overflowY padding paddingBottom paddingLeft paddingRight paddingTop pageBreakAfter pageBreakBefore pageBreakInside perspective perspectiveOrigin pointerEvents position quotes right rubyAlign rubyOverhang rubyPosition stopColor stopOpacity stroke strokeDasharray strokeDashoffset strokeLinecap strokeLinejoin strokeMiterlimit strokeOpacity strokeWidth tableLayout textAlign textAlignLast textAnchor textDecoration textIndent textJustify textOverflow textShadow textTransform textUnderlinePosition top touchAction transform transformOrigin transformStyle transition transitionDelay transitionDuration transitionProperty transitionTimingFunction unicodeBidi verticalAlign visibility whiteSpace widows width wordBreak wordSpacing wordWrap writingMode zIndex zoom length parentRule item getPropertyValue getPropertyPriority setProperty removeProperty',
     MediaList: 'mediaText length item appendMedium deleteMedium',
     StyleSheet: 'type href title ownerNode parentStyleSheet media disabled',
@@ -142,7 +142,7 @@ var INTERFACES = {
     CSSKeyframeRule: 'keyText style',
     CSSNamespaceRule: 'namespaceURI prefix'
   },
-  'dom/graphics': {
+  'dom5/graphics': {
     CanvasGradient: 'addColorStop',
     CanvasPattern: '',
     TextMetrics: 'width',
@@ -159,7 +159,7 @@ var INTERFACES = {
     HTMLAudioElement: '',
     HTMLVideoElement: 'width height videoWidth videoHeight poster'
   },
-  'dom/io': {
+  'dom5/io': {
     Blob: 'size type slice',
     File: 'name lastModified lastModifiedDate',
     FileReader: 'readyState result error readAsText readAsDataURL readAsArrayBuffer readAsBinaryString abort onloadstart onprogress onload onabort onerror onloadend',
@@ -183,7 +183,7 @@ var INTERFACES = {
     IDBCursorWithValue: 'value',
     IDBKeyRange: 'lower upper lowerOpen upperOpen'
   },
-  'dom/svg': {
+  'dom5/svg': {
     SVGPoint: 'x y matrixTransform',
     SVGRect: 'x y width height',
     SVGMatrix: 'a b c d e f multiply inverse translate scale scaleNonUniform rotate rotateFromVector flipX flipY skewX skewY',

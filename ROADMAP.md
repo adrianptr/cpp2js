@@ -24,10 +24,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
 | 9   | Bundler                                 | In progress  | 7 / 8    |
-| 10  | Runtime, standard library, JS bindings  | In progress  | 23 / 28  |
+| 10  | Runtime, standard library, JS bindings  | In progress  | 24 / 29  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 150 / 163 items done.**
+**Overall: 151 / 164 items done.**
 
 ---
 
@@ -247,7 +247,9 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Complete Node.js bindings, module by module (D-135): every module of Node.js 24 except the deprecated
   `domain`, `punycode` and `constants`.
 - [x] DOM bindings of ES5 browsers (`<es5>`): the interfaces of IE11 (D-135, D-146). Open: WebGL.
-- [ ] Complete DOM bindings of ES2015+ browsers (`<es6>`) (D-135).
+- [x] `<dom>`: `dom::` names `es5` or `es6` (D-148).
+- [ ] Complete DOM bindings of ES2015+ browsers (`<es6>`) (D-135, D-147): done the modern DOM and common APIs
+  (`<dom6/web>`); next WebGL, WebAudio, WebRTC and media capture.
 - [ ] Complete Electron bindings (D-135).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.
 - [x] `-L <dir>` / `-l <name>`: external binding packages found like linker libraries; `bindings/README.md` explains the external future and the installation (D-119).
@@ -404,5 +406,6 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — Runtime version checks of the bindings (D-144).
 - **2026-12-26** — Node.js bindings complete: `v8`, `perf_hooks`, `assert`, `console`, `module`, `async_hooks`, `diagnostics_channel`, `inspector`, `node:test`, `node:sqlite`, `repl`, `trace_events`, `wasi`, `node:sea`.
 - **2026-12-26** — Libraries with automatic initialization and destruction; programs export nothing (D-145).
-- **2026-12-26** — DOM bindings to IE11 started: events, nodes and documents (`<dom/core>`, D-146).
+- **2026-12-26** — DOM bindings to IE11 started: events, nodes and documents (`<dom5/core>`, D-146).
 - **2026-12-26** — `<es5>` covers the interfaces of IE11 (D-146).
+- **2026-12-26** — `es5::` and `es6::`, the modern DOM and common APIs, `<dom>` (D-147, D-148).

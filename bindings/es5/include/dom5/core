@@ -1,4 +1,4 @@
-// <dom/core> — events, nodes and documents of the DOM (part of <es5>): the interfaces IE11 has (D-146).
+// <dom5/core> — events, nodes and documents of the DOM (part of <es5>): the interfaces IE11 has (D-146).
 #pragma once
 #include <js>
 #include <string>

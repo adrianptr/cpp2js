@@ -8,10 +8,10 @@
 #endif
 #include <js>
 #include <string>
-#include <dom/core>
-#include <dom/html>
-#include <dom/window>
-#include <dom/css>
-#include <dom/graphics>
-#include <dom/io>
-#include <dom/svg>
+#include <dom5/core>
+#include <dom5/html>
+#include <dom5/window>
+#include <dom5/css>
+#include <dom5/graphics>
+#include <dom5/io>
+#include <dom5/svg>

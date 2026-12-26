@@ -1,0 +1,10 @@
+// <dom> — the DOM under one name (D-148): `dom::` is `es6::` with --target es6 and `es5::` otherwise. Define
+// CPP2JS_DOM_ES5 before including it (or with -D) to keep `es5::` for an ES6 target.
+#pragma once
+#if defined(__CPP2JS_TARGET_ES6__) && !defined(CPP2JS_DOM_ES5)
+#include <es6>
+namespace dom = es6;
+#else
+#include <es5>
+namespace dom = es5;
+#endif
