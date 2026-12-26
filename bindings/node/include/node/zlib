@@ -1,0 +1,164 @@
+// <node/zlib> — the `zlib` module of Node.js, namespace node::zlib.
+// Data is a `js::value` (text or bytes) and the results are `buffer::Buffer`. The options are a `js::object`.
+#pragma once
+#include <node/stream>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("zlib")]] zlib {
+
+// What the compressing and decompressing streams share.
+class Zlib : public stream::Transform {
+ public:
+  void flush();
+  void flush(const js::function<void()> &callback);
+  void flush(int kind, const js::function<void()> &callback);
+  void close();
+  void close(const js::function<void()> &callback);
+  void reset();
+  void params(int level, int strategy, const js::function<void(js::value)> &callback);
+  [[js::name("bytesWritten")]] double __bytesWritten;
+  double bytesWritten() const { return __bytesWritten; }
+};
+
+class Deflate : public Zlib {
+ public:
+  Deflate();
+  explicit Deflate(const js::object &options);
+};
+class Inflate : public Zlib {
+ public:
+  Inflate();
+  explicit Inflate(const js::object &options);
+};
+class Gzip : public Zlib {
+ public:
+  Gzip();
+  explicit Gzip(const js::object &options);
+};
+class Gunzip : public Zlib {
+ public:
+  Gunzip();
+  explicit Gunzip(const js::object &options);
+};
+class DeflateRaw : public Zlib {
+ public:
+  DeflateRaw();
+  explicit DeflateRaw(const js::object &options);
+};
+class InflateRaw : public Zlib {
+ public:
+  InflateRaw();
+  explicit InflateRaw(const js::object &options);
+};
+class Unzip : public Zlib {
+ public:
+  Unzip();
+  explicit Unzip(const js::object &options);
+};
+class BrotliCompress : public Zlib {
+ public:
+  BrotliCompress();
+  explicit BrotliCompress(const js::object &options);
+};
+class BrotliDecompress : public Zlib {
+ public:
+  BrotliDecompress();
+  explicit BrotliDecompress(const js::object &options);
+};
+class ZstdCompress : public Zlib {
+ public:
+  ZstdCompress();
+  explicit ZstdCompress(const js::object &options);
+};
+class ZstdDecompress : public Zlib {
+ public:
+  ZstdDecompress();
+  explicit ZstdDecompress(const js::object &options);
+};
+
+Deflate *createDeflate();
+Deflate *createDeflate(const js::object &options);
+Inflate *createInflate();
+Inflate *createInflate(const js::object &options);
+Gzip *createGzip();
+Gzip *createGzip(const js::object &options);
+Gunzip *createGunzip();
+Gunzip *createGunzip(const js::object &options);
+DeflateRaw *createDeflateRaw();
+DeflateRaw *createDeflateRaw(const js::object &options);
+InflateRaw *createInflateRaw();
+InflateRaw *createInflateRaw(const js::object &options);
+Unzip *createUnzip();
+Unzip *createUnzip(const js::object &options);
+BrotliCompress *createBrotliCompress();
+BrotliCompress *createBrotliCompress(const js::object &options);
+BrotliDecompress *createBrotliDecompress();
+BrotliDecompress *createBrotliDecompress(const js::object &options);
+ZstdCompress *createZstdCompress();
+ZstdCompress *createZstdCompress(const js::object &options);
+ZstdDecompress *createZstdDecompress();
+ZstdDecompress *createZstdDecompress(const js::object &options);
+
+unsigned int crc32(const js::value &data);
+unsigned int crc32(const js::value &data, unsigned int value);
+
+buffer::Buffer *deflateSync(const js::value &data);
+buffer::Buffer *deflateSync(const js::value &data, const js::object &options);
+void deflate(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void deflate(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *gzipSync(const js::value &data);
+buffer::Buffer *gzipSync(const js::value &data, const js::object &options);
+void gzip(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void gzip(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *deflateRawSync(const js::value &data);
+buffer::Buffer *deflateRawSync(const js::value &data, const js::object &options);
+void deflateRaw(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void deflateRaw(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *unzipSync(const js::value &data);
+buffer::Buffer *unzipSync(const js::value &data, const js::object &options);
+void unzip(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void unzip(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *inflateSync(const js::value &data);
+buffer::Buffer *inflateSync(const js::value &data, const js::object &options);
+void inflate(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void inflate(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *gunzipSync(const js::value &data);
+buffer::Buffer *gunzipSync(const js::value &data, const js::object &options);
+void gunzip(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void gunzip(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *inflateRawSync(const js::value &data);
+buffer::Buffer *inflateRawSync(const js::value &data, const js::object &options);
+void inflateRaw(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void inflateRaw(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *brotliCompressSync(const js::value &data);
+buffer::Buffer *brotliCompressSync(const js::value &data, const js::object &options);
+void brotliCompress(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void brotliCompress(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *brotliDecompressSync(const js::value &data);
+buffer::Buffer *brotliDecompressSync(const js::value &data, const js::object &options);
+void brotliDecompress(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void brotliDecompress(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *zstdCompressSync(const js::value &data);
+buffer::Buffer *zstdCompressSync(const js::value &data, const js::object &options);
+void zstdCompress(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void zstdCompress(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+buffer::Buffer *zstdDecompressSync(const js::value &data);
+buffer::Buffer *zstdDecompressSync(const js::value &data, const js::object &options);
+void zstdDecompress(const js::value &data, const js::function<void(js::value, buffer::Buffer *)> &callback);
+void zstdDecompress(const js::value &data, const js::object &options, const js::function<void(js::value, buffer::Buffer *)> &callback);
+
+[[js::name("constants")]] extern js::value __constants;
+[[js::name("codes")]] extern js::value __codes;
+
+}  // namespace zlib
+}  // extern "JS"
+
+namespace zlib {
+
+// `constants().get("Z_BEST_COMPRESSION")`.
+inline js::value constants() { return __constants; }
+inline js::value codes() { return __codes; }
+
+}  // namespace zlib
+}  // namespace node

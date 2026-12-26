@@ -2,7 +2,8 @@
 
 One header per module, namespace `node::<module>`: `<node/fs>`, `<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`,
 `<node/child_process>`,
-`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>`, `<node/crypto>`. Modules are loaded with `require` at run time (D-031). Functions return `std::string`,
+`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>`, `<node/crypto>`, `<node/dns>`, `<node/readline>`, `<node/zlib>`,
+`<node/timers>`. Modules are loaded with `require` at run time (D-031). Functions return `std::string`,
 `js::array<std::string>`, objects or `js::value`; callbacks are `js::function`.
 
 The headers are `extern "JS"` declarations (D-138): the classes (`EventEmitter`, `Stats`, `ChildProcess`, ...) are the
@@ -14,7 +15,8 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 ## Coverage
 
 `<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`, `<node/fs>`, `<node/child_process>`,
-`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>` and `<node/crypto>` bind every public name of their module (checked by `test/coverage.test.js`). The other
+`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>`, `<node/crypto>`, `<node/dns>`, `<node/readline>`, `<node/zlib>` and `<node/timers>` bind every public name
+of their module (checked by `test/coverage.test.js`). The other
 modules are partial; they are completed one at a time.
 
 - Objects have no data members: `x->pathName()` reads a property and `x->setPathName(v)` writes
@@ -34,6 +36,11 @@ modules are partial; they are completed one at a time.
 - Event listeners take zero to three `js::value` parameters. To remove one later, keep it in a `js::function`.
 - `process::stdoutStream()`, `stderrStream()` and `stdinStream()` are the standard streams (`stdout` is a C macro).
 - The value `main` returns replaces `process::setExitCode()` when `main` ends.
+- The error codes of `dns` are functions (`dns::NOTFOUND()`); `EOF` is a macro of C, so that one is
+  `dns::EOFCODE()`. A query is `dns::resolveMx(host, callback)` or `dns::promises::resolveMx(host)`.
+- `readline::createInterface(process::stdinStream(), process::stdoutStream())`; `readline::promises` has the
+  `question` that returns a promise. The compressing streams of `zlib` share the base `zlib::Zlib`, which only
+  exists in C++: derive from a concrete class.
 - `fs` comes in the three forms of Node.js: `fs::readFileSync(p)`, `fs::readFile(p, callback)` and
   `fs::promises::readFile(p)`. Text is UTF-8; `readFileBytesSync` / `writeFileBytesSync` handle binary data.
   Options are a `js::object`. `promises::open` is fulfilled with a value to take as `static_cast<fs::promises::FileHandle *>(value)`.

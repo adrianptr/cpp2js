@@ -2962,3 +2962,11 @@ a compile error. Workers may later be offered as a message-passing binding.
   public methods are also installed under their names, converting parameters and results. That is how a method
   replaces one of the base. **Discarded**: replacing only the methods the binding declares, which would miss the ones
   JavaScript calls by convention (`_write`, custom element callbacks).
+
+### D-142 — `dns`, `readline`, `zlib` and `timers`
+
+- **Status**: Accepted (agent, 2026-12-26, implements D-135 and D-139).
+- The records of `dns` are classes with getters; `ANY` answers stay `js::value`, their shape depends on the type.
+- The error codes keep their names, as `os::EOL()` does; `EOF` is a macro of C and becomes `EOFCODE()`.
+- `zlib::Zlib` gathers what the compressing streams share; JavaScript exports no such class. **Discarded**:
+  repeating the members in the eleven classes.

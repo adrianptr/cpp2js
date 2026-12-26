@@ -1,0 +1,83 @@
+// <node/readline> — the `readline` module of Node.js, namespace node::readline (and node::readline::promises).
+// A stream argument is any stream: `process::stdinStream()`, `process::stdoutStream()`, ...
+#pragma once
+#include <node/events>
+#include <string>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("readline")]] readline {
+
+// Where the cursor is in the prompt and the line.
+class CursorPos {
+ public:
+  [[js::name("rows")]] int __rows;
+  int rows() const { return __rows; }
+  [[js::name("cols")]] int __cols;
+  int cols() const { return __cols; }
+};
+
+class Interface : public events::EventEmitter {
+ public:
+  explicit Interface(const js::object &options);
+  Interface(const js::value &input, const js::value &output);
+  void question(const std::string &query, const js::function<void(std::string)> &callback);
+  void question(const std::string &query, const js::object &options, const js::function<void(std::string)> &callback);
+  void close();
+  Interface *pause();
+  Interface *resume();
+  void write(const std::string &data);
+  void write(const js::value &data, const js::object &key);
+  void setPrompt(const std::string &prompt);
+  std::string getPrompt() const;
+  void prompt();
+  void prompt(bool preserveCursor);
+  CursorPos *getCursorPos() const;
+  [[js::name("line")]] std::string __line;
+  std::string line() const { return __line; }
+  [[js::name("cursor")]] int __cursor;
+  int cursor() const { return __cursor; }
+  [[js::name("terminal")]] bool __terminal;
+  bool terminal() const { return __terminal; }
+};
+
+Interface *createInterface(const js::object &options);
+Interface *createInterface(const js::value &input, const js::value &output);
+void emitKeypressEvents(const js::value &stream);
+bool clearLine(const js::value &stream, int direction);
+bool clearScreenDown(const js::value &stream);
+bool cursorTo(const js::value &stream, int x);
+bool cursorTo(const js::value &stream, int x, int y);
+bool moveCursor(const js::value &stream, int dx, int dy);
+
+namespace promises {
+
+class Interface : public readline::Interface {
+ public:
+  explicit Interface(const js::object &options);
+  Interface(const js::value &input, const js::value &output);
+  js::promise<std::string> question(const std::string &query);
+  js::promise<std::string> question(const std::string &query, const js::object &options);
+};
+
+// Cursor moves collected and then written together by `commit`.
+class Readline {
+ public:
+  explicit Readline(const js::value &stream);
+  Readline(const js::value &stream, const js::object &options);
+  Readline *clearLine(int direction);
+  Readline *clearScreenDown();
+  Readline *cursorTo(int x);
+  Readline *cursorTo(int x, int y);
+  Readline *moveCursor(int dx, int dy);
+  js::promise<js::value> commit();
+  Readline *rollback();
+};
+
+Interface *createInterface(const js::object &options);
+Interface *createInterface(const js::value &input, const js::value &output);
+
+}  // namespace promises
+}  // namespace readline
+}  // extern "JS"
+}  // namespace node

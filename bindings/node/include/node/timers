@@ -1,0 +1,62 @@
+// <node/timers> — the `timers` module of Node.js, namespace node::timers (and node::timers::promises).
+#pragma once
+#include <js>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("timers")]] timers {
+
+// What `setTimeout` and `setInterval` return.
+class Timeout {
+ public:
+  Timeout *ref();
+  Timeout *unref();
+  bool hasRef() const;
+  Timeout *refresh();
+  void close();
+};
+
+// What `setImmediate` returns.
+class Immediate {
+ public:
+  Immediate *ref();
+  Immediate *unref();
+  bool hasRef() const;
+};
+
+Timeout *setTimeout(const js::function<void()> &callback, int milliseconds);
+Timeout *setInterval(const js::function<void()> &callback, int milliseconds);
+Immediate *setImmediate(const js::function<void()> &callback);
+void clearTimeout(Timeout *timeout);
+void clearInterval(Timeout *timeout);
+void clearImmediate(Immediate *immediate);
+
+namespace promises {
+
+class Scheduler {
+ public:
+  js::promise<js::value> wait(int milliseconds);
+  js::promise<js::value> yield();
+};
+
+js::promise<js::value> setTimeout(int milliseconds);
+js::promise<js::value> setTimeout(int milliseconds, const js::value &result);
+js::promise<js::value> setImmediate();
+js::promise<js::value> setImmediate(const js::value &result);
+// An async iterator, one item every `milliseconds` (to hand to JavaScript code).
+js::value setInterval(int milliseconds);
+js::value setInterval(int milliseconds, const js::value &result);
+[[js::name("scheduler")]] extern Scheduler *__scheduler;
+
+}  // namespace promises
+}  // namespace timers
+}  // extern "JS"
+
+namespace timers {
+namespace promises {
+
+inline Scheduler *scheduler() { return __scheduler; }
+
+}  // namespace promises
+}  // namespace timers
+}  // namespace node
