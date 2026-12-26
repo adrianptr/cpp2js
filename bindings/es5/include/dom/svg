@@ -1,0 +1,1569 @@
+// <dom/svg> — SVG (part of <es5>): the interfaces IE11 has (D-146).
+#pragma once
+#include <dom/core>
+
+namespace dom {
+
+extern "JS" {
+
+class SVGPoint;
+class SVGRect;
+class SVGMatrix;
+class SVGLength;
+class SVGAngle;
+class SVGNumber;
+class SVGPreserveAspectRatio;
+class SVGTransform;
+class SVGPointList;
+class SVGLengthList;
+class SVGNumberList;
+class SVGTransformList;
+class SVGStringList;
+class SVGAnimatedBoolean;
+class SVGAnimatedInteger;
+class SVGAnimatedNumber;
+class SVGAnimatedEnumeration;
+class SVGAnimatedString;
+class SVGAnimatedLength;
+class SVGAnimatedLengthList;
+class SVGAnimatedNumberList;
+class SVGAnimatedAngle;
+class SVGAnimatedRect;
+class SVGAnimatedTransformList;
+class SVGAnimatedPreserveAspectRatio;
+class SVGElement;
+class SVGGraphicsElement;
+class SVGSVGElement;
+class SVGGElement;
+class SVGDefsElement;
+class SVGSwitchElement;
+class SVGDescElement;
+class SVGTitleElement;
+class SVGMetadataElement;
+class SVGSymbolElement;
+class SVGUseElement;
+class SVGImageElement;
+class SVGAElement;
+class SVGRectElement;
+class SVGCircleElement;
+class SVGEllipseElement;
+class SVGLineElement;
+class SVGPolylineElement;
+class SVGPolygonElement;
+class SVGPathElement;
+class SVGTextContentElement;
+class SVGTextPositioningElement;
+class SVGTextElement;
+class SVGTSpanElement;
+class SVGTextPathElement;
+class SVGMarkerElement;
+class SVGMaskElement;
+class SVGClipPathElement;
+class SVGGradientElement;
+class SVGLinearGradientElement;
+class SVGRadialGradientElement;
+class SVGStopElement;
+class SVGPatternElement;
+class SVGStyleElement;
+class SVGScriptElement;
+class SVGViewElement;
+class SVGFilterElement;
+class SVGFEBlendElement;
+class SVGFEColorMatrixElement;
+class SVGFEComponentTransferElement;
+class SVGFECompositeElement;
+class SVGFEConvolveMatrixElement;
+class SVGFEDiffuseLightingElement;
+class SVGFEDisplacementMapElement;
+class SVGFEDistantLightElement;
+class SVGFEFloodElement;
+class SVGComponentTransferFunctionElement;
+class SVGFEFuncRElement;
+class SVGFEFuncGElement;
+class SVGFEFuncBElement;
+class SVGFEFuncAElement;
+class SVGFEGaussianBlurElement;
+class SVGFEImageElement;
+class SVGFEMergeElement;
+class SVGFEMergeNodeElement;
+class SVGFEMorphologyElement;
+class SVGFEOffsetElement;
+class SVGFEPointLightElement;
+class SVGFESpecularLightingElement;
+class SVGFESpotLightElement;
+class SVGFETileElement;
+class SVGFETurbulenceElement;
+
+class SVGPoint : public js::reference {
+ public:
+  [[js::name("x")]] double __x;
+  double x() const { return __x; }
+  void setX(double v) { __x = v; }
+  [[js::name("y")]] double __y;
+  double y() const { return __y; }
+  void setY(double v) { __y = v; }
+  SVGPoint *matrixTransform(SVGMatrix *matrix) const;
+};
+
+class SVGRect : public js::reference {
+ public:
+  [[js::name("x")]] double __x;
+  double x() const { return __x; }
+  void setX(double v) { __x = v; }
+  [[js::name("y")]] double __y;
+  double y() const { return __y; }
+  void setY(double v) { __y = v; }
+  [[js::name("width")]] double __width;
+  double width() const { return __width; }
+  void setWidth(double v) { __width = v; }
+  [[js::name("height")]] double __height;
+  double height() const { return __height; }
+  void setHeight(double v) { __height = v; }
+};
+
+class SVGMatrix : public js::reference {
+ public:
+  [[js::name("a")]] double __a;
+  double a() const { return __a; }
+  void setA(double v) { __a = v; }
+  [[js::name("b")]] double __b;
+  double b() const { return __b; }
+  void setB(double v) { __b = v; }
+  [[js::name("c")]] double __c;
+  double c() const { return __c; }
+  void setC(double v) { __c = v; }
+  [[js::name("d")]] double __d;
+  double d() const { return __d; }
+  void setD(double v) { __d = v; }
+  [[js::name("e")]] double __e;
+  double e() const { return __e; }
+  void setE(double v) { __e = v; }
+  [[js::name("f")]] double __f;
+  double f() const { return __f; }
+  void setF(double v) { __f = v; }
+  SVGMatrix *multiply(SVGMatrix *second) const;
+  SVGMatrix *inverse() const;
+  SVGMatrix *translate(double x, double y) const;
+  SVGMatrix *scale(double factor) const;
+  SVGMatrix *scaleNonUniform(double factorX, double factorY) const;
+  SVGMatrix *rotate(double angle) const;
+  SVGMatrix *rotateFromVector(double x, double y) const;
+  SVGMatrix *flipX() const;
+  SVGMatrix *flipY() const;
+  SVGMatrix *skewX(double angle) const;
+  SVGMatrix *skewY(double angle) const;
+};
+
+class SVGLength : public js::reference {
+ public:
+  [[js::name("unitType")]] double __unitType;
+  int unitType() const { return (int)__unitType; }
+  [[js::name("value")]] double __value;
+  double value() const { return __value; }
+  void setValue(double v) { __value = v; }
+  [[js::name("valueInSpecifiedUnits")]] double __valueInSpecifiedUnits;
+  double valueInSpecifiedUnits() const { return __valueInSpecifiedUnits; }
+  void setValueInSpecifiedUnits(double v) { __valueInSpecifiedUnits = v; }
+  [[js::name("valueAsString")]] std::string __valueAsString;
+  std::string valueAsString() const { return __valueAsString; }
+  void setValueAsString(const char *v) { __valueAsString = v; }
+  void newValueSpecifiedUnits(int unitType, double value);
+  void convertToSpecifiedUnits(int unitType);
+};
+
+class SVGAngle : public js::reference {
+ public:
+  [[js::name("unitType")]] double __unitType;
+  int unitType() const { return (int)__unitType; }
+  [[js::name("value")]] double __value;
+  double value() const { return __value; }
+  void setValue(double v) { __value = v; }
+  [[js::name("valueInSpecifiedUnits")]] double __valueInSpecifiedUnits;
+  double valueInSpecifiedUnits() const { return __valueInSpecifiedUnits; }
+  void setValueInSpecifiedUnits(double v) { __valueInSpecifiedUnits = v; }
+  [[js::name("valueAsString")]] std::string __valueAsString;
+  std::string valueAsString() const { return __valueAsString; }
+  void setValueAsString(const char *v) { __valueAsString = v; }
+  void newValueSpecifiedUnits(int unitType, double value);
+  void convertToSpecifiedUnits(int unitType);
+};
+
+class SVGNumber : public js::reference {
+ public:
+  [[js::name("value")]] double __value;
+  double value() const { return __value; }
+  void setValue(double v) { __value = v; }
+};
+
+class SVGPreserveAspectRatio : public js::reference {
+ public:
+  [[js::name("align")]] double __align;
+  int align() const { return (int)__align; }
+  void setAlign(int v) { __align = v; }
+  [[js::name("meetOrSlice")]] double __meetOrSlice;
+  int meetOrSlice() const { return (int)__meetOrSlice; }
+  void setMeetOrSlice(int v) { __meetOrSlice = v; }
+};
+
+class SVGTransform : public js::reference {
+ public:
+  [[js::name("type")]] double __type;
+  int type() const { return (int)__type; }
+  [[js::name("matrix")]] SVGMatrix *__matrix;
+  inline SVGMatrix *matrix() const;
+  [[js::name("angle")]] double __angle;
+  double angle() const { return __angle; }
+  void setMatrix(SVGMatrix *matrix);
+  void setTranslate(double x, double y);
+  void setScale(double x, double y);
+  void setRotate(double angle, double cx, double cy);
+  void setSkewX(double angle);
+  void setSkewY(double angle);
+};
+
+class SVGPointList : public js::reference {
+ public:
+  [[js::name("numberOfItems")]] double __numberOfItems;
+  int numberOfItems() const { return (int)__numberOfItems; }
+  void clear();
+  SVGPoint *initialize(SVGPoint *item);
+  SVGPoint *getItem(int index) const;
+  SVGPoint *insertItemBefore(SVGPoint *item, int index);
+  SVGPoint *replaceItem(SVGPoint *item, int index);
+  SVGPoint *removeItem(int index);
+  SVGPoint *appendItem(SVGPoint *item);
+};
+
+class SVGLengthList : public js::reference {
+ public:
+  [[js::name("numberOfItems")]] double __numberOfItems;
+  int numberOfItems() const { return (int)__numberOfItems; }
+  void clear();
+  SVGLength *initialize(SVGLength *item);
+  SVGLength *getItem(int index) const;
+  SVGLength *insertItemBefore(SVGLength *item, int index);
+  SVGLength *replaceItem(SVGLength *item, int index);
+  SVGLength *removeItem(int index);
+  SVGLength *appendItem(SVGLength *item);
+};
+
+class SVGNumberList : public js::reference {
+ public:
+  [[js::name("numberOfItems")]] double __numberOfItems;
+  int numberOfItems() const { return (int)__numberOfItems; }
+  void clear();
+  SVGNumber *initialize(SVGNumber *item);
+  SVGNumber *getItem(int index) const;
+  SVGNumber *insertItemBefore(SVGNumber *item, int index);
+  SVGNumber *replaceItem(SVGNumber *item, int index);
+  SVGNumber *removeItem(int index);
+  SVGNumber *appendItem(SVGNumber *item);
+};
+
+class SVGTransformList : public js::reference {
+ public:
+  [[js::name("numberOfItems")]] double __numberOfItems;
+  int numberOfItems() const { return (int)__numberOfItems; }
+  void clear();
+  SVGTransform *initialize(SVGTransform *item);
+  SVGTransform *getItem(int index) const;
+  SVGTransform *insertItemBefore(SVGTransform *item, int index);
+  SVGTransform *replaceItem(SVGTransform *item, int index);
+  SVGTransform *removeItem(int index);
+  SVGTransform *appendItem(SVGTransform *item);
+  SVGTransform *createSVGTransformFromMatrix(SVGMatrix *matrix);
+  SVGTransform *consolidate();
+};
+
+class SVGStringList : public js::reference {
+ public:
+  [[js::name("numberOfItems")]] double __numberOfItems;
+  int numberOfItems() const { return (int)__numberOfItems; }
+  void clear();
+  std::string initialize(const char *item);
+  std::string getItem(int index) const;
+  std::string insertItemBefore(const char *item, int index);
+  std::string replaceItem(const char *item, int index);
+  std::string removeItem(int index);
+  std::string appendItem(const char *item);
+};
+
+class SVGAnimatedBoolean : public js::reference {
+ public:
+  [[js::name("baseVal")]] bool __baseVal;
+  bool baseVal() const { return __baseVal; }
+  void setBaseVal(bool v) { __baseVal = v; }
+  [[js::name("animVal")]] bool __animVal;
+  bool animVal() const { return __animVal; }
+};
+
+class SVGAnimatedInteger : public js::reference {
+ public:
+  [[js::name("baseVal")]] double __baseVal;
+  int baseVal() const { return (int)__baseVal; }
+  void setBaseVal(int v) { __baseVal = v; }
+  [[js::name("animVal")]] double __animVal;
+  int animVal() const { return (int)__animVal; }
+};
+
+class SVGAnimatedNumber : public js::reference {
+ public:
+  [[js::name("baseVal")]] double __baseVal;
+  double baseVal() const { return __baseVal; }
+  void setBaseVal(double v) { __baseVal = v; }
+  [[js::name("animVal")]] double __animVal;
+  double animVal() const { return __animVal; }
+};
+
+class SVGAnimatedEnumeration : public js::reference {
+ public:
+  [[js::name("baseVal")]] double __baseVal;
+  int baseVal() const { return (int)__baseVal; }
+  void setBaseVal(int v) { __baseVal = v; }
+  [[js::name("animVal")]] double __animVal;
+  int animVal() const { return (int)__animVal; }
+};
+
+class SVGAnimatedString : public js::reference {
+ public:
+  [[js::name("baseVal")]] std::string __baseVal;
+  std::string baseVal() const { return __baseVal; }
+  void setBaseVal(const char *v) { __baseVal = v; }
+  [[js::name("animVal")]] std::string __animVal;
+  std::string animVal() const { return __animVal; }
+};
+
+class SVGAnimatedLength : public js::reference {
+ public:
+  [[js::name("baseVal")]] SVGLength *__baseVal;
+  inline SVGLength *baseVal() const;
+  [[js::name("animVal")]] SVGLength *__animVal;
+  inline SVGLength *animVal() const;
+};
+
+class SVGAnimatedLengthList : public js::reference {
+ public:
+  [[js::name("baseVal")]] SVGLengthList *__baseVal;
+  inline SVGLengthList *baseVal() const;
+  [[js::name("animVal")]] SVGLengthList *__animVal;
+  inline SVGLengthList *animVal() const;
+};
+
+class SVGAnimatedNumberList : public js::reference {
+ public:
+  [[js::name("baseVal")]] SVGNumberList *__baseVal;
+  inline SVGNumberList *baseVal() const;
+  [[js::name("animVal")]] SVGNumberList *__animVal;
+  inline SVGNumberList *animVal() const;
+};
+
+class SVGAnimatedAngle : public js::reference {
+ public:
+  [[js::name("baseVal")]] SVGAngle *__baseVal;
+  inline SVGAngle *baseVal() const;
+  [[js::name("animVal")]] SVGAngle *__animVal;
+  inline SVGAngle *animVal() const;
+};
+
+class SVGAnimatedRect : public js::reference {
+ public:
+  [[js::name("baseVal")]] SVGRect *__baseVal;
+  inline SVGRect *baseVal() const;
+  [[js::name("animVal")]] SVGRect *__animVal;
+  inline SVGRect *animVal() const;
+};
+
+class SVGAnimatedTransformList : public js::reference {
+ public:
+  [[js::name("baseVal")]] SVGTransformList *__baseVal;
+  inline SVGTransformList *baseVal() const;
+  [[js::name("animVal")]] SVGTransformList *__animVal;
+  inline SVGTransformList *animVal() const;
+};
+
+class SVGAnimatedPreserveAspectRatio : public js::reference {
+ public:
+  [[js::name("baseVal")]] SVGPreserveAspectRatio *__baseVal;
+  inline SVGPreserveAspectRatio *baseVal() const;
+  [[js::name("animVal")]] SVGPreserveAspectRatio *__animVal;
+  inline SVGPreserveAspectRatio *animVal() const;
+};
+
+class SVGElement : public Element {
+ public:
+  [[js::name("xmlbase")]] std::string __xmlbase;
+  std::string xmlbase() const { return __xmlbase; }
+  void setXmlbase(const char *v) { __xmlbase = v; }
+  [[js::name("className")]] SVGAnimatedString *__className;
+  inline SVGAnimatedString *className() const;
+  [[js::name("ownerSVGElement")]] SVGSVGElement *__ownerSVGElement;
+  inline SVGSVGElement *ownerSVGElement() const;
+  [[js::name("viewportElement")]] SVGElement *__viewportElement;
+  inline SVGElement *viewportElement() const;
+  [[js::name("onclick")]] EventHandler __onclick;
+  void setOnClick(const EventHandler &f) { __onclick = f; }
+  [[js::name("ondblclick")]] EventHandler __ondblclick;
+  void setOnDblClick(const EventHandler &f) { __ondblclick = f; }
+  [[js::name("onmousedown")]] EventHandler __onmousedown;
+  void setOnMouseDown(const EventHandler &f) { __onmousedown = f; }
+  [[js::name("onmouseup")]] EventHandler __onmouseup;
+  void setOnMouseUp(const EventHandler &f) { __onmouseup = f; }
+  [[js::name("onmousemove")]] EventHandler __onmousemove;
+  void setOnMouseMove(const EventHandler &f) { __onmousemove = f; }
+  [[js::name("onmouseover")]] EventHandler __onmouseover;
+  void setOnMouseOver(const EventHandler &f) { __onmouseover = f; }
+  [[js::name("onmouseout")]] EventHandler __onmouseout;
+  void setOnMouseOut(const EventHandler &f) { __onmouseout = f; }
+  [[js::name("onfocus")]] EventHandler __onfocus;
+  void setOnFocus(const EventHandler &f) { __onfocus = f; }
+  [[js::name("onblur")]] EventHandler __onblur;
+  void setOnBlur(const EventHandler &f) { __onblur = f; }
+  [[js::name("onload")]] EventHandler __onload;
+  void setOnLoad(const EventHandler &f) { __onload = f; }
+};
+
+class SVGGraphicsElement : public SVGElement {
+ public:
+  [[js::name("transform")]] SVGAnimatedTransformList *__transform;
+  inline SVGAnimatedTransformList *transform() const;
+  [[js::name("nearestViewportElement")]] SVGElement *__nearestViewportElement;
+  inline SVGElement *nearestViewportElement() const;
+  [[js::name("farthestViewportElement")]] SVGElement *__farthestViewportElement;
+  inline SVGElement *farthestViewportElement() const;
+  SVGRect *getBBox() const;
+  SVGMatrix *getCTM() const;
+  SVGMatrix *getScreenCTM() const;
+  SVGMatrix *getTransformToElement(SVGElement *element) const;
+};
+
+class SVGSVGElement : public SVGGraphicsElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("viewBox")]] SVGAnimatedRect *__viewBox;
+  inline SVGAnimatedRect *viewBox() const;
+  [[js::name("preserveAspectRatio")]] SVGAnimatedPreserveAspectRatio *__preserveAspectRatio;
+  inline SVGAnimatedPreserveAspectRatio *preserveAspectRatio() const;
+  [[js::name("currentScale")]] double __currentScale;
+  double currentScale() const { return __currentScale; }
+  void setCurrentScale(double v) { __currentScale = v; }
+  [[js::name("currentTranslate")]] SVGPoint *__currentTranslate;
+  inline SVGPoint *currentTranslate() const;
+  SVGPoint *createSVGPoint() const;
+  SVGMatrix *createSVGMatrix() const;
+  SVGRect *createSVGRect() const;
+  SVGTransform *createSVGTransform() const;
+  SVGTransform *createSVGTransformFromMatrix(SVGMatrix *matrix) const;
+  SVGLength *createSVGLength() const;
+  SVGNumber *createSVGNumber() const;
+  SVGAngle *createSVGAngle() const;
+  Element *getElementById(const char *id) const;
+  void pauseAnimations();
+  void unpauseAnimations();
+  bool animationsPaused() const;
+  double getCurrentTime() const;
+  void setCurrentTime(double seconds);
+  int suspendRedraw(int milliseconds);
+  void unsuspendRedraw(int handle);
+  void unsuspendRedrawAll();
+  void forceRedraw();
+  js::array<Element *> getIntersectionList(SVGRect *rect, SVGElement *reference) const;
+  js::array<Element *> getEnclosureList(SVGRect *rect, SVGElement *reference) const;
+  bool checkIntersection(SVGElement *element, SVGRect *rect) const;
+  bool checkEnclosure(SVGElement *element, SVGRect *rect) const;
+  [[js::name("onresize")]] EventHandler __onresize;
+  void setOnResize(const EventHandler &f) { __onresize = f; }
+  [[js::name("onscroll")]] EventHandler __onscroll;
+  void setOnScroll(const EventHandler &f) { __onscroll = f; }
+  [[js::name("onunload")]] EventHandler __onunload;
+  void setOnUnload(const EventHandler &f) { __onunload = f; }
+  [[js::name("onerror")]] EventHandler __onerror;
+  void setOnError(const EventHandler &f) { __onerror = f; }
+  [[js::name("onabort")]] EventHandler __onabort;
+  void setOnAbort(const EventHandler &f) { __onabort = f; }
+};
+
+class SVGGElement : public SVGGraphicsElement {
+ public:
+};
+
+class SVGDefsElement : public SVGGraphicsElement {
+ public:
+};
+
+class SVGSwitchElement : public SVGGraphicsElement {
+ public:
+};
+
+class SVGDescElement : public SVGElement {
+ public:
+};
+
+class SVGTitleElement : public SVGElement {
+ public:
+};
+
+class SVGMetadataElement : public SVGElement {
+ public:
+};
+
+class SVGSymbolElement : public SVGElement {
+ public:
+  [[js::name("viewBox")]] SVGAnimatedRect *__viewBox;
+  inline SVGAnimatedRect *viewBox() const;
+  [[js::name("preserveAspectRatio")]] SVGAnimatedPreserveAspectRatio *__preserveAspectRatio;
+  inline SVGAnimatedPreserveAspectRatio *preserveAspectRatio() const;
+};
+
+class SVGUseElement : public SVGGraphicsElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+};
+
+class SVGImageElement : public SVGGraphicsElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+  [[js::name("preserveAspectRatio")]] SVGAnimatedPreserveAspectRatio *__preserveAspectRatio;
+  inline SVGAnimatedPreserveAspectRatio *preserveAspectRatio() const;
+};
+
+class SVGAElement : public SVGGraphicsElement {
+ public:
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+  [[js::name("target")]] SVGAnimatedString *__target;
+  inline SVGAnimatedString *target() const;
+};
+
+class SVGRectElement : public SVGGraphicsElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("rx")]] SVGAnimatedLength *__rx;
+  inline SVGAnimatedLength *rx() const;
+  [[js::name("ry")]] SVGAnimatedLength *__ry;
+  inline SVGAnimatedLength *ry() const;
+};
+
+class SVGCircleElement : public SVGGraphicsElement {
+ public:
+  [[js::name("cx")]] SVGAnimatedLength *__cx;
+  inline SVGAnimatedLength *cx() const;
+  [[js::name("cy")]] SVGAnimatedLength *__cy;
+  inline SVGAnimatedLength *cy() const;
+  [[js::name("r")]] SVGAnimatedLength *__r;
+  inline SVGAnimatedLength *r() const;
+};
+
+class SVGEllipseElement : public SVGGraphicsElement {
+ public:
+  [[js::name("cx")]] SVGAnimatedLength *__cx;
+  inline SVGAnimatedLength *cx() const;
+  [[js::name("cy")]] SVGAnimatedLength *__cy;
+  inline SVGAnimatedLength *cy() const;
+  [[js::name("rx")]] SVGAnimatedLength *__rx;
+  inline SVGAnimatedLength *rx() const;
+  [[js::name("ry")]] SVGAnimatedLength *__ry;
+  inline SVGAnimatedLength *ry() const;
+};
+
+class SVGLineElement : public SVGGraphicsElement {
+ public:
+  [[js::name("x1")]] SVGAnimatedLength *__x1;
+  inline SVGAnimatedLength *x1() const;
+  [[js::name("y1")]] SVGAnimatedLength *__y1;
+  inline SVGAnimatedLength *y1() const;
+  [[js::name("x2")]] SVGAnimatedLength *__x2;
+  inline SVGAnimatedLength *x2() const;
+  [[js::name("y2")]] SVGAnimatedLength *__y2;
+  inline SVGAnimatedLength *y2() const;
+};
+
+class SVGPolylineElement : public SVGGraphicsElement {
+ public:
+  [[js::name("points")]] SVGPointList *__points;
+  inline SVGPointList *points() const;
+  [[js::name("animatedPoints")]] SVGPointList *__animatedPoints;
+  inline SVGPointList *animatedPoints() const;
+};
+
+class SVGPolygonElement : public SVGGraphicsElement {
+ public:
+  [[js::name("points")]] SVGPointList *__points;
+  inline SVGPointList *points() const;
+  [[js::name("animatedPoints")]] SVGPointList *__animatedPoints;
+  inline SVGPointList *animatedPoints() const;
+};
+
+class SVGPathElement : public SVGGraphicsElement {
+ public:
+  [[js::name("pathLength")]] SVGAnimatedNumber *__pathLength;
+  inline SVGAnimatedNumber *pathLength() const;
+  double getTotalLength() const;
+  SVGPoint *getPointAtLength(double distance) const;
+};
+
+class SVGTextContentElement : public SVGGraphicsElement {
+ public:
+  [[js::name("textLength")]] SVGAnimatedLength *__textLength;
+  inline SVGAnimatedLength *textLength() const;
+  [[js::name("lengthAdjust")]] SVGAnimatedEnumeration *__lengthAdjust;
+  inline SVGAnimatedEnumeration *lengthAdjust() const;
+  int getNumberOfChars() const;
+  double getComputedTextLength() const;
+  double getSubStringLength(int start, int count) const;
+  SVGPoint *getStartPositionOfChar(int index) const;
+  SVGPoint *getEndPositionOfChar(int index) const;
+  SVGRect *getExtentOfChar(int index) const;
+  double getRotationOfChar(int index) const;
+  int getCharNumAtPosition(SVGPoint *point) const;
+  void selectSubString(int start, int count);
+};
+
+class SVGTextPositioningElement : public SVGTextContentElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLengthList *__x;
+  inline SVGAnimatedLengthList *x() const;
+  [[js::name("y")]] SVGAnimatedLengthList *__y;
+  inline SVGAnimatedLengthList *y() const;
+  [[js::name("dx")]] SVGAnimatedLengthList *__dx;
+  inline SVGAnimatedLengthList *dx() const;
+  [[js::name("dy")]] SVGAnimatedLengthList *__dy;
+  inline SVGAnimatedLengthList *dy() const;
+  [[js::name("rotate")]] SVGAnimatedNumberList *__rotate;
+  inline SVGAnimatedNumberList *rotate() const;
+};
+
+class SVGTextElement : public SVGTextPositioningElement {
+ public:
+};
+
+class SVGTSpanElement : public SVGTextPositioningElement {
+ public:
+};
+
+class SVGTextPathElement : public SVGTextContentElement {
+ public:
+  [[js::name("startOffset")]] SVGAnimatedLength *__startOffset;
+  inline SVGAnimatedLength *startOffset() const;
+  [[js::name("method")]] SVGAnimatedEnumeration *__method;
+  inline SVGAnimatedEnumeration *method() const;
+  [[js::name("spacing")]] SVGAnimatedEnumeration *__spacing;
+  inline SVGAnimatedEnumeration *spacing() const;
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+};
+
+class SVGMarkerElement : public SVGElement {
+ public:
+  [[js::name("markerUnits")]] SVGAnimatedEnumeration *__markerUnits;
+  inline SVGAnimatedEnumeration *markerUnits() const;
+  [[js::name("orientType")]] SVGAnimatedEnumeration *__orientType;
+  inline SVGAnimatedEnumeration *orientType() const;
+  [[js::name("refX")]] SVGAnimatedLength *__refX;
+  inline SVGAnimatedLength *refX() const;
+  [[js::name("refY")]] SVGAnimatedLength *__refY;
+  inline SVGAnimatedLength *refY() const;
+  [[js::name("markerWidth")]] SVGAnimatedLength *__markerWidth;
+  inline SVGAnimatedLength *markerWidth() const;
+  [[js::name("markerHeight")]] SVGAnimatedLength *__markerHeight;
+  inline SVGAnimatedLength *markerHeight() const;
+  [[js::name("orientAngle")]] SVGAnimatedAngle *__orientAngle;
+  inline SVGAnimatedAngle *orientAngle() const;
+  [[js::name("viewBox")]] SVGAnimatedRect *__viewBox;
+  inline SVGAnimatedRect *viewBox() const;
+  void setOrientToAuto();
+  void setOrientToAngle(SVGAngle *angle);
+};
+
+class SVGMaskElement : public SVGElement {
+ public:
+  [[js::name("maskUnits")]] SVGAnimatedEnumeration *__maskUnits;
+  inline SVGAnimatedEnumeration *maskUnits() const;
+  [[js::name("maskContentUnits")]] SVGAnimatedEnumeration *__maskContentUnits;
+  inline SVGAnimatedEnumeration *maskContentUnits() const;
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+};
+
+class SVGClipPathElement : public SVGGraphicsElement {
+ public:
+  [[js::name("clipPathUnits")]] SVGAnimatedEnumeration *__clipPathUnits;
+  inline SVGAnimatedEnumeration *clipPathUnits() const;
+};
+
+class SVGGradientElement : public SVGElement {
+ public:
+  [[js::name("gradientUnits")]] SVGAnimatedEnumeration *__gradientUnits;
+  inline SVGAnimatedEnumeration *gradientUnits() const;
+  [[js::name("spreadMethod")]] SVGAnimatedEnumeration *__spreadMethod;
+  inline SVGAnimatedEnumeration *spreadMethod() const;
+  [[js::name("gradientTransform")]] SVGAnimatedTransformList *__gradientTransform;
+  inline SVGAnimatedTransformList *gradientTransform() const;
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+};
+
+class SVGLinearGradientElement : public SVGGradientElement {
+ public:
+  [[js::name("x1")]] SVGAnimatedLength *__x1;
+  inline SVGAnimatedLength *x1() const;
+  [[js::name("y1")]] SVGAnimatedLength *__y1;
+  inline SVGAnimatedLength *y1() const;
+  [[js::name("x2")]] SVGAnimatedLength *__x2;
+  inline SVGAnimatedLength *x2() const;
+  [[js::name("y2")]] SVGAnimatedLength *__y2;
+  inline SVGAnimatedLength *y2() const;
+};
+
+class SVGRadialGradientElement : public SVGGradientElement {
+ public:
+  [[js::name("cx")]] SVGAnimatedLength *__cx;
+  inline SVGAnimatedLength *cx() const;
+  [[js::name("cy")]] SVGAnimatedLength *__cy;
+  inline SVGAnimatedLength *cy() const;
+  [[js::name("r")]] SVGAnimatedLength *__r;
+  inline SVGAnimatedLength *r() const;
+  [[js::name("fx")]] SVGAnimatedLength *__fx;
+  inline SVGAnimatedLength *fx() const;
+  [[js::name("fy")]] SVGAnimatedLength *__fy;
+  inline SVGAnimatedLength *fy() const;
+};
+
+class SVGStopElement : public SVGElement {
+ public:
+  [[js::name("offset")]] SVGAnimatedNumber *__offset;
+  inline SVGAnimatedNumber *offset() const;
+};
+
+class SVGPatternElement : public SVGElement {
+ public:
+  [[js::name("patternUnits")]] SVGAnimatedEnumeration *__patternUnits;
+  inline SVGAnimatedEnumeration *patternUnits() const;
+  [[js::name("patternContentUnits")]] SVGAnimatedEnumeration *__patternContentUnits;
+  inline SVGAnimatedEnumeration *patternContentUnits() const;
+  [[js::name("patternTransform")]] SVGAnimatedTransformList *__patternTransform;
+  inline SVGAnimatedTransformList *patternTransform() const;
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("viewBox")]] SVGAnimatedRect *__viewBox;
+  inline SVGAnimatedRect *viewBox() const;
+  [[js::name("preserveAspectRatio")]] SVGAnimatedPreserveAspectRatio *__preserveAspectRatio;
+  inline SVGAnimatedPreserveAspectRatio *preserveAspectRatio() const;
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+};
+
+class SVGStyleElement : public SVGElement {
+ public:
+  [[js::name("media")]] std::string __media;
+  std::string media() const { return __media; }
+  void setMedia(const char *v) { __media = v; }
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("disabled")]] bool __disabled;
+  bool disabled() const { return __disabled; }
+  void setDisabled(bool v) { __disabled = v; }
+};
+
+class SVGScriptElement : public SVGElement {
+ public:
+  [[js::name("type")]] std::string __type;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+};
+
+class SVGViewElement : public SVGElement {
+ public:
+  [[js::name("viewBox")]] SVGAnimatedRect *__viewBox;
+  inline SVGAnimatedRect *viewBox() const;
+  [[js::name("preserveAspectRatio")]] SVGAnimatedPreserveAspectRatio *__preserveAspectRatio;
+  inline SVGAnimatedPreserveAspectRatio *preserveAspectRatio() const;
+};
+
+class SVGFilterElement : public SVGElement {
+ public:
+  [[js::name("filterUnits")]] SVGAnimatedEnumeration *__filterUnits;
+  inline SVGAnimatedEnumeration *filterUnits() const;
+  [[js::name("primitiveUnits")]] SVGAnimatedEnumeration *__primitiveUnits;
+  inline SVGAnimatedEnumeration *primitiveUnits() const;
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("filterResX")]] SVGAnimatedInteger *__filterResX;
+  inline SVGAnimatedInteger *filterResX() const;
+  [[js::name("filterResY")]] SVGAnimatedInteger *__filterResY;
+  inline SVGAnimatedInteger *filterResY() const;
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+  void setFilterRes(int x, int y);
+};
+
+class SVGFEBlendElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("in2")]] SVGAnimatedString *__in2;
+  inline SVGAnimatedString *in2() const;
+  [[js::name("mode")]] SVGAnimatedEnumeration *__mode;
+  inline SVGAnimatedEnumeration *mode() const;
+};
+
+class SVGFEColorMatrixElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("type")]] SVGAnimatedEnumeration *__type;
+  inline SVGAnimatedEnumeration *type() const;
+  [[js::name("values")]] SVGAnimatedNumberList *__values;
+  inline SVGAnimatedNumberList *values() const;
+};
+
+class SVGFEComponentTransferElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+};
+
+class SVGFECompositeElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("in2")]] SVGAnimatedString *__in2;
+  inline SVGAnimatedString *in2() const;
+  [[js::name("operator")]] SVGAnimatedEnumeration *__operator;
+  inline SVGAnimatedEnumeration *operation() const;
+  [[js::name("k1")]] SVGAnimatedNumber *__k1;
+  inline SVGAnimatedNumber *k1() const;
+  [[js::name("k2")]] SVGAnimatedNumber *__k2;
+  inline SVGAnimatedNumber *k2() const;
+  [[js::name("k3")]] SVGAnimatedNumber *__k3;
+  inline SVGAnimatedNumber *k3() const;
+  [[js::name("k4")]] SVGAnimatedNumber *__k4;
+  inline SVGAnimatedNumber *k4() const;
+};
+
+class SVGFEConvolveMatrixElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("orderX")]] SVGAnimatedInteger *__orderX;
+  inline SVGAnimatedInteger *orderX() const;
+  [[js::name("orderY")]] SVGAnimatedInteger *__orderY;
+  inline SVGAnimatedInteger *orderY() const;
+  [[js::name("targetX")]] SVGAnimatedInteger *__targetX;
+  inline SVGAnimatedInteger *targetX() const;
+  [[js::name("targetY")]] SVGAnimatedInteger *__targetY;
+  inline SVGAnimatedInteger *targetY() const;
+  [[js::name("kernelMatrix")]] SVGAnimatedNumberList *__kernelMatrix;
+  inline SVGAnimatedNumberList *kernelMatrix() const;
+  [[js::name("divisor")]] SVGAnimatedNumber *__divisor;
+  inline SVGAnimatedNumber *divisor() const;
+  [[js::name("bias")]] SVGAnimatedNumber *__bias;
+  inline SVGAnimatedNumber *bias() const;
+  [[js::name("kernelUnitLengthX")]] SVGAnimatedNumber *__kernelUnitLengthX;
+  inline SVGAnimatedNumber *kernelUnitLengthX() const;
+  [[js::name("kernelUnitLengthY")]] SVGAnimatedNumber *__kernelUnitLengthY;
+  inline SVGAnimatedNumber *kernelUnitLengthY() const;
+  [[js::name("edgeMode")]] SVGAnimatedEnumeration *__edgeMode;
+  inline SVGAnimatedEnumeration *edgeMode() const;
+  [[js::name("preserveAlpha")]] SVGAnimatedBoolean *__preserveAlpha;
+  inline SVGAnimatedBoolean *preserveAlpha() const;
+};
+
+class SVGFEDiffuseLightingElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("surfaceScale")]] SVGAnimatedNumber *__surfaceScale;
+  inline SVGAnimatedNumber *surfaceScale() const;
+  [[js::name("diffuseConstant")]] SVGAnimatedNumber *__diffuseConstant;
+  inline SVGAnimatedNumber *diffuseConstant() const;
+  [[js::name("kernelUnitLengthX")]] SVGAnimatedNumber *__kernelUnitLengthX;
+  inline SVGAnimatedNumber *kernelUnitLengthX() const;
+  [[js::name("kernelUnitLengthY")]] SVGAnimatedNumber *__kernelUnitLengthY;
+  inline SVGAnimatedNumber *kernelUnitLengthY() const;
+};
+
+class SVGFEDisplacementMapElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("in2")]] SVGAnimatedString *__in2;
+  inline SVGAnimatedString *in2() const;
+  [[js::name("scale")]] SVGAnimatedNumber *__scale;
+  inline SVGAnimatedNumber *scale() const;
+  [[js::name("xChannelSelector")]] SVGAnimatedEnumeration *__xChannelSelector;
+  inline SVGAnimatedEnumeration *xChannelSelector() const;
+  [[js::name("yChannelSelector")]] SVGAnimatedEnumeration *__yChannelSelector;
+  inline SVGAnimatedEnumeration *yChannelSelector() const;
+};
+
+class SVGFEDistantLightElement : public SVGElement {
+ public:
+  [[js::name("azimuth")]] SVGAnimatedNumber *__azimuth;
+  inline SVGAnimatedNumber *azimuth() const;
+  [[js::name("elevation")]] SVGAnimatedNumber *__elevation;
+  inline SVGAnimatedNumber *elevation() const;
+};
+
+class SVGFEFloodElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+};
+
+class SVGComponentTransferFunctionElement : public SVGElement {
+ public:
+  [[js::name("type")]] SVGAnimatedEnumeration *__type;
+  inline SVGAnimatedEnumeration *type() const;
+  [[js::name("tableValues")]] SVGAnimatedNumberList *__tableValues;
+  inline SVGAnimatedNumberList *tableValues() const;
+  [[js::name("slope")]] SVGAnimatedNumber *__slope;
+  inline SVGAnimatedNumber *slope() const;
+  [[js::name("intercept")]] SVGAnimatedNumber *__intercept;
+  inline SVGAnimatedNumber *intercept() const;
+  [[js::name("amplitude")]] SVGAnimatedNumber *__amplitude;
+  inline SVGAnimatedNumber *amplitude() const;
+  [[js::name("exponent")]] SVGAnimatedNumber *__exponent;
+  inline SVGAnimatedNumber *exponent() const;
+  [[js::name("offset")]] SVGAnimatedNumber *__offset;
+  inline SVGAnimatedNumber *offset() const;
+};
+
+class SVGFEFuncRElement : public SVGComponentTransferFunctionElement {
+ public:
+};
+
+class SVGFEFuncGElement : public SVGComponentTransferFunctionElement {
+ public:
+};
+
+class SVGFEFuncBElement : public SVGComponentTransferFunctionElement {
+ public:
+};
+
+class SVGFEFuncAElement : public SVGComponentTransferFunctionElement {
+ public:
+};
+
+class SVGFEGaussianBlurElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("stdDeviationX")]] SVGAnimatedNumber *__stdDeviationX;
+  inline SVGAnimatedNumber *stdDeviationX() const;
+  [[js::name("stdDeviationY")]] SVGAnimatedNumber *__stdDeviationY;
+  inline SVGAnimatedNumber *stdDeviationY() const;
+  void setStdDeviation(double x, double y);
+};
+
+class SVGFEImageElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("href")]] SVGAnimatedString *__href;
+  inline SVGAnimatedString *href() const;
+  [[js::name("preserveAspectRatio")]] SVGAnimatedPreserveAspectRatio *__preserveAspectRatio;
+  inline SVGAnimatedPreserveAspectRatio *preserveAspectRatio() const;
+};
+
+class SVGFEMergeElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+};
+
+class SVGFEMergeNodeElement : public SVGElement {
+ public:
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+};
+
+class SVGFEMorphologyElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("operator")]] SVGAnimatedEnumeration *__operator;
+  inline SVGAnimatedEnumeration *operation() const;
+  [[js::name("radiusX")]] SVGAnimatedNumber *__radiusX;
+  inline SVGAnimatedNumber *radiusX() const;
+  [[js::name("radiusY")]] SVGAnimatedNumber *__radiusY;
+  inline SVGAnimatedNumber *radiusY() const;
+};
+
+class SVGFEOffsetElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("dx")]] SVGAnimatedNumber *__dx;
+  inline SVGAnimatedNumber *dx() const;
+  [[js::name("dy")]] SVGAnimatedNumber *__dy;
+  inline SVGAnimatedNumber *dy() const;
+};
+
+class SVGFEPointLightElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedNumber *__x;
+  inline SVGAnimatedNumber *x() const;
+  [[js::name("y")]] SVGAnimatedNumber *__y;
+  inline SVGAnimatedNumber *y() const;
+  [[js::name("z")]] SVGAnimatedNumber *__z;
+  inline SVGAnimatedNumber *z() const;
+};
+
+class SVGFESpecularLightingElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+  [[js::name("surfaceScale")]] SVGAnimatedNumber *__surfaceScale;
+  inline SVGAnimatedNumber *surfaceScale() const;
+  [[js::name("specularConstant")]] SVGAnimatedNumber *__specularConstant;
+  inline SVGAnimatedNumber *specularConstant() const;
+  [[js::name("specularExponent")]] SVGAnimatedNumber *__specularExponent;
+  inline SVGAnimatedNumber *specularExponent() const;
+  [[js::name("kernelUnitLengthX")]] SVGAnimatedNumber *__kernelUnitLengthX;
+  inline SVGAnimatedNumber *kernelUnitLengthX() const;
+  [[js::name("kernelUnitLengthY")]] SVGAnimatedNumber *__kernelUnitLengthY;
+  inline SVGAnimatedNumber *kernelUnitLengthY() const;
+};
+
+class SVGFESpotLightElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedNumber *__x;
+  inline SVGAnimatedNumber *x() const;
+  [[js::name("y")]] SVGAnimatedNumber *__y;
+  inline SVGAnimatedNumber *y() const;
+  [[js::name("z")]] SVGAnimatedNumber *__z;
+  inline SVGAnimatedNumber *z() const;
+  [[js::name("pointsAtX")]] SVGAnimatedNumber *__pointsAtX;
+  inline SVGAnimatedNumber *pointsAtX() const;
+  [[js::name("pointsAtY")]] SVGAnimatedNumber *__pointsAtY;
+  inline SVGAnimatedNumber *pointsAtY() const;
+  [[js::name("pointsAtZ")]] SVGAnimatedNumber *__pointsAtZ;
+  inline SVGAnimatedNumber *pointsAtZ() const;
+  [[js::name("specularExponent")]] SVGAnimatedNumber *__specularExponent;
+  inline SVGAnimatedNumber *specularExponent() const;
+  [[js::name("limitingConeAngle")]] SVGAnimatedNumber *__limitingConeAngle;
+  inline SVGAnimatedNumber *limitingConeAngle() const;
+};
+
+class SVGFETileElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("in1")]] SVGAnimatedString *__in1;
+  inline SVGAnimatedString *in1() const;
+};
+
+class SVGFETurbulenceElement : public SVGElement {
+ public:
+  [[js::name("x")]] SVGAnimatedLength *__x;
+  inline SVGAnimatedLength *x() const;
+  [[js::name("y")]] SVGAnimatedLength *__y;
+  inline SVGAnimatedLength *y() const;
+  [[js::name("width")]] SVGAnimatedLength *__width;
+  inline SVGAnimatedLength *width() const;
+  [[js::name("height")]] SVGAnimatedLength *__height;
+  inline SVGAnimatedLength *height() const;
+  [[js::name("result")]] SVGAnimatedString *__result;
+  inline SVGAnimatedString *result() const;
+  [[js::name("baseFrequencyX")]] SVGAnimatedNumber *__baseFrequencyX;
+  inline SVGAnimatedNumber *baseFrequencyX() const;
+  [[js::name("baseFrequencyY")]] SVGAnimatedNumber *__baseFrequencyY;
+  inline SVGAnimatedNumber *baseFrequencyY() const;
+  [[js::name("seed")]] SVGAnimatedNumber *__seed;
+  inline SVGAnimatedNumber *seed() const;
+  [[js::name("numOctaves")]] SVGAnimatedInteger *__numOctaves;
+  inline SVGAnimatedInteger *numOctaves() const;
+  [[js::name("stitchTiles")]] SVGAnimatedEnumeration *__stitchTiles;
+  inline SVGAnimatedEnumeration *stitchTiles() const;
+  [[js::name("type")]] SVGAnimatedEnumeration *__type;
+  inline SVGAnimatedEnumeration *type() const;
+};
+
+}  // extern "JS"
+
+inline SVGMatrix *SVGTransform::matrix() const { return __matrix; }
+inline SVGLength *SVGAnimatedLength::baseVal() const { return __baseVal; }
+inline SVGLength *SVGAnimatedLength::animVal() const { return __animVal; }
+inline SVGLengthList *SVGAnimatedLengthList::baseVal() const { return __baseVal; }
+inline SVGLengthList *SVGAnimatedLengthList::animVal() const { return __animVal; }
+inline SVGNumberList *SVGAnimatedNumberList::baseVal() const { return __baseVal; }
+inline SVGNumberList *SVGAnimatedNumberList::animVal() const { return __animVal; }
+inline SVGAngle *SVGAnimatedAngle::baseVal() const { return __baseVal; }
+inline SVGAngle *SVGAnimatedAngle::animVal() const { return __animVal; }
+inline SVGRect *SVGAnimatedRect::baseVal() const { return __baseVal; }
+inline SVGRect *SVGAnimatedRect::animVal() const { return __animVal; }
+inline SVGTransformList *SVGAnimatedTransformList::baseVal() const { return __baseVal; }
+inline SVGTransformList *SVGAnimatedTransformList::animVal() const { return __animVal; }
+inline SVGPreserveAspectRatio *SVGAnimatedPreserveAspectRatio::baseVal() const { return __baseVal; }
+inline SVGPreserveAspectRatio *SVGAnimatedPreserveAspectRatio::animVal() const { return __animVal; }
+inline SVGAnimatedString *SVGElement::className() const { return __className; }
+inline SVGSVGElement *SVGElement::ownerSVGElement() const { return __ownerSVGElement; }
+inline SVGElement *SVGElement::viewportElement() const { return __viewportElement; }
+inline SVGAnimatedTransformList *SVGGraphicsElement::transform() const { return __transform; }
+inline SVGElement *SVGGraphicsElement::nearestViewportElement() const { return __nearestViewportElement; }
+inline SVGElement *SVGGraphicsElement::farthestViewportElement() const { return __farthestViewportElement; }
+inline SVGAnimatedLength *SVGSVGElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGSVGElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGSVGElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGSVGElement::height() const { return __height; }
+inline SVGAnimatedRect *SVGSVGElement::viewBox() const { return __viewBox; }
+inline SVGAnimatedPreserveAspectRatio *SVGSVGElement::preserveAspectRatio() const { return __preserveAspectRatio; }
+inline SVGPoint *SVGSVGElement::currentTranslate() const { return __currentTranslate; }
+inline SVGAnimatedRect *SVGSymbolElement::viewBox() const { return __viewBox; }
+inline SVGAnimatedPreserveAspectRatio *SVGSymbolElement::preserveAspectRatio() const { return __preserveAspectRatio; }
+inline SVGAnimatedLength *SVGUseElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGUseElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGUseElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGUseElement::height() const { return __height; }
+inline SVGAnimatedString *SVGUseElement::href() const { return __href; }
+inline SVGAnimatedLength *SVGImageElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGImageElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGImageElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGImageElement::height() const { return __height; }
+inline SVGAnimatedString *SVGImageElement::href() const { return __href; }
+inline SVGAnimatedPreserveAspectRatio *SVGImageElement::preserveAspectRatio() const { return __preserveAspectRatio; }
+inline SVGAnimatedString *SVGAElement::href() const { return __href; }
+inline SVGAnimatedString *SVGAElement::target() const { return __target; }
+inline SVGAnimatedLength *SVGRectElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGRectElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGRectElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGRectElement::height() const { return __height; }
+inline SVGAnimatedLength *SVGRectElement::rx() const { return __rx; }
+inline SVGAnimatedLength *SVGRectElement::ry() const { return __ry; }
+inline SVGAnimatedLength *SVGCircleElement::cx() const { return __cx; }
+inline SVGAnimatedLength *SVGCircleElement::cy() const { return __cy; }
+inline SVGAnimatedLength *SVGCircleElement::r() const { return __r; }
+inline SVGAnimatedLength *SVGEllipseElement::cx() const { return __cx; }
+inline SVGAnimatedLength *SVGEllipseElement::cy() const { return __cy; }
+inline SVGAnimatedLength *SVGEllipseElement::rx() const { return __rx; }
+inline SVGAnimatedLength *SVGEllipseElement::ry() const { return __ry; }
+inline SVGAnimatedLength *SVGLineElement::x1() const { return __x1; }
+inline SVGAnimatedLength *SVGLineElement::y1() const { return __y1; }
+inline SVGAnimatedLength *SVGLineElement::x2() const { return __x2; }
+inline SVGAnimatedLength *SVGLineElement::y2() const { return __y2; }
+inline SVGPointList *SVGPolylineElement::points() const { return __points; }
+inline SVGPointList *SVGPolylineElement::animatedPoints() const { return __animatedPoints; }
+inline SVGPointList *SVGPolygonElement::points() const { return __points; }
+inline SVGPointList *SVGPolygonElement::animatedPoints() const { return __animatedPoints; }
+inline SVGAnimatedNumber *SVGPathElement::pathLength() const { return __pathLength; }
+inline SVGAnimatedLength *SVGTextContentElement::textLength() const { return __textLength; }
+inline SVGAnimatedEnumeration *SVGTextContentElement::lengthAdjust() const { return __lengthAdjust; }
+inline SVGAnimatedLengthList *SVGTextPositioningElement::x() const { return __x; }
+inline SVGAnimatedLengthList *SVGTextPositioningElement::y() const { return __y; }
+inline SVGAnimatedLengthList *SVGTextPositioningElement::dx() const { return __dx; }
+inline SVGAnimatedLengthList *SVGTextPositioningElement::dy() const { return __dy; }
+inline SVGAnimatedNumberList *SVGTextPositioningElement::rotate() const { return __rotate; }
+inline SVGAnimatedLength *SVGTextPathElement::startOffset() const { return __startOffset; }
+inline SVGAnimatedEnumeration *SVGTextPathElement::method() const { return __method; }
+inline SVGAnimatedEnumeration *SVGTextPathElement::spacing() const { return __spacing; }
+inline SVGAnimatedString *SVGTextPathElement::href() const { return __href; }
+inline SVGAnimatedEnumeration *SVGMarkerElement::markerUnits() const { return __markerUnits; }
+inline SVGAnimatedEnumeration *SVGMarkerElement::orientType() const { return __orientType; }
+inline SVGAnimatedLength *SVGMarkerElement::refX() const { return __refX; }
+inline SVGAnimatedLength *SVGMarkerElement::refY() const { return __refY; }
+inline SVGAnimatedLength *SVGMarkerElement::markerWidth() const { return __markerWidth; }
+inline SVGAnimatedLength *SVGMarkerElement::markerHeight() const { return __markerHeight; }
+inline SVGAnimatedAngle *SVGMarkerElement::orientAngle() const { return __orientAngle; }
+inline SVGAnimatedRect *SVGMarkerElement::viewBox() const { return __viewBox; }
+inline SVGAnimatedEnumeration *SVGMaskElement::maskUnits() const { return __maskUnits; }
+inline SVGAnimatedEnumeration *SVGMaskElement::maskContentUnits() const { return __maskContentUnits; }
+inline SVGAnimatedLength *SVGMaskElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGMaskElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGMaskElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGMaskElement::height() const { return __height; }
+inline SVGAnimatedEnumeration *SVGClipPathElement::clipPathUnits() const { return __clipPathUnits; }
+inline SVGAnimatedEnumeration *SVGGradientElement::gradientUnits() const { return __gradientUnits; }
+inline SVGAnimatedEnumeration *SVGGradientElement::spreadMethod() const { return __spreadMethod; }
+inline SVGAnimatedTransformList *SVGGradientElement::gradientTransform() const { return __gradientTransform; }
+inline SVGAnimatedString *SVGGradientElement::href() const { return __href; }
+inline SVGAnimatedLength *SVGLinearGradientElement::x1() const { return __x1; }
+inline SVGAnimatedLength *SVGLinearGradientElement::y1() const { return __y1; }
+inline SVGAnimatedLength *SVGLinearGradientElement::x2() const { return __x2; }
+inline SVGAnimatedLength *SVGLinearGradientElement::y2() const { return __y2; }
+inline SVGAnimatedLength *SVGRadialGradientElement::cx() const { return __cx; }
+inline SVGAnimatedLength *SVGRadialGradientElement::cy() const { return __cy; }
+inline SVGAnimatedLength *SVGRadialGradientElement::r() const { return __r; }
+inline SVGAnimatedLength *SVGRadialGradientElement::fx() const { return __fx; }
+inline SVGAnimatedLength *SVGRadialGradientElement::fy() const { return __fy; }
+inline SVGAnimatedNumber *SVGStopElement::offset() const { return __offset; }
+inline SVGAnimatedEnumeration *SVGPatternElement::patternUnits() const { return __patternUnits; }
+inline SVGAnimatedEnumeration *SVGPatternElement::patternContentUnits() const { return __patternContentUnits; }
+inline SVGAnimatedTransformList *SVGPatternElement::patternTransform() const { return __patternTransform; }
+inline SVGAnimatedLength *SVGPatternElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGPatternElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGPatternElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGPatternElement::height() const { return __height; }
+inline SVGAnimatedRect *SVGPatternElement::viewBox() const { return __viewBox; }
+inline SVGAnimatedPreserveAspectRatio *SVGPatternElement::preserveAspectRatio() const { return __preserveAspectRatio; }
+inline SVGAnimatedString *SVGPatternElement::href() const { return __href; }
+inline SVGAnimatedString *SVGScriptElement::href() const { return __href; }
+inline SVGAnimatedRect *SVGViewElement::viewBox() const { return __viewBox; }
+inline SVGAnimatedPreserveAspectRatio *SVGViewElement::preserveAspectRatio() const { return __preserveAspectRatio; }
+inline SVGAnimatedEnumeration *SVGFilterElement::filterUnits() const { return __filterUnits; }
+inline SVGAnimatedEnumeration *SVGFilterElement::primitiveUnits() const { return __primitiveUnits; }
+inline SVGAnimatedLength *SVGFilterElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFilterElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFilterElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFilterElement::height() const { return __height; }
+inline SVGAnimatedInteger *SVGFilterElement::filterResX() const { return __filterResX; }
+inline SVGAnimatedInteger *SVGFilterElement::filterResY() const { return __filterResY; }
+inline SVGAnimatedString *SVGFilterElement::href() const { return __href; }
+inline SVGAnimatedLength *SVGFEBlendElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEBlendElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEBlendElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEBlendElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEBlendElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEBlendElement::in1() const { return __in1; }
+inline SVGAnimatedString *SVGFEBlendElement::in2() const { return __in2; }
+inline SVGAnimatedEnumeration *SVGFEBlendElement::mode() const { return __mode; }
+inline SVGAnimatedLength *SVGFEColorMatrixElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEColorMatrixElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEColorMatrixElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEColorMatrixElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEColorMatrixElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEColorMatrixElement::in1() const { return __in1; }
+inline SVGAnimatedEnumeration *SVGFEColorMatrixElement::type() const { return __type; }
+inline SVGAnimatedNumberList *SVGFEColorMatrixElement::values() const { return __values; }
+inline SVGAnimatedLength *SVGFEComponentTransferElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEComponentTransferElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEComponentTransferElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEComponentTransferElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEComponentTransferElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEComponentTransferElement::in1() const { return __in1; }
+inline SVGAnimatedLength *SVGFECompositeElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFECompositeElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFECompositeElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFECompositeElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFECompositeElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFECompositeElement::in1() const { return __in1; }
+inline SVGAnimatedString *SVGFECompositeElement::in2() const { return __in2; }
+inline SVGAnimatedEnumeration *SVGFECompositeElement::operation() const { return __operator; }
+inline SVGAnimatedNumber *SVGFECompositeElement::k1() const { return __k1; }
+inline SVGAnimatedNumber *SVGFECompositeElement::k2() const { return __k2; }
+inline SVGAnimatedNumber *SVGFECompositeElement::k3() const { return __k3; }
+inline SVGAnimatedNumber *SVGFECompositeElement::k4() const { return __k4; }
+inline SVGAnimatedLength *SVGFEConvolveMatrixElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEConvolveMatrixElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEConvolveMatrixElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEConvolveMatrixElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEConvolveMatrixElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEConvolveMatrixElement::in1() const { return __in1; }
+inline SVGAnimatedInteger *SVGFEConvolveMatrixElement::orderX() const { return __orderX; }
+inline SVGAnimatedInteger *SVGFEConvolveMatrixElement::orderY() const { return __orderY; }
+inline SVGAnimatedInteger *SVGFEConvolveMatrixElement::targetX() const { return __targetX; }
+inline SVGAnimatedInteger *SVGFEConvolveMatrixElement::targetY() const { return __targetY; }
+inline SVGAnimatedNumberList *SVGFEConvolveMatrixElement::kernelMatrix() const { return __kernelMatrix; }
+inline SVGAnimatedNumber *SVGFEConvolveMatrixElement::divisor() const { return __divisor; }
+inline SVGAnimatedNumber *SVGFEConvolveMatrixElement::bias() const { return __bias; }
+inline SVGAnimatedNumber *SVGFEConvolveMatrixElement::kernelUnitLengthX() const { return __kernelUnitLengthX; }
+inline SVGAnimatedNumber *SVGFEConvolveMatrixElement::kernelUnitLengthY() const { return __kernelUnitLengthY; }
+inline SVGAnimatedEnumeration *SVGFEConvolveMatrixElement::edgeMode() const { return __edgeMode; }
+inline SVGAnimatedBoolean *SVGFEConvolveMatrixElement::preserveAlpha() const { return __preserveAlpha; }
+inline SVGAnimatedLength *SVGFEDiffuseLightingElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEDiffuseLightingElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEDiffuseLightingElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEDiffuseLightingElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEDiffuseLightingElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEDiffuseLightingElement::in1() const { return __in1; }
+inline SVGAnimatedNumber *SVGFEDiffuseLightingElement::surfaceScale() const { return __surfaceScale; }
+inline SVGAnimatedNumber *SVGFEDiffuseLightingElement::diffuseConstant() const { return __diffuseConstant; }
+inline SVGAnimatedNumber *SVGFEDiffuseLightingElement::kernelUnitLengthX() const { return __kernelUnitLengthX; }
+inline SVGAnimatedNumber *SVGFEDiffuseLightingElement::kernelUnitLengthY() const { return __kernelUnitLengthY; }
+inline SVGAnimatedLength *SVGFEDisplacementMapElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEDisplacementMapElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEDisplacementMapElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEDisplacementMapElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEDisplacementMapElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEDisplacementMapElement::in1() const { return __in1; }
+inline SVGAnimatedString *SVGFEDisplacementMapElement::in2() const { return __in2; }
+inline SVGAnimatedNumber *SVGFEDisplacementMapElement::scale() const { return __scale; }
+inline SVGAnimatedEnumeration *SVGFEDisplacementMapElement::xChannelSelector() const { return __xChannelSelector; }
+inline SVGAnimatedEnumeration *SVGFEDisplacementMapElement::yChannelSelector() const { return __yChannelSelector; }
+inline SVGAnimatedNumber *SVGFEDistantLightElement::azimuth() const { return __azimuth; }
+inline SVGAnimatedNumber *SVGFEDistantLightElement::elevation() const { return __elevation; }
+inline SVGAnimatedLength *SVGFEFloodElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEFloodElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEFloodElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEFloodElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEFloodElement::result() const { return __result; }
+inline SVGAnimatedEnumeration *SVGComponentTransferFunctionElement::type() const { return __type; }
+inline SVGAnimatedNumberList *SVGComponentTransferFunctionElement::tableValues() const { return __tableValues; }
+inline SVGAnimatedNumber *SVGComponentTransferFunctionElement::slope() const { return __slope; }
+inline SVGAnimatedNumber *SVGComponentTransferFunctionElement::intercept() const { return __intercept; }
+inline SVGAnimatedNumber *SVGComponentTransferFunctionElement::amplitude() const { return __amplitude; }
+inline SVGAnimatedNumber *SVGComponentTransferFunctionElement::exponent() const { return __exponent; }
+inline SVGAnimatedNumber *SVGComponentTransferFunctionElement::offset() const { return __offset; }
+inline SVGAnimatedLength *SVGFEGaussianBlurElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEGaussianBlurElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEGaussianBlurElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEGaussianBlurElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEGaussianBlurElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEGaussianBlurElement::in1() const { return __in1; }
+inline SVGAnimatedNumber *SVGFEGaussianBlurElement::stdDeviationX() const { return __stdDeviationX; }
+inline SVGAnimatedNumber *SVGFEGaussianBlurElement::stdDeviationY() const { return __stdDeviationY; }
+inline SVGAnimatedLength *SVGFEImageElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEImageElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEImageElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEImageElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEImageElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEImageElement::href() const { return __href; }
+inline SVGAnimatedPreserveAspectRatio *SVGFEImageElement::preserveAspectRatio() const { return __preserveAspectRatio; }
+inline SVGAnimatedLength *SVGFEMergeElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEMergeElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEMergeElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEMergeElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEMergeElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEMergeNodeElement::in1() const { return __in1; }
+inline SVGAnimatedLength *SVGFEMorphologyElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEMorphologyElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEMorphologyElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEMorphologyElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEMorphologyElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEMorphologyElement::in1() const { return __in1; }
+inline SVGAnimatedEnumeration *SVGFEMorphologyElement::operation() const { return __operator; }
+inline SVGAnimatedNumber *SVGFEMorphologyElement::radiusX() const { return __radiusX; }
+inline SVGAnimatedNumber *SVGFEMorphologyElement::radiusY() const { return __radiusY; }
+inline SVGAnimatedLength *SVGFEOffsetElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFEOffsetElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFEOffsetElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFEOffsetElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFEOffsetElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFEOffsetElement::in1() const { return __in1; }
+inline SVGAnimatedNumber *SVGFEOffsetElement::dx() const { return __dx; }
+inline SVGAnimatedNumber *SVGFEOffsetElement::dy() const { return __dy; }
+inline SVGAnimatedNumber *SVGFEPointLightElement::x() const { return __x; }
+inline SVGAnimatedNumber *SVGFEPointLightElement::y() const { return __y; }
+inline SVGAnimatedNumber *SVGFEPointLightElement::z() const { return __z; }
+inline SVGAnimatedLength *SVGFESpecularLightingElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFESpecularLightingElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFESpecularLightingElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFESpecularLightingElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFESpecularLightingElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFESpecularLightingElement::in1() const { return __in1; }
+inline SVGAnimatedNumber *SVGFESpecularLightingElement::surfaceScale() const { return __surfaceScale; }
+inline SVGAnimatedNumber *SVGFESpecularLightingElement::specularConstant() const { return __specularConstant; }
+inline SVGAnimatedNumber *SVGFESpecularLightingElement::specularExponent() const { return __specularExponent; }
+inline SVGAnimatedNumber *SVGFESpecularLightingElement::kernelUnitLengthX() const { return __kernelUnitLengthX; }
+inline SVGAnimatedNumber *SVGFESpecularLightingElement::kernelUnitLengthY() const { return __kernelUnitLengthY; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::x() const { return __x; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::y() const { return __y; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::z() const { return __z; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::pointsAtX() const { return __pointsAtX; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::pointsAtY() const { return __pointsAtY; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::pointsAtZ() const { return __pointsAtZ; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::specularExponent() const { return __specularExponent; }
+inline SVGAnimatedNumber *SVGFESpotLightElement::limitingConeAngle() const { return __limitingConeAngle; }
+inline SVGAnimatedLength *SVGFETileElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFETileElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFETileElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFETileElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFETileElement::result() const { return __result; }
+inline SVGAnimatedString *SVGFETileElement::in1() const { return __in1; }
+inline SVGAnimatedLength *SVGFETurbulenceElement::x() const { return __x; }
+inline SVGAnimatedLength *SVGFETurbulenceElement::y() const { return __y; }
+inline SVGAnimatedLength *SVGFETurbulenceElement::width() const { return __width; }
+inline SVGAnimatedLength *SVGFETurbulenceElement::height() const { return __height; }
+inline SVGAnimatedString *SVGFETurbulenceElement::result() const { return __result; }
+inline SVGAnimatedNumber *SVGFETurbulenceElement::baseFrequencyX() const { return __baseFrequencyX; }
+inline SVGAnimatedNumber *SVGFETurbulenceElement::baseFrequencyY() const { return __baseFrequencyY; }
+inline SVGAnimatedNumber *SVGFETurbulenceElement::seed() const { return __seed; }
+inline SVGAnimatedInteger *SVGFETurbulenceElement::numOctaves() const { return __numOctaves; }
+inline SVGAnimatedEnumeration *SVGFETurbulenceElement::stitchTiles() const { return __stitchTiles; }
+inline SVGAnimatedEnumeration *SVGFETurbulenceElement::type() const { return __type; }
+
+}  // namespace dom

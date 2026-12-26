@@ -3027,4 +3027,8 @@ a compile error. Workers may later be offered as a message-passing binding.
   and are maintained by hand.
 - **Compatibility** (agent): the form-control members (`value`, `checked`, `disabled`) and the mouse and keyboard
   members stay on `Element` and `Event` too, so that common handlers need no cast.
+- **Left out** (agent): WebGL (the owner's choice named canvas 2D), `SVGPathSeg` lists and the application cache
+  (removed from browsers), the vendor-prefixed members of IE. Objects that JavaScript exposes as constants of
+  functions (`IDBKeyRange`) are a class with one global pointer (`dom::keyRange()`), since `js::name` does not
+  rename a global namespace.
 
