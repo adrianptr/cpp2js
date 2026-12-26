@@ -349,6 +349,23 @@ test('extern "JS" declarations and inline JavaScript', function () {
   assert.deepEqual(logs, ['   ab']);
 });
 
+test('[[js::module]] on a function or a variable binds it to the module itself (D-154)', function () {
+  var globals = {
+    require: function (name) {
+      var make = function (n) { return n * 2; };
+      make.twice = function (n) { return n * 20; };
+      assert.ok(name === 'make' || name === 'count', name);
+      return name === 'make' ? make : 7;
+    }
+  };
+  assert.equal(runWith('extern "JS" {\n' +
+    '  [[js::module("make")]] int make(int n);\n' +
+    '  [[js::module("count")]] extern int count;\n' +
+    '  namespace [[js::module("make")]] more { int twice(int n); }\n' +
+    '}\n' +
+    'int main() { return make(1) + more::twice(1) * 10 + count * 1000; }\n', globals), 7202);
+});
+
 test('unused CommonJS modules are not required', function () {
   var globals = { require: function () { throw new Error('required'); } };
   assert.equal(runWith('extern "JS" { namespace [[js::module("x")]] m { int f(int a); } }\nint main() { return 3; }', globals), 3);

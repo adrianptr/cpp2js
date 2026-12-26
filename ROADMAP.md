@@ -415,4 +415,5 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — `<es6>`: WebGL, WebAudio, WebRTC and media capture (D-147).
 - **2026-12-26** — Electron bindings complete (D-150).
 - **2026-12-26** — Results with a fixed shape are classes in all the bindings (D-152).
+- **2026-12-26** — Third-party modules that export a function; Express and WebGL examples (D-154).
 - **2026-12-26** — Examples in the binding packages, tried on Node.js 24, Electron 45 and Firefox (D-153).

@@ -3109,3 +3109,13 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Unused modules** (agent): a module nothing names after the unused code is dropped is not required any more.
   Found by running the Electron example: a sandboxed preload script cannot load `events`, which the bundle
   required without using it.
+
+### D-154 — `[[js::module]]` on functions and variables
+
+- **Status**: Accepted (owner, 2026-12-26, poll). Extends D-031.
+- **Rule**: on a function or a variable of `extern "JS"` the attribute says that the declaration is the module
+  itself (`express()` is `require('express')()`), as many packages of npm need. On a namespace it keeps binding the
+  names to the exports.
+- **Discarded**: calling `require` from a `__js__` fragment in the example only.
+- **Example** (owner): `bindings/node/examples/express`, tested with a stand-in module because the tests install
+  nothing; tried once by hand with Express 5.2.1.

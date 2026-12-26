@@ -404,9 +404,20 @@ Parser.prototype.parseDeclaration = function () {
     this._jsName = this._attributeString(named[0], 'js::name');
     attributes = attributes.filter(function (a) { return a !== named[0]; });
   }
+  // `[[js::module("name")]]` on a function or variable of JavaScript: it is the module itself (D-154).
+  var modules = attributes.filter(function (a) { return attributeName(a) === 'js::module'; });
+  var savedModule = this._jsModule;
+  if (modules.length && this._linkage === 'JS') {
+    this._jsModule = this._jsModuleAttribute(modules);
+    if (this._jsModule !== null) {
+      this._checkJsModule(this._jsModule, modules);
+    }
+    attributes = attributes.filter(function (a) { return attributeName(a) !== 'js::module'; });
+  }
   this.rejectAttributes(attributes, 'declarations');
   decls = this.parseSimpleDeclaration();
   this._jsName = saved;
+  this._jsModule = savedModule;
   return decls;
 };
 
@@ -962,6 +973,14 @@ Parser.prototype.parseSimpleDeclaration = function () {
     if (decl) {
       if (this._jsName) {
         decl.jsName = this._jsName;
+      }
+      if (this._jsModule) {
+        if (decl.kind === 'FunctionDecl' || decl.kind === 'VarDecl') {
+          decl.jsModule = this._jsModule;
+        } else {
+          this.diagnostics.error('\'js::module\' attribute only applies to namespaces, functions and variables',
+            decl.range);
+        }
       }
       this.sema.checkLinkage(decl, this._linkage, decl.kind === 'VarDecl' && !!decl.init);
       decls.push(decl);

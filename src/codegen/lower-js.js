@@ -59,6 +59,10 @@ Lowering.prototype.jsRef = function (decl) {
       expr = expr ? J.member(expr, ns.name) : J.id(ns.name);
     }
   });
+  // A declaration bound to a module is what `require` gives (D-154).
+  if (decl.jsModule) {
+    return J.id(this.useModule(decl));
+  }
   var name = decl.jsName || decl.name;
   return expr ? J.member(expr, name) : J.id(name);
 };

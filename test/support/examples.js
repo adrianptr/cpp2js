@@ -48,22 +48,29 @@ function commands(text) {
 }
 
 function compileCommand(dir, command, target) {
-  var source = fs.readFileSync(path.join(dir, command.input), 'utf8').replace(/\r\n/g, '\n');
-  var options = { inputs: [command.input], target: target, platform: command.platform, output: command.output,
-    embedStd: command.embed, stdOut: command.embed ? undefined : 'stdlib.js',
-    readFile: function (f) { return f === command.input ? source : fs.readFileSync(f, 'utf8'); } };
-  var result = support.build(source, options);
+  var options = { inputs: [command.input], target: target, platform: command.platform,
+    output: command.output, embedStd: command.embed, stdOut: command.embed ? undefined : 'stdlib.js',
+    // Relative names, as in the folder of the example: the input paths show up in the generated names.
+    readFile: function (f) { return fs.readFileSync(path.resolve(dir, f), 'utf8').replace(/\r\n/g, '\n'); } };
+  var result = support.build('', options);
   var files = {};
   assert.ok(result.success, support.report(result));
   result.files.forEach(function (f) { files[f.path] = f.contents; });
   return files;
 }
 
-/** Runs a program of Node.js in a directory of its own. */
-function runNode(command, files) {
+/**
+ * Runs a program of Node.js in a directory of its own. `modules` gives the source of a stand-in for each
+ * third-party package of the example, which the tests do not install.
+ */
+function runNode(command, files, modules) {
   var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpp2js-example-'));
   var run;
   Object.keys(files).forEach(function (f) { fs.writeFileSync(path.join(dir, f), files[f]); });
+  Object.keys(modules || {}).forEach(function (name) {
+    fs.mkdirSync(path.join(dir, 'node_modules', name), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'node_modules', name, 'index.js'), modules[name]);
+  });
   run = childProcess.spawnSync(process.execPath, [command.output], { cwd: dir, encoding: 'utf8', timeout: 20000 });
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(run.stderr, '');
@@ -108,10 +115,10 @@ function checkExample(folder, name, host) {
     all.forEach(function (command) {
       var files = compileCommand(dir, command, target);
       shown = shown || files[command.output].replace(/\n*$/, '\n');
-      if (host) {
+      if (host && host.globals) {
         runHost(command, files, host, logs);
       } else {
-        logs.push(runNode(command, files));
+        logs.push(runNode(command, files, host && host.modules));
       }
     });
     if (host && host.after) {
@@ -134,7 +141,8 @@ function checkExample(folder, name, host) {
 
 /**
  * Declares one test for each example folder of `folder`. `hosts[name]` simulates the host of an example that
- * does not run on Node.js alone: `{ globals: function (), after: function () }`.
+ * does not run on Node.js alone: `{ globals: function (), after: function () }`, or `{ modules: {} }` for the
+ * third-party packages it needs.
  */
 module.exports = function (folder, hosts) {
   fs.readdirSync(folder).sort().forEach(function (name) {

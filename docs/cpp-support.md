@@ -183,6 +183,10 @@ Three tools, from the most structured:
   `std::string`, the types of `<js>` and any class with `void *__tojs() const` / `static T __fromjs(void *)` are
   converted. `[[js::name("x")]]` gives a declaration or a class member another name in JavaScript. A function
   template declared there (`template<class... A> std::string join(const A &... parts);`) takes any arguments.
+- **CommonJS modules** (Node.js): `namespace [[js::module("fs")]] fs { ... }` binds the names of a namespace to the
+  exports of a module. On a function or a variable, `[[js::module("express")]] App *express();` says that the
+  declaration is the module itself, for the packages that export a function. A module is loaded when the program
+  starts, and only if something uses it. See the [Express example](../bindings/node/examples/express/README.md).
 
 ### Classes of JavaScript
 
