@@ -1,0 +1,555 @@
+// <dom6/audio> — WebAudio (part of <es6>, D-147).
+#pragma once
+#include <dom6/web>
+
+namespace es6 {
+
+extern "JS" {
+
+// Of <dom6/media>.
+class MediaStream;
+class MediaStreamTrack;
+class BaseAudioContext;
+class AudioContext;
+class OfflineAudioContext;
+class AudioNode;
+class AudioParam;
+class AudioDestinationNode;
+class AudioListener;
+class AudioBuffer;
+class AudioScheduledSourceNode;
+class AudioBufferSourceNode;
+class OscillatorNode;
+class PeriodicWave;
+class GainNode;
+class DelayNode;
+class BiquadFilterNode;
+class IIRFilterNode;
+class WaveShaperNode;
+class PannerNode;
+class StereoPannerNode;
+class ConvolverNode;
+class DynamicsCompressorNode;
+class AnalyserNode;
+class ChannelSplitterNode;
+class ChannelMergerNode;
+class ConstantSourceNode;
+class MediaElementAudioSourceNode;
+class MediaStreamAudioSourceNode;
+class MediaStreamAudioDestinationNode;
+class Worklet;
+class AudioWorklet;
+class AudioWorkletNode;
+
+class BaseAudioContext : public es5::EventTarget {
+  [[js::name("audioWorklet")]] AudioWorklet *__audioWorklet;
+  [[js::name("currentTime")]] double __currentTime;
+  [[js::name("destination")]] AudioDestinationNode *__destination;
+  [[js::name("listener")]] AudioListener *__listener;
+  [[js::name("onstatechange")]] es5::EventHandler __onstatechange;
+  [[js::name("sampleRate")]] double __sampleRate;
+  [[js::name("state")]] std::string __state;
+ public:
+  BaseAudioContext();
+  inline AudioWorklet *audioWorklet() const;
+  double currentTime() const { return __currentTime; }
+  inline AudioDestinationNode *destination() const;
+  inline AudioListener *listener() const;
+  void setOnStateChange(const es5::EventHandler &f) { __onstatechange = f; }
+  double sampleRate() const { return __sampleRate; }
+  std::string state() const { return __state; }
+  AnalyserNode *createAnalyser();
+  BiquadFilterNode *createBiquadFilter();
+  AudioBuffer *createBuffer(double numberOfChannels, double length, double sampleRate);
+  AudioBufferSourceNode *createBufferSource();
+  ChannelMergerNode *createChannelMerger(double numberOfInputs);
+  ChannelMergerNode *createChannelMerger();
+  ChannelSplitterNode *createChannelSplitter(double numberOfOutputs);
+  ChannelSplitterNode *createChannelSplitter();
+  ConstantSourceNode *createConstantSource();
+  ConvolverNode *createConvolver();
+  DelayNode *createDelay(double maxDelayTime);
+  DelayNode *createDelay();
+  DynamicsCompressorNode *createDynamicsCompressor();
+  GainNode *createGain();
+  IIRFilterNode *createIIRFilter(const js::array<double> &feedforward, const js::array<double> &feedback);
+  OscillatorNode *createOscillator();
+  PannerNode *createPanner();
+  PeriodicWave *createPeriodicWave(const js::value &real, const js::value &imag, const js::object &constraints);
+  PeriodicWave *createPeriodicWave(const js::value &real, const js::value &imag);
+  PeriodicWave *createPeriodicWave(const js::array<double> &real, const js::array<double> &imag, const js::object &constraints);
+  PeriodicWave *createPeriodicWave(const js::array<double> &real, const js::array<double> &imag);
+  js::value createScriptProcessor(double bufferSize, double numberOfInputChannels, double numberOfOutputChannels);
+  js::value createScriptProcessor(double bufferSize, double numberOfInputChannels);
+  js::value createScriptProcessor(double bufferSize);
+  js::value createScriptProcessor();
+  StereoPannerNode *createStereoPanner();
+  WaveShaperNode *createWaveShaper();
+  js::promise<AudioBuffer *> decodeAudioData(const js::value &audioData, const js::value &successCallback, const js::value &errorCallback);
+  js::promise<AudioBuffer *> decodeAudioData(const js::value &audioData, const js::value &successCallback);
+  js::promise<AudioBuffer *> decodeAudioData(const js::value &audioData);
+};
+
+class AudioContext : public BaseAudioContext {
+  [[js::name("baseLatency")]] double __baseLatency;
+  [[js::name("outputLatency")]] double __outputLatency;
+ public:
+  explicit AudioContext(const js::object &contextOptions);
+  AudioContext();
+  double baseLatency() const { return __baseLatency; }
+  double outputLatency() const { return __outputLatency; }
+  js::promise<js::value> close();
+  MediaElementAudioSourceNode *createMediaElementSource(es5::HTMLMediaElement *mediaElement);
+  MediaStreamAudioDestinationNode *createMediaStreamDestination();
+  MediaStreamAudioSourceNode *createMediaStreamSource(MediaStream *mediaStream);
+  js::value getOutputTimestamp();
+  js::promise<js::value> resume();
+  js::promise<js::value> suspend();
+};
+
+class OfflineAudioContext : public BaseAudioContext {
+  [[js::name("length")]] double __length;
+  [[js::name("oncomplete")]] es5::EventHandler __oncomplete;
+ public:
+  explicit OfflineAudioContext(const js::object &contextOptions);
+  OfflineAudioContext(double numberOfChannels, double length, double sampleRate);
+  double length() const { return __length; }
+  void setOnComplete(const es5::EventHandler &f) { __oncomplete = f; }
+  js::promise<js::value> resume();
+  js::promise<AudioBuffer *> startRendering();
+  js::promise<js::value> suspend(double suspendTime);
+};
+
+class AudioNode : public es5::EventTarget {
+  [[js::name("channelCount")]] double __channelCount;
+  [[js::name("channelCountMode")]] std::string __channelCountMode;
+  [[js::name("channelInterpretation")]] std::string __channelInterpretation;
+  [[js::name("context")]] BaseAudioContext *__context;
+  [[js::name("numberOfInputs")]] double __numberOfInputs;
+  [[js::name("numberOfOutputs")]] double __numberOfOutputs;
+ public:
+  AudioNode();
+  double channelCount() const { return __channelCount; }
+  void setChannelCount(double v) { __channelCount = v; }
+  std::string channelCountMode() const { return __channelCountMode; }
+  void setChannelCountMode(const char *v) { __channelCountMode = v; }
+  std::string channelInterpretation() const { return __channelInterpretation; }
+  void setChannelInterpretation(const char *v) { __channelInterpretation = v; }
+  inline BaseAudioContext *context() const;
+  double numberOfInputs() const { return __numberOfInputs; }
+  double numberOfOutputs() const { return __numberOfOutputs; }
+  AudioNode *connect(AudioNode *destinationNode, double output, double input);
+  AudioNode *connect(AudioNode *destinationNode, double output);
+  AudioNode *connect(AudioNode *destinationNode);
+  void connect(AudioParam *destinationParam, double output);
+  void connect(AudioParam *destinationParam);
+  void disconnect();
+  void disconnect(double output);
+  void disconnect(AudioNode *destinationNode);
+  void disconnect(AudioNode *destinationNode, double output);
+  void disconnect(AudioNode *destinationNode, double output, double input);
+  void disconnect(AudioParam *destinationParam);
+  void disconnect(AudioParam *destinationParam, double output);
+};
+
+class AudioParam : public js::reference {
+  [[js::name("automationRate")]] std::string __automationRate;
+  [[js::name("defaultValue")]] double __defaultValue;
+  [[js::name("maxValue")]] double __maxValue;
+  [[js::name("minValue")]] double __minValue;
+  [[js::name("value")]] double __value;
+ public:
+  AudioParam();
+  std::string automationRate() const { return __automationRate; }
+  void setAutomationRate(const char *v) { __automationRate = v; }
+  double defaultValue() const { return __defaultValue; }
+  double maxValue() const { return __maxValue; }
+  double minValue() const { return __minValue; }
+  double value() const { return __value; }
+  void setValue(double v) { __value = v; }
+  AudioParam *cancelAndHoldAtTime(double cancelTime);
+  AudioParam *cancelScheduledValues(double cancelTime);
+  AudioParam *exponentialRampToValueAtTime(double value, double endTime);
+  AudioParam *linearRampToValueAtTime(double value, double endTime);
+  AudioParam *setTargetAtTime(double target, double startTime, double timeConstant);
+  AudioParam *setValueAtTime(double value, double startTime);
+  AudioParam *setValueCurveAtTime(const js::value &values, double startTime, double duration);
+  AudioParam *setValueCurveAtTime(const js::array<double> &values, double startTime, double duration);
+};
+
+class AudioDestinationNode : public AudioNode {
+  [[js::name("maxChannelCount")]] double __maxChannelCount;
+ public:
+  AudioDestinationNode();
+  double maxChannelCount() const { return __maxChannelCount; }
+};
+
+class AudioListener : public js::reference {
+  [[js::name("forwardX")]] AudioParam *__forwardX;
+  [[js::name("forwardY")]] AudioParam *__forwardY;
+  [[js::name("forwardZ")]] AudioParam *__forwardZ;
+  [[js::name("positionX")]] AudioParam *__positionX;
+  [[js::name("positionY")]] AudioParam *__positionY;
+  [[js::name("positionZ")]] AudioParam *__positionZ;
+  [[js::name("upX")]] AudioParam *__upX;
+  [[js::name("upY")]] AudioParam *__upY;
+  [[js::name("upZ")]] AudioParam *__upZ;
+ public:
+  AudioListener();
+  inline AudioParam *forwardX() const;
+  inline AudioParam *forwardY() const;
+  inline AudioParam *forwardZ() const;
+  inline AudioParam *positionX() const;
+  inline AudioParam *positionY() const;
+  inline AudioParam *positionZ() const;
+  inline AudioParam *upX() const;
+  inline AudioParam *upY() const;
+  inline AudioParam *upZ() const;
+  void setOrientation(double x, double y, double z, double xUp, double yUp, double zUp);
+  void setPosition(double x, double y, double z);
+};
+
+class AudioBuffer : public js::reference {
+  [[js::name("duration")]] double __duration;
+  [[js::name("length")]] double __length;
+  [[js::name("numberOfChannels")]] double __numberOfChannels;
+  [[js::name("sampleRate")]] double __sampleRate;
+ public:
+  explicit AudioBuffer(const js::object &options);
+  double duration() const { return __duration; }
+  double length() const { return __length; }
+  double numberOfChannels() const { return __numberOfChannels; }
+  double sampleRate() const { return __sampleRate; }
+  void copyFromChannel(const js::value &destination, double channelNumber, double bufferOffset);
+  void copyFromChannel(const js::value &destination, double channelNumber);
+  void copyToChannel(const js::value &source, double channelNumber, double bufferOffset);
+  void copyToChannel(const js::value &source, double channelNumber);
+  js::array<double> getChannelData(double channel);
+};
+
+class AudioScheduledSourceNode : public AudioNode {
+  [[js::name("onended")]] es5::EventHandler __onended;
+ public:
+  AudioScheduledSourceNode();
+  void setOnEnded(const es5::EventHandler &f) { __onended = f; }
+  void start(double when);
+  void start();
+  void stop(double when);
+  void stop();
+};
+
+class AudioBufferSourceNode : public AudioScheduledSourceNode {
+  [[js::name("buffer")]] AudioBuffer *__buffer;
+  [[js::name("detune")]] AudioParam *__detune;
+  [[js::name("loop")]] bool __loop;
+  [[js::name("loopEnd")]] double __loopEnd;
+  [[js::name("loopStart")]] double __loopStart;
+  [[js::name("playbackRate")]] AudioParam *__playbackRate;
+ public:
+  AudioBufferSourceNode(BaseAudioContext *context, const js::object &options);
+  explicit AudioBufferSourceNode(BaseAudioContext *context);
+  inline AudioBuffer *buffer() const;
+  void setBuffer(AudioBuffer *v) { __buffer = v; }
+  inline AudioParam *detune() const;
+  bool loop() const { return __loop; }
+  void setLoop(bool v) { __loop = v; }
+  double loopEnd() const { return __loopEnd; }
+  void setLoopEnd(double v) { __loopEnd = v; }
+  double loopStart() const { return __loopStart; }
+  void setLoopStart(double v) { __loopStart = v; }
+  inline AudioParam *playbackRate() const;
+  void start(double when, double offset, double duration);
+  void start(double when, double offset);
+  void start(double when);
+  void start();
+};
+
+class OscillatorNode : public AudioScheduledSourceNode {
+  [[js::name("detune")]] AudioParam *__detune;
+  [[js::name("frequency")]] AudioParam *__frequency;
+  [[js::name("type")]] std::string __type;
+ public:
+  OscillatorNode(BaseAudioContext *context, const js::object &options);
+  explicit OscillatorNode(BaseAudioContext *context);
+  inline AudioParam *detune() const;
+  inline AudioParam *frequency() const;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  void setPeriodicWave(PeriodicWave *periodicWave);
+};
+
+class PeriodicWave : public js::reference {
+ public:
+  PeriodicWave(BaseAudioContext *context, const js::object &options);
+  explicit PeriodicWave(BaseAudioContext *context);
+};
+
+class GainNode : public AudioNode {
+  [[js::name("gain")]] AudioParam *__gain;
+ public:
+  GainNode(BaseAudioContext *context, const js::object &options);
+  explicit GainNode(BaseAudioContext *context);
+  inline AudioParam *gain() const;
+};
+
+class DelayNode : public AudioNode {
+  [[js::name("delayTime")]] AudioParam *__delayTime;
+ public:
+  DelayNode(BaseAudioContext *context, const js::object &options);
+  explicit DelayNode(BaseAudioContext *context);
+  inline AudioParam *delayTime() const;
+};
+
+class BiquadFilterNode : public AudioNode {
+  [[js::name("Q")]] AudioParam *__Q;
+  [[js::name("detune")]] AudioParam *__detune;
+  [[js::name("frequency")]] AudioParam *__frequency;
+  [[js::name("gain")]] AudioParam *__gain;
+  [[js::name("type")]] std::string __type;
+ public:
+  BiquadFilterNode(BaseAudioContext *context, const js::object &options);
+  explicit BiquadFilterNode(BaseAudioContext *context);
+  inline AudioParam *Q() const;
+  inline AudioParam *detune() const;
+  inline AudioParam *frequency() const;
+  inline AudioParam *gain() const;
+  std::string type() const { return __type; }
+  void setType(const char *v) { __type = v; }
+  void getFrequencyResponse(const js::value &frequencyHz, const js::value &magResponse, const js::value &phaseResponse);
+};
+
+class IIRFilterNode : public AudioNode {
+ public:
+  IIRFilterNode(BaseAudioContext *context, const js::object &options);
+  void getFrequencyResponse(const js::value &frequencyHz, const js::value &magResponse, const js::value &phaseResponse);
+};
+
+class WaveShaperNode : public AudioNode {
+  [[js::name("curve")]] js::array<double> __curve;
+  [[js::name("oversample")]] std::string __oversample;
+ public:
+  WaveShaperNode(BaseAudioContext *context, const js::object &options);
+  explicit WaveShaperNode(BaseAudioContext *context);
+  js::array<double> curve() const { return __curve; }
+  void setCurve(const js::array<double> &v) { __curve = v; }
+  std::string oversample() const { return __oversample; }
+  void setOversample(const char *v) { __oversample = v; }
+};
+
+class PannerNode : public AudioNode {
+  [[js::name("coneInnerAngle")]] double __coneInnerAngle;
+  [[js::name("coneOuterAngle")]] double __coneOuterAngle;
+  [[js::name("coneOuterGain")]] double __coneOuterGain;
+  [[js::name("distanceModel")]] std::string __distanceModel;
+  [[js::name("maxDistance")]] double __maxDistance;
+  [[js::name("orientationX")]] AudioParam *__orientationX;
+  [[js::name("orientationY")]] AudioParam *__orientationY;
+  [[js::name("orientationZ")]] AudioParam *__orientationZ;
+  [[js::name("panningModel")]] std::string __panningModel;
+  [[js::name("positionX")]] AudioParam *__positionX;
+  [[js::name("positionY")]] AudioParam *__positionY;
+  [[js::name("positionZ")]] AudioParam *__positionZ;
+  [[js::name("refDistance")]] double __refDistance;
+  [[js::name("rolloffFactor")]] double __rolloffFactor;
+ public:
+  PannerNode(BaseAudioContext *context, const js::object &options);
+  explicit PannerNode(BaseAudioContext *context);
+  double coneInnerAngle() const { return __coneInnerAngle; }
+  void setConeInnerAngle(double v) { __coneInnerAngle = v; }
+  double coneOuterAngle() const { return __coneOuterAngle; }
+  void setConeOuterAngle(double v) { __coneOuterAngle = v; }
+  double coneOuterGain() const { return __coneOuterGain; }
+  void setConeOuterGain(double v) { __coneOuterGain = v; }
+  std::string distanceModel() const { return __distanceModel; }
+  void setDistanceModel(const char *v) { __distanceModel = v; }
+  double maxDistance() const { return __maxDistance; }
+  void setMaxDistance(double v) { __maxDistance = v; }
+  inline AudioParam *orientationX() const;
+  inline AudioParam *orientationY() const;
+  inline AudioParam *orientationZ() const;
+  std::string panningModel() const { return __panningModel; }
+  void setPanningModel(const char *v) { __panningModel = v; }
+  inline AudioParam *positionX() const;
+  inline AudioParam *positionY() const;
+  inline AudioParam *positionZ() const;
+  double refDistance() const { return __refDistance; }
+  void setRefDistance(double v) { __refDistance = v; }
+  double rolloffFactor() const { return __rolloffFactor; }
+  void setRolloffFactor(double v) { __rolloffFactor = v; }
+  void setOrientation(double x, double y, double z);
+  void setPosition(double x, double y, double z);
+};
+
+class StereoPannerNode : public AudioNode {
+  [[js::name("pan")]] AudioParam *__pan;
+ public:
+  StereoPannerNode(BaseAudioContext *context, const js::object &options);
+  explicit StereoPannerNode(BaseAudioContext *context);
+  inline AudioParam *pan() const;
+};
+
+class ConvolverNode : public AudioNode {
+  [[js::name("buffer")]] AudioBuffer *__buffer;
+  [[js::name("normalize")]] bool __normalize;
+ public:
+  ConvolverNode(BaseAudioContext *context, const js::object &options);
+  explicit ConvolverNode(BaseAudioContext *context);
+  inline AudioBuffer *buffer() const;
+  void setBuffer(AudioBuffer *v) { __buffer = v; }
+  bool normalize() const { return __normalize; }
+  void setNormalize(bool v) { __normalize = v; }
+};
+
+class DynamicsCompressorNode : public AudioNode {
+  [[js::name("attack")]] AudioParam *__attack;
+  [[js::name("knee")]] AudioParam *__knee;
+  [[js::name("ratio")]] AudioParam *__ratio;
+  [[js::name("reduction")]] double __reduction;
+  [[js::name("release")]] AudioParam *__release;
+  [[js::name("threshold")]] AudioParam *__threshold;
+ public:
+  DynamicsCompressorNode(BaseAudioContext *context, const js::object &options);
+  explicit DynamicsCompressorNode(BaseAudioContext *context);
+  inline AudioParam *attack() const;
+  inline AudioParam *knee() const;
+  inline AudioParam *ratio() const;
+  double reduction() const { return __reduction; }
+  inline AudioParam *release() const;
+  inline AudioParam *threshold() const;
+};
+
+class AnalyserNode : public AudioNode {
+  [[js::name("fftSize")]] double __fftSize;
+  [[js::name("frequencyBinCount")]] double __frequencyBinCount;
+  [[js::name("maxDecibels")]] double __maxDecibels;
+  [[js::name("minDecibels")]] double __minDecibels;
+  [[js::name("smoothingTimeConstant")]] double __smoothingTimeConstant;
+ public:
+  AnalyserNode(BaseAudioContext *context, const js::object &options);
+  explicit AnalyserNode(BaseAudioContext *context);
+  double fftSize() const { return __fftSize; }
+  void setFftSize(double v) { __fftSize = v; }
+  double frequencyBinCount() const { return __frequencyBinCount; }
+  double maxDecibels() const { return __maxDecibels; }
+  void setMaxDecibels(double v) { __maxDecibels = v; }
+  double minDecibels() const { return __minDecibels; }
+  void setMinDecibels(double v) { __minDecibels = v; }
+  double smoothingTimeConstant() const { return __smoothingTimeConstant; }
+  void setSmoothingTimeConstant(double v) { __smoothingTimeConstant = v; }
+  void getByteFrequencyData(const js::value &array);
+  void getByteTimeDomainData(const js::value &array);
+  void getFloatFrequencyData(const js::value &array);
+  void getFloatTimeDomainData(const js::value &array);
+};
+
+class ChannelSplitterNode : public AudioNode {
+ public:
+  ChannelSplitterNode(BaseAudioContext *context, const js::object &options);
+  explicit ChannelSplitterNode(BaseAudioContext *context);
+};
+
+class ChannelMergerNode : public AudioNode {
+ public:
+  ChannelMergerNode(BaseAudioContext *context, const js::object &options);
+  explicit ChannelMergerNode(BaseAudioContext *context);
+};
+
+class ConstantSourceNode : public AudioScheduledSourceNode {
+  [[js::name("offset")]] AudioParam *__offset;
+ public:
+  ConstantSourceNode(BaseAudioContext *context, const js::object &options);
+  explicit ConstantSourceNode(BaseAudioContext *context);
+  inline AudioParam *offset() const;
+};
+
+class MediaElementAudioSourceNode : public AudioNode {
+  [[js::name("mediaElement")]] es5::HTMLMediaElement *__mediaElement;
+ public:
+  MediaElementAudioSourceNode(AudioContext *context, const js::object &options);
+  inline es5::HTMLMediaElement *mediaElement() const;
+};
+
+class MediaStreamAudioSourceNode : public AudioNode {
+  [[js::name("mediaStream")]] MediaStream *__mediaStream;
+ public:
+  MediaStreamAudioSourceNode(AudioContext *context, const js::object &options);
+  inline MediaStream *mediaStream() const;
+};
+
+class MediaStreamAudioDestinationNode : public AudioNode {
+  [[js::name("stream")]] MediaStream *__stream;
+ public:
+  MediaStreamAudioDestinationNode(AudioContext *context, const js::object &options);
+  explicit MediaStreamAudioDestinationNode(AudioContext *context);
+  inline MediaStream *stream() const;
+};
+
+class Worklet : public js::reference {
+ public:
+  Worklet();
+  js::promise<js::value> addModule(const js::value &moduleURL, const js::object &options);
+  js::promise<js::value> addModule(const js::value &moduleURL);
+};
+
+class AudioWorklet : public Worklet {
+ public:
+  AudioWorklet();
+};
+
+class AudioWorkletNode : public AudioNode {
+  [[js::name("onprocessorerror")]] es5::EventHandler __onprocessorerror;
+  [[js::name("parameters")]] js::value __parameters;
+  [[js::name("port")]] js::value __port;
+ public:
+  AudioWorkletNode(BaseAudioContext *context, const char *name, const js::object &options);
+  AudioWorkletNode(BaseAudioContext *context, const char *name);
+  void setOnProcessorError(const es5::EventHandler &f) { __onprocessorerror = f; }
+  js::value parameters() const { return __parameters; }
+  js::value port() const { return __port; }
+};
+
+}  // extern "JS"
+
+inline AudioWorklet *BaseAudioContext::audioWorklet() const { return __audioWorklet; }
+inline AudioDestinationNode *BaseAudioContext::destination() const { return __destination; }
+inline AudioListener *BaseAudioContext::listener() const { return __listener; }
+inline BaseAudioContext *AudioNode::context() const { return __context; }
+inline AudioParam *AudioListener::forwardX() const { return __forwardX; }
+inline AudioParam *AudioListener::forwardY() const { return __forwardY; }
+inline AudioParam *AudioListener::forwardZ() const { return __forwardZ; }
+inline AudioParam *AudioListener::positionX() const { return __positionX; }
+inline AudioParam *AudioListener::positionY() const { return __positionY; }
+inline AudioParam *AudioListener::positionZ() const { return __positionZ; }
+inline AudioParam *AudioListener::upX() const { return __upX; }
+inline AudioParam *AudioListener::upY() const { return __upY; }
+inline AudioParam *AudioListener::upZ() const { return __upZ; }
+inline AudioBuffer *AudioBufferSourceNode::buffer() const { return __buffer; }
+inline AudioParam *AudioBufferSourceNode::detune() const { return __detune; }
+inline AudioParam *AudioBufferSourceNode::playbackRate() const { return __playbackRate; }
+inline AudioParam *OscillatorNode::detune() const { return __detune; }
+inline AudioParam *OscillatorNode::frequency() const { return __frequency; }
+inline AudioParam *GainNode::gain() const { return __gain; }
+inline AudioParam *DelayNode::delayTime() const { return __delayTime; }
+inline AudioParam *BiquadFilterNode::Q() const { return __Q; }
+inline AudioParam *BiquadFilterNode::detune() const { return __detune; }
+inline AudioParam *BiquadFilterNode::frequency() const { return __frequency; }
+inline AudioParam *BiquadFilterNode::gain() const { return __gain; }
+inline AudioParam *PannerNode::orientationX() const { return __orientationX; }
+inline AudioParam *PannerNode::orientationY() const { return __orientationY; }
+inline AudioParam *PannerNode::orientationZ() const { return __orientationZ; }
+inline AudioParam *PannerNode::positionX() const { return __positionX; }
+inline AudioParam *PannerNode::positionY() const { return __positionY; }
+inline AudioParam *PannerNode::positionZ() const { return __positionZ; }
+inline AudioParam *StereoPannerNode::pan() const { return __pan; }
+inline AudioBuffer *ConvolverNode::buffer() const { return __buffer; }
+inline AudioParam *DynamicsCompressorNode::attack() const { return __attack; }
+inline AudioParam *DynamicsCompressorNode::knee() const { return __knee; }
+inline AudioParam *DynamicsCompressorNode::ratio() const { return __ratio; }
+inline AudioParam *DynamicsCompressorNode::release() const { return __release; }
+inline AudioParam *DynamicsCompressorNode::threshold() const { return __threshold; }
+inline AudioParam *ConstantSourceNode::offset() const { return __offset; }
+inline es5::HTMLMediaElement *MediaElementAudioSourceNode::mediaElement() const { return __mediaElement; }
+inline MediaStream *MediaStreamAudioSourceNode::mediaStream() const { return __mediaStream; }
+inline MediaStream *MediaStreamAudioDestinationNode::stream() const { return __stream; }
+
+}  // namespace es6

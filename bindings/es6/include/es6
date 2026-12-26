@@ -7,3 +7,5 @@
 #include <es5>
 #include <dom6/web>
 #include <dom6/webgl>
+#include <dom6/audio>
+#include <dom6/media>

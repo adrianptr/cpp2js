@@ -1212,10 +1212,6 @@ class NotificationPermissions : public js::reference {
   js::promise<std::string> requestPermission();
 };
 
-class MediaDevices : public es5::EventTarget {
- public:
-};
-
 [[js::name("window")]] extern Window *__window;
 [[js::name("document")]] extern Document *__document;
 [[js::name("Notification")]] extern NotificationPermissions *__notifications;

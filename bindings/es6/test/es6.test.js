@@ -65,7 +65,9 @@ test('<es6>: promises, fetch, URL, observers and touch; <es6> needs --target es6
 test('<es6>: every function and method of the header compiles', function () {
   support.checkDeclarations([
     { file: path.join(__dirname, '../include/dom6/web'), include: 'es6', min: 300 },
-    { file: path.join(__dirname, '../include/dom6/webgl'), include: 'es6', min: 200 }
+    { file: path.join(__dirname, '../include/dom6/webgl'), include: 'es6', min: 200 },
+    { file: path.join(__dirname, '../include/dom6/audio'), include: 'es6', min: 60 },
+    { file: path.join(__dirname, '../include/dom6/media'), include: 'es6', min: 60 }
   ], ['es6'], 'browser');
 });
 
@@ -104,4 +106,46 @@ test('<es6>: WebGL 1 and 2 (D-147)', function () {
     console: { log: record('log') } });
   assert.deepEqual(calls, ['bind 34962,[object Object]', 'data 34962,1.5,35044', 'color 0,0,0,1', 'clear 16384',
     'instanced 4,0,3,2', 'data2 34962,16,35044', 'log 300']);
+});
+
+var MEDIA = '#include <es6>\n' +
+  'int main() {\n' +
+  '  es6::AudioContext *audio = new es6::AudioContext();\n' +
+  '  es6::OscillatorNode *tone = audio->createOscillator();\n' +
+  '  tone->frequency()->setValue(440);\n' +
+  '  tone->connect(audio->destination());\n' +
+  '  tone->start();\n' +
+  '  es6::console()->log(audio->sampleRate(), tone->frequency()->value());\n' +
+  '  es6::RTCPeerConnection *peer = new es6::RTCPeerConnection();\n' +
+  '  es6::RTCDataChannel *chat = peer->createDataChannel("chat");\n' +
+  '  chat->setOnMessage([](es5::MessageEvent *e) { es6::console()->log(e->data().to_string()); });\n' +
+  '  js::object constraints;\n' +
+  '  constraints.set("audio", true);\n' +
+  '  es6::window()->navigator()->mediaDevices()->getUserMedia(constraints).done([](es6::MediaStream *stream) {\n' +
+  '    es6::console()->log((int)stream->getTracks().size(), stream->getTracks()[0]->kind());\n' +
+  '  });\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es6>: WebAudio, WebRTC and media capture (D-147)', function () {
+  var logs = [];
+  var channel = {};
+  var wired;
+  var destination = {};
+  support.run(MEDIA, { target: 'es6' }, {
+    AudioContext: function () {
+      this.sampleRate = 48000;
+      this.destination = destination;
+      this.createOscillator = function () {
+        return { frequency: { value: 0 }, connect: function (to) { wired = to; }, start: function () {} };
+      };
+    },
+    RTCPeerConnection: function () { this.createDataChannel = function () { return channel; }; },
+    window: { navigator: { mediaDevices: { getUserMedia: function () {
+      return Sync.resolve({ getTracks: function () { return [{ kind: 'audio' }]; } });
+    } } } },
+    console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+  channel.onmessage({ data: 'hi' });
+  assert.strictEqual(wired, destination);
+  assert.deepEqual(logs, ['48000 440', '1 audio', 'hi']);
 });

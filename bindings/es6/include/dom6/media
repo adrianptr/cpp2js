@@ -1,0 +1,504 @@
+// <dom6/media> — capture, recording and WebRTC (part of <es6>, D-147).
+#pragma once
+#include <dom6/web>
+
+namespace es6 {
+
+extern "JS" {
+
+class MediaDevices;
+class MediaDeviceInfo;
+class MediaStream;
+class MediaStreamTrack;
+class MediaRecorder;
+class BlobEvent;
+class RTCPeerConnection;
+class RTCSessionDescription;
+class RTCIceCandidate;
+class RTCDataChannel;
+class RTCRtpSender;
+class RTCRtpReceiver;
+class RTCRtpTransceiver;
+class RTCTrackEvent;
+class RTCPeerConnectionIceEvent;
+class RTCDataChannelEvent;
+class RTCDtlsTransport;
+class RTCIceTransport;
+class RTCSctpTransport;
+class RTCDTMFSender;
+class RTCStatsReport;
+
+class MediaDevices : public es5::EventTarget {
+  [[js::name("ondevicechange")]] es5::EventHandler __ondevicechange;
+ public:
+  MediaDevices();
+  void setOnDeviceChange(const es5::EventHandler &f) { __ondevicechange = f; }
+  js::promise<js::array<MediaDeviceInfo *>> enumerateDevices();
+  js::promise<MediaStream *> getDisplayMedia(const js::object &options);
+  js::promise<MediaStream *> getDisplayMedia();
+  js::object getSupportedConstraints();
+  js::promise<MediaStream *> getUserMedia(const js::object &constraints);
+  js::promise<MediaStream *> getUserMedia();
+};
+
+class MediaDeviceInfo : public js::reference {
+  [[js::name("deviceId")]] std::string __deviceId;
+  [[js::name("groupId")]] std::string __groupId;
+  [[js::name("kind")]] std::string __kind;
+  [[js::name("label")]] std::string __label;
+ public:
+  MediaDeviceInfo();
+  std::string deviceId() const { return __deviceId; }
+  std::string groupId() const { return __groupId; }
+  std::string kind() const { return __kind; }
+  std::string label() const { return __label; }
+  js::value toJSON();
+};
+
+class MediaStream : public es5::EventTarget {
+  [[js::name("active")]] bool __active;
+  [[js::name("id")]] std::string __id;
+  [[js::name("onaddtrack")]] es5::EventHandler __onaddtrack;
+  [[js::name("onremovetrack")]] es5::EventHandler __onremovetrack;
+ public:
+  MediaStream();
+  explicit MediaStream(MediaStream *stream);
+  explicit MediaStream(const js::array<MediaStreamTrack *> &tracks);
+  bool active() const { return __active; }
+  std::string id() const { return __id; }
+  void setOnAddTrack(const es5::EventHandler &f) { __onaddtrack = f; }
+  void setOnRemoveTrack(const es5::EventHandler &f) { __onremovetrack = f; }
+  void addTrack(MediaStreamTrack *track);
+  MediaStream *clone();
+  js::array<MediaStreamTrack *> getAudioTracks();
+  MediaStreamTrack *getTrackById(const char *trackId);
+  js::array<MediaStreamTrack *> getTracks();
+  js::array<MediaStreamTrack *> getVideoTracks();
+  void removeTrack(MediaStreamTrack *track);
+};
+
+class MediaStreamTrack : public es5::EventTarget {
+  [[js::name("contentHint")]] std::string __contentHint;
+  [[js::name("enabled")]] bool __enabled;
+  [[js::name("id")]] std::string __id;
+  [[js::name("kind")]] std::string __kind;
+  [[js::name("label")]] std::string __label;
+  [[js::name("muted")]] bool __muted;
+  [[js::name("onended")]] es5::EventHandler __onended;
+  [[js::name("onmute")]] es5::EventHandler __onmute;
+  [[js::name("onunmute")]] es5::EventHandler __onunmute;
+  [[js::name("readyState")]] std::string __readyState;
+ public:
+  MediaStreamTrack();
+  std::string contentHint() const { return __contentHint; }
+  void setContentHint(const char *v) { __contentHint = v; }
+  bool enabled() const { return __enabled; }
+  void setEnabled(bool v) { __enabled = v; }
+  std::string id() const { return __id; }
+  std::string kind() const { return __kind; }
+  std::string label() const { return __label; }
+  bool muted() const { return __muted; }
+  void setOnEnded(const es5::EventHandler &f) { __onended = f; }
+  void setOnMute(const es5::EventHandler &f) { __onmute = f; }
+  void setOnUnmute(const es5::EventHandler &f) { __onunmute = f; }
+  std::string readyState() const { return __readyState; }
+  js::promise<js::value> applyConstraints(const js::object &constraints);
+  js::promise<js::value> applyConstraints();
+  MediaStreamTrack *clone();
+  js::object getCapabilities();
+  js::object getConstraints();
+  js::object getSettings();
+  void stop();
+};
+
+class MediaRecorder : public es5::EventTarget {
+  [[js::name("audioBitsPerSecond")]] double __audioBitsPerSecond;
+  [[js::name("mimeType")]] std::string __mimeType;
+  [[js::name("ondataavailable")]] es5::EventHandler __ondataavailable;
+  [[js::name("onerror")]] es5::EventHandler __onerror;
+  [[js::name("onpause")]] es5::EventHandler __onpause;
+  [[js::name("onresume")]] es5::EventHandler __onresume;
+  [[js::name("onstart")]] es5::EventHandler __onstart;
+  [[js::name("onstop")]] es5::EventHandler __onstop;
+  [[js::name("state")]] std::string __state;
+  [[js::name("stream")]] MediaStream *__stream;
+  [[js::name("videoBitsPerSecond")]] double __videoBitsPerSecond;
+ public:
+  MediaRecorder(MediaStream *stream, const js::object &options);
+  explicit MediaRecorder(MediaStream *stream);
+  double audioBitsPerSecond() const { return __audioBitsPerSecond; }
+  std::string mimeType() const { return __mimeType; }
+  void setOnDataAvailable(const es5::EventHandler &f) { __ondataavailable = f; }
+  void setOnError(const es5::EventHandler &f) { __onerror = f; }
+  void setOnPause(const es5::EventHandler &f) { __onpause = f; }
+  void setOnResume(const es5::EventHandler &f) { __onresume = f; }
+  void setOnStart(const es5::EventHandler &f) { __onstart = f; }
+  void setOnStop(const es5::EventHandler &f) { __onstop = f; }
+  std::string state() const { return __state; }
+  inline MediaStream *stream() const;
+  double videoBitsPerSecond() const { return __videoBitsPerSecond; }
+  void pause();
+  void requestData();
+  void resume();
+  void start(double timeslice);
+  void start();
+  void stop();
+};
+
+class BlobEvent : public es5::Event {
+  [[js::name("data")]] es5::Blob *__data;
+  [[js::name("timecode")]] double __timecode;
+ public:
+  BlobEvent(const char *type, const js::object &eventInitDict);
+  inline es5::Blob *data() const;
+  double timecode() const { return __timecode; }
+};
+
+class RTCPeerConnection : public es5::EventTarget {
+  [[js::name("canTrickleIceCandidates")]] bool __canTrickleIceCandidates;
+  [[js::name("connectionState")]] std::string __connectionState;
+  [[js::name("currentLocalDescription")]] RTCSessionDescription *__currentLocalDescription;
+  [[js::name("currentRemoteDescription")]] RTCSessionDescription *__currentRemoteDescription;
+  [[js::name("iceConnectionState")]] std::string __iceConnectionState;
+  [[js::name("iceGatheringState")]] std::string __iceGatheringState;
+  [[js::name("localDescription")]] RTCSessionDescription *__localDescription;
+  [[js::name("onconnectionstatechange")]] es5::EventHandler __onconnectionstatechange;
+  [[js::name("ondatachannel")]] es5::EventHandler __ondatachannel;
+  [[js::name("onicecandidate")]] es5::EventHandler __onicecandidate;
+  [[js::name("onicecandidateerror")]] es5::EventHandler __onicecandidateerror;
+  [[js::name("oniceconnectionstatechange")]] es5::EventHandler __oniceconnectionstatechange;
+  [[js::name("onicegatheringstatechange")]] es5::EventHandler __onicegatheringstatechange;
+  [[js::name("onnegotiationneeded")]] es5::EventHandler __onnegotiationneeded;
+  [[js::name("onsignalingstatechange")]] es5::EventHandler __onsignalingstatechange;
+  [[js::name("ontrack")]] es5::EventHandler __ontrack;
+  [[js::name("pendingLocalDescription")]] RTCSessionDescription *__pendingLocalDescription;
+  [[js::name("pendingRemoteDescription")]] RTCSessionDescription *__pendingRemoteDescription;
+  [[js::name("remoteDescription")]] RTCSessionDescription *__remoteDescription;
+  [[js::name("sctp")]] RTCSctpTransport *__sctp;
+  [[js::name("signalingState")]] std::string __signalingState;
+ public:
+  explicit RTCPeerConnection(const js::object &configuration);
+  RTCPeerConnection();
+  bool canTrickleIceCandidates() const { return __canTrickleIceCandidates; }
+  std::string connectionState() const { return __connectionState; }
+  inline RTCSessionDescription *currentLocalDescription() const;
+  inline RTCSessionDescription *currentRemoteDescription() const;
+  std::string iceConnectionState() const { return __iceConnectionState; }
+  std::string iceGatheringState() const { return __iceGatheringState; }
+  inline RTCSessionDescription *localDescription() const;
+  void setOnConnectionStateChange(const es5::EventHandler &f) { __onconnectionstatechange = f; }
+  void setOnDataChannel(const es5::EventHandler &f) { __ondatachannel = f; }
+  void setOnIceCandidate(const es5::EventHandler &f) { __onicecandidate = f; }
+  void setOnIceCandidateError(const es5::EventHandler &f) { __onicecandidateerror = f; }
+  void setOnIceConnectionStateChange(const es5::EventHandler &f) { __oniceconnectionstatechange = f; }
+  void setOnIceGatheringStateChange(const es5::EventHandler &f) { __onicegatheringstatechange = f; }
+  void setOnNegotiationNeeded(const es5::EventHandler &f) { __onnegotiationneeded = f; }
+  void setOnSignalingStateChange(const es5::EventHandler &f) { __onsignalingstatechange = f; }
+  void setOnTrack(const es5::EventHandler &f) { __ontrack = f; }
+  inline RTCSessionDescription *pendingLocalDescription() const;
+  inline RTCSessionDescription *pendingRemoteDescription() const;
+  inline RTCSessionDescription *remoteDescription() const;
+  inline RTCSctpTransport *sctp() const;
+  std::string signalingState() const { return __signalingState; }
+  js::promise<js::value> addIceCandidate(const js::object &candidate);
+  js::promise<js::value> addIceCandidate();
+  js::promise<js::value> addIceCandidate(const js::object &candidate, const js::value &successCallback, const js::value &failureCallback);
+  RTCRtpSender *addTrack(MediaStreamTrack *track);
+  RTCRtpTransceiver *addTransceiver(const js::value &trackOrKind, const js::object &init);
+  RTCRtpTransceiver *addTransceiver(const js::value &trackOrKind);
+  void close();
+  js::promise<js::object> createAnswer(const js::object &options);
+  js::promise<js::object> createAnswer();
+  js::promise<js::value> createAnswer(const js::value &successCallback, const js::value &failureCallback);
+  RTCDataChannel *createDataChannel(const char *label, const js::object &dataChannelDict);
+  RTCDataChannel *createDataChannel(const char *label);
+  js::promise<js::object> createOffer(const js::object &options);
+  js::promise<js::object> createOffer();
+  js::promise<js::value> createOffer(const js::value &successCallback, const js::value &failureCallback, const js::object &options);
+  js::promise<js::value> createOffer(const js::value &successCallback, const js::value &failureCallback);
+  js::object getConfiguration();
+  js::array<RTCRtpReceiver *> getReceivers();
+  js::array<RTCRtpSender *> getSenders();
+  js::promise<RTCStatsReport *> getStats(MediaStreamTrack *selector);
+  js::promise<RTCStatsReport *> getStats();
+  js::array<RTCRtpTransceiver *> getTransceivers();
+  void removeTrack(RTCRtpSender *sender);
+  void restartIce();
+  void setConfiguration(const js::object &configuration);
+  void setConfiguration();
+  js::promise<js::value> setLocalDescription(const js::object &description);
+  js::promise<js::value> setLocalDescription();
+  js::promise<js::value> setLocalDescription(const js::object &description, const js::value &successCallback, const js::value &failureCallback);
+  js::promise<js::value> setRemoteDescription(const js::object &description);
+  js::promise<js::value> setRemoteDescription(const js::object &description, const js::value &successCallback, const js::value &failureCallback);
+};
+
+class RTCSessionDescription : public js::reference {
+  [[js::name("sdp")]] std::string __sdp;
+  [[js::name("type")]] std::string __type;
+ public:
+  explicit RTCSessionDescription(const js::object &descriptionInitDict);
+  std::string sdp() const { return __sdp; }
+  std::string type() const { return __type; }
+  js::object toJSON();
+};
+
+class RTCIceCandidate : public js::reference {
+  [[js::name("address")]] std::string __address;
+  [[js::name("candidate")]] std::string __candidate;
+  [[js::name("component")]] std::string __component;
+  [[js::name("foundation")]] std::string __foundation;
+  [[js::name("port")]] double __port;
+  [[js::name("priority")]] double __priority;
+  [[js::name("protocol")]] std::string __protocol;
+  [[js::name("relatedAddress")]] std::string __relatedAddress;
+  [[js::name("relatedPort")]] double __relatedPort;
+  [[js::name("sdpMLineIndex")]] double __sdpMLineIndex;
+  [[js::name("sdpMid")]] std::string __sdpMid;
+  [[js::name("tcpType")]] std::string __tcpType;
+  [[js::name("type")]] std::string __type;
+  [[js::name("usernameFragment")]] std::string __usernameFragment;
+ public:
+  explicit RTCIceCandidate(const js::object &candidateInitDict);
+  RTCIceCandidate();
+  std::string address() const { return __address; }
+  std::string candidate() const { return __candidate; }
+  std::string component() const { return __component; }
+  std::string foundation() const { return __foundation; }
+  double port() const { return __port; }
+  double priority() const { return __priority; }
+  std::string protocol() const { return __protocol; }
+  std::string relatedAddress() const { return __relatedAddress; }
+  double relatedPort() const { return __relatedPort; }
+  double sdpMLineIndex() const { return __sdpMLineIndex; }
+  std::string sdpMid() const { return __sdpMid; }
+  std::string tcpType() const { return __tcpType; }
+  std::string type() const { return __type; }
+  std::string usernameFragment() const { return __usernameFragment; }
+  js::object toJSON();
+};
+
+class RTCDataChannel : public es5::EventTarget {
+  [[js::name("binaryType")]] std::string __binaryType;
+  [[js::name("bufferedAmount")]] double __bufferedAmount;
+  [[js::name("bufferedAmountLowThreshold")]] double __bufferedAmountLowThreshold;
+  [[js::name("id")]] double __id;
+  [[js::name("label")]] std::string __label;
+  [[js::name("maxPacketLifeTime")]] double __maxPacketLifeTime;
+  [[js::name("maxRetransmits")]] double __maxRetransmits;
+  [[js::name("negotiated")]] bool __negotiated;
+  [[js::name("onbufferedamountlow")]] es5::EventHandler __onbufferedamountlow;
+  [[js::name("onclose")]] es5::EventHandler __onclose;
+  [[js::name("onclosing")]] es5::EventHandler __onclosing;
+  [[js::name("onerror")]] es5::EventHandler __onerror;
+  [[js::name("onmessage")]] MessageHandler __onmessage;
+  [[js::name("onopen")]] es5::EventHandler __onopen;
+  [[js::name("ordered")]] bool __ordered;
+  [[js::name("protocol")]] std::string __protocol;
+  [[js::name("readyState")]] std::string __readyState;
+ public:
+  RTCDataChannel();
+  std::string binaryType() const { return __binaryType; }
+  void setBinaryType(const char *v) { __binaryType = v; }
+  double bufferedAmount() const { return __bufferedAmount; }
+  double bufferedAmountLowThreshold() const { return __bufferedAmountLowThreshold; }
+  void setBufferedAmountLowThreshold(double v) { __bufferedAmountLowThreshold = v; }
+  double id() const { return __id; }
+  std::string label() const { return __label; }
+  double maxPacketLifeTime() const { return __maxPacketLifeTime; }
+  double maxRetransmits() const { return __maxRetransmits; }
+  bool negotiated() const { return __negotiated; }
+  void setOnBufferedAmountLow(const es5::EventHandler &f) { __onbufferedamountlow = f; }
+  void setOnClose(const es5::EventHandler &f) { __onclose = f; }
+  void setOnClosing(const es5::EventHandler &f) { __onclosing = f; }
+  void setOnError(const es5::EventHandler &f) { __onerror = f; }
+  void setOnMessage(const MessageHandler &f) { __onmessage = f; }
+  void setOnOpen(const es5::EventHandler &f) { __onopen = f; }
+  bool ordered() const { return __ordered; }
+  std::string protocol() const { return __protocol; }
+  std::string readyState() const { return __readyState; }
+  void close();
+  void send(const char *data);
+  void send(es5::Blob *data);
+  void send(const js::value &data);
+};
+
+class RTCRtpSender : public js::reference {
+  [[js::name("dtmf")]] RTCDTMFSender *__dtmf;
+  [[js::name("track")]] MediaStreamTrack *__track;
+  [[js::name("transform")]] js::value __transform;
+  [[js::name("transport")]] RTCDtlsTransport *__transport;
+ public:
+  RTCRtpSender();
+  inline RTCDTMFSender *dtmf() const;
+  inline MediaStreamTrack *track() const;
+  js::value transform() const { return __transform; }
+  void setTransform(const js::value &v) { __transform = v; }
+  inline RTCDtlsTransport *transport() const;
+  js::object getParameters();
+  js::promise<RTCStatsReport *> getStats();
+  js::promise<js::value> replaceTrack(MediaStreamTrack *withTrack);
+  js::promise<js::value> setParameters(const js::object &parameters, const js::object &setParameterOptions);
+  js::promise<js::value> setParameters(const js::object &parameters);
+  void setStreams();
+};
+
+class RTCRtpReceiver : public js::reference {
+  [[js::name("jitterBufferTarget")]] double __jitterBufferTarget;
+  [[js::name("track")]] MediaStreamTrack *__track;
+  [[js::name("transform")]] js::value __transform;
+  [[js::name("transport")]] RTCDtlsTransport *__transport;
+ public:
+  RTCRtpReceiver();
+  double jitterBufferTarget() const { return __jitterBufferTarget; }
+  void setJitterBufferTarget(double v) { __jitterBufferTarget = v; }
+  inline MediaStreamTrack *track() const;
+  js::value transform() const { return __transform; }
+  void setTransform(const js::value &v) { __transform = v; }
+  inline RTCDtlsTransport *transport() const;
+  js::array<js::value> getContributingSources();
+  js::object getParameters();
+  js::promise<RTCStatsReport *> getStats();
+  js::array<js::value> getSynchronizationSources();
+};
+
+class RTCRtpTransceiver : public js::reference {
+  [[js::name("currentDirection")]] std::string __currentDirection;
+  [[js::name("direction")]] std::string __direction;
+  [[js::name("mid")]] std::string __mid;
+  [[js::name("receiver")]] RTCRtpReceiver *__receiver;
+  [[js::name("sender")]] RTCRtpSender *__sender;
+ public:
+  RTCRtpTransceiver();
+  std::string currentDirection() const { return __currentDirection; }
+  std::string direction() const { return __direction; }
+  void setDirection(const char *v) { __direction = v; }
+  std::string mid() const { return __mid; }
+  inline RTCRtpReceiver *receiver() const;
+  inline RTCRtpSender *sender() const;
+  void setCodecPreferences(const js::array<js::value> &codecs);
+  void stop();
+};
+
+class RTCTrackEvent : public es5::Event {
+  [[js::name("receiver")]] RTCRtpReceiver *__receiver;
+  [[js::name("streams")]] js::array<MediaStream *> __streams;
+  [[js::name("track")]] MediaStreamTrack *__track;
+  [[js::name("transceiver")]] RTCRtpTransceiver *__transceiver;
+ public:
+  RTCTrackEvent(const char *type, const js::object &eventInitDict);
+  inline RTCRtpReceiver *receiver() const;
+  inline js::array<MediaStream *> streams() const;
+  inline MediaStreamTrack *track() const;
+  inline RTCRtpTransceiver *transceiver() const;
+};
+
+class RTCPeerConnectionIceEvent : public es5::Event {
+  [[js::name("candidate")]] RTCIceCandidate *__candidate;
+ public:
+  RTCPeerConnectionIceEvent(const char *type, const js::object &eventInitDict);
+  explicit RTCPeerConnectionIceEvent(const char *type);
+  inline RTCIceCandidate *candidate() const;
+};
+
+class RTCDataChannelEvent : public es5::Event {
+  [[js::name("channel")]] RTCDataChannel *__channel;
+ public:
+  RTCDataChannelEvent(const char *type, const js::object &eventInitDict);
+  inline RTCDataChannel *channel() const;
+};
+
+class RTCDtlsTransport : public es5::EventTarget {
+  [[js::name("iceTransport")]] RTCIceTransport *__iceTransport;
+  [[js::name("onerror")]] es5::EventHandler __onerror;
+  [[js::name("onstatechange")]] es5::EventHandler __onstatechange;
+  [[js::name("state")]] std::string __state;
+ public:
+  RTCDtlsTransport();
+  inline RTCIceTransport *iceTransport() const;
+  void setOnError(const es5::EventHandler &f) { __onerror = f; }
+  void setOnStateChange(const es5::EventHandler &f) { __onstatechange = f; }
+  std::string state() const { return __state; }
+  js::array<js::value> getRemoteCertificates();
+};
+
+class RTCIceTransport : public es5::EventTarget {
+  [[js::name("gatheringState")]] std::string __gatheringState;
+  [[js::name("ongatheringstatechange")]] es5::EventHandler __ongatheringstatechange;
+  [[js::name("onselectedcandidatepairchange")]] es5::EventHandler __onselectedcandidatepairchange;
+  [[js::name("onstatechange")]] es5::EventHandler __onstatechange;
+  [[js::name("state")]] std::string __state;
+ public:
+  RTCIceTransport();
+  std::string gatheringState() const { return __gatheringState; }
+  void setOnGatheringStateChange(const es5::EventHandler &f) { __ongatheringstatechange = f; }
+  void setOnSelectedCandidatePairChange(const es5::EventHandler &f) { __onselectedcandidatepairchange = f; }
+  void setOnStateChange(const es5::EventHandler &f) { __onstatechange = f; }
+  std::string state() const { return __state; }
+  js::value getSelectedCandidatePair();
+};
+
+class RTCSctpTransport : public es5::EventTarget {
+  [[js::name("maxChannels")]] double __maxChannels;
+  [[js::name("maxMessageSize")]] double __maxMessageSize;
+  [[js::name("onstatechange")]] es5::EventHandler __onstatechange;
+  [[js::name("state")]] std::string __state;
+  [[js::name("transport")]] RTCDtlsTransport *__transport;
+ public:
+  RTCSctpTransport();
+  double maxChannels() const { return __maxChannels; }
+  double maxMessageSize() const { return __maxMessageSize; }
+  void setOnStateChange(const es5::EventHandler &f) { __onstatechange = f; }
+  std::string state() const { return __state; }
+  inline RTCDtlsTransport *transport() const;
+};
+
+class RTCDTMFSender : public es5::EventTarget {
+  [[js::name("canInsertDTMF")]] bool __canInsertDTMF;
+  [[js::name("ontonechange")]] es5::EventHandler __ontonechange;
+  [[js::name("toneBuffer")]] std::string __toneBuffer;
+ public:
+  RTCDTMFSender();
+  bool canInsertDTMF() const { return __canInsertDTMF; }
+  void setOnToneChange(const es5::EventHandler &f) { __ontonechange = f; }
+  std::string toneBuffer() const { return __toneBuffer; }
+  void insertDTMF(const char *tones, double duration, double interToneGap);
+  void insertDTMF(const char *tones, double duration);
+  void insertDTMF(const char *tones);
+};
+
+class RTCStatsReport : public js::reference {
+ public:
+  RTCStatsReport();
+  void forEach(const js::value &callbackfn, const js::value &thisArg);
+  void forEach(const js::value &callbackfn);
+};
+
+}  // extern "JS"
+
+inline MediaStream *MediaRecorder::stream() const { return __stream; }
+inline es5::Blob *BlobEvent::data() const { return __data; }
+inline RTCSessionDescription *RTCPeerConnection::currentLocalDescription() const { return __currentLocalDescription; }
+inline RTCSessionDescription *RTCPeerConnection::currentRemoteDescription() const { return __currentRemoteDescription; }
+inline RTCSessionDescription *RTCPeerConnection::localDescription() const { return __localDescription; }
+inline RTCSessionDescription *RTCPeerConnection::pendingLocalDescription() const { return __pendingLocalDescription; }
+inline RTCSessionDescription *RTCPeerConnection::pendingRemoteDescription() const { return __pendingRemoteDescription; }
+inline RTCSessionDescription *RTCPeerConnection::remoteDescription() const { return __remoteDescription; }
+inline RTCSctpTransport *RTCPeerConnection::sctp() const { return __sctp; }
+inline RTCDTMFSender *RTCRtpSender::dtmf() const { return __dtmf; }
+inline MediaStreamTrack *RTCRtpSender::track() const { return __track; }
+inline RTCDtlsTransport *RTCRtpSender::transport() const { return __transport; }
+inline MediaStreamTrack *RTCRtpReceiver::track() const { return __track; }
+inline RTCDtlsTransport *RTCRtpReceiver::transport() const { return __transport; }
+inline RTCRtpReceiver *RTCRtpTransceiver::receiver() const { return __receiver; }
+inline RTCRtpSender *RTCRtpTransceiver::sender() const { return __sender; }
+inline RTCRtpReceiver *RTCTrackEvent::receiver() const { return __receiver; }
+inline js::array<MediaStream *> RTCTrackEvent::streams() const { return __streams; }
+inline MediaStreamTrack *RTCTrackEvent::track() const { return __track; }
+inline RTCRtpTransceiver *RTCTrackEvent::transceiver() const { return __transceiver; }
+inline RTCIceCandidate *RTCPeerConnectionIceEvent::candidate() const { return __candidate; }
+inline RTCDataChannel *RTCDataChannelEvent::channel() const { return __channel; }
+inline RTCIceTransport *RTCDtlsTransport::iceTransport() const { return __iceTransport; }
+inline RTCDtlsTransport *RTCSctpTransport::transport() const { return __transport; }
+
+}  // namespace es6
