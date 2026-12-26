@@ -43,6 +43,8 @@ Lowering.prototype.jsRef = function (decl) {
   }
   // C++ namespaces around the foreign declarations (`namespace std { extern "JS" ... }`)
   // are not part of the JavaScript name.
+  // A C++ namespace reopened inside `extern "JS"` stands for that reopening.
+  chain = chain.map(function (ns) { return ns.jsReopening || ns; });
   while (chain.length && !chain[0].isJs) {
     chain.shift();
   }

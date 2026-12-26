@@ -24,9 +24,10 @@ var EXPORTS = {
 test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/child_process>: every export of the module has a binding (D-135)', function () {
   Object.keys(EXPORTS).forEach(function (name) {
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
-    // Bound by name, by the emitter macro, or as a class, a type or a namespace of that name.
+    // Bound by name (a function, or `js::name`), by the emitter macro, or as a class, a type or a namespace.
     var missing = EXPORTS[name].filter(function (e) {
-      return !new RegExp('"' + e + '"|CPP2JS_EMITTER_METHOD\\(' + e + '\\)|\\b(class|namespace|typedef \\w+) ' + e + '\\b')
+      return !new RegExp('"' + e + '"|CPP2JS_EMITTER_METHOD\\(' + e + '\\)|\\b(class|namespace|typedef \\w+) ' + e + '\\b|' +
+        '\\b' + e + '\\(')
         .test(header);
     });
     assert.deepEqual(missing, [], name);

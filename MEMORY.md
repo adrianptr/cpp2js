@@ -2895,3 +2895,8 @@ a compile error. Workers may later be offered as a message-passing binding.
   parameters. **Discarded**: pointer syntax (`Map *m`), which would change the code that uses the bindings.
 - **Class-typed properties and variables** (`std::string name;`): read as `T::__fromjs(x)`, a constant temporary, so
   that modifying the copy is a compile error instead of being lost; assignment writes `value.__tojs()`.
+- **Binding layout** (from `path` and `os`): C++ structs with `__tojs`/`__fromjs` first; then `extern "JS"` with the
+  module namespace; then C++ inline wrappers where the public name is a function but JavaScript has a property
+  (`sep()` over `__sep`), so that programs using the bindings do not change. Function templates declared in
+  `extern "JS"` keep that linkage in their specializations. A C++ namespace reopened inside `extern "JS"` remembers
+  the reopening (`jsReopening`) without becoming foreign itself.

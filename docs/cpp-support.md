@@ -159,7 +159,8 @@ Three tools, from the most structured:
 - **`extern "JS"`** declarations and **`__js__`** fragments, shown in the
   [interoperability example](../examples/interop.md). Numbers, booleans and `char` pointers cross as they are;
   `std::string`, the types of `<js>` and any class with `void *__tojs() const` / `static T __fromjs(void *)` are
-  converted. `[[js::name("x")]]` gives a declaration another name in JavaScript.
+  converted. `[[js::name("x")]]` gives a declaration or a class member another name in JavaScript. A function
+  template declared there (`template<class... A> std::string join(const A &... parts);`) takes any arguments.
 
 ### Classes of JavaScript
 

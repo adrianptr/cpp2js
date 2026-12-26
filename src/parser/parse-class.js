@@ -228,7 +228,20 @@ Parser.prototype.parseMemberDeclaration = function (record) {
   if (this.acceptPunct(';')) {
     return;
   }
-  this.rejectAttributes(this.parseAttributes(), 'members');
+  var attributes = this.parseAttributes();
+  var self = this;
+  var named = this._linkage === 'JS' ? attributes.filter(function (a) {
+    return self._attributeName(a) === 'js::name';
+  })[0] : null;
+  if (named) {
+    // `[[js::name("x")]]` on a member of a JavaScript class: parse the member, then name it.
+    var jsName = this._attributeString(named, 'js::name');
+    var count = record.members.length;
+    this.parseMemberDeclaration(record);
+    record.members.slice(count).forEach(function (m) { m.jsName = jsName; });
+    return;
+  }
+  this.rejectAttributes(attributes, 'members');
   if (this.isKeyword('using')) {
     if (this.peek(1).kind === TokenKind.IDENTIFIER && this.isPunct('=', 2)) {
       this._memberAccess(this.parseAliasDeclaration(), record);

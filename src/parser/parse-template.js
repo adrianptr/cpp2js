@@ -1120,6 +1120,9 @@ Parser.prototype.instantiateFunctionTemplate = function (tmpl, args, sfinae) {
   decl = decls && decls[0] && decls[0].kind === 'FunctionDecl' && !failed ? decls[0] : null;
   if (decl) {
     decl.templateOf = tmpl;
+    if (tmpl.jsLinkage && !tmpl.isMember) {
+      decl.linkage = 'JS';
+    }
     decl.templateArgs = args;
     decl.qualifiedName = (tmpl.qualifiedName || tmpl.name) + this.sema.argumentsToString(args);
   }

@@ -234,7 +234,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Binding header `<es6>`: includes `<es5>`, adds ES2015+ APIs (D-025, D-118): promises in `<js>`, `fetch`, `classList`.
 - [x] Node.js binding headers `<node/fs>`, `<node/path>`, `<node/os>`, `<node/process>`, `<node/child_process>` (D-025, D-118). Open: more modules (`http`, `crypto`, `stream`, `events`, ...).
 - [~] Bindings written with `extern "JS"` (D-138): module loading, variables, conversions, `[[js::name]]` and classes
-  done; next, rewrite `path`, `os`, `events`, `process`, `fs`, `child_process`, `<es5>`, `<es6>`, Electron.
+  done; `path` and `os` rewritten; next `events`, `process`, `fs`, `child_process`, `<es5>`, `<es6>`, Electron.
 - [ ] Complete Node.js bindings, module by module (D-135). Done: `path`, `os`, `events`, `process`, `fs`,
   `child_process`. Next: `util`, `url`, `querystring`, `crypto`, `stream`, `buffer`, `http`, `https`, `net`,
   `dns`, `readline`, `zlib`, timers, the remaining modules.

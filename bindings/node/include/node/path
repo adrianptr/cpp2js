@@ -8,35 +8,18 @@ namespace path {
 // The object `path.parse()` returns and `path.format()` accepts. Empty fields are left out by format().
 struct ParsedPath {
   std::string root, dir, base, ext, name;
-};
 
-// One flavour of the module: `posix()` and `win32()` give the two, the functions of this namespace use the one of
-// the running platform.
-class PathModule {
-  js::value m;
-
- public:
-  explicit PathModule(const js::value &module) : m(module) {}
-
-  template<class... A> std::string join(const A &... parts) const { return m.call("join", parts...).to_string(); }
-  template<class... A> std::string resolve(const A &... parts) const { return m.call("resolve", parts...).to_string(); }
-  std::string normalize(const std::string &p) const { return m.call("normalize", p).to_string(); }
-  std::string relative(const std::string &from, const std::string &to) const {
-    return m.call("relative", from, to).to_string();
+  void *__tojs() const {
+    js::value o = js::value::object();
+    if (!root.empty()) { o.set("root", root); }
+    if (!dir.empty()) { o.set("dir", dir); }
+    if (!base.empty()) { o.set("base", base); }
+    if (!ext.empty()) { o.set("ext", ext); }
+    if (!name.empty()) { o.set("name", name); }
+    return o.__tojs();
   }
-  std::string basename(const std::string &p) const { return m.call("basename", p).to_string(); }
-  std::string basename(const std::string &p, const std::string &suffix) const {
-    return m.call("basename", p, suffix).to_string();
-  }
-  std::string dirname(const std::string &p) const { return m.call("dirname", p).to_string(); }
-  std::string extname(const std::string &p) const { return m.call("extname", p).to_string(); }
-  bool isAbsolute(const std::string &p) const { return m.call("isAbsolute", p).to_bool(); }
-  bool matchesGlob(const std::string &p, const std::string &pattern) const {
-    return m.call("matchesGlob", p, pattern).to_bool();
-  }
-  std::string toNamespacedPath(const std::string &p) const { return m.call("toNamespacedPath", p).to_string(); }
-  ParsedPath parse(const std::string &p) const {
-    js::value o = m.call("parse", p);
+  static ParsedPath __fromjs(void *value) {
+    js::value o = js::value::__fromjs(value);
     ParsedPath r;
     r.root = o.get("root").to_string();
     r.dir = o.get("dir").to_string();
@@ -45,39 +28,64 @@ class PathModule {
     r.name = o.get("name").to_string();
     return r;
   }
-  std::string format(const ParsedPath &p) const {
-    js::value o = js::value::object();
-    if (!p.root.empty()) { o.set("root", p.root); }
-    if (!p.dir.empty()) { o.set("dir", p.dir); }
-    if (!p.base.empty()) { o.set("base", p.base); }
-    if (!p.ext.empty()) { o.set("ext", p.ext); }
-    if (!p.name.empty()) { o.set("name", p.name); }
-    return m.call("format", o).to_string();
-  }
-  std::string sep() const { return m.get("sep").to_string(); }
-  std::string delimiter() const { return m.get("delimiter").to_string(); }
 };
 
-inline js::value __module() { return js::value::require("path"); }
-inline PathModule __default() { return PathModule(__module()); }
-inline PathModule posix() { return PathModule(__module().get("posix")); }
-inline PathModule win32() { return PathModule(__module().get("win32")); }
+}  // namespace path
 
-template<class... A> std::string join(const A &... parts) { return __default().join(parts...); }
-template<class... A> std::string resolve(const A &... parts) { return __default().resolve(parts...); }
-inline std::string normalize(const std::string &p) { return __default().normalize(p); }
-inline std::string relative(const std::string &from, const std::string &to) { return __default().relative(from, to); }
-inline std::string basename(const std::string &p) { return __default().basename(p); }
-inline std::string basename(const std::string &p, const std::string &suffix) { return __default().basename(p, suffix); }
-inline std::string dirname(const std::string &p) { return __default().dirname(p); }
-inline std::string extname(const std::string &p) { return __default().extname(p); }
-inline bool isAbsolute(const std::string &p) { return __default().isAbsolute(p); }
-inline bool matchesGlob(const std::string &p, const std::string &pattern) { return __default().matchesGlob(p, pattern); }
-inline std::string toNamespacedPath(const std::string &p) { return __default().toNamespacedPath(p); }
-inline ParsedPath parse(const std::string &p) { return __default().parse(p); }
-inline std::string format(const ParsedPath &p) { return __default().format(p); }
-inline std::string sep() { return __default().sep(); }
-inline std::string delimiter() { return __default().delimiter(); }
+extern "JS" {
+namespace [[js::module("path")]] path {
+
+// One flavour of the module: `posix()` and `win32()` give the two, the functions of this namespace use the one of
+// the running platform.
+class PathModule {
+ public:
+  template<class... A> std::string join(const A &... parts) const;
+  template<class... A> std::string resolve(const A &... parts) const;
+  std::string normalize(const std::string &p) const;
+  std::string relative(const std::string &from, const std::string &to) const;
+  std::string basename(const std::string &p) const;
+  std::string basename(const std::string &p, const std::string &suffix) const;
+  std::string dirname(const std::string &p) const;
+  std::string extname(const std::string &p) const;
+  bool isAbsolute(const std::string &p) const;
+  bool matchesGlob(const std::string &p, const std::string &pattern) const;
+  std::string toNamespacedPath(const std::string &p) const;
+  ParsedPath parse(const std::string &p) const;
+  std::string format(const ParsedPath &p) const;
+  [[js::name("sep")]] std::string __sep;
+  [[js::name("delimiter")]] std::string __delimiter;
+  std::string sep() const { return __sep; }
+  std::string delimiter() const { return __delimiter; }
+};
+
+template<class... A> std::string join(const A &... parts);
+template<class... A> std::string resolve(const A &... parts);
+std::string normalize(const std::string &p);
+std::string relative(const std::string &from, const std::string &to);
+std::string basename(const std::string &p);
+std::string basename(const std::string &p, const std::string &suffix);
+std::string dirname(const std::string &p);
+std::string extname(const std::string &p);
+bool isAbsolute(const std::string &p);
+bool matchesGlob(const std::string &p, const std::string &pattern);
+std::string toNamespacedPath(const std::string &p);
+ParsedPath parse(const std::string &p);
+std::string format(const ParsedPath &p);
+
+[[js::name("posix")]] extern PathModule __posix;
+[[js::name("win32")]] extern PathModule __win32;
+[[js::name("sep")]] extern std::string __sep;
+[[js::name("delimiter")]] extern std::string __delimiter;
+
+}  // namespace path
+}  // extern "JS"
+
+namespace path {
+
+inline PathModule posix() { return __posix; }
+inline PathModule win32() { return __win32; }
+inline std::string sep() { return __sep; }
+inline std::string delimiter() { return __delimiter; }
 
 }  // namespace path
 }  // namespace node

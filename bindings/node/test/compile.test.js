@@ -37,7 +37,7 @@ function callsOf(name) {
     .replace(/\/\/.*$/gm, '').replace(/^#define[^]*?[^\\]$/gm, '');
   var scopes = [];
   var calls = [];
-  var token = /(template<[^\n]*)|\b(namespace|class|struct) (\w+)[^;{(]*\{|^[ \t]*(?:inline |explicit )?((?:static )?[\w:]+(?:<[^;{}=]*>)?[ &*]+)(\w+)\(([^;{}]*?(?:js::object\(\))?)\)\s*(?:const )?\{|(private:)|([{}])/gm;
+  var token = /(template<[^\n]*)|\b(namespace|class|struct) (?:\[\[[^\]]*\]\]\s*)?(\w+)[^;{(]*\{|^[ \t]*(?:inline |explicit )?((?:static )?[\w:]+(?:<[^;{}=]*>)?[ &*]+)(\w+)\(([^;{}]*?(?:js::object\(\))?)\)\s*(?:const )?([{;])|(private:)|([{}])/gm;
   var hidden = false;
   var m;
   var scope;
@@ -49,11 +49,11 @@ function callsOf(name) {
       }
     } else if (m[2]) {
       scopes.push({ kind: m[2], name: m[3], depth: 1 });
-    } else if (m[7]) {
+    } else if (m[8]) {
       hidden = true;
-    } else if (m[8] && scopes.length) {
+    } else if (m[9] && scopes.length) {
       scope = scopes[scopes.length - 1];
-      scope.depth += m[8] === '{' ? 1 : -1;
+      scope.depth += m[9] === '{' ? 1 : -1;
       if (!scope.depth) {
         scopes.pop();
         hidden = false;
@@ -72,7 +72,7 @@ function callsOf(name) {
             }).join(', ') + ');' });
       }
       // The body of the function has just opened.
-      if (scope) {
+      if (scope && m[7] === '{') {
         scope.depth++;
       }
     }

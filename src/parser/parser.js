@@ -493,6 +493,8 @@ function attributeName(attr) {
   return (attr.scope ? attr.scope + '::' : '') + attr.name;
 }
 
+Parser.prototype._attributeName = attributeName;
+
 /**
  * Reports attributes that do not apply where they appear. Unknown
  * attributes are ignored with a warning, as Clang does.
@@ -583,6 +585,14 @@ Parser.prototype.parseNamespace = function (isInline, leading) {
   decl = this.sema.actOnStartNamespace(nameTok ? nameTok.value : null, isInline,
     this.rangeOf(nameTok || keyword), jsModule);
   decl.isJs = this._linkage === 'JS' || !!(decl.previous && decl.previous.isJs);
+  // Members belong to the first declaration of a namespace: a reopening tells it about JavaScript,
+  // without making the C++ namespace a foreign one.
+  if (decl.isJs && decl.previous && !decl.previous.isJs) {
+    if (decl.previous.jsReopening && decl.jsModule !== decl.previous.jsReopening.jsModule) {
+      this.sema.error('namespace \'' + decl.name + '\' is bound to two different modules', decl.range);
+    }
+    decl.previous.jsReopening = decl;
+  }
   try {
     decls = this.parseDeclarationSeq(true);
     this.expectPunct('}', '', open);

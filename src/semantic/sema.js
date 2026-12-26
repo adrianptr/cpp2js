@@ -76,6 +76,10 @@ function Sema(diagnostics, source, options) {
 Sema.prototype.createDecl = function (kind, range, fields) {
   var decl = ast.createNode(kind, range, fields);
   decl.id = this._nextDeclId++;
+  if (kind === 'TemplateDecl') {
+    // Its specializations are declared outside the linkage specification it is in.
+    decl.jsLinkage = !!this.parser && this.parser._linkage === 'JS';
+  }
   return decl;
 };
 
