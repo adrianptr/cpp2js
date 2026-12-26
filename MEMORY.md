@@ -2899,4 +2899,10 @@ a compile error. Workers may later be offered as a message-passing binding.
   module namespace; then C++ inline wrappers where the public name is a function but JavaScript has a property
   (`sep()` over `__sep`), so that programs using the bindings do not change. Function templates declared in
   `extern "JS"` keep that linkage in their specializations. A C++ namespace reopened inside `extern "JS"` remembers
-  the reopening (`jsReopening`) without becoming foreign itself.
+  the reopening (`jsReopening`) without becoming foreign itself. A namespace of JavaScript reopened by C++ code gets
+  its object (`hasCpp`). Method bodies inside `extern "JS"` are C++.
+- **Objects and `js::value`** (owner, 2026-12-26): a JavaScript object converts to `js::value` implicitly, the other
+  direction needs `static_cast<C>(value)`, unchecked. Implemented in `<js>`: a constructor template of `value`,
+  enabled by the built-in operator `__js_handle(x)` (valid only for those objects), and the member
+  `__holdsAnyValue` that allows the cast. **Discarded**: implicit both ways (a wrong value would pass silently),
+  casts both ways (existing code would change).

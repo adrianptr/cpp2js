@@ -585,6 +585,10 @@ Parser.prototype.parseNamespace = function (isInline, leading) {
   decl = this.sema.actOnStartNamespace(nameTok ? nameTok.value : null, isInline,
     this.rangeOf(nameTok || keyword), jsModule);
   decl.isJs = this._linkage === 'JS' || !!(decl.previous && decl.previous.isJs);
+  // A namespace of JavaScript reopened by C++ code needs an object for what that code defines.
+  if (this._linkage !== 'JS' && decl.previous && decl.previous.isJs) {
+    decl.previous.hasCpp = true;
+  }
   // Members belong to the first declaration of a namespace: a reopening tells it about JavaScript,
   // without making the C++ namespace a foreign one.
   if (decl.isJs && decl.previous && !decl.previous.isJs) {
@@ -1942,11 +1946,17 @@ Parser.prototype._skipDefinitionRest = function () {
 Parser.prototype.parseFunctionBody = function (decl) {
   // `extern "C" int f() {...}` implies `extern` for `f`, not for the declarations in its body.
   var unbraced = this._linkageUnbraced;
+  var linkage = this._linkage;
   this._linkageUnbraced = false;
+  // The body of a method of a JavaScript class is C++: its local variables are not foreign.
+  if (linkage === 'JS') {
+    this._linkage = null;
+  }
   try {
     this._parseBody(decl);
   } finally {
     this._linkageUnbraced = unbraced;
+    this._linkage = linkage;
   }
 };
 

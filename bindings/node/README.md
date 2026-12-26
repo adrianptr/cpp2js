@@ -4,6 +4,10 @@ One header per module, namespace `node::<module>`: `<node/fs>`, `<node/path>`, `
 `<node/child_process>`. Modules are loaded with `require` at run time (D-031). Functions return `std::string`,
 `js::array<std::string>`, plain structs or `js::value`; callbacks are `js::function`.
 
+The headers are `extern "JS"` declarations (D-138): the classes (`EventEmitter`, `Stats`, `ChildProcess`, ...) are the
+ones of Node.js, and a variable of one refers to the object. It converts to `js::value` by itself; a value is taken as
+an object with `static_cast`: `static_cast<node::events::EventEmitter>(value)`.
+
 Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 
 ## Coverage
@@ -19,6 +23,6 @@ modules are partial; they are completed one at a time.
 - The value `main` returns replaces `process::setExitCode()` when `main` ends.
 - `fs` comes in the three forms of Node.js: `fs::readFileSync(p)`, `fs::readFile(p, callback)` and
   `fs::promises::readFile(p)`. Text is UTF-8; `readFileBytesSync` / `writeFileBytesSync` handle binary data.
-  Options are a `js::object`. `promises::open` is fulfilled with a value to wrap as `fs::promises::FileHandle`.
+  Options are a `js::object`. `promises::open` is fulfilled with a value to take as `static_cast<fs::promises::FileHandle>(value)`.
 - `child_process::spawnSync` returns a struct with the output and the status; the asynchronous functions return a
   `ChildProcess`.

@@ -315,7 +315,7 @@ Lowering.prototype.namespaceObject = function (context) {
 Lowering.prototype._namespace = function (ns) {
   var path;
   var self = this;
-  if (ns.isJs) {
+  if (ns.isJs && !ns.hasCpp) {
     return;
   }
   path = this.names.namespacePath(ns);

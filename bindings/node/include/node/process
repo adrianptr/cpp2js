@@ -6,248 +6,308 @@
 namespace node {
 namespace process {
 
-inline js::value __object() { return js::value::global("process"); }
-inline std::string __text(const js::value &v) { return v.is_undefined() || v.is_null() ? std::string() : v.to_string(); }
+struct MemoryUsage {
+  double rss, heapTotal, heapUsed, external, arrayBuffers;  // bytes
 
-// --- events ---------------------------------------------------------------------------------------------------------
+  static MemoryUsage __fromjs(void *value) {
+    js::value o = js::value::__fromjs(value);
+    MemoryUsage m;
+    m.rss = o.get("rss").to_double();
+    m.heapTotal = o.get("heapTotal").to_double();
+    m.heapUsed = o.get("heapUsed").to_double();
+    m.external = o.get("external").to_double();
+    m.arrayBuffers = o.get("arrayBuffers").to_double();
+    return m;
+  }
+};
+
+struct CpuUsage {
+  double user, system;  // microseconds
+
+  void *__tojs() const {
+    js::value o = js::value::object();
+    o.set("user", user);
+    o.set("system", system);
+    return o.__tojs();
+  }
+  static CpuUsage __fromjs(void *value) {
+    js::value o = js::value::__fromjs(value);
+    CpuUsage u;
+    u.user = o.get("user").to_double();
+    u.system = o.get("system").to_double();
+    return u;
+  }
+};
+
+}  // namespace process
+
+extern "JS" {
+
 // `process` as an emitter: "exit", "beforeExit", "uncaughtException", signals ("SIGINT"), "warning", ...
-inline events::EventEmitter emitter() { return events::EventEmitter(__object()); }
-CPP2JS_LISTENER(inline void, on, emitter().on(event, listener);)
-CPP2JS_LISTENER(inline void, once, emitter().once(event, listener);)
-CPP2JS_LISTENER(inline void, off, emitter().off(event, listener);)
+[[js::name("process")]] extern events::EventEmitter __process;
+
+namespace process {
 
 // --- standard streams -------------------------------------------------------------------------------------------------
 class Stream : public events::EventEmitter {
  public:
-  explicit Stream(const js::value &stream) : events::EventEmitter(stream) {}
-  bool write(const std::string &text) { return call("write", text).to_bool(); }
-  bool write(const std::string &text, const js::function<void()> &done) {
-    return call("write", text, done.to_value()).to_bool();
-  }
-  void end() { call("end"); }
-  void end(const std::string &text) { call("end", text); }
-  void setEncoding(const std::string &encoding) { call("setEncoding", encoding); }
-  void pause() { call("pause"); }
-  void resume() { call("resume"); }
+  bool write(const std::string &text);
+  bool write(const std::string &text, const js::function<void()> &done);
+  void end();
+  void end(const std::string &text);
+  void setEncoding(const std::string &encoding);
+  void pause();
+  void resume();
   // The next chunk of a readable stream, "" when none is available.
-  std::string read() { return __text(call("read")); }
-  void pipe(const js::value &destination) { call("pipe", destination); }
-  bool isTTY() const { return get("isTTY").to_bool(); }
-  int columns() const { return get("columns").to_int(); }
-  int rows() const { return get("rows").to_int(); }
-  int fd() const { return get("fd").to_int(); }
+  std::string read();
+  void pipe(const js::value &destination);
+
+  [[js::name("isTTY")]] bool __isTTY;
+  [[js::name("columns")]] int __columns;
+  [[js::name("rows")]] int __rows;
+  [[js::name("fd")]] int __fd;
+  bool isTTY() const { return __isTTY; }
+  int columns() const { return __columns; }
+  int rows() const { return __rows; }
+  int fd() const { return __fd; }
 };
-// `process.stdout`, `process.stderr` and `process.stdin` (the C names are macros of <cstdio>).
-inline Stream stdoutStream() { return Stream(__object().get("stdout")); }
-inline Stream stderrStream() { return Stream(__object().get("stderr")); }
-inline Stream stdinStream() { return Stream(__object().get("stdin")); }
-inline void write(const std::string &text) { stdoutStream().write(text); }
+[[js::name("stdout")]] extern Stream __stdout;
+[[js::name("stderr")]] extern Stream __stderr;
+[[js::name("stdin")]] extern Stream __stdin;
 
 // --- the running program ----------------------------------------------------------------------------------------------
-inline js::array<std::string> argv() { return js::array<std::string>(__object().get("argv")); }
-inline std::string argv0() { return __object().get("argv0").to_string(); }
-inline js::array<std::string> execArgv() { return js::array<std::string>(__object().get("execArgv")); }
-inline std::string execPath() { return __object().get("execPath").to_string(); }
-inline int pid() { return __object().get("pid").to_int(); }
-inline int ppid() { return __object().get("ppid").to_int(); }
-inline std::string title() { return __object().get("title").to_string(); }
-inline void setTitle(const std::string &title) { __object().set("title", title); }
-inline int debugPort() { return __object().get("debugPort").to_int(); }
-inline void setDebugPort(int port) { __object().set("debugPort", port); }
-inline std::string platform() { return __object().get("platform").to_string(); }
-inline std::string arch() { return __object().get("arch").to_string(); }
-inline std::string version() { return __object().get("version").to_string(); }
-// The version of one component ("node", "v8", "uv", "openssl", ...), "" when unknown.
-inline std::string versions(const std::string &component) { return __text(__object().get("versions").get(component.c_str())); }
-inline js::value release() { return __object().get("release"); }
-inline js::value config() { return __object().get("config"); }
-inline js::value features() { return __object().get("features"); }
-inline js::value allowedNodeEnvironmentFlags() { return __object().get("allowedNodeEnvironmentFlags"); }
-inline double uptime() { return __object().call("uptime").to_double(); }
+[[js::name("argv")]] extern js::array<std::string> __argv;
+[[js::name("argv0")]] extern std::string __argv0;
+[[js::name("execArgv")]] extern js::array<std::string> __execArgv;
+[[js::name("execPath")]] extern std::string __execPath;
+[[js::name("pid")]] extern int __pid;
+[[js::name("ppid")]] extern int __ppid;
+[[js::name("title")]] extern std::string __title;
+[[js::name("debugPort")]] extern int __debugPort;
+[[js::name("platform")]] extern std::string __platform;
+[[js::name("arch")]] extern std::string __arch;
+[[js::name("version")]] extern std::string __version;
+[[js::name("versions")]] extern js::value __versions;
+[[js::name("release")]] extern js::value __release;
+[[js::name("config")]] extern js::value __config;
+[[js::name("features")]] extern js::value __features;
+[[js::name("allowedNodeEnvironmentFlags")]] extern js::value __allowedNodeEnvironmentFlags;
+double uptime();
 
 // --- ending -----------------------------------------------------------------------------------------------------------
-inline void exit() { __object().call("exit"); }
-inline void exit(int code) { __object().call("exit", code); }
-inline int exitCode() { return __object().get("exitCode").to_int(); }
-// The value `main` returns replaces it when `main` ends; set it later, from a callback.
-inline void setExitCode(int code) { __object().set("exitCode", code); }
-inline void abort() { __object().call("abort"); }
-inline bool kill(int pid) { return __object().call("kill", pid).to_bool(); }
-inline bool kill(int pid, const std::string &signal) { return __object().call("kill", pid, signal).to_bool(); }
+void exit();
+void exit(int code);
+[[js::name("exitCode")]] extern int __exitCode;
+void abort();
+bool kill(int pid);
+bool kill(int pid, const std::string &signal);
 // Replaces the process with another program (not on Windows).
-inline void execve(const std::string &file, const js::array<std::string> &args) { __object().call("execve", file, args); }
-inline void ref(const js::value &handle) { __object().call("ref", handle); }
-inline void unref(const js::value &handle) { __object().call("unref", handle); }
+void execve(const std::string &file, const js::array<std::string> &args);
+void ref(const js::value &handle);
+void unref(const js::value &handle);
 
 // --- environment and directory -----------------------------------------------------------------------------------------
-// The value of an environment variable, or "" when it is not set.
-inline std::string env(const std::string &name) { return __text(__object().get("env").get(name.c_str())); }
-inline bool hasEnv(const std::string &name) { return !__object().get("env").get(name.c_str()).is_undefined(); }
-inline void setEnv(const std::string &name, const std::string &value) { __object().get("env").set(name.c_str(), value); }
-inline void unsetEnv(const std::string &name) { js::object(__object().get("env")).remove(name.c_str()); }
-inline std::vector<std::string> envNames() {
-  return js::array<std::string>(js::object(__object().get("env")).keys()).to_vector();
-}
+[[js::name("env")]] extern js::value __env;
 // Reads variables from a `.env` file.
-inline void loadEnvFile() { __object().call("loadEnvFile"); }
-inline void loadEnvFile(const std::string &path) { __object().call("loadEnvFile", path); }
-inline std::string cwd() { return __object().call("cwd").to_string(); }
-inline void chdir(const std::string &directory) { __object().call("chdir", directory); }
-inline int umask() { return __object().call("umask").to_int(); }
-inline int umask(int mask) { return __object().call("umask", mask).to_int(); }
+void loadEnvFile();
+void loadEnvFile(const std::string &path);
+std::string cwd();
+void chdir(const std::string &directory);
+int umask();
+int umask(int mask);
 
 // --- users and groups (not on Windows) ----------------------------------------------------------------------------------
-inline int getuid() { return __object().call("getuid").to_int(); }
-inline int geteuid() { return __object().call("geteuid").to_int(); }
-inline int getgid() { return __object().call("getgid").to_int(); }
-inline int getegid() { return __object().call("getegid").to_int(); }
-inline std::vector<int> getgroups() { return js::array<int>(__object().call("getgroups")).to_vector(); }
-inline void setuid(int id) { __object().call("setuid", id); }
-inline void seteuid(int id) { __object().call("seteuid", id); }
-inline void setgid(int id) { __object().call("setgid", id); }
-inline void setegid(int id) { __object().call("setegid", id); }
-inline void setgroups(const js::array<int> &groups) { __object().call("setgroups", groups); }
-inline void initgroups(const std::string &user, int extraGroup) { __object().call("initgroups", user, extraGroup); }
+int getuid();
+int geteuid();
+int getgid();
+int getegid();
+[[js::name("getgroups")]] js::array<int> __getgroups();
+void setuid(int id);
+void seteuid(int id);
+void setgid(int id);
+void setegid(int id);
+void setgroups(const js::array<int> &groups);
+void initgroups(const std::string &user, int extraGroup);
 
 // --- resources ----------------------------------------------------------------------------------------------------------
-struct MemoryUsage {
-  double rss, heapTotal, heapUsed, external, arrayBuffers;  // bytes
-};
-struct CpuUsage {
-  double user, system;  // microseconds
-};
-inline MemoryUsage memoryUsage() {
-  js::value o = __object().call("memoryUsage");
-  MemoryUsage m;
-  m.rss = o.get("rss").to_double();
-  m.heapTotal = o.get("heapTotal").to_double();
-  m.heapUsed = o.get("heapUsed").to_double();
-  m.external = o.get("external").to_double();
-  m.arrayBuffers = o.get("arrayBuffers").to_double();
-  return m;
-}
-inline CpuUsage __cpu(const js::value &o) {
-  CpuUsage u;
-  u.user = o.get("user").to_double();
-  u.system = o.get("system").to_double();
-  return u;
-}
-inline js::value __previous(const CpuUsage &u) {
-  js::value o = js::value::object();
-  o.set("user", u.user);
-  o.set("system", u.system);
-  return o;
-}
-inline CpuUsage cpuUsage() { return __cpu(__object().call("cpuUsage")); }
-inline CpuUsage cpuUsage(const CpuUsage &since) { return __cpu(__object().call("cpuUsage", __previous(since))); }
-inline CpuUsage threadCpuUsage() { return __cpu(__object().call("threadCpuUsage")); }
-inline CpuUsage threadCpuUsage(const CpuUsage &since) {
-  return __cpu(__object().call("threadCpuUsage", __previous(since)));
-}
+MemoryUsage memoryUsage();
+CpuUsage cpuUsage();
+CpuUsage cpuUsage(const CpuUsage &since);
+CpuUsage threadCpuUsage();
+CpuUsage threadCpuUsage(const CpuUsage &since);
 // The counters of `getrusage`: "maxRSS", "userCPUTime", "fsRead", ...
-inline js::value resourceUsage() { return __object().call("resourceUsage"); }
-inline double availableMemory() { return __object().call("availableMemory").to_double(); }
-inline double constrainedMemory() { return __object().call("constrainedMemory").to_double(); }
-inline js::array<std::string> getActiveResourcesInfo() {
-  return js::array<std::string>(__object().call("getActiveResourcesInfo"));
-}
-// High resolution time as {seconds, nanoseconds}; with `since`, the time elapsed from it.
-inline std::vector<double> hrtime() { return js::array<double>(__object().call("hrtime")).to_vector(); }
-inline std::vector<double> hrtime(const std::vector<double> &since) {
-  js::array<double> a;
-  for (size_t i = 0; i < since.size(); i++) { a.push_back(since[i]); }
-  return js::array<double>(__object().call("hrtime", a)).to_vector();
-}
-// Nanoseconds as a JavaScript BigInt.
-inline js::value hrtimeBigint() { return __object().get("hrtime").call("bigint"); }
+js::value resourceUsage();
+double availableMemory();
+double constrainedMemory();
+js::array<std::string> getActiveResourcesInfo();
+[[js::name("hrtime")]] js::array<double> __hrtime();
+[[js::name("hrtime")]] js::array<double> __hrtime(const js::array<double> &since);
+[[js::name("hrtime")]] extern js::value __hrtimeFunction;
 
 // --- scheduling, warnings, errors ---------------------------------------------------------------------------------------
-inline void nextTick(const js::function<void()> &callback) { __object().call("nextTick", callback.to_value()); }
-inline void emitWarning(const std::string &warning) { __object().call("emitWarning", warning); }
-inline void emitWarning(const std::string &warning, const std::string &type) {
-  __object().call("emitWarning", warning, type);
-}
-inline void setUncaughtExceptionCaptureCallback(const js::function<void(js::value)> &callback) {
-  __object().call("setUncaughtExceptionCaptureCallback", callback.to_value());
-}
-inline void clearUncaughtExceptionCaptureCallback() {
-  __object().call("setUncaughtExceptionCaptureCallback", js::value::null());
-}
-inline bool hasUncaughtExceptionCaptureCallback() {
-  return __object().call("hasUncaughtExceptionCaptureCallback").to_bool();
-}
-inline bool noDeprecation() { return __object().get("noDeprecation").to_bool(); }
-inline void setNoDeprecation(bool on) { __object().set("noDeprecation", on); }
-inline bool throwDeprecation() { return __object().get("throwDeprecation").to_bool(); }
-inline void setThrowDeprecation(bool on) { __object().set("throwDeprecation", on); }
-inline bool traceDeprecation() { return __object().get("traceDeprecation").to_bool(); }
-inline void setTraceDeprecation(bool on) { __object().set("traceDeprecation", on); }
-inline bool traceProcessWarnings() { return __object().get("traceProcessWarnings").to_bool(); }
-inline void setTraceProcessWarnings(bool on) { __object().set("traceProcessWarnings", on); }
-inline bool sourceMapsEnabled() { return __object().get("sourceMapsEnabled").to_bool(); }
-inline void setSourceMapsEnabled(bool on) { __object().call("setSourceMapsEnabled", on); }
+void nextTick(const js::function<void()> &callback);
+void emitWarning(const std::string &warning);
+void emitWarning(const std::string &warning, const std::string &type);
+void setUncaughtExceptionCaptureCallback(const js::function<void(js::value)> &callback);
+[[js::name("setUncaughtExceptionCaptureCallback")]] void __captureCallback(const js::value &callback);
+bool hasUncaughtExceptionCaptureCallback();
+[[js::name("noDeprecation")]] extern bool __noDeprecation;
+[[js::name("throwDeprecation")]] extern bool __throwDeprecation;
+[[js::name("traceDeprecation")]] extern bool __traceDeprecation;
+[[js::name("traceProcessWarnings")]] extern bool __traceProcessWarnings;
+[[js::name("sourceMapsEnabled")]] extern bool __sourceMapsEnabled;
+void setSourceMapsEnabled(bool on);
 
 // --- modules ------------------------------------------------------------------------------------------------------------
 // A module built into Node.js, undefined for any other name.
-inline js::value getBuiltinModule(const std::string &id) { return __object().call("getBuiltinModule", id); }
-inline js::value mainModule() { return __object().get("mainModule"); }
+js::value getBuiltinModule(const std::string &id);
+[[js::name("mainModule")]] extern js::value __mainModule;
 // Loads a native addon into `module` (an object with `exports`).
-inline void dlopen(const js::value &module, const std::string &filename) { __object().call("dlopen", module, filename); }
+void dlopen(const js::value &module, const std::string &filename);
 
 // --- parent process (only with an IPC channel) ----------------------------------------------------------------------------
-inline bool connected() { return __object().get("connected").to_bool(); }
-inline js::value channel() { return __object().get("channel"); }
-inline bool send(const js::value &message) { return __object().call("send", message).to_bool(); }
-inline void disconnect() { __object().call("disconnect"); }
+[[js::name("connected")]] extern bool __connected;
+[[js::name("channel")]] extern js::value __channel;
+bool send(const js::value &message);
+void disconnect();
 
 // --- permissions (with --permission), reports, finalization ----------------------------------------------------------------
+[[js::name("permission")]] extern js::value __permission;
+
+// Diagnostic reports.
+class Report {
+ public:
+  std::string writeReport();
+  std::string writeReport(const std::string &file);
+  js::value getReport() const;
+
+  [[js::name("directory")]] std::string __directory;
+  [[js::name("filename")]] std::string __filename;
+  [[js::name("signal")]] std::string __signal;
+  [[js::name("compact")]] bool __compact;
+  [[js::name("excludeEnv")]] bool __excludeEnv;
+  [[js::name("excludeNetwork")]] bool __excludeNetwork;
+  [[js::name("reportOnFatalError")]] bool __reportOnFatalError;
+  [[js::name("reportOnSignal")]] bool __reportOnSignal;
+  [[js::name("reportOnUncaughtException")]] bool __reportOnUncaughtException;
+
+  std::string directory() const { return __directory; }
+  void setDirectory(const std::string &directory) { __directory = directory; }
+  std::string filename() const { return __filename; }
+  void setFilename(const std::string &filename) { __filename = filename; }
+  std::string signal() const { return __signal; }
+  void setSignal(const std::string &signal) { __signal = signal; }
+  bool compact() const { return __compact; }
+  void setCompact(bool on) { __compact = on; }
+  bool excludeEnv() const { return __excludeEnv; }
+  void setExcludeEnv(bool on) { __excludeEnv = on; }
+  bool excludeNetwork() const { return __excludeNetwork; }
+  void setExcludeNetwork(bool on) { __excludeNetwork = on; }
+  bool reportOnFatalError() const { return __reportOnFatalError; }
+  void setReportOnFatalError(bool on) { __reportOnFatalError = on; }
+  bool reportOnSignal() const { return __reportOnSignal; }
+  void setReportOnSignal(bool on) { __reportOnSignal = on; }
+  bool reportOnUncaughtException() const { return __reportOnUncaughtException; }
+  void setReportOnUncaughtException(bool on) { __reportOnUncaughtException = on; }
+};
+[[js::name("report")]] extern Report __report;
+
+// `process.finalization`: callbacks run when the process ends while `ref` is still alive.
+namespace finalization {
+[[js::name("register")]] void registerRef(const js::value &ref, const js::function<void(js::value, js::value)> &callback);
+void registerBeforeExit(const js::value &ref, const js::function<void(js::value, js::value)> &callback);
+void unregister(const js::value &ref);
+}  // namespace finalization
+
+}  // namespace process
+}  // extern "JS"
+
+namespace process {
+
+inline std::string __text(const js::value &v) { return v.is_undefined() || v.is_null() ? std::string() : v.to_string(); }
+
+inline events::EventEmitter emitter() { return __process; }
+CPP2JS_LISTENER(inline void, on, { emitter().on(event, listener); })
+CPP2JS_LISTENER(inline void, once, { emitter().once(event, listener); })
+CPP2JS_LISTENER(inline void, off, { emitter().off(event, listener); })
+
+// `process.stdout`, `process.stderr` and `process.stdin` (the C names are macros of <cstdio>).
+inline Stream stdoutStream() { return __stdout; }
+inline Stream stderrStream() { return __stderr; }
+inline Stream stdinStream() { return __stdin; }
+inline void write(const std::string &text) { __stdout.write(text); }
+
+inline js::array<std::string> argv() { return __argv; }
+inline std::string argv0() { return __argv0; }
+inline js::array<std::string> execArgv() { return __execArgv; }
+inline std::string execPath() { return __execPath; }
+inline int pid() { return __pid; }
+inline int ppid() { return __ppid; }
+inline std::string title() { return __title; }
+inline void setTitle(const std::string &title) { __title = title; }
+inline int debugPort() { return __debugPort; }
+inline void setDebugPort(int port) { __debugPort = port; }
+inline std::string platform() { return __platform; }
+inline std::string arch() { return __arch; }
+inline std::string version() { return __version; }
+// The version of one component ("node", "v8", "uv", "openssl", ...), "" when unknown.
+inline std::string versions(const std::string &component) { return __text(__versions.get(component.c_str())); }
+inline js::value release() { return __release; }
+inline js::value config() { return __config; }
+inline js::value features() { return __features; }
+inline js::value allowedNodeEnvironmentFlags() { return __allowedNodeEnvironmentFlags; }
+
+inline int exitCode() { return __exitCode; }
+// The value `main` returns replaces it when `main` ends; set it later, from a callback.
+inline void setExitCode(int code) { __exitCode = code; }
+
+// The value of an environment variable, or "" when it is not set.
+inline std::string env(const std::string &name) { return __text(__env.get(name.c_str())); }
+inline bool hasEnv(const std::string &name) { return !__env.get(name.c_str()).is_undefined(); }
+inline void setEnv(const std::string &name, const std::string &value) {
+  js::value e = __env;
+  e.set(name.c_str(), value);
+}
+inline void unsetEnv(const std::string &name) { js::object(__env).remove(name.c_str()); }
+inline std::vector<std::string> envNames() { return js::array<std::string>(js::object(__env).keys()).to_vector(); }
+
+inline std::vector<int> getgroups() { return __getgroups().to_vector(); }
+
+// High resolution time as {seconds, nanoseconds}; with `since`, the time elapsed from it.
+inline std::vector<double> hrtime() { return __hrtime().to_vector(); }
+inline std::vector<double> hrtime(const std::vector<double> &since) {
+  js::array<double> a;
+  for (size_t i = 0; i < since.size(); i++) { a.push_back(since[i]); }
+  return __hrtime(a).to_vector();
+}
+// Nanoseconds as a JavaScript BigInt.
+inline js::value hrtimeBigint() { return __hrtimeFunction.call("bigint"); }
+
+inline void clearUncaughtExceptionCaptureCallback() { __captureCallback(js::value::null()); }
+inline bool noDeprecation() { return __noDeprecation; }
+inline void setNoDeprecation(bool on) { __noDeprecation = on; }
+inline bool throwDeprecation() { return __throwDeprecation; }
+inline void setThrowDeprecation(bool on) { __throwDeprecation = on; }
+inline bool traceDeprecation() { return __traceDeprecation; }
+inline void setTraceDeprecation(bool on) { __traceDeprecation = on; }
+inline bool traceProcessWarnings() { return __traceProcessWarnings; }
+inline void setTraceProcessWarnings(bool on) { __traceProcessWarnings = on; }
+inline bool sourceMapsEnabled() { return __sourceMapsEnabled; }
+
+inline js::value mainModule() { return __mainModule; }
+inline bool connected() { return __connected; }
+inline js::value channel() { return __channel; }
+
 // Without the permission model everything is allowed.
 inline bool hasPermission(const std::string &scope) {
-  js::value p = __object().get("permission");
+  js::value p = __permission;
   return p.is_undefined() || p.call("has", scope).to_bool();
 }
 inline bool hasPermission(const std::string &scope, const std::string &reference) {
-  js::value p = __object().get("permission");
+  js::value p = __permission;
   return p.is_undefined() || p.call("has", scope, reference).to_bool();
 }
-// Diagnostic reports.
-class Report : public js::value {
- public:
-  explicit Report(const js::value &report) : js::value(report) {}
-  std::string writeReport() { return call("writeReport").to_string(); }
-  std::string writeReport(const std::string &file) { return call("writeReport", file).to_string(); }
-  js::value getReport() const { return call("getReport"); }
-  std::string directory() const { return get("directory").to_string(); }
-  void setDirectory(const std::string &directory) { set("directory", directory); }
-  std::string filename() const { return get("filename").to_string(); }
-  void setFilename(const std::string &filename) { set("filename", filename); }
-  std::string signal() const { return get("signal").to_string(); }
-  void setSignal(const std::string &signal) { set("signal", signal); }
-  bool compact() const { return get("compact").to_bool(); }
-  void setCompact(bool on) { set("compact", on); }
-  bool excludeEnv() const { return get("excludeEnv").to_bool(); }
-  void setExcludeEnv(bool on) { set("excludeEnv", on); }
-  bool excludeNetwork() const { return get("excludeNetwork").to_bool(); }
-  void setExcludeNetwork(bool on) { set("excludeNetwork", on); }
-  bool reportOnFatalError() const { return get("reportOnFatalError").to_bool(); }
-  void setReportOnFatalError(bool on) { set("reportOnFatalError", on); }
-  bool reportOnSignal() const { return get("reportOnSignal").to_bool(); }
-  void setReportOnSignal(bool on) { set("reportOnSignal", on); }
-  bool reportOnUncaughtException() const { return get("reportOnUncaughtException").to_bool(); }
-  void setReportOnUncaughtException(bool on) { set("reportOnUncaughtException", on); }
-};
-inline Report report() { return Report(__object().get("report")); }
-// `process.finalization`: callbacks run when the process ends while `ref` is still alive.
-namespace finalization {
-inline js::value __object() { return process::__object().get("finalization"); }
-inline void registerRef(const js::value &ref, const js::function<void(js::value, js::value)> &callback) {
-  __object().call("register", ref, callback.to_value());
-}
-inline void registerBeforeExit(const js::value &ref, const js::function<void(js::value, js::value)> &callback) {
-  __object().call("registerBeforeExit", ref, callback.to_value());
-}
-inline void unregister(const js::value &ref) { __object().call("unregister", ref); }
-}  // namespace finalization
+inline Report report() { return __report; }
 
 }  // namespace process
 }  // namespace node

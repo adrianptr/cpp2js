@@ -1584,6 +1584,32 @@ test('extern "JS": classes are references to JavaScript objects (D-138)', functi
   });
 });
 
+test('extern "JS": objects and js::value, reopened namespaces, references passed by value (D-138)', function () {
+  var program = '#include <js>\n#include <cstdio>\n' +
+    'extern "JS" {\n' +
+    '  class Map { public: Map(); void set(const std::string &k, const int &v); int get(const std::string &k) const;\n' +
+    '    int twice(const std::string &k) const { int n = get(k); return n * 2; }\n' +
+    '    template<class... A> void load(const A &... values); };\n' +
+    '  namespace [[js::module("path")]] path { std::string basename(const std::string &p); }\n' +
+    '}\n' +
+    'namespace path { std::string last() { return basename("/a/last"); } }\n' +
+    'int size(const js::value &v) { return v.get("size").to_int(); }\n' +
+    'int main() {\n' +
+    '  Map m; int n = 4; m.set("a", n); js::value v = m;\n' +
+    '  Map back = static_cast<Map>(v); back.set("b", 2);\n' +
+    '  printf("%d %d %d %s\\n", size(m), m.get("a"), m.twice("b"), path::last().c_str());\n' +
+    '  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var out = compile({ inputs: ['main.cpp'], target: target, platform: 'node', embedStd: true,
+      readFile: function (f) { return f === 'main.cpp' ? program : fs.readFileSync(f, 'utf8'); } });
+    var written = '';
+    assert.ok(out.success, out.diagnostics.getAll().map(function (d) { return d.message; }).join('\n'));
+    vm.runInNewContext(out.files[0].contents, { require: require,
+      process: { exitCode: undefined, stdout: { write: function (s) { written += s; } } } });
+    assert.equal(written, '2 4 4 last\n');
+  });
+});
+
 test('extern "JS": a converted property cannot be modified through its temporary', function () {
   var out = compile({ inputs: ['main.cpp'], target: 'es5', platform: 'node', embedStd: true,
     readFile: function (f) {

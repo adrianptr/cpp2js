@@ -238,7 +238,19 @@ Parser.prototype.parseUnaryExpression = function () {
         return this.parseDeleteExpression();
     }
   }
+  if (tok.kind === TokenKind.IDENTIFIER && tok.value === '__js_handle' && this.isPunct('(', 1)) {
+    return this.parseJsHandle();
+  }
   return this.parsePostfixExpression();
+};
+
+/** `__js_handle(object)`: the built-in operator that gives the `void *` of a JavaScript object. */
+Parser.prototype.parseJsHandle = function () {
+  var keyword = this.next();
+  var open = this.expectPunct('(');
+  var operand = this.parseAssignmentExpression();
+  this.expectPunct(')', '', open);
+  return this.sema.actOnJsHandle(operand, this.rangeFrom(keyword));
 };
 
 /** `& Class :: member`: a pointer to a non-static member, or null if this is another expression. */

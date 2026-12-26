@@ -18,6 +18,11 @@ class value {
   // Raw access for the other classes of this header.
   static void *__raw(const value &x) { return x.__v; }
   static value __from(void *x) { value r; r.__v = x; return r; }
+  // A value may hold any object: `static_cast<C>(value)` takes it as one of the JavaScript class C.
+  static const bool __holdsAnyValue = true;
+  // Objects of the JavaScript classes (declared in `extern "JS"`) convert by themselves.
+  template<class T, class = decltype(__js_handle(std::declval<const T &>()))>
+  value(const T &object) : __v(__js_handle(object)) {}
   // How a value crosses an `extern "JS"` declaration: it is the JavaScript value itself.
   void *__tojs() const { return __v; }
   static value __fromjs(void *x) { return __from(x); }
@@ -97,7 +102,7 @@ class value {
 };
 
 // Any class built from a value (js::object, js::array, the DOM classes of <es5>) converts through its constructor.
-template<class T> struct __conv { static T from(const value &v) { return T(v); } };
+template<class T> struct __conv { static T from(const value &v) { return static_cast<T>(v); } };
 template<> struct __conv<void> { static void from(const value &) {} };
 template<> struct __conv<bool> { static bool from(const value &v) { return v.to_bool(); } };
 template<> struct __conv<int> { static int from(const value &v) { return v.to_int(); } };

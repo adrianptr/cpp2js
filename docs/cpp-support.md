@@ -184,3 +184,7 @@ without an initializer gets `new C()` when the class declares a constructor with
 A converted property (`std::string name;`) is read as a constant temporary and written by assignment: `+=` or a
 non-constant method on it does not compile. Such a class derives only from other classes of JavaScript, and its
 static data members cannot have a class type.
+
+An object converts to `js::value` by itself; the other way is written, `static_cast<Map>(value)`, and nothing is
+checked at run time. `static_cast` to a derived class of JavaScript is unchecked too. A parameter that is a reference
+to a number receives the value: JavaScript cannot change it.

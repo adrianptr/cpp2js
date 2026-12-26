@@ -1291,6 +1291,12 @@ Sema.prototype.actOnCast = function (kind, type, operand, range) {
   if (kind === 'dynamic') {
     return this._dynamicCast(type, operand, range);
   }
+  if (kind === 'static' && T.isRecord(type) && type.decl.isJs) {
+    conversion = this._jsDownCast(type, operand, range);
+    if (conversion) {
+      return conversion;
+    }
+  }
   if (kind === 'functional' && T.isRecord(type)) {
     return this.construct(type.unqualified, [operand], 'direct', range);
   }
@@ -1309,6 +1315,63 @@ Sema.prototype.actOnCast = function (kind, type, operand, range) {
   return this._expr('CastExpr', range, { castKind: kind, conversion: conversion.kind,
     operand: conversion.operand, written: true }, T.removeReference(type),
     callCategory(type));
+};
+
+/** The `void *` type of the value of a JavaScript object. */
+Sema.prototype._handleType = function () {
+  return this.types.pointer(this.types.builtin('void'));
+};
+
+/**
+ * `__js_handle(x)`: valid only for an object of a `extern "JS"` class, so that a template can
+ * accept those objects alone (SFINAE).
+ */
+Sema.prototype.actOnJsHandle = function (operand, range) {
+  var type = operand && operand.type;
+  if (!operand) {
+    return null;
+  }
+  if (operand.kind === 'DependentExpr' || this.isDependentType(type) ||
+      type && type.kind === T.TypeKind.TEMPLATE_PARAM) {
+    return this._expr('DependentExpr', range, { name: '__js_handle' }, this._handleType(), 'prvalue');
+  }
+  if (!type || !T.isRecord(type) || !type.decl.isJs) {
+    this.error('\'__js_handle\' needs an object of a JavaScript class', range);
+    return null;
+  }
+  return this.implicitCast(this.rvalue(operand), 'NoOp', this._handleType(), 'prvalue');
+};
+
+/**
+ * `static_cast` to a JavaScript class, unchecked: from a value that may hold any object (a class
+ * with a `__holdsAnyValue` member, as `js::value`), or from a base class of the target.
+ * Null when the cast is of neither kind.
+ */
+Sema.prototype._jsDownCast = function (type, operand, range) {
+  var from = operand.type;
+  var toJs;
+  var value;
+  if (!from || !T.isRecord(from)) {
+    return null;
+  }
+  if (from.decl.isJs) {
+    if (from.decl === type.decl || !this.isDerivedFrom(type.decl, from.decl)) {
+      return null;
+    }
+    value = this.rvalue(operand);
+  } else {
+    toJs = this.jsConversion(from, '__tojs');
+    if (!toJs || !scopes.lookupMember(from.decl, '__holdsAnyValue').decls.length) {
+      return null;
+    }
+    value = this._expr('CallExpr', range, {
+      callee: this._expr('MemberExpr', range, { object: operand, member: toJs, isArrow: false },
+        toJs.type, 'prvalue'),
+      args: [],
+      'function': toJs
+    }, this._handleType(), 'prvalue');
+  }
+  return this.implicitCast(value, 'NoOp', type.unqualified, 'prvalue');
 };
 
 /**

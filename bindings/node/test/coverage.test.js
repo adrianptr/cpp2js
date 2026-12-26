@@ -26,7 +26,7 @@ test('<node/path>, <node/os>, <node/events>, <node/process>, <node/fs>, <node/ch
     var header = fs.readFileSync(path.join(__dirname, '../include/node', name), 'utf8');
     // Bound by name (a function, or `js::name`), by the emitter macro, or as a class, a type or a namespace.
     var missing = EXPORTS[name].filter(function (e) {
-      return !new RegExp('"' + e + '"|CPP2JS_EMITTER_METHOD\\(' + e + '\\)|\\b(class|namespace|typedef \\w+) ' + e + '\\b|' +
+      return !new RegExp('"' + e + '"|CPP2JS_LISTENER\\(\\w+, ' + e + ',|\\b(class|namespace|typedef \\w+) ' + e + '\\b|' +
         '\\b' + e + '\\(')
         .test(header);
     });
@@ -38,7 +38,7 @@ test('<node/fs>: every export of fs.promises has a binding (D-135)', function ()
   var header = fs.readFileSync(path.join(__dirname, '../include/node/fs'), 'utf8');
   var part = header.slice(header.indexOf('namespace promises {'));
   assert.deepEqual('access copyFile cp glob open opendir rename truncate rm rmdir mkdir readdir readlink symlink lstat stat statfs link unlink chmod lchmod lchown chown utimes lutimes realpath mkdtemp mkdtempDisposable writeFile appendFile readFile watch constants'.split(' ').filter(function (e) {
-    return part.indexOf('"' + e + '"') < 0;
+    return !new RegExp('"' + e + '"|\\b' + e + '\\(').test(part);
   }), []);
 });
 

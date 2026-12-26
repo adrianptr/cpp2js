@@ -210,12 +210,17 @@ Lowering.prototype.jsArguments = function (type, e, build) {
   var params = type.params || [];
   var args = e.args.map(function (a, i) {
     var conversion = e.jsArgs && e.jsArgs[i];
-    var js = self.argument(a, params[i]);
+    var param = params[i];
+    // JavaScript has no references: a scalar bound to one is passed by value.
+    if (param && T.isReference(param) && ptr.isScalarType(param.referee)) {
+      param = param.referee;
+    }
+    var js = self.argument(a, param);
     if (conversion) {
       self.useMember(conversion);
       return J.call(J.member(js, self.methodName(conversion)), []);
     }
-    return self.toJs(js, params[i] || a.type);
+    return self.toJs(js, param || a.type);
   });
   return build.call(this, args);
 };
