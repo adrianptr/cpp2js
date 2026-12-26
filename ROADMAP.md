@@ -247,7 +247,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Complete Node.js bindings, module by module (D-135): every module of Node.js 24 except the deprecated
   `domain`, `punycode` and `constants`.
 - [ ] Complete DOM bindings (`<es5>`, then `<es6>`) (D-135). `<es5>` covers the interfaces of IE11 (D-146): done
-  events, nodes, documents, ranges, observers, HTML elements, window, CSSOM; next canvas and media, files and
+  events, nodes, documents, ranges, observers, HTML elements, window, CSSOM, canvas and media; next files and
   network, SVG.
 - [ ] Complete Electron bindings (D-135).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.

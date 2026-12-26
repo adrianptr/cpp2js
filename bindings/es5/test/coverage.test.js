@@ -141,6 +141,23 @@ var INTERFACES = {
     CSSKeyframesRule: 'name cssRules appendRule deleteRule findRule',
     CSSKeyframeRule: 'keyText style',
     CSSNamespaceRule: 'namespaceURI prefix'
+  },
+  'dom/graphics': {
+    CanvasGradient: 'addColorStop',
+    CanvasPattern: '',
+    TextMetrics: 'width',
+    ImageData: 'width height data',
+    CanvasRenderingContext2D: 'canvas fillStyle strokeStyle globalAlpha lineWidth miterLimit lineDashOffset shadowOffsetX shadowOffsetY shadowBlur globalCompositeOperation lineCap lineJoin shadowColor font textAlign textBaseline save restore scale rotate translate transform setTransform createLinearGradient createRadialGradient createPattern setLineDash getLineDash clearRect fillRect strokeRect beginPath closePath moveTo lineTo quadraticCurveTo bezierCurveTo arcTo rect arc fill stroke clip isPointInPath drawFocusIfNeeded fillText strokeText measureText drawImage createImageData getImageData putImageData',
+    HTMLCanvasElement: 'width height getContext toDataURL toBlob',
+    MediaError: 'code',
+    TimeRanges: 'length start end',
+    TextTrackCue: 'id text startTime endTime pauseOnExit track onenter onexit',
+    TextTrack: 'kind label language mode readyState cues activeCues addCue removeCue oncuechange',
+    AudioTrack: 'id kind label language enabled',
+    VideoTrack: 'id kind label language selected',
+    HTMLMediaElement: 'src crossOrigin preload currentSrc networkState readyState seeking paused ended duration currentTime defaultPlaybackRate playbackRate volume autoplay loop controls muted defaultMuted buffered played seekable error audioTracks videoTracks textTracks load canPlayType play pause addTextTrack onplay onpause onplaying onended ontimeupdate onvolumechange oncanplay oncanplaythrough onloadeddata onloadedmetadata onloadstart onprogress onseeking onseeked onstalled onsuspend onwaiting ondurationchange onratechange onemptied onabort',
+    HTMLAudioElement: '',
+    HTMLVideoElement: 'width height videoWidth videoHeight poster'
   }
 };
 

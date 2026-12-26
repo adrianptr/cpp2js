@@ -7,6 +7,7 @@ namespace dom {
 extern "JS" {
 
 class CSSStyleSheet;
+class TextTrack;
 class ValidityState;
 class HTMLAnchorElement;
 class HTMLAreaElement;
@@ -1267,8 +1268,8 @@ class HTMLTrackElement : public HTMLElement {
   void setIsDefault(bool v) { __default = v; }
   [[js::name("readyState")]] double __readyState;
   int readyState() const { return (int)__readyState; }
-  [[js::name("track")]] js::value __track;
-  js::value track() const { return __track; }
+  [[js::name("track")]] TextTrack *__track;
+  inline TextTrack *track() const;
 };
 
 class HTMLUListElement : public HTMLElement {
@@ -1321,5 +1322,6 @@ inline HTMLFormElement *HTMLTextAreaElement::form() const { return __form; }
 inline ValidityState *HTMLTextAreaElement::validity() const { return __validity; }
 inline CSSStyleSheet *HTMLLinkElement::sheet() const { return __sheet; }
 inline CSSStyleSheet *HTMLStyleElement::sheet() const { return __sheet; }
+inline TextTrack *HTMLTrackElement::track() const { return __track; }
 
 }  // namespace dom

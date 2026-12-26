@@ -1,0 +1,430 @@
+// <dom/graphics> — canvas 2D, audio and video (part of <es5>): the interfaces IE11 has (D-146).
+#pragma once
+#include <dom/core>
+#include <dom/html>
+
+namespace dom {
+
+extern "JS" {
+
+class CanvasGradient;
+class CanvasPattern;
+class TextMetrics;
+class ImageData;
+class CanvasRenderingContext2D;
+class HTMLCanvasElement;
+class MediaError;
+class TimeRanges;
+class TextTrackCue;
+class TextTrack;
+class AudioTrack;
+class VideoTrack;
+class HTMLMediaElement;
+class HTMLAudioElement;
+class HTMLVideoElement;
+class Blob;
+typedef js::function<void(Blob *)> BlobCallback;
+
+class CanvasGradient : public js::reference {
+ public:
+  void addColorStop(double offset, const char *color);
+};
+
+class CanvasPattern : public js::reference {
+ public:
+};
+
+class TextMetrics : public js::reference {
+ public:
+  [[js::name("width")]] double __width;
+  double width() const { return __width; }
+};
+
+class ImageData : public js::reference {
+ public:
+  [[js::name("width")]] double __width;
+  int width() const { return (int)__width; }
+  [[js::name("height")]] double __height;
+  int height() const { return (int)__height; }
+  // The bytes of the pixels, four for each: red, green, blue and alpha.
+  [[js::name("data")]] js::array<int> __data;
+  js::array<int> data() const { return __data; }
+};
+
+class CanvasRenderingContext2D : public js::reference {
+ public:
+  [[js::name("canvas")]] HTMLCanvasElement *__canvas;
+  inline HTMLCanvasElement *canvas() const;
+  [[js::name("fillStyle")]] js::value __fillStyle;
+  js::value fillStyle() const { return __fillStyle; }
+  [[js::name("strokeStyle")]] js::value __strokeStyle;
+  js::value strokeStyle() const { return __strokeStyle; }
+  void setFillStyle(const char *v) { __fillStyle = v; }
+  void setFillStyle(CanvasGradient *v) { __fillStyle = v; }
+  void setFillStyle(CanvasPattern *v) { __fillStyle = v; }
+  void setStrokeStyle(const char *v) { __strokeStyle = v; }
+  void setStrokeStyle(CanvasGradient *v) { __strokeStyle = v; }
+  void setStrokeStyle(CanvasPattern *v) { __strokeStyle = v; }
+  [[js::name("globalAlpha")]] double __globalAlpha;
+  double globalAlpha() const { return __globalAlpha; }
+  void setGlobalAlpha(double v) { __globalAlpha = v; }
+  [[js::name("lineWidth")]] double __lineWidth;
+  double lineWidth() const { return __lineWidth; }
+  void setLineWidth(double v) { __lineWidth = v; }
+  [[js::name("miterLimit")]] double __miterLimit;
+  double miterLimit() const { return __miterLimit; }
+  void setMiterLimit(double v) { __miterLimit = v; }
+  [[js::name("lineDashOffset")]] double __lineDashOffset;
+  double lineDashOffset() const { return __lineDashOffset; }
+  void setLineDashOffset(double v) { __lineDashOffset = v; }
+  [[js::name("shadowOffsetX")]] double __shadowOffsetX;
+  double shadowOffsetX() const { return __shadowOffsetX; }
+  void setShadowOffsetX(double v) { __shadowOffsetX = v; }
+  [[js::name("shadowOffsetY")]] double __shadowOffsetY;
+  double shadowOffsetY() const { return __shadowOffsetY; }
+  void setShadowOffsetY(double v) { __shadowOffsetY = v; }
+  [[js::name("shadowBlur")]] double __shadowBlur;
+  double shadowBlur() const { return __shadowBlur; }
+  void setShadowBlur(double v) { __shadowBlur = v; }
+  [[js::name("globalCompositeOperation")]] std::string __globalCompositeOperation;
+  std::string globalCompositeOperation() const { return __globalCompositeOperation; }
+  void setGlobalCompositeOperation(const char *v) { __globalCompositeOperation = v; }
+  [[js::name("lineCap")]] std::string __lineCap;
+  std::string lineCap() const { return __lineCap; }
+  void setLineCap(const char *v) { __lineCap = v; }
+  [[js::name("lineJoin")]] std::string __lineJoin;
+  std::string lineJoin() const { return __lineJoin; }
+  void setLineJoin(const char *v) { __lineJoin = v; }
+  [[js::name("shadowColor")]] std::string __shadowColor;
+  std::string shadowColor() const { return __shadowColor; }
+  void setShadowColor(const char *v) { __shadowColor = v; }
+  [[js::name("font")]] std::string __font;
+  std::string font() const { return __font; }
+  void setFont(const char *v) { __font = v; }
+  [[js::name("textAlign")]] std::string __textAlign;
+  std::string textAlign() const { return __textAlign; }
+  void setTextAlign(const char *v) { __textAlign = v; }
+  [[js::name("textBaseline")]] std::string __textBaseline;
+  std::string textBaseline() const { return __textBaseline; }
+  void setTextBaseline(const char *v) { __textBaseline = v; }
+  void save();
+  void restore();
+  void scale(double x, double y);
+  void rotate(double angle);
+  void translate(double x, double y);
+  void transform(double a, double b2, double c, double d2, double e, double f);
+  void setTransform(double a, double b2, double c, double d2, double e, double f);
+  CanvasGradient *createLinearGradient(double x0, double y0, double x1, double y1);
+  CanvasGradient *createRadialGradient(double x0, double y0, double r0, double x1, double y1, double r1);
+  CanvasPattern *createPattern(Element *image, const char *repetition);
+  void setLineDash(js::array<double> segments);
+  js::array<double> getLineDash() const;
+  void clearRect(double x, double y, double w, double h);
+  void fillRect(double x, double y, double w, double h);
+  void strokeRect(double x, double y, double w, double h);
+  void beginPath();
+  void closePath();
+  void moveTo(double x, double y);
+  void lineTo(double x, double y);
+  void quadraticCurveTo(double cpx, double cpy, double x, double y);
+  void bezierCurveTo(double cp1x, double cp1y, double cp2x, double cp2y, double x, double y);
+  void arcTo(double x1, double y1, double x2, double y2, double radius);
+  void rect(double x, double y, double w, double h);
+  void arc(double x, double y, double radius, double startAngle, double endAngle, bool anticlockwise = false);
+  void fill();
+  void fill(const char *rule);
+  void stroke();
+  void clip();
+  void clip(const char *rule);
+  bool isPointInPath(double x, double y) const;
+  void drawFocusIfNeeded(Element *element);
+  void fillText(const char *text, double x, double y);
+  void fillText(const char *text, double x, double y, double maxWidth);
+  void strokeText(const char *text, double x, double y);
+  void strokeText(const char *text, double x, double y, double maxWidth);
+  TextMetrics *measureText(const char *text) const;
+  // `image` is an <img>, a <canvas> or a <video>.
+  void drawImage(Element *image, double dx, double dy);
+  void drawImage(Element *image, double dx, double dy, double dw, double dh);
+  void drawImage(Element *image, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh);
+  ImageData *createImageData(double width, double height);
+  ImageData *createImageData(ImageData *like);
+  ImageData *getImageData(double x, double y, double width, double height) const;
+  void putImageData(ImageData *data, double x, double y);
+  void putImageData(ImageData *data, double x, double y, double dirtyX, double dirtyY, double dirtyWidth, double dirtyHeight);
+};
+
+class HTMLCanvasElement : public HTMLElement {
+ public:
+  [[js::name("width")]] double __width;
+  int width() const { return (int)__width; }
+  void setWidth(int v) { __width = v; }
+  [[js::name("height")]] double __height;
+  int height() const { return (int)__height; }
+  void setHeight(int v) { __height = v; }
+  CanvasRenderingContext2D *getContext(const char *type);
+  std::string toDataURL() const;
+  std::string toDataURL(const char *type) const;
+  std::string toDataURL(const char *type, double quality) const;
+  void toBlob(const BlobCallback &callback);
+  void toBlob(const BlobCallback &callback, const char *type);
+};
+
+class MediaError : public js::reference {
+ public:
+  [[js::name("code")]] double __code;
+  int code() const { return (int)__code; }
+};
+
+class TimeRanges : public js::reference {
+ public:
+  [[js::name("length")]] double __length;
+  int length() const { return (int)__length; }
+  double start(int index) const;
+  double end(int index) const;
+};
+
+class TextTrackCue : public EventTarget {
+ public:
+  [[js::name("id")]] std::string __id;
+  std::string id() const { return __id; }
+  void setId(const char *v) { __id = v; }
+  [[js::name("text")]] std::string __text;
+  std::string text() const { return __text; }
+  void setText(const char *v) { __text = v; }
+  [[js::name("startTime")]] double __startTime;
+  double startTime() const { return __startTime; }
+  void setStartTime(double v) { __startTime = v; }
+  [[js::name("endTime")]] double __endTime;
+  double endTime() const { return __endTime; }
+  void setEndTime(double v) { __endTime = v; }
+  [[js::name("pauseOnExit")]] bool __pauseOnExit;
+  bool pauseOnExit() const { return __pauseOnExit; }
+  void setPauseOnExit(bool v) { __pauseOnExit = v; }
+  [[js::name("track")]] TextTrack *__track;
+  inline TextTrack *track() const;
+  [[js::name("onenter")]] EventHandler __onenter;
+  void setOnEnter(const EventHandler &f) { __onenter = f; }
+  [[js::name("onexit")]] EventHandler __onexit;
+  void setOnExit(const EventHandler &f) { __onexit = f; }
+};
+
+class TextTrack : public EventTarget {
+ public:
+  [[js::name("kind")]] std::string __kind;
+  std::string kind() const { return __kind; }
+  [[js::name("label")]] std::string __label;
+  std::string label() const { return __label; }
+  [[js::name("language")]] std::string __language;
+  std::string language() const { return __language; }
+  [[js::name("mode")]] js::value __mode;
+  js::value mode() const { return __mode; }
+  void setMode(const js::value &v) { __mode = v; }
+  [[js::name("readyState")]] double __readyState;
+  int readyState() const { return (int)__readyState; }
+  [[js::name("cues")]] js::array<TextTrackCue *> __cues;
+  inline js::array<TextTrackCue *> cues() const;
+  [[js::name("activeCues")]] js::array<TextTrackCue *> __activeCues;
+  inline js::array<TextTrackCue *> activeCues() const;
+  void addCue(TextTrackCue *cue);
+  void removeCue(TextTrackCue *cue);
+  [[js::name("oncuechange")]] EventHandler __oncuechange;
+  void setOnCueChange(const EventHandler &f) { __oncuechange = f; }
+};
+
+class AudioTrack : public js::reference {
+ public:
+  [[js::name("id")]] std::string __id;
+  std::string id() const { return __id; }
+  [[js::name("kind")]] std::string __kind;
+  std::string kind() const { return __kind; }
+  [[js::name("label")]] std::string __label;
+  std::string label() const { return __label; }
+  [[js::name("language")]] std::string __language;
+  std::string language() const { return __language; }
+  [[js::name("enabled")]] bool __enabled;
+  bool enabled() const { return __enabled; }
+  void setEnabled(bool v) { __enabled = v; }
+};
+
+class VideoTrack : public js::reference {
+ public:
+  [[js::name("id")]] std::string __id;
+  std::string id() const { return __id; }
+  [[js::name("kind")]] std::string __kind;
+  std::string kind() const { return __kind; }
+  [[js::name("label")]] std::string __label;
+  std::string label() const { return __label; }
+  [[js::name("language")]] std::string __language;
+  std::string language() const { return __language; }
+  [[js::name("selected")]] bool __selected;
+  bool selected() const { return __selected; }
+  void setSelected(bool v) { __selected = v; }
+};
+
+class HTMLMediaElement : public HTMLElement {
+ public:
+  [[js::name("src")]] std::string __src;
+  std::string src() const { return __src; }
+  void setSrc(const char *v) { __src = v; }
+  [[js::name("crossOrigin")]] std::string __crossOrigin;
+  std::string crossOrigin() const { return __crossOrigin; }
+  void setCrossOrigin(const char *v) { __crossOrigin = v; }
+  [[js::name("preload")]] std::string __preload;
+  std::string preload() const { return __preload; }
+  void setPreload(const char *v) { __preload = v; }
+  [[js::name("currentSrc")]] std::string __currentSrc;
+  std::string currentSrc() const { return __currentSrc; }
+  [[js::name("networkState")]] double __networkState;
+  int networkState() const { return (int)__networkState; }
+  [[js::name("readyState")]] double __readyState;
+  int readyState() const { return (int)__readyState; }
+  [[js::name("seeking")]] bool __seeking;
+  bool seeking() const { return __seeking; }
+  [[js::name("paused")]] bool __paused;
+  bool paused() const { return __paused; }
+  [[js::name("ended")]] bool __ended;
+  bool ended() const { return __ended; }
+  [[js::name("duration")]] double __duration;
+  double duration() const { return __duration; }
+  [[js::name("currentTime")]] double __currentTime;
+  double currentTime() const { return __currentTime; }
+  void setCurrentTime(double v) { __currentTime = v; }
+  [[js::name("defaultPlaybackRate")]] double __defaultPlaybackRate;
+  double defaultPlaybackRate() const { return __defaultPlaybackRate; }
+  void setDefaultPlaybackRate(double v) { __defaultPlaybackRate = v; }
+  [[js::name("playbackRate")]] double __playbackRate;
+  double playbackRate() const { return __playbackRate; }
+  void setPlaybackRate(double v) { __playbackRate = v; }
+  [[js::name("volume")]] double __volume;
+  double volume() const { return __volume; }
+  void setVolume(double v) { __volume = v; }
+  [[js::name("autoplay")]] bool __autoplay;
+  bool autoplay() const { return __autoplay; }
+  void setAutoplay(bool v) { __autoplay = v; }
+  [[js::name("loop")]] bool __loop;
+  bool loop() const { return __loop; }
+  void setLoop(bool v) { __loop = v; }
+  [[js::name("controls")]] bool __controls;
+  bool controls() const { return __controls; }
+  void setControls(bool v) { __controls = v; }
+  [[js::name("muted")]] bool __muted;
+  bool muted() const { return __muted; }
+  void setMuted(bool v) { __muted = v; }
+  [[js::name("defaultMuted")]] bool __defaultMuted;
+  bool defaultMuted() const { return __defaultMuted; }
+  void setDefaultMuted(bool v) { __defaultMuted = v; }
+  [[js::name("buffered")]] TimeRanges *__buffered;
+  inline TimeRanges *buffered() const;
+  [[js::name("played")]] TimeRanges *__played;
+  inline TimeRanges *played() const;
+  [[js::name("seekable")]] TimeRanges *__seekable;
+  inline TimeRanges *seekable() const;
+  [[js::name("error")]] MediaError *__error;
+  inline MediaError *error() const;
+  [[js::name("audioTracks")]] js::array<AudioTrack *> __audioTracks;
+  inline js::array<AudioTrack *> audioTracks() const;
+  [[js::name("videoTracks")]] js::array<VideoTrack *> __videoTracks;
+  inline js::array<VideoTrack *> videoTracks() const;
+  [[js::name("textTracks")]] js::array<TextTrack *> __textTracks;
+  inline js::array<TextTrack *> textTracks() const;
+  void load();
+  std::string canPlayType(const char *type) const;
+  void play();
+  void pause();
+  TextTrack *addTextTrack(const char *kind);
+  TextTrack *addTextTrack(const char *kind, const char *label);
+  TextTrack *addTextTrack(const char *kind, const char *label, const char *language);
+  [[js::name("onplay")]] EventHandler __onplay;
+  void setOnPlay(const EventHandler &f) { __onplay = f; }
+  [[js::name("onpause")]] EventHandler __onpause;
+  void setOnPause(const EventHandler &f) { __onpause = f; }
+  [[js::name("onplaying")]] EventHandler __onplaying;
+  void setOnPlaying(const EventHandler &f) { __onplaying = f; }
+  [[js::name("onended")]] EventHandler __onended;
+  void setOnEnded(const EventHandler &f) { __onended = f; }
+  [[js::name("ontimeupdate")]] EventHandler __ontimeupdate;
+  void setOnTimeUpdate(const EventHandler &f) { __ontimeupdate = f; }
+  [[js::name("onvolumechange")]] EventHandler __onvolumechange;
+  void setOnVolumeChange(const EventHandler &f) { __onvolumechange = f; }
+  [[js::name("oncanplay")]] EventHandler __oncanplay;
+  void setOnCanPlay(const EventHandler &f) { __oncanplay = f; }
+  [[js::name("oncanplaythrough")]] EventHandler __oncanplaythrough;
+  void setOnCanPlayThrough(const EventHandler &f) { __oncanplaythrough = f; }
+  [[js::name("onloadeddata")]] EventHandler __onloadeddata;
+  void setOnLoadedData(const EventHandler &f) { __onloadeddata = f; }
+  [[js::name("onloadedmetadata")]] EventHandler __onloadedmetadata;
+  void setOnLoadedMetadata(const EventHandler &f) { __onloadedmetadata = f; }
+  [[js::name("onloadstart")]] EventHandler __onloadstart;
+  void setOnLoadStart(const EventHandler &f) { __onloadstart = f; }
+  [[js::name("onprogress")]] EventHandler __onprogress;
+  void setOnProgress(const EventHandler &f) { __onprogress = f; }
+  [[js::name("onseeking")]] EventHandler __onseeking;
+  void setOnSeeking(const EventHandler &f) { __onseeking = f; }
+  [[js::name("onseeked")]] EventHandler __onseeked;
+  void setOnSeeked(const EventHandler &f) { __onseeked = f; }
+  [[js::name("onstalled")]] EventHandler __onstalled;
+  void setOnStalled(const EventHandler &f) { __onstalled = f; }
+  [[js::name("onsuspend")]] EventHandler __onsuspend;
+  void setOnSuspend(const EventHandler &f) { __onsuspend = f; }
+  [[js::name("onwaiting")]] EventHandler __onwaiting;
+  void setOnWaiting(const EventHandler &f) { __onwaiting = f; }
+  [[js::name("ondurationchange")]] EventHandler __ondurationchange;
+  void setOnDurationChange(const EventHandler &f) { __ondurationchange = f; }
+  [[js::name("onratechange")]] EventHandler __onratechange;
+  void setOnRateChange(const EventHandler &f) { __onratechange = f; }
+  [[js::name("onemptied")]] EventHandler __onemptied;
+  void setOnEmptied(const EventHandler &f) { __onemptied = f; }
+  [[js::name("onabort")]] EventHandler __onabort;
+  void setOnAbort(const EventHandler &f) { __onabort = f; }
+};
+
+class HTMLAudioElement : public HTMLMediaElement {
+ public:
+};
+
+class HTMLVideoElement : public HTMLMediaElement {
+ public:
+  [[js::name("width")]] double __width;
+  int width() const { return (int)__width; }
+  void setWidth(int v) { __width = v; }
+  [[js::name("height")]] double __height;
+  int height() const { return (int)__height; }
+  void setHeight(int v) { __height = v; }
+  [[js::name("videoWidth")]] double __videoWidth;
+  int videoWidth() const { return (int)__videoWidth; }
+  [[js::name("videoHeight")]] double __videoHeight;
+  int videoHeight() const { return (int)__videoHeight; }
+  [[js::name("poster")]] std::string __poster;
+  std::string poster() const { return __poster; }
+  void setPoster(const char *v) { __poster = v; }
+};
+
+// `new Image()` and `new Audio(url)`, which build elements without a document.
+class Image : public HTMLImageElement {
+ public:
+  Image();
+  Image(int width, int height);
+};
+
+class Audio : public HTMLAudioElement {
+ public:
+  Audio();
+  Audio(const char *url);
+};
+
+}  // extern "JS"
+
+inline HTMLCanvasElement *CanvasRenderingContext2D::canvas() const { return __canvas; }
+inline TextTrack *TextTrackCue::track() const { return __track; }
+inline js::array<TextTrackCue *> TextTrack::cues() const { return __cues; }
+inline js::array<TextTrackCue *> TextTrack::activeCues() const { return __activeCues; }
+inline TimeRanges *HTMLMediaElement::buffered() const { return __buffered; }
+inline TimeRanges *HTMLMediaElement::played() const { return __played; }
+inline TimeRanges *HTMLMediaElement::seekable() const { return __seekable; }
+inline MediaError *HTMLMediaElement::error() const { return __error; }
+inline js::array<AudioTrack *> HTMLMediaElement::audioTracks() const { return __audioTracks; }
+inline js::array<VideoTrack *> HTMLMediaElement::videoTracks() const { return __videoTracks; }
+inline js::array<TextTrack *> HTMLMediaElement::textTracks() const { return __textTracks; }
+
+}  // namespace dom

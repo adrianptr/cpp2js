@@ -55,6 +55,7 @@ test('<es5>: every function and method of the header compiles', function () {
     { file: path.join(__dirname, '../include/dom/html'), include: 'es5', min: 50 },
     { file: path.join(__dirname, '../include/dom/window'), include: 'es5', min: 60 },
     { file: path.join(__dirname, '../include/dom/css'), include: 'es5', min: 200 },
+    { file: path.join(__dirname, '../include/dom/graphics'), include: 'es5', min: 70 },
     { file: path.join(__dirname, '../include/es5'), include: 'es5', min: 8 }
   ], ['es5', 'es6'], 'browser');
 });
@@ -233,4 +234,43 @@ test('<es5>: style properties, style sheets and rules (D-146)', function () {
     console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
   assert.strictEqual(style.cssFloat, 'left');
   assert.deepEqual(logs, ['red 0 a true']);
+});
+
+var CANVAS = '#include <es5>\n' +
+  'int main() {\n' +
+  '  dom::HTMLCanvasElement *canvas = static_cast<dom::HTMLCanvasElement *>(dom::document()->getElementById("c"));\n' +
+  '  canvas->setWidth(20);\n' +
+  '  dom::CanvasRenderingContext2D *g = canvas->getContext("2d");\n' +
+  '  g->setFillStyle("red"); g->setLineWidth(1.5); g->fillRect(0, 0, 4, 4);\n' +
+  '  dom::ImageData *pixels = g->getImageData(0, 0, 1, 1);\n' +
+  '  js::array<int> data = pixels->data();\n' +
+  '  data.set(0, data[0] + 1);\n' +
+  '  g->putImageData(pixels, 0, 0);\n' +
+  '  dom::Image *image = new dom::Image();\n' +
+  '  image->setSrc("a.png");\n' +
+  '  g->drawImage(image, 1, 2);\n' +
+  '  (new dom::Audio("a.mp3"))->play();\n' +
+  '  dom::console()->log(g->measureText("ab")->width(), data[0]);\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es5>: canvas 2D, images and audio (D-146)', function () {
+  var logs = [];
+  var drawn = [];
+  var pixels = { data: [9, 0, 0, 0] };
+  var context = { fillRect: function () {}, getImageData: function () { return pixels; },
+    putImageData: function (d) { drawn.push(d === pixels); },
+    drawImage: function (image, x, y) { drawn.push(image.src + ' ' + x + ' ' + y); },
+    measureText: function (text) { return { width: text.length * 2.5 }; } };
+  var canvas = { getContext: function () { return context; } };
+  support.run(CANVAS, {}, {
+    document: { getElementById: function () { return canvas; } },
+    Image: function () {},
+    Audio: function (url) { this.play = function () { drawn.push('play ' + url); }; },
+    console: { log: function () { logs.push(Array.prototype.join.call(arguments, ' ')); } } });
+  assert.strictEqual(canvas.width, 20);
+  assert.strictEqual(context.fillStyle, 'red');
+  assert.strictEqual(context.lineWidth, 1.5);
+  assert.deepEqual(drawn, [true, 'a.png 1 2', 'play a.mp3']);
+  assert.deepEqual(logs, ['5 10']);
 });

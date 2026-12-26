@@ -12,6 +12,7 @@
 #include <dom/html>
 #include <dom/window>
 #include <dom/css>
+#include <dom/graphics>
 
 namespace dom {
 
