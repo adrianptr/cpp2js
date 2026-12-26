@@ -50,6 +50,17 @@ function validateOptions(options) {
   if (options.platform === 'browser' && options.exports === 'exports') {
     errors.push('\'--exports exports\' is not available on the browser platform');
   }
+  if (options.exports !== null && !options.library) {
+    warnings.push('\'--exports\' has no effect without \'--library\'');
+  }
+  if (options.library) {
+    // A library carries its own copy of the standard library, so that its exit functions are its own.
+    if (options.stdOut !== null) {
+      errors.push('\'--std-out\' cannot be used with \'--library\': a library embeds the standard library');
+      options.stdOut = null;
+    }
+    options.embedStd = true;
+  }
   if (options.exports === null) {
     options.exports = DEFAULT_EXPORTS[options.platform];
   }

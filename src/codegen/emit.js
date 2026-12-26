@@ -84,6 +84,10 @@ var DEFAULT_EXPORTS = { node: 'exports', browser: 'global', mixed: 'both' };
  * code of the process.
  */
 function entryPoint(main, platform, runExit, guard, startup) {
+  if (!main) {
+    // A library is only initialized; its exceptions reach whoever loads it.
+    return [J.exprStmt(J.call(J.id('$startup'), []))];
+  }
   var start = main.params.length ?
     J.call(J.id('$argmain'), [J.id('main'), J.literal(platform !== 'browser')]) : J.id('main');
   if (startup) {
@@ -182,7 +186,7 @@ function assemble(statements, exportStmts, entry, rewrite, main, platform, runEx
   var split = startupCode(statements);
   var body = split.body.concat(split.run);
   var code;
-  if (split.run.length || exportStmts.length) {
+  if (main && (split.run.length || exportStmts.length)) {
     entry = entryPoint(main, platform, runExit, guard, true);
   }
   if (rewrite) {
@@ -191,7 +195,8 @@ function assemble(statements, exportStmts, entry, rewrite, main, platform, runEx
   code = body.slice(split.body.length).concat(exportStmts);
   body = body.slice(0, split.body.length);
   if (code.length) {
-    body.push(J.functionDecl('$startup', ['$main'], J.block(code.concat(J.returnStmt(J.id('$main'))))));
+    body.push(J.functionDecl('$startup', main ? ['$main'] : [],
+      J.block(main ? code.concat(J.returnStmt(J.id('$main'))) : code)));
   }
   return body.concat(entry);
 }
@@ -203,7 +208,7 @@ function assemble(statements, exportStmts, entry, rewrite, main, platform, runEx
 function program(lowering, body, exportStmts, options) {
   var std = options.std && options.std.mode === 'program' ? options.std : null;
   var runExit = !!lowering.helpers.$atexit || !!std;
-  var guard = !!lowering.helpers.$throw;
+  var guard = !!lowering.helpers.$throw && !options.library;
   var result;
   var needed;
   var entry;
@@ -244,8 +249,8 @@ function program(lowering, body, exportStmts, options) {
     out.push(J.rawStmt(helpers.helperLines(name)));
   });
   if (coroutines.needsCoroutines(result.body)) {
-    if (exportStmts.length) {
-      lowering.diagnostics.error('a program with threads cannot export functions');
+    if (options.library) {
+      lowering.diagnostics.error('a library cannot use threads');
     }
     rewrite = function (body, calls) { return coroutines.transform(body, calls, options.target); };
     out.push(threadsRuntime.statement(needed, options.target));
@@ -307,7 +312,8 @@ function libraryProgram(body, std, options) {
   var g = [];
   var h = [];
   var lib;
-  Object.keys(helpers.HELPERS).sort().forEach(function (name) {
+  // A library embeds its own helpers: the one that ends it is not shared.
+  Object.keys(helpers.HELPERS).sort().filter(function (name) { return name !== '$library'; }).forEach(function (name) {
     out.push(J.rawStmt(helpers.helperLines(name)));
     helperNames(name).forEach(function (n) { h.push(J.property(n, J.id(n))); });
   });
@@ -408,7 +414,10 @@ function generate(units, options, diagnostics) {
     });
     body = body.concat(extra);
   }
-  if (!lowering.main) {
+  if (options.library) {
+    // A library may define `main`, but nothing starts it: it is a function like the others.
+    lowering.main = null;
+  } else if (!lowering.main) {
     diagnostics.error('undefined reference to \'main\'');
   } else if (lowering.main.params.length) {
     lowering.helper('$argmain');
@@ -416,8 +425,9 @@ function generate(units, options, diagnostics) {
   if (diagnostics.errorCount > errors) {
     return null;
   }
-  exportStmts = lowering.exportStatements(options.exports || DEFAULT_EXPORTS[options.platform] ||
-    'global');
+  // Only a library exports: a program is closed, it starts from `main`.
+  exportStmts = options.library ? lowering.exportStatements(options.exports ||
+    DEFAULT_EXPORTS[options.platform] || 'global', options.library) : [];
   inner = inner.concat(program(lowering, body, exportStmts, options));
   if (diagnostics.errorCount > errors) {
     return null;

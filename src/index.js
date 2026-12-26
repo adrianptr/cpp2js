@@ -139,7 +139,7 @@ function separateLibrary(options, diagnostics, readFile, files) {
   var code;
   var program;
   var rel;
-  if (options.embedStd || !options.stdOut) {
+  if (options.library || options.embedStd || !options.stdOut) {
     return null;
   }
   fs.readdirSync(SYSTEM_INCLUDE_DIR).sort().forEach(function (name) {
@@ -185,6 +185,12 @@ function linkSafely(units, diagnostics) {
 }
 
 /** Code generation, stopped by the error limit like the other phases. */
+/** The name of a library, from the name of its file: it prefixes its global `destroy` function. */
+function libraryName(output) {
+  var name = output ? path.basename(output).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_]/g, '_') : '';
+  return /^[0-9]/.test(name) ? '_' + name : name || 'library';
+}
+
 /** The system include directories: the defaults plus `--isystem` (D-118). */
 function systemPaths(options) {
   return options.systemIncludePaths || defaultSystemIncludePaths(options.isystem);
@@ -200,6 +206,7 @@ function generateSafely(units, options, diagnostics, map, program, std) {
       systemIncludePaths: systemPaths(options),
       minify: !!options.minify,
       exports: options.exports,
+      library: options.library ? libraryName(options.output) : null,
       link: program,
       sourceMap: map
     }, diagnostics);

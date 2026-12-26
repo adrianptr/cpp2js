@@ -138,13 +138,14 @@ Lowering.prototype.once = function (key) {
  * @param {string} mode `exports`, `global` or `both`.
  * @returns {Array.<Object>}
  */
-Lowering.prototype.exportStatements = function (mode) {
+Lowering.prototype.exportStatements = function (mode, library) {
   var self = this;
   var out = [];
   var targets = [];
   var typeOf = function (name) { return J.unary('typeof', J.id(name)); };
   var chain;
-  if (!this.exportList.length) {
+  var own;
+  if (!this.exportList.length && !library) {
     return out;
   }
   if (mode !== 'global') {
@@ -182,6 +183,20 @@ Lowering.prototype.exportStatements = function (mode) {
       }
     });
   });
+  if (library) {
+    // The destructor of the library: it runs the exit functions once, and the hosts call it when they end.
+    out.push(J.varDecl('var', [{ name: '$destroy', init: J.call(J.id(this.helper('$library')),
+      [this.helpers.$atexit ? J.id('$runExit') : J.literal(null)]) }]));
+    targets.forEach(function (t) {
+      own = t === '$x' ? 'destroy' : library + '_destroy';
+      if (self.exportList.some(function (e) { return e.name === own; })) {
+        self.diagnostics.error('\'' + own + '\' is the name of the destructor of the library: ' +
+          'rename the extern "C" symbol');
+      }
+      out.push(J.exprStmt(J.call(J.id(self.helper('$exportValue')), [J.id(t), J.literal(own),
+        J.id('$destroy')])));
+    });
+  }
   return out;
 };
 

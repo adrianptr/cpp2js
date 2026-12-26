@@ -125,16 +125,36 @@ Known gaps:
 | `<fstream>` | compile error | `fs` module | `fs` module |
 | `exit(n)` and the value returned by `main` | `exit` throws `Error('exit(n)')`; the return value is ignored | set the exit status | detected at run time |
 
-`main` runs when the bundle is loaded. Functions declared `extern "C"` are also exported, so JavaScript can call
-them:
+`main` runs when the bundle is loaded. A program exports nothing: to call C++ from JavaScript, build a library.
+
+The preprocessor defines `__cplusplus` (`201103L`), `__CPP2JS__`, one of `__CPP2JS_TARGET_ES5__` and
+`__CPP2JS_TARGET_ES6__`, and one of `__CPP2JS_PLATFORM_BROWSER__`, `__CPP2JS_PLATFORM_NODE__` and
+`__CPP2JS_PLATFORM_MIXED__`.
+
+## Libraries
+
+`--library` builds a library instead of a program. Only a library exports: its `extern "C"` functions and variables
+go on `exports` (Node.js), on the global object (browser) or on both, as `--exports` says.
 
 ```cpp
 extern "C" int square(int x) { return x * x; }
 ```
 
-The preprocessor defines `__cplusplus` (`201103L`), `__CPP2JS__`, one of `__CPP2JS_TARGET_ES5__` and
-`__CPP2JS_TARGET_ES6__`, and one of `__CPP2JS_PLATFORM_BROWSER__`, `__CPP2JS_PLATFORM_NODE__` and
-`__CPP2JS_PLATFORM_MIXED__`.
+- A library needs no `main`. It may define one, but nothing starts it: unless the code calls it, it is dead code.
+- **Initialization** is automatic: globals are initialized when the library is loaded (`require` or `<script>`).
+  Put your own initialization in the constructor of a global object.
+- **Destruction** is automatic too, and runs only once: destructors of globals and functions given to `atexit`.
+  It is also exported, as `destroy` on `exports` and as `<name>_destroy` on the global object, where `<name>` comes
+  from the name of the output file.
+
+| Host | The library is destroyed |
+| --- | --- |
+| Node.js | when the process exits (not when a signal kills it) |
+| Electron main process | when the application quits |
+| Browser, Electron renderer | on `pagehide`, unless the page is kept for the back button; on `beforeunload` in IE 9 and 10 |
+
+A browser may end a page without telling it, mostly on mobile: do not keep for the destructor what must not be
+lost. A library embeds its part of the standard library and cannot use threads.
 
 ## Threads
 
@@ -145,7 +165,7 @@ mutex, a condition variable, `yield`, a sleep).
 - A sleep waits actively while no other thread is ready.
 - Blocking is not possible in static initialization, in constructors and destructors of array elements, or inside a
   callback called by JavaScript.
-- Programs using threads need `--embed-std` and cannot export `extern "C"` functions.
+- Programs using threads need `--embed-std`; libraries cannot use them.
 - A member function run by a thread takes at most two arguments.
 - No `<atomic>`, `<future>`, `jthread`, `shared_mutex` or `scoped_lock`.
 

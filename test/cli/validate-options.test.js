@@ -46,6 +46,17 @@ test('rejects mutually exclusive flags', function () {
     ['\'--exports exports\' is not available on the browser platform']);
 });
 
+test('--library embeds the standard library and gives --exports its meaning', function () {
+  var result = validate(['a.cpp', '--library']);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.options.embedStd, true);
+  assert.deepEqual(validate(['a.cpp', '--library', '--std-out', 'std.js']).errors,
+    ['\'--std-out\' cannot be used with \'--library\': a library embeds the standard library']);
+  assert.deepEqual(validate(['a.cpp', '--embed-std', '--exports', 'global']).warnings,
+    ['\'--exports\' has no effect without \'--library\'']);
+  assert.deepEqual(validate(['a.cpp', '--library', '--exports', 'global']).warnings, []);
+});
+
 test('standard output needs an explicit standard library destination', function () {
   assert.deepEqual(validate(['a.cpp']).errors, ['when writing to standard output the ' +
     'standard library needs \'--std-out <file>\' or \'--embed-std\'']);

@@ -1,6 +1,7 @@
 'use strict';
 
 var assert = require('assert');
+var fs = require('fs');
 var vm = require('vm');
 var test = require('../harness').test;
 var compile = require('../../src/index').compile;
@@ -124,12 +125,12 @@ test('C-linkage declarations of one name with different types in two units are r
 var EXPORTS = 'int counter = 4;\n' +
   'extern "C" int api(int x) { return x + counter; }\n' +
   'extern "C" int level = 9;\n' +
-  'namespace n { extern "C" void touch() { counter++; } }\n' +
-  'int main() { return 0; }\n';
+  'namespace n { extern "C" void touch() { counter++; } }\n';
 
 function runExports(options) {
+  options.library = true;
   var result = build({ 'e.cpp': EXPORTS }, options);
-  var sandbox = { process: { exitCode: undefined }, exports: {} };
+  var sandbox = { process: { exitCode: undefined, on: function () {} }, exports: {} };
   assert.ok(result.success, report(result));
   vm.runInNewContext(result.files[0].contents, sandbox);
   return sandbox;
@@ -153,6 +154,7 @@ test('extern "C" symbols are exported on the global object for the browser', fun
   assert.equal(sb.api(2), 6);
   assert.equal(sb.level, 9);
   assert.equal(Object.keys(sb.exports).length, 0);
+  assert.equal(typeof sb.library_destroy, 'function');
 });
 
 test('--exports both and mixed platforms use both targets', function () {
@@ -164,13 +166,114 @@ test('--exports both and mixed platforms use both targets', function () {
   assert.equal(sb.exports.api(1), 5);
 });
 
-test('a program without extern "C" symbols emits no export code', function () {
-  var result = build({ 'e.cpp': 'int main() { return 0; }\n' }, {});
+test('a program exports nothing: only a library does', function () {
+  var result = build({ 'e.cpp': EXPORTS + 'int main() { return api(0); }\n' }, { exports: 'both' });
+  var sandbox = { process: { exitCode: undefined }, exports: {} };
+  assert.ok(result.success, report(result));
   assert.ok(result.files[0].contents.indexOf('$export') < 0);
+  vm.runInNewContext(result.files[0].contents, sandbox);
+  assert.equal(Object.keys(sandbox.exports).length, 0);
+  assert.equal(sandbox.api, undefined);
 });
 
 test('minified bundles keep the exported names', function () {
   var sb = runExports({ platform: 'node', minify: true });
   assert.equal(sb.exports.api(2), 6);
   assert.equal(sb.exports.level, 9);
+});
+
+var LIFE = '#include <cstdio>\n' +
+  'struct Log { Log() { printf("init\\n"); } ~Log() { printf("destroy\\n"); } };\n' +
+  'Log life;\n' +
+  'extern "C" int one() { return 1; }\n';
+
+/** Compiles a library source that includes standard headers. */
+function buildLibrary(source, options) {
+  options.library = true;
+  options.readFile = function (file) {
+    return file === 'l.cpp' ? source : fs.readFileSync(file, 'utf8');
+  };
+  return build({ 'l.cpp': source }, options);
+}
+
+/** A host that records the listeners and the output of a library. */
+function load(options, host, source) {
+  var result = buildLibrary(source || LIFE, options);
+  var seen = { out: '', on: {} };
+  var listen = function (name, f) { seen.on[name] = f; };
+  var write = function (text) { seen.out += text; };
+  assert.ok(result.success, report(result));
+  seen.sandbox = host(listen, write);
+  vm.runInNewContext(result.files[0].contents, seen.sandbox);
+  return seen;
+}
+
+test('a library is initialized when loaded and destroyed once when Node.js exits', function () {
+  ['es5', 'es6'].forEach(function (target) {
+    var seen = load({ target: target, output: 'out/my-lib.js' },
+      function (listen, write) {
+        return { exports: {}, process: { on: listen, stdout: { write: write } } };
+      });
+    assert.equal(seen.out, 'init\n');
+    assert.equal(seen.sandbox.exports.one(), 1);
+    seen.sandbox.exports.destroy();
+    seen.on.exit();
+    assert.equal(seen.out, 'init\ndestroy\n');
+  });
+});
+
+test('Electron\'s main process also destroys a library when the application quits', function () {
+  var events = {};
+  var seen = load({}, function (listen, write) {
+    return { exports: {}, require: function () {
+      return { app: { on: function (name, f) { events[name] = f; } } };
+    }, process: { on: listen, type: 'browser', versions: { electron: '40.0.0' },
+      stdout: { write: write } } };
+  });
+  events.quit();
+  assert.equal(seen.out, 'init\ndestroy\n');
+});
+
+test('a page destroys a library when it is left for good', function () {
+  var seen = load({ platform: 'browser', output: 'ui.js' }, function (listen, write) {
+    var sandbox = { console: { log: write }, addEventListener: listen, onpagehide: null };
+    sandbox.window = sandbox;
+    return sandbox;
+  });
+  assert.equal(typeof seen.sandbox.ui_destroy, 'function');
+  assert.equal(seen.on.beforeunload, undefined);
+  seen.on.pagehide({ persisted: true });
+  assert.equal(seen.out.indexOf('destroy'), -1);
+  seen.on.pagehide({ persisted: false });
+  assert.ok(seen.out.indexOf('destroy') >= 0);
+});
+
+test('a page without pagehide destroys a library on beforeunload', function () {
+  var seen = load({ platform: 'browser' }, function (listen, write) {
+    var sandbox = { console: { log: write }, addEventListener: listen };
+    sandbox.window = sandbox;
+    return sandbox;
+  });
+  seen.on.beforeunload();
+  assert.ok(seen.out.indexOf('destroy') >= 0);
+});
+
+test('a library may define main, which nothing starts', function () {
+  var seen = load({ platform: 'node' }, function (listen, write) {
+    return { exports: {}, process: { on: listen, stdout: { write: write } } };
+  }, LIFE + 'int main(int argc, char** argv) { printf("main\\n"); return argc; }\n');
+  seen.on.exit();
+  assert.equal(seen.out, 'init\ndestroy\n');
+  assert.equal(seen.sandbox.process.exitCode, undefined);
+});
+
+test('a library has no threads and keeps the name destroy', function () {
+  var fail = function (source, message) {
+    var result = buildLibrary(source, {});
+    assert.ok(!result.success);
+    assert.ok(report(result).indexOf(message) >= 0, report(result));
+  };
+  fail('extern "C" void destroy() {}\n', '\'destroy\' is the name of the destructor of the library');
+  fail('#include <thread>\nvoid f() {}\nextern "C" void go() { std::thread t(f); t.join(); }\n',
+    'a library cannot use threads');
 });

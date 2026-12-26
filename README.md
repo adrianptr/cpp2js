@@ -72,7 +72,8 @@ cpp2js main.cpp --check
 | `-o, --output <file>` | Write the bundle to `<file>`. Default: standard output. |
 | `--target <es5\|es6>` | JavaScript level of the output. Default: `es5`. |
 | `--platform <browser\|node\|mixed>` | Where the bundle runs. Default: `browser`. See [Platforms](docs/cpp-support.md#platforms). |
-| `--exports <exports\|global\|both>` | Where `extern "C"` functions are exported: the `exports` object of Node.js, the global object, or both. Default: `global` for `browser`, `exports` for `node`, `both` for `mixed`. `exports` is not available for `browser`. |
+| `--library` | Build a library instead of a program. See [Libraries](docs/cpp-support.md#libraries). |
+| `--exports <exports\|global\|both>` | With `--library`, where `extern "C"` functions and variables are exported: the `exports` object of Node.js, the global object, or both. Default: `global` for `browser`, `exports` for `node`, `both` for `mixed`. `exports` is not available for `browser`. |
 | `--minify` | Minified output instead of readable code. |
 | `--source-map [external\|inline]` | Generate a source map back to the C++ files. `external` (the default when no value is given) writes a map file and needs `-o`; `inline` puts the map inside the bundle. |
 | `--embed-std` | Put the parts of the standard library the program uses inside the bundle. |

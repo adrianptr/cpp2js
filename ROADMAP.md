@@ -23,11 +23,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
-| 9   | Bundler                                 | In progress  | 6 / 7    |
+| 9   | Bundler                                 | In progress  | 7 / 8    |
 | 10  | Runtime, standard library, JS bindings  | In progress  | 22 / 27  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 148 / 161 items done.**
+**Overall: 149 / 162 items done.**
 
 ---
 
@@ -200,6 +200,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Module wrapper of the bundle (IIFE) (D-074).
 - [x] Entry point: call `main()` and propagate its return code (D-011).
 - [x] Export `extern "C"` symbols: `exports` on Node.js, global object in the browser (D-014, D-101).
+- [x] Libraries (`--library`): only they export; initialized when loaded, destroyed when the host ends (D-145).
 - [x] Embed only the runtime helpers actually used (D-074).
 - [ ] Smaller bundles (not started, owner 2026-12-26): drop unused static variables of the library, emit only the
   `$Ptr` methods used, and shake methods by class rather than by name (`js::value::get` stays because of `$Ptr`).
@@ -401,3 +402,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — `<node/http2>`, `<node/worker_threads>`, `<node/cluster>` and `<node/vm>` complete (D-135).
 - **2026-12-26** — Runtime version checks of the bindings (D-144).
 - **2026-12-26** — Node.js bindings complete: `v8`, `perf_hooks`, `assert`, `console`, `module`, `async_hooks`, `diagnostics_channel`, `inspector`, `node:test`, `node:sqlite`, `repl`, `trace_events`, `wasi`, `node:sea`.
+- **2026-12-26** — Libraries with automatic initialization and destruction; programs export nothing (D-145).

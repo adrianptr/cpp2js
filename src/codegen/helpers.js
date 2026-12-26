@@ -9,7 +9,7 @@
 /** Helpers that another helper needs. */
 var DEPENDENCIES = {
   $argmain: ['$Ptr'], $dynobj: [], $dyncast: ['$Ptr', '$dynobj'], $badcast: [], $tolong: ['$i64'], $ufield: [], $ucopy: [], $tobig: [], $delArr: [], $del: [], $destroyRange: [], $dtorArray: [], $atexit: [], $Exc: [], $throw: ['$Exc'], $catches: ['$Exc'], $run: ['$Exc'], $mobj: [], $mcall: ['$mobj'], $mcast: [], $meq: [], $sub: [], $thunk: [], $pcast: ['$Ptr'], $cstr: ['$Ptr'], $fptr: ['$Ptr'], $jsStr: [], $jsFn: [], $jsNew: [], $jsExtends: [], $ref: ['$Ptr'], $needs: [],
-  $exportValue: [], $exportVar: []
+  $exportValue: [], $exportVar: [], $library: []
 };
 
 /** The source of the 64-bit integer library, without comments (D-083). */
@@ -20,6 +20,39 @@ function int64Source() {
   return ('var $i64 = (' + text + ')();').split('\n').filter(function (line) {
     return /\S/.test(line);
   });
+}
+
+/** Which events end a library on Node.js; Electron's main process tells it through `app` too. */
+var NODE_HOOKS = [
+  '  process.on(\'exit\', destroy);',
+  '  if (process.versions && process.versions.electron && process.type === \'browser\') {',
+  '    require(\'electron\').app.on(\'quit\', destroy);',
+  '  }'
+];
+
+/** And in a page: `pagehide` unless the page is kept to be shown again, `beforeunload` before IE 11. */
+var PAGE_HOOKS = [
+  '  if (\'onpagehide\' in window) {',
+  '    window.addEventListener(\'pagehide\', function (e) {',
+  '      if (!e.persisted) {',
+  '        destroy();',
+  '      }',
+  '    });',
+  '  } else if (window.addEventListener) {',
+  '    window.addEventListener(\'beforeunload\', destroy);',
+  '  }'
+];
+
+/** The events `$library` listens to, per platform. */
+var LIBRARY_HOOKS = {
+  node: NODE_HOOKS,
+  browser: ['  if (typeof window !== \'undefined\') {'].concat(PAGE_HOOKS.map(indent), '  }'),
+  mixed: ['  if (typeof process !== \'undefined\' && process.on) {'].concat(NODE_HOOKS.map(indent),
+    '  }', '  if (typeof window !== \'undefined\') {', PAGE_HOOKS.map(indent), '  }')
+};
+
+function indent(line) {
+  return '  ' + line;
 }
 
 /** How `$run` reports an uncaught exception on the error output, per platform. */
@@ -282,6 +315,22 @@ var HELPERS = {
     '  if (t) {',
     '    Object.defineProperty(t, n, { enumerable: true, configurable: true, get: get, set: set });',
     '  }',
+    '}'
+  ],
+  // The destructor of a library: `$hooks` calls it when the process or the page ends.
+  $library: [
+    'function $library(finish) {',
+    '  var done = false;',
+    '  function destroy() {',
+    '    if (!done) {',
+    '      done = true;',
+    '      if (finish) {',
+    '        finish();',
+    '      }',
+    '    }',
+    '  }',
+    '$HOOKS',
+    '  return destroy;',
     '}'
   ],
   // Destructors of objects of static storage duration, run in reverse order after `main` returns.
@@ -587,14 +636,15 @@ var HELPERS = {
 /** Source lines of a helper. */
 function helperLines(name) {
   var lines = HELPERS[name];
-  var report = ERROR_REPORT[platform] || ERROR_REPORT.mixed;
-  var out;
-  if (lines.indexOf('$ERR') === -1) {
-    return lines;
-  }
-  // The code that prints the message of an uncaught exception depends on the platform (D-013).
-  out = lines.slice(0, lines.indexOf('$ERR')).concat(report, lines.slice(lines.indexOf('$ERR') + 1));
-  return out;
+  // Some code depends on the platform (D-013): how to report an uncaught exception, and which events
+  // end a library.
+  [['$ERR', ERROR_REPORT], ['$HOOKS', LIBRARY_HOOKS]].forEach(function (part) {
+    var at = lines.indexOf(part[0]);
+    if (at !== -1) {
+      lines = lines.slice(0, at).concat(part[1][platform] || part[1].mixed, lines.slice(at + 1));
+    }
+  });
+  return lines;
 }
 
 /** The platform of the program being generated (`browser`, `node` or `mixed`). */

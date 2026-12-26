@@ -114,6 +114,7 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
   consistent with the project's backward-compatibility goal.
 - **Discarded**: library-style bundle exporting the public API (may be added
   later behind a flag); ES6 as default.
+- **Later**: the library-style bundle is D-145.
 
 ### D-012 — Private/protected members: obfuscated names
 
@@ -156,7 +157,8 @@ Each entry: **ID — title**, status, decision, reason, discarded alternatives.
 
 ### D-014 — `extern "C"` symbols become the bundle's public exports
 
-- **Status**: Accepted (owner, 2026-11-12).
+- **Status**: Accepted (owner, 2026-11-12); programs no longer export, only libraries do: superseded in part by
+  D-145.
 - **Decision**: functions and variables declared with C linkage
   (`extern "C" { ... }` or `extern "C" void f();`) are exported from the
   bundle under their **unmangled** C name:
@@ -2994,3 +2996,20 @@ a compile error. Workers may later be offered as a message-passing binding.
   `<es5>`/`<es6>` ask for none.
 - **Form**: `[[js::requires("node", 24)]]` on a namespace of `extern "JS"`, so that external binding packages can
   declare theirs. **Discarded**: a table of the shipped bindings inside the compiler.
+
+### D-145 — Libraries: `--library`, automatic initialization and destruction
+
+- **Status**: Accepted (owner, 2026-12-26). Supersedes D-011 and D-014 where they export from programs.
+- **Rules** (owner): only a `--library` build exports; a library may define `main`, which nothing starts (dead code
+  unless called). Without the flag a missing `main` stays an error. `--exports` without `--library` only warns.
+- **Lifecycle** (owner): initialization at load and destructor at the end of the host, with no functions to write:
+  the code goes in constructors and destructors of globals. **Discarded**: named `init`/`destroy` functions of
+  the user.
+- **Events** (agent, approved): `process` `exit`; Electron main `app` `quit`; `pagehide` when the page is not kept
+  (`beforeunload` where there is none, IE 9/10); `destroy` is also exported and runs once. **Discarded**:
+  `beforeunload` alone (it can be cancelled and disables the back/forward cache), signal handlers (they would
+  change how the host process dies), `will-quit` (another listener can cancel it).
+- **Names** (agent): `exports.destroy`, `<output name>_destroy` on the global object so that libraries do not
+  collide; an `extern "C"` symbol with that name is an error.
+- **Limits** (agent): a library embeds the standard library (its exit functions are its own), so `--std-out` is an
+  error; no threads. An exception during initialization reaches whoever loads the library.
