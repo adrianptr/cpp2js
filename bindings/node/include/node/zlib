@@ -9,6 +9,7 @@ namespace [[js::requires("node", 24), js::module("zlib")]] zlib {
 
 // What the compressing and decompressing streams share.
 class Zlib : public stream::Transform {
+  [[js::name("bytesWritten")]] double __bytesWritten;
  public:
   void flush();
   void flush(const js::function<void()> &callback);
@@ -17,7 +18,6 @@ class Zlib : public stream::Transform {
   void close(const js::function<void()> &callback);
   void reset();
   void params(int level, int strategy, const js::function<void(js::value)> &callback);
-  [[js::name("bytesWritten")]] double __bytesWritten;
   double bytesWritten() const { return __bytesWritten; }
 };
 

@@ -11,14 +11,14 @@ namespace [[js::requires("node", 24), js::module("dgram")]] dgram {
 
 // Who sent a message: the second argument of the "message" event.
 class RemoteInfo {
- public:
   [[js::name("address")]] std::string __address;
-  std::string address() const { return __address; }
   [[js::name("family")]] std::string __family;
-  std::string family() const { return __family; }
   [[js::name("port")]] int __port;
-  int port() const { return __port; }
   [[js::name("size")]] int __size;
+ public:
+  std::string address() const { return __address; }
+  std::string family() const { return __family; }
+  int port() const { return __port; }
   int size() const { return __size; }
 };
 

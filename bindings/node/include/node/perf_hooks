@@ -8,28 +8,28 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("perf_hooks")]] perf_hooks {
 
 class PerformanceEntry {
- public:
   [[js::name("name")]] std::string __name;
-  std::string name() const { return __name; }
   [[js::name("entryType")]] std::string __entryType;
-  std::string entryType() const { return __entryType; }
   [[js::name("startTime")]] double __startTime;
-  double startTime() const { return __startTime; }
   [[js::name("duration")]] double __duration;
+ public:
+  std::string name() const { return __name; }
+  std::string entryType() const { return __entryType; }
+  double startTime() const { return __startTime; }
   double duration() const { return __duration; }
   js::value toJSON() const;
 };
 
 class PerformanceMark : public PerformanceEntry {
+  [[js::name("detail")]] js::value __detail;
  public:
   explicit PerformanceMark(const std::string &name);
-  [[js::name("detail")]] js::value __detail;
   js::value detail() const { return __detail; }
 };
 
 class PerformanceMeasure : public PerformanceEntry {
- public:
   [[js::name("detail")]] js::value __detail;
+ public:
   js::value detail() const { return __detail; }
 };
 
@@ -52,16 +52,19 @@ class PerformanceObserver {
 };
 
 class EventLoopUtilization {
- public:
   [[js::name("idle")]] double __idle;
-  double idle() const { return __idle; }
   [[js::name("active")]] double __active;
-  double active() const { return __active; }
   [[js::name("utilization")]] double __utilization;
+ public:
+  double idle() const { return __idle; }
+  double active() const { return __active; }
   double utilization() const { return __utilization; }
 };
 
 class Performance {
+  [[js::name("timeOrigin")]] double __timeOrigin;
+  [[js::name("nodeTiming")]] js::value __nodeTiming;
+  [[js::name("onresourcetimingbufferfull")]] js::value __onresourcetimingbufferfull;
  public:
   double now() const;
   PerformanceMark *mark(const std::string &name);
@@ -82,16 +85,19 @@ class Performance {
   js::value timerify(const js::value &fn);
   void markResourceTiming(const js::value &timingInfo, const std::string &url, const std::string &initiator, const js::value &global, const std::string &cacheMode, const js::value &bodyInfo, int status);
   js::value toJSON() const;
-  [[js::name("timeOrigin")]] double __timeOrigin;
   double timeOrigin() const { return __timeOrigin; }
-  [[js::name("nodeTiming")]] js::value __nodeTiming;
   js::value nodeTiming() const { return __nodeTiming; }
-  [[js::name("onresourcetimingbufferfull")]] js::value __onresourcetimingbufferfull;
   void setOnResourceTimingBufferFull(const js::function<void(js::value)> &handler) { __onresourcetimingbufferfull = handler; }
 };
 
 // Times in nanoseconds.
 class Histogram {
+  [[js::name("count")]] double __count;
+  [[js::name("min")]] double __min;
+  [[js::name("max")]] double __max;
+  [[js::name("mean")]] double __mean;
+  [[js::name("stddev")]] double __stddev;
+  [[js::name("exceeds")]] double __exceeds;
  public:
   double percentile(double percent) const;
   void reset();
@@ -100,17 +106,11 @@ class Histogram {
   void record(double value);
   void recordDelta();
   void add(Histogram *other);
-  [[js::name("count")]] double __count;
   double count() const { return __count; }
-  [[js::name("min")]] double __min;
   double min() const { return __min; }
-  [[js::name("max")]] double __max;
   double max() const { return __max; }
-  [[js::name("mean")]] double __mean;
   double mean() const { return __mean; }
-  [[js::name("stddev")]] double __stddev;
   double stddev() const { return __stddev; }
-  [[js::name("exceeds")]] double __exceeds;
   double exceeds() const { return __exceeds; }
 };
 

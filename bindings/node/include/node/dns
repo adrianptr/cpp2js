@@ -9,96 +9,96 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("dns")]] dns {
 
 class LookupAddress {
- public:
   [[js::name("address")]] std::string __address;
-  std::string address() const { return __address; }
   [[js::name("family")]] int __family;
+ public:
+  std::string address() const { return __address; }
   int family() const { return __family; }
 };
 
 class Service {
- public:
   [[js::name("hostname")]] std::string __hostname;
-  std::string hostname() const { return __hostname; }
   [[js::name("service")]] std::string __service;
+ public:
+  std::string hostname() const { return __hostname; }
   std::string service() const { return __service; }
 };
 
 class CaaRecord {
- public:
   [[js::name("critical")]] int __critical;
-  int critical() const { return __critical; }
   [[js::name("issue")]] std::string __issue;
-  std::string issue() const { return __issue; }
   [[js::name("issuewild")]] std::string __issuewild;
-  std::string issuewild() const { return __issuewild; }
   [[js::name("iodef")]] std::string __iodef;
+ public:
+  int critical() const { return __critical; }
+  std::string issue() const { return __issue; }
+  std::string issuewild() const { return __issuewild; }
   std::string iodef() const { return __iodef; }
 };
 
 class MxRecord {
- public:
   [[js::name("exchange")]] std::string __exchange;
-  std::string exchange() const { return __exchange; }
   [[js::name("priority")]] int __priority;
+ public:
+  std::string exchange() const { return __exchange; }
   int priority() const { return __priority; }
 };
 
 class NaptrRecord {
- public:
   [[js::name("flags")]] std::string __flags;
-  std::string flags() const { return __flags; }
   [[js::name("service")]] std::string __service;
-  std::string service() const { return __service; }
   [[js::name("regexp")]] std::string __regexp;
-  std::string regexp() const { return __regexp; }
   [[js::name("replacement")]] std::string __replacement;
-  std::string replacement() const { return __replacement; }
   [[js::name("order")]] int __order;
-  int order() const { return __order; }
   [[js::name("preference")]] int __preference;
+ public:
+  std::string flags() const { return __flags; }
+  std::string service() const { return __service; }
+  std::string regexp() const { return __regexp; }
+  std::string replacement() const { return __replacement; }
+  int order() const { return __order; }
   int preference() const { return __preference; }
 };
 
 class SoaRecord {
- public:
   [[js::name("nsname")]] std::string __nsname;
-  std::string nsname() const { return __nsname; }
   [[js::name("hostmaster")]] std::string __hostmaster;
-  std::string hostmaster() const { return __hostmaster; }
   [[js::name("serial")]] double __serial;
-  double serial() const { return __serial; }
   [[js::name("refresh")]] int __refresh;
-  int refresh() const { return __refresh; }
   [[js::name("retry")]] int __retry;
-  int retry() const { return __retry; }
   [[js::name("expire")]] int __expire;
-  int expire() const { return __expire; }
   [[js::name("minttl")]] int __minttl;
+ public:
+  std::string nsname() const { return __nsname; }
+  std::string hostmaster() const { return __hostmaster; }
+  double serial() const { return __serial; }
+  int refresh() const { return __refresh; }
+  int retry() const { return __retry; }
+  int expire() const { return __expire; }
   int minttl() const { return __minttl; }
 };
 
 class SrvRecord {
- public:
   [[js::name("priority")]] int __priority;
-  int priority() const { return __priority; }
   [[js::name("weight")]] int __weight;
-  int weight() const { return __weight; }
   [[js::name("port")]] int __port;
-  int port() const { return __port; }
   [[js::name("name")]] std::string __name;
+ public:
+  int priority() const { return __priority; }
+  int weight() const { return __weight; }
+  int port() const { return __port; }
   std::string name() const { return __name; }
 };
 
 class TlsaRecord {
- public:
   [[js::name("certUsage")]] int __certUsage;
-  int certUsage() const { return __certUsage; }
   [[js::name("selector")]] int __selector;
-  int selector() const { return __selector; }
   [[js::name("match")]] int __match;
-  int match() const { return __match; }
   [[js::name("data")]] js::value __data;
+ public:
+  int certUsage() const { return __certUsage; }
+  int selector() const { return __selector; }
+  int match() const { return __match; }
   js::value data() const { return __data; }
 };
 

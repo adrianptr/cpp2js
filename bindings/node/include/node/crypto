@@ -10,33 +10,33 @@ namespace [[js::requires("node", 24), js::module("crypto")]] crypto {
 
 // What a key of an asymmetric algorithm is made of; the parts that do not apply are 0 or empty.
 class KeyDetails : public js::reference {
- public:
   [[js::name("modulusLength")]] js::value __modulusLength;
-  js::value modulusLength() const { return __modulusLength; }
   [[js::name("publicExponent")]] js::value __publicExponent;
-  js::value publicExponent() const { return __publicExponent; }
   [[js::name("namedCurve")]] js::value __namedCurve;
-  std::string namedCurve() const { return __namedCurve.is_undefined() ? std::string() : __namedCurve.to_string(); }
   [[js::name("hashAlgorithm")]] js::value __hashAlgorithm;
-  std::string hashAlgorithm() const { return __hashAlgorithm.is_undefined() ? std::string() : __hashAlgorithm.to_string(); }
   [[js::name("mgf1HashAlgorithm")]] js::value __mgf1HashAlgorithm;
-  std::string mgf1HashAlgorithm() const { return __mgf1HashAlgorithm.is_undefined() ? std::string() : __mgf1HashAlgorithm.to_string(); }
   [[js::name("saltLength")]] js::value __saltLength;
-  js::value saltLength() const { return __saltLength; }
   [[js::name("divisorLength")]] js::value __divisorLength;
+ public:
+  js::value modulusLength() const { return __modulusLength; }
+  js::value publicExponent() const { return __publicExponent; }
+  std::string namedCurve() const { return __namedCurve.is_undefined() ? std::string() : __namedCurve.to_string(); }
+  std::string hashAlgorithm() const { return __hashAlgorithm.is_undefined() ? std::string() : __hashAlgorithm.to_string(); }
+  std::string mgf1HashAlgorithm() const { return __mgf1HashAlgorithm.is_undefined() ? std::string() : __mgf1HashAlgorithm.to_string(); }
+  js::value saltLength() const { return __saltLength; }
   js::value divisorLength() const { return __divisorLength; }
 };
 
 class KeyObject : public js::reference {
+  [[js::name("type")]] std::string __type;
+  [[js::name("asymmetricKeyType")]] js::value __asymmetricKeyType;
+  [[js::name("asymmetricKeyDetails")]] KeyDetails *__asymmetricKeyDetails;
+  [[js::name("symmetricKeySize")]] js::value __symmetricKeySize;
  public:
   static KeyObject *from(const js::value &cryptoKey);
-  [[js::name("type")]] std::string __type;
   std::string type() const { return __type; }
-  [[js::name("asymmetricKeyType")]] js::value __asymmetricKeyType;
   std::string asymmetricKeyType() const { return __asymmetricKeyType.is_undefined() ? std::string() : __asymmetricKeyType.to_string(); }
-  [[js::name("asymmetricKeyDetails")]] KeyDetails *__asymmetricKeyDetails;
   KeyDetails *asymmetricKeyDetails() const { return __asymmetricKeyDetails; }
-  [[js::name("symmetricKeySize")]] js::value __symmetricKeySize;
   js::value symmetricKeySize() const { return __symmetricKeySize; }
   bool equals(KeyObject *other) const;
   // `export` of Node.js, a reserved word of C++.
@@ -106,6 +106,7 @@ class Verify : public stream::Writable {
 };
 
 class DiffieHellman : public js::reference {
+  [[js::name("verifyError")]] int __verifyError;
  public:
   buffer::Buffer *generateKeys();
   std::string generateKeys(const std::string &encoding);
@@ -120,7 +121,6 @@ class DiffieHellman : public js::reference {
   std::string getPrime(const std::string &encoding) const;
   buffer::Buffer *getGenerator() const;
   std::string getGenerator(const std::string &encoding) const;
-  [[js::name("verifyError")]] int __verifyError;
   int verifyError() const { return __verifyError; }
   void setPublicKey(const js::value &key);
   void setPublicKey(const std::string &key, const std::string &encoding);
@@ -129,6 +129,7 @@ class DiffieHellman : public js::reference {
 };
 
 class DiffieHellmanGroup : public js::reference {
+  [[js::name("verifyError")]] int __verifyError;
  public:
   buffer::Buffer *generateKeys();
   std::string generateKeys(const std::string &encoding);
@@ -143,7 +144,6 @@ class DiffieHellmanGroup : public js::reference {
   std::string getPrime(const std::string &encoding) const;
   buffer::Buffer *getGenerator() const;
   std::string getGenerator(const std::string &encoding) const;
-  [[js::name("verifyError")]] int __verifyError;
   int verifyError() const { return __verifyError; }
 };
 
@@ -179,81 +179,81 @@ class Certificate {
 
 // A certificate in the form of the `tls` module.
 class LegacyCertificate : public js::reference {
- public:
   [[js::name("subject")]] js::object __subject;
-  js::object subject() const { return __subject; }
   [[js::name("issuer")]] js::object __issuer;
-  js::object issuer() const { return __issuer; }
   [[js::name("subjectaltname")]] js::value __subjectaltname;
-  std::string subjectAltName() const { return __subjectaltname.is_undefined() ? std::string() : __subjectaltname.to_string(); }
   [[js::name("ca")]] bool __ca;
-  bool ca() const { return __ca; }
   [[js::name("modulus")]] js::value __modulus;
-  std::string modulus() const { return __modulus.is_undefined() ? std::string() : __modulus.to_string(); }
   [[js::name("exponent")]] js::value __exponent;
-  std::string exponent() const { return __exponent.is_undefined() ? std::string() : __exponent.to_string(); }
   [[js::name("bits")]] js::value __bits;
-  js::value bits() const { return __bits; }
   [[js::name("pubkey")]] js::value __pubkey;
-  js::value pubkey() const { return __pubkey; }
   [[js::name("valid_from")]] std::string __valid_from;
-  std::string validFrom() const { return __valid_from; }
   [[js::name("valid_to")]] std::string __valid_to;
-  std::string validTo() const { return __valid_to; }
   [[js::name("fingerprint")]] std::string __fingerprint;
-  std::string fingerprint() const { return __fingerprint; }
   [[js::name("fingerprint256")]] std::string __fingerprint256;
-  std::string fingerprint256() const { return __fingerprint256; }
   [[js::name("fingerprint512")]] std::string __fingerprint512;
-  std::string fingerprint512() const { return __fingerprint512; }
   [[js::name("ext_key_usage")]] js::value __ext_key_usage;
-  js::value extKeyUsage() const { return __ext_key_usage; }
   [[js::name("serialNumber")]] std::string __serialNumber;
-  std::string serialNumber() const { return __serialNumber; }
   [[js::name("raw")]] js::value __raw;
+ public:
+  js::object subject() const { return __subject; }
+  js::object issuer() const { return __issuer; }
+  std::string subjectAltName() const { return __subjectaltname.is_undefined() ? std::string() : __subjectaltname.to_string(); }
+  bool ca() const { return __ca; }
+  std::string modulus() const { return __modulus.is_undefined() ? std::string() : __modulus.to_string(); }
+  std::string exponent() const { return __exponent.is_undefined() ? std::string() : __exponent.to_string(); }
+  js::value bits() const { return __bits; }
+  js::value pubkey() const { return __pubkey; }
+  std::string validFrom() const { return __valid_from; }
+  std::string validTo() const { return __valid_to; }
+  std::string fingerprint() const { return __fingerprint; }
+  std::string fingerprint256() const { return __fingerprint256; }
+  std::string fingerprint512() const { return __fingerprint512; }
+  js::value extKeyUsage() const { return __ext_key_usage; }
+  std::string serialNumber() const { return __serialNumber; }
   js::value raw() const { return __raw; }
 };
 
 class X509Certificate : public js::reference {
+  [[js::name("subject")]] std::string __subject;
+  [[js::name("subjectAltName")]] js::value __subjectAltName;
+  [[js::name("issuer")]] std::string __issuer;
+  [[js::name("infoAccess")]] js::value __infoAccess;
+  [[js::name("validFrom")]] std::string __validFrom;
+  [[js::name("validTo")]] std::string __validTo;
+  [[js::name("validFromDate")]] js::value __validFromDate;
+  [[js::name("validToDate")]] js::value __validToDate;
+  [[js::name("fingerprint")]] std::string __fingerprint;
+  [[js::name("fingerprint256")]] std::string __fingerprint256;
+  [[js::name("fingerprint512")]] std::string __fingerprint512;
+  [[js::name("keyUsage")]] js::value __keyUsage;
+  [[js::name("serialNumber")]] std::string __serialNumber;
+  [[js::name("signatureAlgorithm")]] js::value __signatureAlgorithm;
+  [[js::name("signatureAlgorithmOid")]] std::string __signatureAlgorithmOid;
+  [[js::name("raw")]] buffer::Buffer *__raw;
+  [[js::name("publicKey")]] KeyObject *__publicKey;
+  [[js::name("ca")]] bool __ca;
+  [[js::name("issuerCertificate")]] js::value __issuerCertificate;
  public:
   explicit X509Certificate(const js::value &certificate);
-  [[js::name("subject")]] std::string __subject;
   std::string subject() const { return __subject; }
-  [[js::name("subjectAltName")]] js::value __subjectAltName;
   std::string subjectAltName() const { return __subjectAltName.is_undefined() ? std::string() : __subjectAltName.to_string(); }
-  [[js::name("issuer")]] std::string __issuer;
   std::string issuer() const { return __issuer; }
-  [[js::name("infoAccess")]] js::value __infoAccess;
   std::string infoAccess() const { return __infoAccess.is_undefined() ? std::string() : __infoAccess.to_string(); }
-  [[js::name("validFrom")]] std::string __validFrom;
   std::string validFrom() const { return __validFrom; }
-  [[js::name("validTo")]] std::string __validTo;
   std::string validTo() const { return __validTo; }
-  [[js::name("validFromDate")]] js::value __validFromDate;
   js::value validFromDate() const { return __validFromDate; }
-  [[js::name("validToDate")]] js::value __validToDate;
   js::value validToDate() const { return __validToDate; }
-  [[js::name("fingerprint")]] std::string __fingerprint;
   std::string fingerprint() const { return __fingerprint; }
-  [[js::name("fingerprint256")]] std::string __fingerprint256;
   std::string fingerprint256() const { return __fingerprint256; }
-  [[js::name("fingerprint512")]] std::string __fingerprint512;
   std::string fingerprint512() const { return __fingerprint512; }
-  [[js::name("keyUsage")]] js::value __keyUsage;
   js::value keyUsage() const { return __keyUsage; }
-  [[js::name("serialNumber")]] std::string __serialNumber;
   std::string serialNumber() const { return __serialNumber; }
-  [[js::name("signatureAlgorithm")]] js::value __signatureAlgorithm;
   std::string signatureAlgorithm() const { return __signatureAlgorithm.is_undefined() ? std::string() : __signatureAlgorithm.to_string(); }
-  [[js::name("signatureAlgorithmOid")]] std::string __signatureAlgorithmOid;
   std::string signatureAlgorithmOid() const { return __signatureAlgorithmOid; }
-  [[js::name("raw")]] buffer::Buffer *__raw;
   buffer::Buffer *raw() const { return __raw; }
-  [[js::name("publicKey")]] KeyObject *__publicKey;
   KeyObject *publicKey() const { return __publicKey; }
-  [[js::name("ca")]] bool __ca;
   bool ca() const { return __ca; }
-  [[js::name("issuerCertificate")]] js::value __issuerCertificate;
   // Null when it is not known.
   X509Certificate *issuerCertificate() const { return static_cast<X509Certificate *>(__issuerCertificate); }
   std::string toString() const;
@@ -302,54 +302,54 @@ class SubtleCrypto : public js::reference {
 };
 
 class Crypto : public js::reference {
+  [[js::name("subtle")]] SubtleCrypto *__subtle;
  public:
   js::value getRandomValues(const js::value &typedArray) const;
   std::string randomUUID() const;
-  [[js::name("subtle")]] SubtleCrypto *__subtle;
   SubtleCrypto *subtle() const { return __subtle; }
 };
 
 class CipherInfo : public js::reference {
- public:
   [[js::name("name")]] std::string __name;
-  std::string name() const { return __name; }
   [[js::name("nid")]] int __nid;
-  int nid() const { return __nid; }
   [[js::name("blockSize")]] js::value __blockSize;
-  js::value blockSize() const { return __blockSize; }
   [[js::name("ivLength")]] js::value __ivLength;
-  js::value ivLength() const { return __ivLength; }
   [[js::name("keyLength")]] int __keyLength;
-  int keyLength() const { return __keyLength; }
   [[js::name("mode")]] std::string __mode;
+ public:
+  std::string name() const { return __name; }
+  int nid() const { return __nid; }
+  js::value blockSize() const { return __blockSize; }
+  js::value ivLength() const { return __ivLength; }
+  int keyLength() const { return __keyLength; }
   std::string mode() const { return __mode; }
 };
 
 class KeyPair : public js::reference {
- public:
   [[js::name("publicKey")]] js::value __publicKey;
-  js::value publicKey() const { return __publicKey; }
   [[js::name("privateKey")]] js::value __privateKey;
+ public:
+  js::value publicKey() const { return __publicKey; }
   js::value privateKey() const { return __privateKey; }
 };
 
 class EncapsulationResult : public js::reference {
- public:
   [[js::name("sharedKey")]] buffer::Buffer *__sharedKey;
-  buffer::Buffer *sharedKey() const { return __sharedKey; }
   [[js::name("ciphertext")]] buffer::Buffer *__ciphertext;
+ public:
+  buffer::Buffer *sharedKey() const { return __sharedKey; }
   buffer::Buffer *ciphertext() const { return __ciphertext; }
 };
 
 class SecureHeapUsage : public js::reference {
- public:
   [[js::name("total")]] double __total;
-  double total() const { return __total; }
   [[js::name("used")]] double __used;
-  double used() const { return __used; }
   [[js::name("utilization")]] double __utilization;
-  double utilization() const { return __utilization; }
   [[js::name("min")]] double __min;
+ public:
+  double total() const { return __total; }
+  double used() const { return __used; }
+  double utilization() const { return __utilization; }
   double min() const { return __min; }
 };
 

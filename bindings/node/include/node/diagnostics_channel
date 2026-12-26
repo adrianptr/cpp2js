@@ -8,6 +8,8 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("diagnostics_channel")]] diagnostics_channel {
 
 class Channel {
+  [[js::name("hasSubscribers")]] bool __hasSubscribers;
+  [[js::name("name")]] js::value __name;
  public:
   void publish(const js::value &message);
   void subscribe(const js::function<void(js::value, js::value)> &listener);
@@ -16,13 +18,12 @@ class Channel {
   void bindStore(const js::value &store, const js::value &transform);
   bool unbindStore(const js::value &store);
   js::value runStores(const js::value &context, const js::function<void()> &fn);
-  [[js::name("hasSubscribers")]] bool __hasSubscribers;
   bool hasSubscribers() const { return __hasSubscribers; }
-  [[js::name("name")]] js::value __name;
   js::value name() const { return __name; }
 };
 
 class TracingChannel {
+  [[js::name("hasSubscribers")]] bool __hasSubscribers;
  public:
   void subscribe(const js::object &subscribers);
   bool unsubscribe(const js::object &subscribers);
@@ -31,7 +32,6 @@ class TracingChannel {
   js::value tracePromise(const js::value &fn);
   js::value tracePromise(const js::value &fn, const js::object &context);
   js::value traceCallback(const js::value &fn, int position, const js::object &context);
-  [[js::name("hasSubscribers")]] bool __hasSubscribers;
   bool hasSubscribers() const { return __hasSubscribers; }
 };
 

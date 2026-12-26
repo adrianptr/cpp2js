@@ -17,6 +17,7 @@ class WebContents : public js::reference {
 };
 
 class BrowserWindow : public js::reference {
+  [[js::name("webContents")]] WebContents *__webContents;
  public:
   BrowserWindow();
   explicit BrowserWindow(const js::object &options);
@@ -32,7 +33,6 @@ class BrowserWindow : public js::reference {
   void setTitle(const char *title);
   void setSize(int width, int height);
   bool isDestroyed() const;
-  [[js::name("webContents")]] WebContents *__webContents;
   WebContents *webContents() const { return __webContents; }
   void on(const char *event, const js::function<void()> &f);
   void once(const char *event, const js::function<void()> &f);

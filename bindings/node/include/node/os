@@ -9,56 +9,56 @@ namespace [[js::requires("node", 24), js::module("os")]] os {
 
 // Milliseconds a CPU spent in each state.
 class CpuTimes : public js::reference {
- public:
   [[js::name("user")]] double __user;
-  double user() const { return __user; }
   [[js::name("nice")]] double __nice;
-  double nice() const { return __nice; }
   [[js::name("sys")]] double __sys;
-  double sys() const { return __sys; }
   [[js::name("idle")]] double __idle;
-  double idle() const { return __idle; }
   [[js::name("irq")]] double __irq;
+ public:
+  double user() const { return __user; }
+  double nice() const { return __nice; }
+  double sys() const { return __sys; }
+  double idle() const { return __idle; }
   double irq() const { return __irq; }
 };
 // A logical CPU; `speed` is in MHz.
 class CpuInfo : public js::reference {
- public:
   [[js::name("model")]] std::string __model;
-  std::string model() const { return __model; }
   [[js::name("speed")]] int __speed;
-  int speed() const { return __speed; }
   [[js::name("times")]] CpuTimes *__times;
+ public:
+  std::string model() const { return __model; }
+  int speed() const { return __speed; }
   CpuTimes *times() const { return __times; }
 };
 // An address of a network interface.
 class NetworkInterface : public js::reference {
- public:
   [[js::name("address")]] std::string __address;
-  std::string address() const { return __address; }
   [[js::name("netmask")]] std::string __netmask;
-  std::string netMask() const { return __netmask; }
   [[js::name("family")]] std::string __family;
-  std::string family() const { return __family; }
   [[js::name("mac")]] std::string __mac;
-  std::string mac() const { return __mac; }
   [[js::name("cidr")]] std::string __cidr;
-  std::string cidr() const { return __cidr; }
   [[js::name("internal")]] bool __internal;
+ public:
+  std::string address() const { return __address; }
+  std::string netmask() const { return __netmask; }
+  std::string family() const { return __family; }
+  std::string mac() const { return __mac; }
+  std::string cidr() const { return __cidr; }
   bool internal() const { return __internal; }
 };
 // The user that runs the program.
 class UserInfo : public js::reference {
- public:
   [[js::name("username")]] std::string __username;
-  std::string userName() const { return __username; }
   [[js::name("homedir")]] std::string __homedir;
-  std::string homeDir() const { return __homedir; }
   [[js::name("uid")]] int __uid;
-  int uid() const { return __uid; }
   [[js::name("gid")]] int __gid;
-  int gid() const { return __gid; }
   [[js::name("shell")]] js::value __shell;
+ public:
+  std::string userName() const { return __username; }
+  std::string homeDir() const { return __homedir; }
+  int uid() const { return __uid; }
+  int gid() const { return __gid; }
   // Empty on Windows.
   std::string shell() const { return __shell.is_null() ? std::string() : __shell.to_string(); }
 };

@@ -12,6 +12,17 @@ namespace [[js::requires("node", 24), js::module("http2")]] http2 {
 
 // Headers are a `js::object`; the pseudo-headers are `:method`, `:path`, `:status`, ...
 class Http2Session : public events::EventEmitter {
+  [[js::name("closed")]] bool __closed;
+  [[js::name("destroyed")]] bool __destroyed;
+  [[js::name("connecting")]] bool __connecting;
+  [[js::name("encrypted")]] js::value __encrypted;
+  [[js::name("type")]] int __type;
+  [[js::name("socket")]] net::Socket * __socket;
+  [[js::name("alpnProtocol")]] js::value __alpnProtocol;
+  [[js::name("localSettings")]] js::object __localSettings;
+  [[js::name("remoteSettings")]] js::object __remoteSettings;
+  [[js::name("state")]] js::object __state;
+  [[js::name("originSet")]] js::value __originSet;
  public:
   void close();
   void close(const js::function<void()> &closed);
@@ -25,31 +36,27 @@ class Http2Session : public events::EventEmitter {
   void setLocalWindowSize(int size);
   void ref();
   void unref();
-  [[js::name("closed")]] bool __closed;
   bool closed() const { return __closed; }
-  [[js::name("destroyed")]] bool __destroyed;
   bool destroyed() const { return __destroyed; }
-  [[js::name("connecting")]] bool __connecting;
   bool connecting() const { return __connecting; }
-  [[js::name("encrypted")]] js::value __encrypted;
   js::value encrypted() const { return __encrypted; }
-  [[js::name("type")]] int __type;
   int type() const { return __type; }
-  [[js::name("socket")]] net::Socket * __socket;
   net::Socket * socket() const { return __socket; }
-  [[js::name("alpnProtocol")]] js::value __alpnProtocol;
   js::value alpnProtocol() const { return __alpnProtocol; }
-  [[js::name("localSettings")]] js::object __localSettings;
   js::object localSettings() const { return __localSettings; }
-  [[js::name("remoteSettings")]] js::object __remoteSettings;
   js::object remoteSettings() const { return __remoteSettings; }
-  [[js::name("state")]] js::object __state;
   js::object state() const { return __state; }
-  [[js::name("originSet")]] js::value __originSet;
   js::value originSet() const { return __originSet; }
 };
 
 class Http2Stream : public stream::Duplex {
+  [[js::name("id")]] js::value __id;
+  [[js::name("rstCode")]] int __rstCode;
+  [[js::name("aborted")]] bool __aborted;
+  [[js::name("pending")]] bool __pending;
+  [[js::name("session")]] Http2Session * __session;
+  [[js::name("sentHeaders")]] js::object __sentHeaders;
+  [[js::name("state")]] js::object __state;
  public:
   void close();
   void close(int code);
@@ -57,25 +64,20 @@ class Http2Stream : public stream::Duplex {
   void priority(const js::object &options);
   void setTimeout(int milliseconds, const js::function<void()> &callback);
   void sendTrailers(const js::object &headers);
-  [[js::name("id")]] js::value __id;
   js::value id() const { return __id; }
-  [[js::name("rstCode")]] int __rstCode;
   int rstCode() const { return __rstCode; }
-  [[js::name("aborted")]] bool __aborted;
   bool aborted() const { return __aborted; }
-  [[js::name("pending")]] bool __pending;
   bool pending() const { return __pending; }
-  [[js::name("session")]] Http2Session * __session;
   Http2Session * session() const { return __session; }
-  [[js::name("sentHeaders")]] js::object __sentHeaders;
   js::object sentHeaders() const { return __sentHeaders; }
-  [[js::name("state")]] js::object __state;
   js::object state() const { return __state; }
 };
 
 class ClientHttp2Stream : public Http2Stream {};
 
 class ServerHttp2Stream : public Http2Stream {
+  [[js::name("headersSent")]] bool __headersSent;
+  [[js::name("pushAllowed")]] bool __pushAllowed;
  public:
   void respond();
   void respond(const js::object &headers);
@@ -86,9 +88,7 @@ class ServerHttp2Stream : public Http2Stream {
   void respondWithFile(const std::string &path, const js::object &headers, const js::object &options);
   void pushStream(const js::object &headers, const js::function<void(js::value, ServerHttp2Stream *, js::object)> &pushed);
   void additionalHeaders(const js::object &headers);
-  [[js::name("headersSent")]] bool __headersSent;
   bool headersSent() const { return __headersSent; }
-  [[js::name("pushAllowed")]] bool __pushAllowed;
   bool pushAllowed() const { return __pushAllowed; }
 };
 
@@ -105,43 +105,58 @@ class ServerHttp2Session : public Http2Session {
 };
 
 class Http2ServerRequest : public stream::Readable {
+  [[js::name("headers")]] js::object __headers;
+  [[js::name("rawHeaders")]] js::array<std::string> __rawHeaders;
+  [[js::name("trailers")]] js::object __trailers;
+  [[js::name("rawTrailers")]] js::array<std::string> __rawTrailers;
+  [[js::name("httpVersion")]] std::string __httpVersion;
+  [[js::name("httpVersionMajor")]] int __httpVersionMajor;
+  [[js::name("httpVersionMinor")]] int __httpVersionMinor;
+  [[js::name("method")]] std::string __method;
+  [[js::name("authority")]] std::string __authority;
+  [[js::name("scheme")]] std::string __scheme;
+  [[js::name("url")]] std::string __url;
+  [[js::name("complete")]] bool __complete;
+  [[js::name("aborted")]] bool __aborted;
+  [[js::name("stream")]] ServerHttp2Stream * __stream;
+  [[js::name("socket")]] net::Socket * __socket;
+  [[js::name("connection")]] net::Socket * __connection;
  public:
   void setTimeout(int milliseconds, const js::function<void()> &callback);
-  [[js::name("headers")]] js::object __headers;
   js::object headers() const { return __headers; }
-  [[js::name("rawHeaders")]] js::array<std::string> __rawHeaders;
   js::array<std::string> rawHeaders() const { return __rawHeaders; }
-  [[js::name("trailers")]] js::object __trailers;
   js::object trailers() const { return __trailers; }
-  [[js::name("rawTrailers")]] js::array<std::string> __rawTrailers;
   js::array<std::string> rawTrailers() const { return __rawTrailers; }
-  [[js::name("httpVersion")]] std::string __httpVersion;
   std::string httpVersion() const { return __httpVersion; }
-  [[js::name("httpVersionMajor")]] int __httpVersionMajor;
   int httpVersionMajor() const { return __httpVersionMajor; }
-  [[js::name("httpVersionMinor")]] int __httpVersionMinor;
   int httpVersionMinor() const { return __httpVersionMinor; }
-  [[js::name("method")]] std::string __method;
   std::string method() const { return __method; }
-  [[js::name("authority")]] std::string __authority;
   std::string authority() const { return __authority; }
-  [[js::name("scheme")]] std::string __scheme;
   std::string scheme() const { return __scheme; }
-  [[js::name("url")]] std::string __url;
   std::string url() const { return __url; }
-  [[js::name("complete")]] bool __complete;
   bool complete() const { return __complete; }
-  [[js::name("aborted")]] bool __aborted;
   bool aborted() const { return __aborted; }
-  [[js::name("stream")]] ServerHttp2Stream * __stream;
   ServerHttp2Stream * stream() const { return __stream; }
-  [[js::name("socket")]] net::Socket * __socket;
   net::Socket * socket() const { return __socket; }
-  [[js::name("connection")]] net::Socket * __connection;
   net::Socket * connection() const { return __connection; }
 };
 
 class Http2ServerResponse : public stream::Stream {
+  [[js::name("statusCode")]] int __statusCode;
+  [[js::name("statusMessage")]] std::string __statusMessage;
+  [[js::name("sendDate")]] bool __sendDate;
+  [[js::name("headersSent")]] bool __headersSent;
+  [[js::name("finished")]] bool __finished;
+  [[js::name("writableEnded")]] bool __writableEnded;
+  [[js::name("writableFinished")]] bool __writableFinished;
+  [[js::name("writableCorked")]] int __writableCorked;
+  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
+  [[js::name("writableLength")]] int __writableLength;
+  [[js::name("writableObjectMode")]] bool __writableObjectMode;
+  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
+  [[js::name("stream")]] ServerHttp2Stream * __stream;
+  [[js::name("socket")]] net::Socket * __socket;
+  [[js::name("connection")]] net::Socket * __connection;
  public:
   void setHeader(const std::string &name, const js::value &value);
   void appendHeader(const std::string &name, const js::value &value);
@@ -169,38 +184,23 @@ class Http2ServerResponse : public stream::Stream {
   void cork();
   void uncork();
   void createPushResponse(const js::object &headers, const js::function<void(js::value, Http2ServerResponse *)> &pushed);
-  [[js::name("statusCode")]] int __statusCode;
   int statusCode() const { return __statusCode; }
   void setStatusCode(int v) { __statusCode = v; }
-  [[js::name("statusMessage")]] std::string __statusMessage;
   std::string statusMessage() const { return __statusMessage; }
   void setStatusMessage(const std::string & v) { __statusMessage = v; }
-  [[js::name("sendDate")]] bool __sendDate;
   bool sendDate() const { return __sendDate; }
   void setSendDate(bool v) { __sendDate = v; }
-  [[js::name("headersSent")]] bool __headersSent;
   bool headersSent() const { return __headersSent; }
-  [[js::name("finished")]] bool __finished;
   bool finished() const { return __finished; }
-  [[js::name("writableEnded")]] bool __writableEnded;
   bool writableEnded() const { return __writableEnded; }
-  [[js::name("writableFinished")]] bool __writableFinished;
   bool writableFinished() const { return __writableFinished; }
-  [[js::name("writableCorked")]] int __writableCorked;
   int writableCorked() const { return __writableCorked; }
-  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
   int writableHighWaterMark() const { return __writableHighWaterMark; }
-  [[js::name("writableLength")]] int __writableLength;
   int writableLength() const { return __writableLength; }
-  [[js::name("writableObjectMode")]] bool __writableObjectMode;
   bool writableObjectMode() const { return __writableObjectMode; }
-  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
   bool writableNeedDrain() const { return __writableNeedDrain; }
-  [[js::name("stream")]] ServerHttp2Stream * __stream;
   ServerHttp2Stream * stream() const { return __stream; }
-  [[js::name("socket")]] net::Socket * __socket;
   net::Socket * socket() const { return __socket; }
-  [[js::name("connection")]] net::Socket * __connection;
   net::Socket * connection() const { return __connection; }
 };
 

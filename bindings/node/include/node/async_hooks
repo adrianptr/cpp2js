@@ -9,6 +9,7 @@ namespace [[js::requires("node", 24), js::module("async_hooks")]] async_hooks {
 
 // A store that follows the asynchronous calls made while it is set.
 class AsyncLocalStorage {
+  [[js::name("name")]] std::string __name;
  public:
   AsyncLocalStorage();
   explicit AsyncLocalStorage(const js::object &options);
@@ -19,7 +20,6 @@ class AsyncLocalStorage {
   void disable();
   static js::value bind(const js::value &fn);
   static js::value snapshot();
-  [[js::name("name")]] std::string __name;
   std::string name() const { return __name; }
 };
 

@@ -9,6 +9,9 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("string_decoder")]] string_decoder {
 
 class StringDecoder {
+  [[js::name("lastChar")]] buffer::Buffer * __lastChar;
+  [[js::name("lastNeed")]] int __lastNeed;
+  [[js::name("lastTotal")]] int __lastTotal;
  public:
   StringDecoder();
   explicit StringDecoder(const std::string &encoding);
@@ -16,11 +19,8 @@ class StringDecoder {
   std::string end();
   std::string end(const js::value &data);
   std::string text(const js::value &data, int offset);
-  [[js::name("lastChar")]] buffer::Buffer * __lastChar;
   buffer::Buffer * lastChar() const { return __lastChar; }
-  [[js::name("lastNeed")]] int __lastNeed;
   int lastNeed() const { return __lastNeed; }
-  [[js::name("lastTotal")]] int __lastTotal;
   int lastTotal() const { return __lastTotal; }
 };
 

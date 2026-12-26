@@ -409,3 +409,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — DOM bindings to IE11 started: events, nodes and documents (`<dom5/core>`, D-146).
 - **2026-12-26** — `<es5>` covers the interfaces of IE11 (D-146).
 - **2026-12-26** — `es5::` and `es6::`, the modern DOM and common APIs, `<dom>` (D-147, D-148).
+- **2026-12-26** — Binding names: abbreviations kept, fields with accessors private (D-149).

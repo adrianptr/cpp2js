@@ -8,35 +8,36 @@ namespace [[js::requires("node", 24), js::module("net")]] net {
 
 // Where a server or a socket is bound; empty when it is not.
 class AddressInfo : public js::reference {
- public:
   [[js::name("address")]] std::string __address;
-  std::string address() const { return __address; }
   [[js::name("family")]] std::string __family;
-  std::string family() const { return __family; }
   [[js::name("port")]] int __port;
+ public:
+  std::string address() const { return __address; }
+  std::string family() const { return __family; }
   int port() const { return __port; }
 };
 
 class SocketAddress : public js::reference {
+  [[js::name("address")]] std::string __address;
+  [[js::name("family")]] std::string __family;
+  [[js::name("port")]] int __port;
+  [[js::name("flowlabel")]] int __flowlabel;
  public:
   SocketAddress();
   explicit SocketAddress(const js::object &options);
   static bool isSocketAddress(const js::value &value);
   // `nullptr` when the text is not an address.
   static SocketAddress *parse(const std::string &input);
-  [[js::name("address")]] std::string __address;
   std::string address() const { return __address; }
-  [[js::name("family")]] std::string __family;
   std::string family() const { return __family; }
-  [[js::name("port")]] int __port;
   int port() const { return __port; }
-  [[js::name("flowlabel")]] int __flowlabel;
   int flowLabel() const { return __flowlabel; }
   js::value toJSON() const;
 };
 
 // Addresses, ranges and subnets to refuse.
 class BlockList : public js::reference {
+  [[js::name("rules")]] js::array<std::string> __rules;
  public:
   BlockList();
   static bool isBlockList(const js::value &value);
@@ -50,12 +51,24 @@ class BlockList : public js::reference {
   bool check(const std::string &address, const std::string &type) const;
   js::value toJSON() const;
   void fromJSON(const js::value &data);
-  [[js::name("rules")]] js::array<std::string> __rules;
   js::array<std::string> rules() const { return __rules; }
 };
 
 // A TCP or pipe connection.
 class Socket : public stream::Duplex {
+  [[js::name("pending")]] bool __pending;
+  [[js::name("connecting")]] bool __connecting;
+  [[js::name("readyState")]] std::string __readyState;
+  [[js::name("bufferSize")]] js::value __bufferSize;
+  [[js::name("timeout")]] js::value __timeout;
+  [[js::name("bytesRead")]] double __bytesRead;
+  [[js::name("bytesWritten")]] double __bytesWritten;
+  [[js::name("remoteAddress")]] std::string __remoteAddress;
+  [[js::name("remoteFamily")]] std::string __remoteFamily;
+  [[js::name("remotePort")]] js::value __remotePort;
+  [[js::name("localAddress")]] std::string __localAddress;
+  [[js::name("localFamily")]] std::string __localFamily;
+  [[js::name("localPort")]] js::value __localPort;
  public:
   Socket();
   explicit Socket(const js::object &options);
@@ -79,36 +92,25 @@ class Socket : public stream::Duplex {
   void destroySoon();
   void ref();
   void unref();
-  [[js::name("pending")]] bool __pending;
   bool pending() const { return __pending; }
-  [[js::name("connecting")]] bool __connecting;
   bool connecting() const { return __connecting; }
-  [[js::name("readyState")]] std::string __readyState;
   std::string readyState() const { return __readyState; }
-  [[js::name("bufferSize")]] js::value __bufferSize;
   int bufferSize() const { return __bufferSize.to_int(); }
-  [[js::name("timeout")]] js::value __timeout;
   int timeout() const { return __timeout.to_int(); }
-  [[js::name("bytesRead")]] double __bytesRead;
   double bytesRead() const { return __bytesRead; }
-  [[js::name("bytesWritten")]] double __bytesWritten;
   double bytesWritten() const { return __bytesWritten; }
-  [[js::name("remoteAddress")]] std::string __remoteAddress;
   std::string remoteAddress() const { return __remoteAddress; }
-  [[js::name("remoteFamily")]] std::string __remoteFamily;
   std::string remoteFamily() const { return __remoteFamily; }
-  [[js::name("remotePort")]] js::value __remotePort;
   int remotePort() const { return __remotePort.to_int(); }
-  [[js::name("localAddress")]] std::string __localAddress;
   std::string localAddress() const { return __localAddress; }
-  [[js::name("localFamily")]] std::string __localFamily;
   std::string localFamily() const { return __localFamily; }
-  [[js::name("localPort")]] js::value __localPort;
   int localPort() const { return __localPort.to_int(); }
 };
 typedef Socket Stream;
 
 class Server : public events::EventEmitter {
+  [[js::name("listening")]] bool __listening;
+  [[js::name("maxConnections")]] js::value __maxConnections;
  public:
   Server();
   explicit Server(const js::object &options);
@@ -129,9 +131,7 @@ class Server : public events::EventEmitter {
   void getConnections(const js::function<void(js::value, int)> &callback) const;
   Server *ref();
   Server *unref();
-  [[js::name("listening")]] bool __listening;
   bool listening() const { return __listening; }
-  [[js::name("maxConnections")]] js::value __maxConnections;
   int maxConnections() const { return __maxConnections.to_int(); }
   void setMaxConnections(int v) { __maxConnections = v; }
 };

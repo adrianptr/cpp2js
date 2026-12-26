@@ -10,14 +10,17 @@ namespace [[js::requires("node", 24), js::module("readline")]] readline {
 
 // Where the cursor is in the prompt and the line.
 class CursorPos {
- public:
   [[js::name("rows")]] int __rows;
-  int rows() const { return __rows; }
   [[js::name("cols")]] int __cols;
+ public:
+  int rows() const { return __rows; }
   int cols() const { return __cols; }
 };
 
 class Interface : public events::EventEmitter {
+  [[js::name("line")]] std::string __line;
+  [[js::name("cursor")]] int __cursor;
+  [[js::name("terminal")]] bool __terminal;
  public:
   explicit Interface(const js::object &options);
   Interface(const js::value &input, const js::value &output);
@@ -33,11 +36,8 @@ class Interface : public events::EventEmitter {
   void prompt();
   void prompt(bool preserveCursor);
   CursorPos *getCursorPos() const;
-  [[js::name("line")]] std::string __line;
   std::string line() const { return __line; }
-  [[js::name("cursor")]] int __cursor;
   int cursor() const { return __cursor; }
-  [[js::name("terminal")]] bool __terminal;
   bool terminal() const { return __terminal; }
 };
 

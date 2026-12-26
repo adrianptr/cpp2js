@@ -28,8 +28,8 @@ typedef js::function<void(GeolocationPositionError *)> PositionErrorCallback;
 typedef js::function<void(MediaQueryList *)> MediaQueryCallback;
 
 class Storage : public js::reference {
- public:
   [[js::name("length")]] double __length;
+ public:
   int length() const { return (int)__length; }
   std::string key(int index) const;
   // A missing key gives an empty string: hasItem() tells the difference.
@@ -41,32 +41,32 @@ class Storage : public js::reference {
 };
 
 class Location : public js::reference {
- public:
   [[js::name("href")]] std::string __href;
+  [[js::name("protocol")]] std::string __protocol;
+  [[js::name("host")]] std::string __host;
+  [[js::name("hostname")]] std::string __hostname;
+  [[js::name("port")]] std::string __port;
+  [[js::name("pathname")]] std::string __pathname;
+  [[js::name("search")]] std::string __search;
+  [[js::name("hash")]] std::string __hash;
+  [[js::name("origin")]] std::string __origin;
+ public:
   std::string href() const { return __href; }
   void setHref(const char *v) { __href = v; }
-  [[js::name("protocol")]] std::string __protocol;
   std::string protocol() const { return __protocol; }
   void setProtocol(const char *v) { __protocol = v; }
-  [[js::name("host")]] std::string __host;
   std::string host() const { return __host; }
   void setHost(const char *v) { __host = v; }
-  [[js::name("hostname")]] std::string __hostname;
   std::string hostName() const { return __hostname; }
   void setHostName(const char *v) { __hostname = v; }
-  [[js::name("port")]] std::string __port;
   std::string port() const { return __port; }
   void setPort(const char *v) { __port = v; }
-  [[js::name("pathname")]] std::string __pathname;
   std::string pathName() const { return __pathname; }
   void setPathName(const char *v) { __pathname = v; }
-  [[js::name("search")]] std::string __search;
   std::string search() const { return __search; }
   void setSearch(const char *v) { __search = v; }
-  [[js::name("hash")]] std::string __hash;
   std::string hash() const { return __hash; }
   void setHash(const char *v) { __hash = v; }
-  [[js::name("origin")]] std::string __origin;
   std::string origin() const { return __origin; }
   void assign(const char *url);
   void replace(const char *url);
@@ -76,10 +76,10 @@ class Location : public js::reference {
 };
 
 class History : public js::reference {
- public:
   [[js::name("length")]] double __length;
-  int length() const { return (int)__length; }
   [[js::name("state")]] js::value __state;
+ public:
+  int length() const { return (int)__length; }
   js::value state() const { return __state; }
   void back();
   void forward();
@@ -91,52 +91,52 @@ class History : public js::reference {
 };
 
 class Screen : public js::reference {
- public:
   [[js::name("width")]] double __width;
-  int width() const { return (int)__width; }
   [[js::name("height")]] double __height;
-  int height() const { return (int)__height; }
   [[js::name("availWidth")]] double __availWidth;
-  int availWidth() const { return (int)__availWidth; }
   [[js::name("availHeight")]] double __availHeight;
-  int availHeight() const { return (int)__availHeight; }
   [[js::name("colorDepth")]] double __colorDepth;
-  int colorDepth() const { return (int)__colorDepth; }
   [[js::name("pixelDepth")]] double __pixelDepth;
+ public:
+  int width() const { return (int)__width; }
+  int height() const { return (int)__height; }
+  int availWidth() const { return (int)__availWidth; }
+  int availHeight() const { return (int)__availHeight; }
+  int colorDepth() const { return (int)__colorDepth; }
   int pixelDepth() const { return (int)__pixelDepth; }
 };
 
 class GeolocationCoordinates : public js::reference {
- public:
   [[js::name("latitude")]] double __latitude;
-  double latitude() const { return __latitude; }
   [[js::name("longitude")]] double __longitude;
-  double longitude() const { return __longitude; }
   [[js::name("accuracy")]] double __accuracy;
-  double accuracy() const { return __accuracy; }
   [[js::name("altitude")]] js::value __altitude;
-  js::value altitude() const { return __altitude; }
   [[js::name("altitudeAccuracy")]] js::value __altitudeAccuracy;
-  js::value altitudeAccuracy() const { return __altitudeAccuracy; }
   [[js::name("heading")]] js::value __heading;
-  js::value heading() const { return __heading; }
   [[js::name("speed")]] js::value __speed;
+ public:
+  double latitude() const { return __latitude; }
+  double longitude() const { return __longitude; }
+  double accuracy() const { return __accuracy; }
+  js::value altitude() const { return __altitude; }
+  js::value altitudeAccuracy() const { return __altitudeAccuracy; }
+  js::value heading() const { return __heading; }
   js::value speed() const { return __speed; }
 };
 
 class GeolocationPosition : public js::reference {
- public:
-  [[js::name("coords")]] GeolocationCoordinates *__coords;
-  inline GeolocationCoordinates *coords() const;
   [[js::name("timestamp")]] double __timestamp;
+  [[js::name("coords")]] GeolocationCoordinates *__coords;
+ public:
+  inline GeolocationCoordinates *coords() const;
   double timestamp() const { return __timestamp; }
 };
 
 class GeolocationPositionError : public js::reference {
- public:
   [[js::name("code")]] double __code;
-  int code() const { return (int)__code; }
   [[js::name("message")]] std::string __message;
+ public:
+  int code() const { return (int)__code; }
   std::string message() const { return __message; }
 };
 
@@ -152,109 +152,109 @@ class Geolocation : public js::reference {
 };
 
 class Navigator : public js::reference {
- public:
   [[js::name("userAgent")]] std::string __userAgent;
-  std::string userAgent() const { return __userAgent; }
   [[js::name("appName")]] std::string __appName;
-  std::string appName() const { return __appName; }
   [[js::name("appVersion")]] std::string __appVersion;
-  std::string appVersion() const { return __appVersion; }
   [[js::name("appCodeName")]] std::string __appCodeName;
-  std::string appCodeName() const { return __appCodeName; }
   [[js::name("platform")]] std::string __platform;
-  std::string platform() const { return __platform; }
   [[js::name("product")]] std::string __product;
-  std::string product() const { return __product; }
   [[js::name("vendor")]] std::string __vendor;
-  std::string vendor() const { return __vendor; }
   [[js::name("language")]] std::string __language;
-  std::string language() const { return __language; }
   [[js::name("onLine")]] bool __onLine;
-  bool onLine() const { return __onLine; }
   [[js::name("cookieEnabled")]] bool __cookieEnabled;
-  bool cookieEnabled() const { return __cookieEnabled; }
   [[js::name("maxTouchPoints")]] double __maxTouchPoints;
-  int maxTouchPoints() const { return (int)__maxTouchPoints; }
-  [[js::name("geolocation")]] Geolocation *__geolocation;
-  inline Geolocation *geolocation() const;
   [[js::name("plugins")]] js::value __plugins;
-  js::value plugins() const { return __plugins; }
   [[js::name("mimeTypes")]] js::value __mimeTypes;
+  [[js::name("geolocation")]] Geolocation *__geolocation;
+ public:
+  std::string userAgent() const { return __userAgent; }
+  std::string appName() const { return __appName; }
+  std::string appVersion() const { return __appVersion; }
+  std::string appCodeName() const { return __appCodeName; }
+  std::string platform() const { return __platform; }
+  std::string product() const { return __product; }
+  std::string vendor() const { return __vendor; }
+  std::string language() const { return __language; }
+  bool onLine() const { return __onLine; }
+  bool cookieEnabled() const { return __cookieEnabled; }
+  int maxTouchPoints() const { return (int)__maxTouchPoints; }
+  inline Geolocation *geolocation() const;
+  js::value plugins() const { return __plugins; }
   js::value mimeTypes() const { return __mimeTypes; }
   bool javaEnabled() const;
 };
 
 class PerformanceEntry : public js::reference {
- public:
   [[js::name("name")]] std::string __name;
-  std::string name() const { return __name; }
   [[js::name("entryType")]] std::string __entryType;
-  std::string entryType() const { return __entryType; }
   [[js::name("startTime")]] double __startTime;
-  double startTime() const { return __startTime; }
   [[js::name("duration")]] double __duration;
+ public:
+  std::string name() const { return __name; }
+  std::string entryType() const { return __entryType; }
+  double startTime() const { return __startTime; }
   double duration() const { return __duration; }
 };
 
 class PerformanceTiming : public js::reference {
- public:
   [[js::name("navigationStart")]] double __navigationStart;
-  double navigationStart() const { return __navigationStart; }
   [[js::name("unloadEventStart")]] double __unloadEventStart;
-  double unloadEventStart() const { return __unloadEventStart; }
   [[js::name("unloadEventEnd")]] double __unloadEventEnd;
-  double unloadEventEnd() const { return __unloadEventEnd; }
   [[js::name("redirectStart")]] double __redirectStart;
-  double redirectStart() const { return __redirectStart; }
   [[js::name("redirectEnd")]] double __redirectEnd;
-  double redirectEnd() const { return __redirectEnd; }
   [[js::name("fetchStart")]] double __fetchStart;
-  double fetchStart() const { return __fetchStart; }
   [[js::name("domainLookupStart")]] double __domainLookupStart;
-  double domainLookupStart() const { return __domainLookupStart; }
   [[js::name("domainLookupEnd")]] double __domainLookupEnd;
-  double domainLookupEnd() const { return __domainLookupEnd; }
   [[js::name("connectStart")]] double __connectStart;
-  double connectStart() const { return __connectStart; }
   [[js::name("connectEnd")]] double __connectEnd;
-  double connectEnd() const { return __connectEnd; }
   [[js::name("secureConnectionStart")]] double __secureConnectionStart;
-  double secureConnectionStart() const { return __secureConnectionStart; }
   [[js::name("requestStart")]] double __requestStart;
-  double requestStart() const { return __requestStart; }
   [[js::name("responseStart")]] double __responseStart;
-  double responseStart() const { return __responseStart; }
   [[js::name("responseEnd")]] double __responseEnd;
-  double responseEnd() const { return __responseEnd; }
   [[js::name("domLoading")]] double __domLoading;
-  double domLoading() const { return __domLoading; }
   [[js::name("domInteractive")]] double __domInteractive;
-  double domInteractive() const { return __domInteractive; }
   [[js::name("domContentLoadedEventStart")]] double __domContentLoadedEventStart;
-  double domContentLoadedEventStart() const { return __domContentLoadedEventStart; }
   [[js::name("domContentLoadedEventEnd")]] double __domContentLoadedEventEnd;
-  double domContentLoadedEventEnd() const { return __domContentLoadedEventEnd; }
   [[js::name("domComplete")]] double __domComplete;
-  double domComplete() const { return __domComplete; }
   [[js::name("loadEventStart")]] double __loadEventStart;
-  double loadEventStart() const { return __loadEventStart; }
   [[js::name("loadEventEnd")]] double __loadEventEnd;
+ public:
+  double navigationStart() const { return __navigationStart; }
+  double unloadEventStart() const { return __unloadEventStart; }
+  double unloadEventEnd() const { return __unloadEventEnd; }
+  double redirectStart() const { return __redirectStart; }
+  double redirectEnd() const { return __redirectEnd; }
+  double fetchStart() const { return __fetchStart; }
+  double domainLookupStart() const { return __domainLookupStart; }
+  double domainLookupEnd() const { return __domainLookupEnd; }
+  double connectStart() const { return __connectStart; }
+  double connectEnd() const { return __connectEnd; }
+  double secureConnectionStart() const { return __secureConnectionStart; }
+  double requestStart() const { return __requestStart; }
+  double responseStart() const { return __responseStart; }
+  double responseEnd() const { return __responseEnd; }
+  double domLoading() const { return __domLoading; }
+  double domInteractive() const { return __domInteractive; }
+  double domContentLoadedEventStart() const { return __domContentLoadedEventStart; }
+  double domContentLoadedEventEnd() const { return __domContentLoadedEventEnd; }
+  double domComplete() const { return __domComplete; }
+  double loadEventStart() const { return __loadEventStart; }
   double loadEventEnd() const { return __loadEventEnd; }
 };
 
 class PerformanceNavigation : public js::reference {
- public:
   [[js::name("type")]] double __type;
-  int type() const { return (int)__type; }
   [[js::name("redirectCount")]] double __redirectCount;
+ public:
+  int type() const { return (int)__type; }
   int redirectCount() const { return (int)__redirectCount; }
 };
 
 class Performance : public EventTarget {
- public:
   [[js::name("timing")]] PerformanceTiming *__timing;
-  inline PerformanceTiming *timing() const;
   [[js::name("navigation")]] PerformanceNavigation *__navigation;
+ public:
+  inline PerformanceTiming *timing() const;
   inline PerformanceNavigation *navigation() const;
   double now() const;
   void mark(const char *name);
@@ -272,10 +272,10 @@ class Performance : public EventTarget {
 };
 
 class MediaQueryList : public EventTarget {
- public:
   [[js::name("media")]] std::string __media;
-  std::string media() const { return __media; }
   [[js::name("matches")]] bool __matches;
+ public:
+  std::string media() const { return __media; }
   bool matches() const { return __matches; }
   void addListener(const MediaQueryCallback &listener);
   void removeListener(const MediaQueryCallback &listener);
@@ -312,71 +312,95 @@ class Console : public js::reference {
 };
 
 class Window : public EventTarget {
- public:
-  [[js::name("document")]] Document *__document;
-  inline Document *document() const;
-  [[js::name("location")]] Location *__location;
-  inline Location *location() const;
-  [[js::name("history")]] History *__history;
-  inline History *history() const;
-  [[js::name("navigator")]] Navigator *__navigator;
-  inline Navigator *navigator() const;
-  [[js::name("screen")]] Screen *__screen;
-  inline Screen *screen() const;
-  [[js::name("indexedDB")]] IDBFactory *__indexedDB;
-  inline IDBFactory *indexedDB() const;
-  [[js::name("performance")]] Performance *__performance;
-  inline Performance *performance() const;
-  [[js::name("console")]] Console *__console;
-  inline Console *console() const;
-  [[js::name("localStorage")]] Storage *__localStorage;
-  inline Storage *localStorage() const;
-  [[js::name("sessionStorage")]] Storage *__sessionStorage;
-  inline Storage *sessionStorage() const;
-  [[js::name("window")]] Window *__window;
-  inline Window *window() const;
-  [[js::name("self")]] Window *__self;
-  inline Window *self() const;
-  [[js::name("frames")]] Window *__frames;
-  inline Window *frames() const;
-  [[js::name("parent")]] Window *__parent;
-  inline Window *parent() const;
-  [[js::name("top")]] Window *__top;
-  inline Window *top() const;
-  [[js::name("opener")]] Window *__opener;
-  inline Window *opener() const;
-  [[js::name("frameElement")]] Element *__frameElement;
-  inline Element *frameElement() const;
   [[js::name("length")]] double __length;
-  int length() const { return (int)__length; }
   [[js::name("innerWidth")]] double __innerWidth;
-  int innerWidth() const { return (int)__innerWidth; }
   [[js::name("innerHeight")]] double __innerHeight;
-  int innerHeight() const { return (int)__innerHeight; }
   [[js::name("outerWidth")]] double __outerWidth;
-  int outerWidth() const { return (int)__outerWidth; }
   [[js::name("outerHeight")]] double __outerHeight;
-  int outerHeight() const { return (int)__outerHeight; }
   [[js::name("screenX")]] double __screenX;
-  int screenX() const { return (int)__screenX; }
   [[js::name("screenY")]] double __screenY;
-  int screenY() const { return (int)__screenY; }
   [[js::name("screenLeft")]] double __screenLeft;
-  int screenLeft() const { return (int)__screenLeft; }
   [[js::name("screenTop")]] double __screenTop;
-  int screenTop() const { return (int)__screenTop; }
   [[js::name("pageXOffset")]] double __pageXOffset;
-  int pageXOffset() const { return (int)__pageXOffset; }
   [[js::name("pageYOffset")]] double __pageYOffset;
-  int pageYOffset() const { return (int)__pageYOffset; }
   [[js::name("devicePixelRatio")]] double __devicePixelRatio;
-  double devicePixelRatio() const { return __devicePixelRatio; }
   [[js::name("closed")]] bool __closed;
-  bool closed() const { return __closed; }
   [[js::name("name")]] std::string __name;
+  [[js::name("status")]] std::string __status;
+  [[js::name("onload")]] EventHandler __onload;
+  [[js::name("onunload")]] EventHandler __onunload;
+  [[js::name("onbeforeunload")]] EventHandler __onbeforeunload;
+  [[js::name("onresize")]] EventHandler __onresize;
+  [[js::name("onscroll")]] EventHandler __onscroll;
+  [[js::name("onhashchange")]] EventHandler __onhashchange;
+  [[js::name("onpopstate")]] EventHandler __onpopstate;
+  [[js::name("onmessage")]] EventHandler __onmessage;
+  [[js::name("onstorage")]] EventHandler __onstorage;
+  [[js::name("ononline")]] EventHandler __ononline;
+  [[js::name("onoffline")]] EventHandler __onoffline;
+  [[js::name("onerror")]] EventHandler __onerror;
+  [[js::name("onfocus")]] EventHandler __onfocus;
+  [[js::name("onblur")]] EventHandler __onblur;
+  [[js::name("onpagehide")]] EventHandler __onpagehide;
+  [[js::name("onpageshow")]] EventHandler __onpageshow;
+  [[js::name("ondevicemotion")]] EventHandler __ondevicemotion;
+  [[js::name("ondeviceorientation")]] EventHandler __ondeviceorientation;
+  [[js::name("onclick")]] EventHandler __onclick;
+  [[js::name("onkeydown")]] EventHandler __onkeydown;
+  [[js::name("onkeyup")]] EventHandler __onkeyup;
+  [[js::name("onmousemove")]] EventHandler __onmousemove;
+  [[js::name("onmousedown")]] EventHandler __onmousedown;
+  [[js::name("onmouseup")]] EventHandler __onmouseup;
+  [[js::name("document")]] Document *__document;
+  [[js::name("location")]] Location *__location;
+  [[js::name("history")]] History *__history;
+  [[js::name("navigator")]] Navigator *__navigator;
+  [[js::name("screen")]] Screen *__screen;
+  [[js::name("indexedDB")]] IDBFactory *__indexedDB;
+  [[js::name("performance")]] Performance *__performance;
+  [[js::name("console")]] Console *__console;
+  [[js::name("localStorage")]] Storage *__localStorage;
+  [[js::name("sessionStorage")]] Storage *__sessionStorage;
+  [[js::name("window")]] Window *__window;
+  [[js::name("self")]] Window *__self;
+  [[js::name("frames")]] Window *__frames;
+  [[js::name("parent")]] Window *__parent;
+  [[js::name("top")]] Window *__top;
+  [[js::name("opener")]] Window *__opener;
+  [[js::name("frameElement")]] Element *__frameElement;
+ public:
+  inline Document *document() const;
+  inline Location *location() const;
+  inline History *history() const;
+  inline Navigator *navigator() const;
+  inline Screen *screen() const;
+  inline IDBFactory *indexedDB() const;
+  inline Performance *performance() const;
+  inline Console *console() const;
+  inline Storage *localStorage() const;
+  inline Storage *sessionStorage() const;
+  inline Window *window() const;
+  inline Window *self() const;
+  inline Window *frames() const;
+  inline Window *parent() const;
+  inline Window *top() const;
+  inline Window *opener() const;
+  inline Element *frameElement() const;
+  int length() const { return (int)__length; }
+  int innerWidth() const { return (int)__innerWidth; }
+  int innerHeight() const { return (int)__innerHeight; }
+  int outerWidth() const { return (int)__outerWidth; }
+  int outerHeight() const { return (int)__outerHeight; }
+  int screenX() const { return (int)__screenX; }
+  int screenY() const { return (int)__screenY; }
+  int screenLeft() const { return (int)__screenLeft; }
+  int screenTop() const { return (int)__screenTop; }
+  int pageXOffset() const { return (int)__pageXOffset; }
+  int pageYOffset() const { return (int)__pageYOffset; }
+  double devicePixelRatio() const { return __devicePixelRatio; }
+  bool closed() const { return __closed; }
   std::string name() const { return __name; }
   void setName(const char *v) { __name = v; }
-  [[js::name("status")]] std::string __status;
   std::string status() const { return __status; }
   void setStatus(const char *v) { __status = v; }
   void alert(const char *message);
@@ -409,53 +433,29 @@ class Window : public EventTarget {
   Selection *getSelection() const;
   std::string atob(const char *data) const;
   std::string btoa(const char *data) const;
-  [[js::name("onload")]] EventHandler __onload;
   void setOnLoad(const EventHandler &f) { __onload = f; }
-  [[js::name("onunload")]] EventHandler __onunload;
   void setOnUnload(const EventHandler &f) { __onunload = f; }
-  [[js::name("onbeforeunload")]] EventHandler __onbeforeunload;
   void setOnBeforeUnload(const EventHandler &f) { __onbeforeunload = f; }
-  [[js::name("onresize")]] EventHandler __onresize;
   void setOnResize(const EventHandler &f) { __onresize = f; }
-  [[js::name("onscroll")]] EventHandler __onscroll;
   void setOnScroll(const EventHandler &f) { __onscroll = f; }
-  [[js::name("onhashchange")]] EventHandler __onhashchange;
   void setOnHashChange(const EventHandler &f) { __onhashchange = f; }
-  [[js::name("onpopstate")]] EventHandler __onpopstate;
   void setOnPopState(const EventHandler &f) { __onpopstate = f; }
-  [[js::name("onmessage")]] EventHandler __onmessage;
   void setOnMessage(const EventHandler &f) { __onmessage = f; }
-  [[js::name("onstorage")]] EventHandler __onstorage;
   void setOnStorage(const EventHandler &f) { __onstorage = f; }
-  [[js::name("ononline")]] EventHandler __ononline;
   void setOnOnline(const EventHandler &f) { __ononline = f; }
-  [[js::name("onoffline")]] EventHandler __onoffline;
   void setOnOffline(const EventHandler &f) { __onoffline = f; }
-  [[js::name("onerror")]] EventHandler __onerror;
   void setOnError(const EventHandler &f) { __onerror = f; }
-  [[js::name("onfocus")]] EventHandler __onfocus;
   void setOnFocus(const EventHandler &f) { __onfocus = f; }
-  [[js::name("onblur")]] EventHandler __onblur;
   void setOnBlur(const EventHandler &f) { __onblur = f; }
-  [[js::name("onpagehide")]] EventHandler __onpagehide;
   void setOnPageHide(const EventHandler &f) { __onpagehide = f; }
-  [[js::name("onpageshow")]] EventHandler __onpageshow;
   void setOnPageShow(const EventHandler &f) { __onpageshow = f; }
-  [[js::name("ondevicemotion")]] EventHandler __ondevicemotion;
   void setOnDeviceMotion(const EventHandler &f) { __ondevicemotion = f; }
-  [[js::name("ondeviceorientation")]] EventHandler __ondeviceorientation;
   void setOnDeviceOrientation(const EventHandler &f) { __ondeviceorientation = f; }
-  [[js::name("onclick")]] EventHandler __onclick;
   void setOnClick(const EventHandler &f) { __onclick = f; }
-  [[js::name("onkeydown")]] EventHandler __onkeydown;
   void setOnKeyDown(const EventHandler &f) { __onkeydown = f; }
-  [[js::name("onkeyup")]] EventHandler __onkeyup;
   void setOnKeyUp(const EventHandler &f) { __onkeyup = f; }
-  [[js::name("onmousemove")]] EventHandler __onmousemove;
   void setOnMouseMove(const EventHandler &f) { __onmousemove = f; }
-  [[js::name("onmousedown")]] EventHandler __onmousedown;
   void setOnMouseDown(const EventHandler &f) { __onmousedown = f; }
-  [[js::name("onmouseup")]] EventHandler __onmouseup;
   void setOnMouseUp(const EventHandler &f) { __onmouseup = f; }
 };
 

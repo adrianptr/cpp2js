@@ -8,6 +8,12 @@ namespace [[js::requires("node", 24), js::module("buffer")]] buffer {
 
 // The bytes of a Node.js `Buffer`. A variable refers to the buffer: copying it does not copy the bytes.
 class Buffer : public js::reference {
+  [[js::name("poolSize")]] static int __poolSize;
+  [[js::name("length")]] int __length;
+  [[js::name("byteOffset")]] int __byteOffset;
+  [[js::name("buffer")]] js::value __buffer;
+  [[js::name("parent")]] js::value __parent;
+  [[js::name("offset")]] int __offset;
  public:
   static Buffer *from(const std::string &text);
   static Buffer *from(const std::string &text, const std::string &encoding);
@@ -30,19 +36,13 @@ class Buffer : public js::reference {
   static int compare(Buffer *a, Buffer *b);
   static Buffer *concat(const js::array<Buffer *> &list);
   static Buffer *concat(const js::array<Buffer *> &list, int totalLength);
-  [[js::name("poolSize")]] static int __poolSize;
   static int poolSize() { return __poolSize; }
   static void setPoolSize(int size) { __poolSize = size; }
 
-  [[js::name("length")]] int __length;
   int length() const { return __length; }
-  [[js::name("byteOffset")]] int __byteOffset;
   int byteOffset() const { return __byteOffset; }
-  [[js::name("buffer")]] js::value __buffer;
   js::value buffer() const { return __buffer; }
-  [[js::name("parent")]] js::value __parent;
   js::value parent() const { return __parent; }
-  [[js::name("offset")]] int __offset;
   int offset() const { return __offset; }
 
   // The byte at `index` (from the end when negative), and its assignment.
@@ -146,12 +146,12 @@ class Buffer : public js::reference {
 };
 
 class Blob : public js::reference {
+  [[js::name("size")]] int __size;
+  [[js::name("type")]] std::string __type;
  public:
   explicit Blob(const js::array<js::value> &parts);
   Blob(const js::array<js::value> &parts, const js::object &options);
-  [[js::name("size")]] int __size;
   int size() const { return __size; }
-  [[js::name("type")]] std::string __type;
   std::string type() const { return __type; }
   Blob *slice(int start, int end) const;
   Blob *slice(int start, int end, const std::string &type) const;
@@ -163,21 +163,21 @@ class Blob : public js::reference {
 };
 
 class File : public Blob {
+  [[js::name("name")]] std::string __name;
+  [[js::name("lastModified")]] double __lastModified;
  public:
   File(const js::array<js::value> &parts, const std::string &name);
   File(const js::array<js::value> &parts, const std::string &name, const js::object &options);
-  [[js::name("name")]] std::string __name;
   std::string name() const { return __name; }
-  [[js::name("lastModified")]] double __lastModified;
   double lastModified() const { return __lastModified; }
 };
 
 // The limits of the module.
 class Constants : public js::reference {
- public:
   [[js::name("MAX_LENGTH")]] double __maxLength;
-  double maxLength() const { return __maxLength; }
   [[js::name("MAX_STRING_LENGTH")]] int __maxStringLength;
+ public:
+  double maxLength() const { return __maxLength; }
   int maxStringLength() const { return __maxStringLength; }
 };
 

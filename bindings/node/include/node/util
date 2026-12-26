@@ -57,35 +57,35 @@ bool isCryptoKey(const js::value &value);
 
 // What `encodeInto` did: characters read and bytes written.
 class EncodeResult : public js::reference {
- public:
   [[js::name("read")]] int __read;
-  int read() const { return __read; }
   [[js::name("written")]] int __written;
+ public:
+  int read() const { return __read; }
   int written() const { return __written; }
 };
 // A frame of the call stack.
 class CallSite : public js::reference {
- public:
   [[js::name("functionName")]] std::string __functionName;
-  std::string functionName() const { return __functionName; }
   [[js::name("scriptName")]] std::string __scriptName;
-  std::string scriptName() const { return __scriptName; }
   [[js::name("lineNumber")]] int __lineNumber;
-  int lineNumber() const { return __lineNumber; }
   [[js::name("column")]] int __column;
+ public:
+  std::string functionName() const { return __functionName; }
+  std::string scriptName() const { return __scriptName; }
+  int lineNumber() const { return __lineNumber; }
   int column() const { return __column; }
 };
 
 class TextDecoder : public js::reference {
+  [[js::name("encoding")]] std::string __encoding;
+  [[js::name("fatal")]] bool __fatal;
+  [[js::name("ignoreBOM")]] bool __ignoreBOM;
  public:
   TextDecoder();
   explicit TextDecoder(const std::string &label);
   TextDecoder(const std::string &label, const js::object &options);
-  [[js::name("encoding")]] std::string __encoding;
   std::string encoding() const { return __encoding; }
-  [[js::name("fatal")]] bool __fatal;
   bool fatal() const { return __fatal; }
-  [[js::name("ignoreBOM")]] bool __ignoreBOM;
   bool ignoreBOM() const { return __ignoreBOM; }
   // `bytes` is a Buffer, a typed array or an ArrayBuffer.
   std::string decode(const js::value &bytes);
@@ -93,9 +93,9 @@ class TextDecoder : public js::reference {
 };
 
 class TextEncoder : public js::reference {
+  [[js::name("encoding")]] std::string __encoding;
  public:
   TextEncoder();
-  [[js::name("encoding")]] std::string __encoding;
   std::string encoding() const { return __encoding; }
   // A Uint8Array.
   js::value encode(const std::string &text) const;
@@ -104,10 +104,10 @@ class TextEncoder : public js::reference {
 
 // What `parseArgs` found: the options by name, and the other arguments.
 class ParsedArgs : public js::reference {
- public:
   [[js::name("values")]] js::object __values;
-  js::object values() const { return __values; }
   [[js::name("positionals")]] js::array<std::string> __positionals;
+ public:
+  js::object values() const { return __values; }
   js::array<std::string> positionals() const { return __positionals; }
 };
 
@@ -126,17 +126,17 @@ class MIMEParams : public js::reference {
 };
 
 class MIMEType : public js::reference {
+  [[js::name("type")]] std::string __type;
+  [[js::name("subtype")]] std::string __subtype;
+  [[js::name("essence")]] std::string __essence;
+  [[js::name("params")]] MIMEParams *__params;
  public:
   explicit MIMEType(const std::string &input);
-  [[js::name("type")]] std::string __type;
   std::string type() const { return __type; }
   void setType(const std::string &v) { __type = v; }
-  [[js::name("subtype")]] std::string __subtype;
-  std::string subType() const { return __subtype; }
-  void setSubType(const std::string &v) { __subtype = v; }
-  [[js::name("essence")]] std::string __essence;
+  std::string subtype() const { return __subtype; }
+  void setSubtype(const std::string &v) { __subtype = v; }
   std::string essence() const { return __essence; }
-  [[js::name("params")]] MIMEParams *__params;
   MIMEParams *params() const { return __params; }
   std::string toString() const;
   std::string toJSON() const;

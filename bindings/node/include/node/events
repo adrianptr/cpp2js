@@ -59,11 +59,11 @@ class EventEmitter {
 
 // An emitter whose events run in an async context of their own.
 class EventEmitterAsyncResource : public EventEmitter {
+  [[js::name("asyncId")]] double __asyncId;
+  [[js::name("triggerAsyncId")]] double __triggerAsyncId;
  public:
   explicit EventEmitterAsyncResource(const ResourceOptions &options);
-  [[js::name("asyncId")]] double __asyncId;
   double asyncId() const { return __asyncId; }
-  [[js::name("triggerAsyncId")]] double __triggerAsyncId;
   double triggerAsyncId() const { return __triggerAsyncId; }
   void emitDestroy();
 };

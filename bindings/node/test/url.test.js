@@ -29,7 +29,7 @@ var PROGRAM = '#include <node/querystring>\n#include <node/url>\n#include <node/
   '  util::TextEncoder *encoder = new util::TextEncoder(); util::TextDecoder *decoder = new util::TextDecoder();\n' +
   '  add(decoder->decode(encoder->encode("hi")) + " " + decoder->encoding());\n' +
   '  util::MIMEType *mime = new util::MIMEType("text/html;charset=utf-8");\n' +
-  '  add(mime->essence() + " " + mime->params()->get("charset")); mime->setSubType("css"); add(mime->toString());\n' +
+  '  add(mime->essence() + " " + mime->params()->get("charset")); mime->setSubtype("css"); add(mime->toString());\n' +
   '  add(util::getSystemErrorName(-2));'+
   '  util::EncodeResult *written = encoder->encodeInto("ab", js::value::global("Uint8Array").construct(8));'+
   '  url::HttpOptions *http = url::urlToHttpOptions(u);'+

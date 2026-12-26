@@ -89,27 +89,40 @@ typedef js::function<void(js::array<ResizeObserverEntry *>)> ResizeCallback;
 typedef js::function<void(PerformanceObserverEntryList *)> PerformanceCallback;
 
 class Element : public es5::Element {
- public:
-  [[js::name("children")]] js::array<Element *> __children;
-  inline js::array<Element *> children() const;
-  [[js::name("firstElementChild")]] Element *__firstElementChild;
-  inline Element *firstElementChild() const;
-  [[js::name("lastElementChild")]] Element *__lastElementChild;
-  inline Element *lastElementChild() const;
-  [[js::name("previousElementSibling")]] Element *__previousElementSibling;
-  inline Element *previousElementSibling() const;
-  [[js::name("nextElementSibling")]] Element *__nextElementSibling;
-  inline Element *nextElementSibling() const;
-  [[js::name("parentElement")]] Element *__parentElement;
-  inline Element *parentElement() const;
-  [[js::name("shadowRoot")]] ShadowRoot *__shadowRoot;
-  inline ShadowRoot *shadowRoot() const;
-  [[js::name("assignedSlot")]] HTMLSlotElement *__assignedSlot;
-  inline HTMLSlotElement *assignedSlot() const;
   [[js::name("slot")]] std::string __slot;
+  [[js::name("isConnected")]] bool __isConnected;
+  [[js::name("ontouchstart")]] EventHandler __ontouchstart;
+  [[js::name("ontouchend")]] EventHandler __ontouchend;
+  [[js::name("ontouchmove")]] EventHandler __ontouchmove;
+  [[js::name("ontouchcancel")]] EventHandler __ontouchcancel;
+  [[js::name("onanimationstart")]] EventHandler __onanimationstart;
+  [[js::name("onanimationend")]] EventHandler __onanimationend;
+  [[js::name("onanimationiteration")]] EventHandler __onanimationiteration;
+  [[js::name("ontransitionend")]] EventHandler __ontransitionend;
+  [[js::name("onbeforeinput")]] EventHandler __onbeforeinput;
+  [[js::name("onselectstart")]] EventHandler __onselectstart;
+  [[js::name("onselectionchange")]] EventHandler __onselectionchange;
+  [[js::name("onauxclick")]] EventHandler __onauxclick;
+  [[js::name("onfullscreenchange")]] EventHandler __onfullscreenchange;
+  [[js::name("children")]] js::array<Element *> __children;
+  [[js::name("firstElementChild")]] Element *__firstElementChild;
+  [[js::name("lastElementChild")]] Element *__lastElementChild;
+  [[js::name("previousElementSibling")]] Element *__previousElementSibling;
+  [[js::name("nextElementSibling")]] Element *__nextElementSibling;
+  [[js::name("parentElement")]] Element *__parentElement;
+  [[js::name("shadowRoot")]] ShadowRoot *__shadowRoot;
+  [[js::name("assignedSlot")]] HTMLSlotElement *__assignedSlot;
+ public:
+  inline js::array<Element *> children() const;
+  inline Element *firstElementChild() const;
+  inline Element *lastElementChild() const;
+  inline Element *previousElementSibling() const;
+  inline Element *nextElementSibling() const;
+  inline Element *parentElement() const;
+  inline ShadowRoot *shadowRoot() const;
+  inline HTMLSlotElement *assignedSlot() const;
   std::string slot() const { return __slot; }
   void setSlot(const char *v) { __slot = v; }
-  [[js::name("isConnected")]] bool __isConnected;
   bool isConnected() const { return __isConnected; }
   Element *querySelector(const char *selector) const;
   js::array<Element *> querySelectorAll(const char *selector) const;
@@ -147,56 +160,56 @@ class Element : public es5::Element {
   void scrollIntoView(const js::object &options);
   js::promise<js::value> requestFullscreen();
   void requestPointerLock();
-  [[js::name("ontouchstart")]] EventHandler __ontouchstart;
   void setOnTouchStart(const EventHandler &f) { __ontouchstart = f; }
-  [[js::name("ontouchend")]] EventHandler __ontouchend;
   void setOnTouchEnd(const EventHandler &f) { __ontouchend = f; }
-  [[js::name("ontouchmove")]] EventHandler __ontouchmove;
   void setOnTouchMove(const EventHandler &f) { __ontouchmove = f; }
-  [[js::name("ontouchcancel")]] EventHandler __ontouchcancel;
   void setOnTouchCancel(const EventHandler &f) { __ontouchcancel = f; }
-  [[js::name("onanimationstart")]] EventHandler __onanimationstart;
   void setOnAnimationStart(const EventHandler &f) { __onanimationstart = f; }
-  [[js::name("onanimationend")]] EventHandler __onanimationend;
   void setOnAnimationEnd(const EventHandler &f) { __onanimationend = f; }
-  [[js::name("onanimationiteration")]] EventHandler __onanimationiteration;
   void setOnAnimationIteration(const EventHandler &f) { __onanimationiteration = f; }
-  [[js::name("ontransitionend")]] EventHandler __ontransitionend;
   void setOnTransitionEnd(const EventHandler &f) { __ontransitionend = f; }
-  [[js::name("onbeforeinput")]] EventHandler __onbeforeinput;
   void setOnBeforeInput(const EventHandler &f) { __onbeforeinput = f; }
-  [[js::name("onselectstart")]] EventHandler __onselectstart;
   void setOnSelectStart(const EventHandler &f) { __onselectstart = f; }
-  [[js::name("onselectionchange")]] EventHandler __onselectionchange;
   void setOnSelectionChange(const EventHandler &f) { __onselectionchange = f; }
-  [[js::name("onauxclick")]] EventHandler __onauxclick;
   void setOnAuxClick(const EventHandler &f) { __onauxclick = f; }
-  [[js::name("onfullscreenchange")]] EventHandler __onfullscreenchange;
   void setOnFullscreenChange(const EventHandler &f) { __onfullscreenchange = f; }
 };
 
 class HTMLElement : public es5::HTMLElement {
- public:
-  [[js::name("children")]] js::array<Element *> __children;
-  inline js::array<Element *> children() const;
-  [[js::name("firstElementChild")]] Element *__firstElementChild;
-  inline Element *firstElementChild() const;
-  [[js::name("lastElementChild")]] Element *__lastElementChild;
-  inline Element *lastElementChild() const;
-  [[js::name("previousElementSibling")]] Element *__previousElementSibling;
-  inline Element *previousElementSibling() const;
-  [[js::name("nextElementSibling")]] Element *__nextElementSibling;
-  inline Element *nextElementSibling() const;
-  [[js::name("parentElement")]] Element *__parentElement;
-  inline Element *parentElement() const;
-  [[js::name("shadowRoot")]] ShadowRoot *__shadowRoot;
-  inline ShadowRoot *shadowRoot() const;
-  [[js::name("assignedSlot")]] HTMLSlotElement *__assignedSlot;
-  inline HTMLSlotElement *assignedSlot() const;
   [[js::name("slot")]] std::string __slot;
+  [[js::name("isConnected")]] bool __isConnected;
+  [[js::name("ontouchstart")]] EventHandler __ontouchstart;
+  [[js::name("ontouchend")]] EventHandler __ontouchend;
+  [[js::name("ontouchmove")]] EventHandler __ontouchmove;
+  [[js::name("ontouchcancel")]] EventHandler __ontouchcancel;
+  [[js::name("onanimationstart")]] EventHandler __onanimationstart;
+  [[js::name("onanimationend")]] EventHandler __onanimationend;
+  [[js::name("onanimationiteration")]] EventHandler __onanimationiteration;
+  [[js::name("ontransitionend")]] EventHandler __ontransitionend;
+  [[js::name("onbeforeinput")]] EventHandler __onbeforeinput;
+  [[js::name("onselectstart")]] EventHandler __onselectstart;
+  [[js::name("onselectionchange")]] EventHandler __onselectionchange;
+  [[js::name("onauxclick")]] EventHandler __onauxclick;
+  [[js::name("onfullscreenchange")]] EventHandler __onfullscreenchange;
+  [[js::name("children")]] js::array<Element *> __children;
+  [[js::name("firstElementChild")]] Element *__firstElementChild;
+  [[js::name("lastElementChild")]] Element *__lastElementChild;
+  [[js::name("previousElementSibling")]] Element *__previousElementSibling;
+  [[js::name("nextElementSibling")]] Element *__nextElementSibling;
+  [[js::name("parentElement")]] Element *__parentElement;
+  [[js::name("shadowRoot")]] ShadowRoot *__shadowRoot;
+  [[js::name("assignedSlot")]] HTMLSlotElement *__assignedSlot;
+ public:
+  inline js::array<Element *> children() const;
+  inline Element *firstElementChild() const;
+  inline Element *lastElementChild() const;
+  inline Element *previousElementSibling() const;
+  inline Element *nextElementSibling() const;
+  inline Element *parentElement() const;
+  inline ShadowRoot *shadowRoot() const;
+  inline HTMLSlotElement *assignedSlot() const;
   std::string slot() const { return __slot; }
   void setSlot(const char *v) { __slot = v; }
-  [[js::name("isConnected")]] bool __isConnected;
   bool isConnected() const { return __isConnected; }
   Element *querySelector(const char *selector) const;
   js::array<Element *> querySelectorAll(const char *selector) const;
@@ -234,35 +247,25 @@ class HTMLElement : public es5::HTMLElement {
   void scrollIntoView(const js::object &options);
   js::promise<js::value> requestFullscreen();
   void requestPointerLock();
-  [[js::name("ontouchstart")]] EventHandler __ontouchstart;
   void setOnTouchStart(const EventHandler &f) { __ontouchstart = f; }
-  [[js::name("ontouchend")]] EventHandler __ontouchend;
   void setOnTouchEnd(const EventHandler &f) { __ontouchend = f; }
-  [[js::name("ontouchmove")]] EventHandler __ontouchmove;
   void setOnTouchMove(const EventHandler &f) { __ontouchmove = f; }
-  [[js::name("ontouchcancel")]] EventHandler __ontouchcancel;
   void setOnTouchCancel(const EventHandler &f) { __ontouchcancel = f; }
-  [[js::name("onanimationstart")]] EventHandler __onanimationstart;
   void setOnAnimationStart(const EventHandler &f) { __onanimationstart = f; }
-  [[js::name("onanimationend")]] EventHandler __onanimationend;
   void setOnAnimationEnd(const EventHandler &f) { __onanimationend = f; }
-  [[js::name("onanimationiteration")]] EventHandler __onanimationiteration;
   void setOnAnimationIteration(const EventHandler &f) { __onanimationiteration = f; }
-  [[js::name("ontransitionend")]] EventHandler __ontransitionend;
   void setOnTransitionEnd(const EventHandler &f) { __ontransitionend = f; }
-  [[js::name("onbeforeinput")]] EventHandler __onbeforeinput;
   void setOnBeforeInput(const EventHandler &f) { __onbeforeinput = f; }
-  [[js::name("onselectstart")]] EventHandler __onselectstart;
   void setOnSelectStart(const EventHandler &f) { __onselectstart = f; }
-  [[js::name("onselectionchange")]] EventHandler __onselectionchange;
   void setOnSelectionChange(const EventHandler &f) { __onselectionchange = f; }
-  [[js::name("onauxclick")]] EventHandler __onauxclick;
   void setOnAuxClick(const EventHandler &f) { __onauxclick = f; }
-  [[js::name("onfullscreenchange")]] EventHandler __onfullscreenchange;
   void setOnFullscreenChange(const EventHandler &f) { __onfullscreenchange = f; }
 };
 
 class DocumentFragment : public es5::DocumentFragment {
+  [[js::name("children")]] js::array<Element *> __children;
+  [[js::name("firstElementChild")]] Element *__firstElementChild;
+  [[js::name("lastElementChild")]] Element *__lastElementChild;
  public:
   Element *querySelector(const char *selector) const;
   js::array<Element *> querySelectorAll(const char *selector) const;
@@ -272,29 +275,42 @@ class DocumentFragment : public es5::DocumentFragment {
   void prepend(const char *text);
   void replaceChildren();
   void replaceChildren(es5::Node *child);
-  [[js::name("children")]] js::array<Element *> __children;
   inline js::array<Element *> children() const;
-  [[js::name("firstElementChild")]] Element *__firstElementChild;
   inline Element *firstElementChild() const;
-  [[js::name("lastElementChild")]] Element *__lastElementChild;
   inline Element *lastElementChild() const;
   Element *getElementById(const char *id) const;
 };
 
 class ShadowRoot : public DocumentFragment {
- public:
   [[js::name("mode")]] std::string __mode;
-  std::string mode() const { return __mode; }
-  [[js::name("host")]] Element *__host;
-  inline Element *host() const;
-  [[js::name("activeElement")]] Element *__activeElement;
-  inline Element *activeElement() const;
   [[js::name("innerHTML")]] std::string __innerHTML;
+  [[js::name("host")]] Element *__host;
+  [[js::name("activeElement")]] Element *__activeElement;
+ public:
+  std::string mode() const { return __mode; }
+  inline Element *host() const;
+  inline Element *activeElement() const;
   std::string innerHTML() const { return __innerHTML; }
   void setInnerHTML(const char *v) { __innerHTML = v; }
 };
 
 class Document : public es5::Document {
+  [[js::name("body")]] Element *__body;
+  [[js::name("ontouchstart")]] EventHandler __ontouchstart;
+  [[js::name("ontouchend")]] EventHandler __ontouchend;
+  [[js::name("ontouchmove")]] EventHandler __ontouchmove;
+  [[js::name("onselectionchange")]] EventHandler __onselectionchange;
+  [[js::name("onfullscreenchange")]] EventHandler __onfullscreenchange;
+  [[js::name("onpointerlockchange")]] EventHandler __onpointerlockchange;
+  [[js::name("children")]] js::array<Element *> __children;
+  [[js::name("firstElementChild")]] Element *__firstElementChild;
+  [[js::name("lastElementChild")]] Element *__lastElementChild;
+  [[js::name("documentElement")]] Element *__documentElement;
+  [[js::name("head")]] Element *__head;
+  [[js::name("activeElement")]] Element *__activeElement;
+  [[js::name("scrollingElement")]] Element *__scrollingElement;
+  [[js::name("fullscreenElement")]] Element *__fullscreenElement;
+  [[js::name("pointerLockElement")]] Element *__pointerLockElement;
  public:
   Element *querySelector(const char *selector) const;
   js::array<Element *> querySelectorAll(const char *selector) const;
@@ -304,25 +320,15 @@ class Document : public es5::Document {
   void prepend(const char *text);
   void replaceChildren();
   void replaceChildren(es5::Node *child);
-  [[js::name("children")]] js::array<Element *> __children;
   inline js::array<Element *> children() const;
-  [[js::name("firstElementChild")]] Element *__firstElementChild;
   inline Element *firstElementChild() const;
-  [[js::name("lastElementChild")]] Element *__lastElementChild;
   inline Element *lastElementChild() const;
-  [[js::name("documentElement")]] Element *__documentElement;
   inline Element *documentElement() const;
-  [[js::name("head")]] Element *__head;
   inline Element *head() const;
-  [[js::name("activeElement")]] Element *__activeElement;
   inline Element *activeElement() const;
-  [[js::name("scrollingElement")]] Element *__scrollingElement;
   inline Element *scrollingElement() const;
-  [[js::name("fullscreenElement")]] Element *__fullscreenElement;
   inline Element *fullscreenElement() const;
-  [[js::name("pointerLockElement")]] Element *__pointerLockElement;
   inline Element *pointerLockElement() const;
-  [[js::name("body")]] Element *__body;
   inline Element *body() const;
   void setBody(Element *v) { __body = v; }
   Element *getElementById(const char *id) const;
@@ -335,37 +341,37 @@ class Document : public es5::Document {
   js::array<Element *> getElementsByClassName(const char *name) const;
   js::promise<js::value> exitFullscreen();
   void exitPointerLock();
-  [[js::name("ontouchstart")]] EventHandler __ontouchstart;
   void setOnTouchStart(const EventHandler &f) { __ontouchstart = f; }
-  [[js::name("ontouchend")]] EventHandler __ontouchend;
   void setOnTouchEnd(const EventHandler &f) { __ontouchend = f; }
-  [[js::name("ontouchmove")]] EventHandler __ontouchmove;
   void setOnTouchMove(const EventHandler &f) { __ontouchmove = f; }
-  [[js::name("onselectionchange")]] EventHandler __onselectionchange;
   void setOnSelectionChange(const EventHandler &f) { __onselectionchange = f; }
-  [[js::name("onfullscreenchange")]] EventHandler __onfullscreenchange;
   void setOnFullscreenChange(const EventHandler &f) { __onfullscreenchange = f; }
-  [[js::name("onpointerlockchange")]] EventHandler __onpointerlockchange;
   void setOnPointerLockChange(const EventHandler &f) { __onpointerlockchange = f; }
 };
 
 class Window : public es5::Window {
- public:
-  [[js::name("document")]] Document *__document;
-  inline Document *document() const;
-  [[js::name("navigator")]] Navigator *__navigator;
-  inline Navigator *navigator() const;
-  [[js::name("crypto")]] Crypto *__crypto;
-  inline Crypto *crypto() const;
-  [[js::name("caches")]] CacheStorage *__caches;
-  inline CacheStorage *caches() const;
-  [[js::name("customElements")]] CustomElementRegistry *__customElements;
-  inline CustomElementRegistry *customElements() const;
   [[js::name("scrollX")]] double __scrollX;
-  double scrollX() const { return __scrollX; }
   [[js::name("scrollY")]] double __scrollY;
-  double scrollY() const { return __scrollY; }
   [[js::name("isSecureContext")]] bool __isSecureContext;
+  [[js::name("onunhandledrejection")]] EventHandler __onunhandledrejection;
+  [[js::name("onrejectionhandled")]] EventHandler __onrejectionhandled;
+  [[js::name("onvisibilitychange")]] EventHandler __onvisibilitychange;
+  [[js::name("onpointerdown")]] EventHandler __onpointerdown;
+  [[js::name("onpointerup")]] EventHandler __onpointerup;
+  [[js::name("onpointermove")]] EventHandler __onpointermove;
+  [[js::name("document")]] Document *__document;
+  [[js::name("navigator")]] Navigator *__navigator;
+  [[js::name("crypto")]] Crypto *__crypto;
+  [[js::name("caches")]] CacheStorage *__caches;
+  [[js::name("customElements")]] CustomElementRegistry *__customElements;
+ public:
+  inline Document *document() const;
+  inline Navigator *navigator() const;
+  inline Crypto *crypto() const;
+  inline CacheStorage *caches() const;
+  inline CustomElementRegistry *customElements() const;
+  double scrollX() const { return __scrollX; }
+  double scrollY() const { return __scrollY; }
   bool isSecureContext() const { return __isSecureContext; }
   js::promise<Response *> fetch(const char *url);
   js::promise<Response *> fetch(const char *url, const js::object &init);
@@ -377,41 +383,35 @@ class Window : public es5::Window {
   void cancelIdleCallback(int id);
   js::promise<ImageBitmap *> createImageBitmap(const js::value &source);
   void reportError(const js::value &error);
-  [[js::name("onunhandledrejection")]] EventHandler __onunhandledrejection;
   void setOnUnhandledRejection(const EventHandler &f) { __onunhandledrejection = f; }
-  [[js::name("onrejectionhandled")]] EventHandler __onrejectionhandled;
   void setOnRejectionHandled(const EventHandler &f) { __onrejectionhandled = f; }
-  [[js::name("onvisibilitychange")]] EventHandler __onvisibilitychange;
   void setOnVisibilityChange(const EventHandler &f) { __onvisibilitychange = f; }
-  [[js::name("onpointerdown")]] EventHandler __onpointerdown;
   void setOnPointerDown(const EventHandler &f) { __onpointerdown = f; }
-  [[js::name("onpointerup")]] EventHandler __onpointerup;
   void setOnPointerUp(const EventHandler &f) { __onpointerup = f; }
-  [[js::name("onpointermove")]] EventHandler __onpointermove;
   void setOnPointerMove(const EventHandler &f) { __onpointermove = f; }
 };
 
 class Navigator : public es5::Navigator {
- public:
-  [[js::name("clipboard")]] Clipboard *__clipboard;
-  inline Clipboard *clipboard() const;
-  [[js::name("mediaDevices")]] MediaDevices *__mediaDevices;
-  inline MediaDevices *mediaDevices() const;
-  [[js::name("serviceWorker")]] ServiceWorkerContainer *__serviceWorker;
-  inline ServiceWorkerContainer *serviceWorker() const;
-  [[js::name("permissions")]] Permissions *__permissions;
-  inline Permissions *permissions() const;
-  [[js::name("storage")]] StorageManager *__storage;
-  inline StorageManager *storage() const;
-  [[js::name("wakeLock")]] WakeLock *__wakeLock;
-  inline WakeLock *wakeLock() const;
-  [[js::name("locks")]] LockManager *__locks;
-  inline LockManager *locks() const;
   [[js::name("languages")]] js::array<std::string> __languages;
-  js::array<std::string> languages() const { return __languages; }
   [[js::name("hardwareConcurrency")]] double __hardwareConcurrency;
-  int hardwareConcurrency() const { return (int)__hardwareConcurrency; }
   [[js::name("deviceMemory")]] double __deviceMemory;
+  [[js::name("clipboard")]] Clipboard *__clipboard;
+  [[js::name("mediaDevices")]] MediaDevices *__mediaDevices;
+  [[js::name("serviceWorker")]] ServiceWorkerContainer *__serviceWorker;
+  [[js::name("permissions")]] Permissions *__permissions;
+  [[js::name("storage")]] StorageManager *__storage;
+  [[js::name("wakeLock")]] WakeLock *__wakeLock;
+  [[js::name("locks")]] LockManager *__locks;
+ public:
+  inline Clipboard *clipboard() const;
+  inline MediaDevices *mediaDevices() const;
+  inline ServiceWorkerContainer *serviceWorker() const;
+  inline Permissions *permissions() const;
+  inline StorageManager *storage() const;
+  inline WakeLock *wakeLock() const;
+  inline LockManager *locks() const;
+  js::array<std::string> languages() const { return __languages; }
+  int hardwareConcurrency() const { return (int)__hardwareConcurrency; }
   double deviceMemory() const { return __deviceMemory; }
   js::promise<js::value> share(const js::object &data);
   bool canShare(const js::object &data) const;
@@ -439,12 +439,12 @@ class Permissions : public js::reference {
 };
 
 class PermissionStatus : public es5::EventTarget {
- public:
   [[js::name("state")]] std::string __state;
-  std::string state() const { return __state; }
   [[js::name("name")]] std::string __name;
-  std::string name() const { return __name; }
   [[js::name("onchange")]] EventHandler __onchange;
+ public:
+  std::string state() const { return __state; }
+  std::string name() const { return __name; }
   void setOnChange(const EventHandler &f) { __onchange = f; }
 };
 
@@ -462,13 +462,13 @@ class WakeLock : public js::reference {
 };
 
 class WakeLockSentinel : public es5::EventTarget {
- public:
   [[js::name("released")]] bool __released;
-  bool released() const { return __released; }
   [[js::name("type")]] std::string __type;
+  [[js::name("onrelease")]] EventHandler __onrelease;
+ public:
+  bool released() const { return __released; }
   std::string type() const { return __type; }
   js::promise<js::value> release();
-  [[js::name("onrelease")]] EventHandler __onrelease;
   void setOnRelease(const EventHandler &f) { __onrelease = f; }
 };
 
@@ -479,55 +479,55 @@ class LockManager : public js::reference {
 };
 
 class BatteryManager : public es5::EventTarget {
- public:
   [[js::name("charging")]] bool __charging;
-  bool charging() const { return __charging; }
   [[js::name("chargingTime")]] double __chargingTime;
-  double chargingTime() const { return __chargingTime; }
   [[js::name("dischargingTime")]] double __dischargingTime;
-  double dischargingTime() const { return __dischargingTime; }
   [[js::name("level")]] double __level;
-  double level() const { return __level; }
   [[js::name("onchargingchange")]] EventHandler __onchargingchange;
-  void setOnChargingChange(const EventHandler &f) { __onchargingchange = f; }
   [[js::name("onlevelchange")]] EventHandler __onlevelchange;
+ public:
+  bool charging() const { return __charging; }
+  double chargingTime() const { return __chargingTime; }
+  double dischargingTime() const { return __dischargingTime; }
+  double level() const { return __level; }
+  void setOnChargingChange(const EventHandler &f) { __onchargingchange = f; }
   void setOnLevelChange(const EventHandler &f) { __onlevelchange = f; }
 };
 
 class GamepadButton : public js::reference {
- public:
   [[js::name("pressed")]] bool __pressed;
-  bool pressed() const { return __pressed; }
   [[js::name("touched")]] bool __touched;
-  bool touched() const { return __touched; }
   [[js::name("value")]] double __value;
+ public:
+  bool pressed() const { return __pressed; }
+  bool touched() const { return __touched; }
   double value() const { return __value; }
 };
 
 class Gamepad : public js::reference {
- public:
   [[js::name("id")]] std::string __id;
-  std::string id() const { return __id; }
   [[js::name("mapping")]] std::string __mapping;
-  std::string mapping() const { return __mapping; }
   [[js::name("index")]] double __index;
-  int index() const { return (int)__index; }
   [[js::name("connected")]] bool __connected;
-  bool connected() const { return __connected; }
   [[js::name("axes")]] js::array<double> __axes;
-  js::array<double> axes() const { return __axes; }
-  [[js::name("buttons")]] js::array<GamepadButton *> __buttons;
-  inline js::array<GamepadButton *> buttons() const;
   [[js::name("timestamp")]] double __timestamp;
+  [[js::name("buttons")]] js::array<GamepadButton *> __buttons;
+ public:
+  std::string id() const { return __id; }
+  std::string mapping() const { return __mapping; }
+  int index() const { return (int)__index; }
+  bool connected() const { return __connected; }
+  js::array<double> axes() const { return __axes; }
+  inline js::array<GamepadButton *> buttons() const;
   double timestamp() const { return __timestamp; }
 };
 
 class HTMLDialogElement : public HTMLElement {
- public:
   [[js::name("open")]] bool __open;
+  [[js::name("returnValue")]] std::string __returnValue;
+ public:
   bool open() const { return __open; }
   void setOpen(bool v) { __open = v; }
-  [[js::name("returnValue")]] std::string __returnValue;
   std::string returnValue() const { return __returnValue; }
   void setReturnValue(const char *v) { __returnValue = v; }
   void show();
@@ -537,14 +537,14 @@ class HTMLDialogElement : public HTMLElement {
 };
 
 class HTMLTemplateElement : public HTMLElement {
- public:
   [[js::name("content")]] DocumentFragment *__content;
+ public:
   inline DocumentFragment *content() const;
 };
 
 class HTMLSlotElement : public HTMLElement {
- public:
   [[js::name("name")]] std::string __name;
+ public:
   std::string name() const { return __name; }
   void setName(const char *v) { __name = v; }
   js::array<es5::Node *> assignedNodes() const;
@@ -552,57 +552,57 @@ class HTMLSlotElement : public HTMLElement {
 };
 
 class HTMLDetailsElement : public HTMLElement {
- public:
   [[js::name("open")]] bool __open;
+ public:
   bool open() const { return __open; }
   void setOpen(bool v) { __open = v; }
 };
 
 class HTMLMeterElement : public HTMLElement {
- public:
   [[js::name("value")]] double __value;
+  [[js::name("min")]] double __min;
+  [[js::name("max")]] double __max;
+  [[js::name("low")]] double __low;
+  [[js::name("high")]] double __high;
+  [[js::name("optimum")]] double __optimum;
+ public:
   double value() const { return __value; }
   void setValue(double v) { __value = v; }
-  [[js::name("min")]] double __min;
   double min() const { return __min; }
   void setMin(double v) { __min = v; }
-  [[js::name("max")]] double __max;
   double max() const { return __max; }
   void setMax(double v) { __max = v; }
-  [[js::name("low")]] double __low;
   double low() const { return __low; }
   void setLow(double v) { __low = v; }
-  [[js::name("high")]] double __high;
   double high() const { return __high; }
   void setHigh(double v) { __high = v; }
-  [[js::name("optimum")]] double __optimum;
   double optimum() const { return __optimum; }
   void setOptimum(double v) { __optimum = v; }
 };
 
 class HTMLOutputElement : public HTMLElement {
- public:
   [[js::name("value")]] std::string __value;
+  [[js::name("defaultValue")]] std::string __defaultValue;
+  [[js::name("name")]] std::string __name;
+ public:
   std::string value() const { return __value; }
   void setValue(const char *v) { __value = v; }
-  [[js::name("defaultValue")]] std::string __defaultValue;
   std::string defaultValue() const { return __defaultValue; }
   void setDefaultValue(const char *v) { __defaultValue = v; }
-  [[js::name("name")]] std::string __name;
   std::string name() const { return __name; }
   void setName(const char *v) { __name = v; }
 };
 
 class HTMLTimeElement : public HTMLElement {
- public:
   [[js::name("dateTime")]] std::string __dateTime;
+ public:
   std::string dateTime() const { return __dateTime; }
   void setDateTime(const char *v) { __dateTime = v; }
 };
 
 class HTMLDataElement : public HTMLElement {
- public:
   [[js::name("value")]] std::string __value;
+ public:
   std::string value() const { return __value; }
   void setValue(const char *v) { __value = v; }
 };
@@ -612,20 +612,20 @@ class HTMLPictureElement : public HTMLElement {
 };
 
 class HTMLImageElement : public es5::HTMLImageElement {
- public:
   [[js::name("srcset")]] std::string __srcset;
+  [[js::name("sizes")]] std::string __sizes;
+  [[js::name("loading")]] std::string __loading;
+  [[js::name("decoding")]] std::string __decoding;
+  [[js::name("currentSrc")]] std::string __currentSrc;
+ public:
   std::string srcset() const { return __srcset; }
   void setSrcset(const char *v) { __srcset = v; }
-  [[js::name("sizes")]] std::string __sizes;
   std::string sizes() const { return __sizes; }
   void setSizes(const char *v) { __sizes = v; }
-  [[js::name("loading")]] std::string __loading;
   std::string loading() const { return __loading; }
   void setLoading(const char *v) { __loading = v; }
-  [[js::name("decoding")]] std::string __decoding;
   std::string decoding() const { return __decoding; }
   void setDecoding(const char *v) { __decoding = v; }
-  [[js::name("currentSrc")]] std::string __currentSrc;
   std::string currentSrc() const { return __currentSrc; }
   js::promise<js::value> decode();
 };
@@ -644,8 +644,8 @@ class HTMLFormElement : public es5::HTMLFormElement {
 };
 
 class HTMLMediaElement : public es5::HTMLMediaElement {
- public:
   [[js::name("srcObject")]] js::value __srcObject;
+ public:
   js::value srcObject() const { return __srcObject; }
   void setSrcObject(const js::value &v) { __srcObject = v; }
   js::promise<js::value> play();
@@ -653,8 +653,8 @@ class HTMLMediaElement : public es5::HTMLMediaElement {
 };
 
 class HTMLVideoElement : public es5::HTMLVideoElement {
- public:
   [[js::name("srcObject")]] js::value __srcObject;
+ public:
   js::value srcObject() const { return __srcObject; }
   void setSrcObject(const js::value &v) { __srcObject = v; }
   js::promise<js::value> play();
@@ -668,17 +668,17 @@ class HTMLCanvasElement : public es5::HTMLCanvasElement {
 };
 
 class CanvasRenderingContext2D : public es5::CanvasRenderingContext2D {
- public:
   [[js::name("filter")]] std::string __filter;
+  [[js::name("imageSmoothingQuality")]] std::string __imageSmoothingQuality;
+  [[js::name("direction")]] std::string __direction;
+  [[js::name("imageSmoothingEnabled")]] bool __imageSmoothingEnabled;
+ public:
   std::string filter() const { return __filter; }
   void setFilter(const char *v) { __filter = v; }
-  [[js::name("imageSmoothingQuality")]] std::string __imageSmoothingQuality;
   std::string imageSmoothingQuality() const { return __imageSmoothingQuality; }
   void setImageSmoothingQuality(const char *v) { __imageSmoothingQuality = v; }
-  [[js::name("direction")]] std::string __direction;
   std::string direction() const { return __direction; }
   void setDirection(const char *v) { __direction = v; }
-  [[js::name("imageSmoothingEnabled")]] bool __imageSmoothingEnabled;
   bool imageSmoothingEnabled() const { return __imageSmoothingEnabled; }
   void setImageSmoothingEnabled(bool v) { __imageSmoothingEnabled = v; }
   void ellipse(double x, double y, double radiusX, double radiusY, double rotation, double startAngle, double endAngle, bool anticlockwise = false);
@@ -710,21 +710,21 @@ class Path2D : public js::reference {
 };
 
 class ImageBitmap : public js::reference {
- public:
   [[js::name("width")]] double __width;
-  int width() const { return (int)__width; }
   [[js::name("height")]] double __height;
+ public:
+  int width() const { return (int)__width; }
   int height() const { return (int)__height; }
   void close();
 };
 
 class OffscreenCanvas : public es5::EventTarget {
+  [[js::name("width")]] double __width;
+  [[js::name("height")]] double __height;
  public:
   OffscreenCanvas(int width, int height);
-  [[js::name("width")]] double __width;
   int width() const { return (int)__width; }
   void setWidth(int v) { __width = v; }
-  [[js::name("height")]] double __height;
   int height() const { return (int)__height; }
   void setHeight(int v) { __height = v; }
   js::value getContext(const char *type);
@@ -734,74 +734,74 @@ class OffscreenCanvas : public es5::EventTarget {
 };
 
 class Animation : public es5::EventTarget {
- public:
   [[js::name("currentTime")]] double __currentTime;
+  [[js::name("startTime")]] double __startTime;
+  [[js::name("playbackRate")]] double __playbackRate;
+  [[js::name("playState")]] std::string __playState;
+  [[js::name("finished")]] js::promise<js::value> __finished;
+  [[js::name("ready")]] js::promise<js::value> __ready;
+  [[js::name("onfinish")]] EventHandler __onfinish;
+  [[js::name("oncancel")]] EventHandler __oncancel;
+ public:
   double currentTime() const { return __currentTime; }
   void setCurrentTime(double v) { __currentTime = v; }
-  [[js::name("startTime")]] double __startTime;
   double startTime() const { return __startTime; }
   void setStartTime(double v) { __startTime = v; }
-  [[js::name("playbackRate")]] double __playbackRate;
   double playbackRate() const { return __playbackRate; }
   void setPlaybackRate(double v) { __playbackRate = v; }
-  [[js::name("playState")]] std::string __playState;
   std::string playState() const { return __playState; }
-  [[js::name("finished")]] js::promise<js::value> __finished;
   js::promise<js::value> finished() const { return __finished; }
-  [[js::name("ready")]] js::promise<js::value> __ready;
   js::promise<js::value> ready() const { return __ready; }
   void play();
   void pause();
   void cancel();
   void finish();
   void reverse();
-  [[js::name("onfinish")]] EventHandler __onfinish;
   void setOnFinish(const EventHandler &f) { __onfinish = f; }
-  [[js::name("oncancel")]] EventHandler __oncancel;
   void setOnCancel(const EventHandler &f) { __oncancel = f; }
 };
 
 class Touch : public js::reference {
- public:
   [[js::name("identifier")]] double __identifier;
-  int identifier() const { return (int)__identifier; }
   [[js::name("clientX")]] double __clientX;
-  int clientX() const { return (int)__clientX; }
   [[js::name("clientY")]] double __clientY;
-  int clientY() const { return (int)__clientY; }
   [[js::name("pageX")]] double __pageX;
-  int pageX() const { return (int)__pageX; }
   [[js::name("pageY")]] double __pageY;
-  int pageY() const { return (int)__pageY; }
   [[js::name("screenX")]] double __screenX;
-  int screenX() const { return (int)__screenX; }
   [[js::name("screenY")]] double __screenY;
-  int screenY() const { return (int)__screenY; }
-  [[js::name("target")]] es5::EventTarget *__target;
-  inline es5::EventTarget *target() const;
   [[js::name("radiusX")]] double __radiusX;
-  double radiusX() const { return __radiusX; }
   [[js::name("radiusY")]] double __radiusY;
-  double radiusY() const { return __radiusY; }
   [[js::name("force")]] double __force;
+  [[js::name("target")]] es5::EventTarget *__target;
+ public:
+  int identifier() const { return (int)__identifier; }
+  int clientX() const { return (int)__clientX; }
+  int clientY() const { return (int)__clientY; }
+  int pageX() const { return (int)__pageX; }
+  int pageY() const { return (int)__pageY; }
+  int screenX() const { return (int)__screenX; }
+  int screenY() const { return (int)__screenY; }
+  inline es5::EventTarget *target() const;
+  double radiusX() const { return __radiusX; }
+  double radiusY() const { return __radiusY; }
   double force() const { return __force; }
 };
 
 class TouchEvent : public es5::UIEvent {
- public:
-  [[js::name("touches")]] js::array<Touch *> __touches;
-  inline js::array<Touch *> touches() const;
-  [[js::name("targetTouches")]] js::array<Touch *> __targetTouches;
-  inline js::array<Touch *> targetTouches() const;
-  [[js::name("changedTouches")]] js::array<Touch *> __changedTouches;
-  inline js::array<Touch *> changedTouches() const;
   [[js::name("altKey")]] bool __altKey;
-  bool altKey() const { return __altKey; }
   [[js::name("ctrlKey")]] bool __ctrlKey;
-  bool ctrlKey() const { return __ctrlKey; }
   [[js::name("shiftKey")]] bool __shiftKey;
-  bool shiftKey() const { return __shiftKey; }
   [[js::name("metaKey")]] bool __metaKey;
+  [[js::name("touches")]] js::array<Touch *> __touches;
+  [[js::name("targetTouches")]] js::array<Touch *> __targetTouches;
+  [[js::name("changedTouches")]] js::array<Touch *> __changedTouches;
+ public:
+  inline js::array<Touch *> touches() const;
+  inline js::array<Touch *> targetTouches() const;
+  inline js::array<Touch *> changedTouches() const;
+  bool altKey() const { return __altKey; }
+  bool ctrlKey() const { return __ctrlKey; }
+  bool shiftKey() const { return __shiftKey; }
   bool metaKey() const { return __metaKey; }
 };
 
@@ -818,10 +818,10 @@ class Headers : public js::reference {
 };
 
 class Body : public js::reference {
- public:
   [[js::name("bodyUsed")]] bool __bodyUsed;
-  bool bodyUsed() const { return __bodyUsed; }
   [[js::name("body")]] ReadableStream *__body;
+ public:
+  bool bodyUsed() const { return __bodyUsed; }
   inline ReadableStream *body() const;
   js::promise<std::string> text();
   js::promise<js::value> json();
@@ -831,113 +831,113 @@ class Body : public js::reference {
 };
 
 class Response : public Body {
+  [[js::name("ok")]] bool __ok;
+  [[js::name("redirected")]] bool __redirected;
+  [[js::name("status")]] double __status;
+  [[js::name("statusText")]] std::string __statusText;
+  [[js::name("url")]] std::string __url;
+  [[js::name("type")]] std::string __type;
+  [[js::name("headers")]] Headers *__headers;
  public:
   Response();
   explicit Response(const char *body);
   Response(const char *body, const js::object &init);
-  [[js::name("ok")]] bool __ok;
   bool ok() const { return __ok; }
-  [[js::name("redirected")]] bool __redirected;
   bool redirected() const { return __redirected; }
-  [[js::name("status")]] double __status;
   int status() const { return (int)__status; }
-  [[js::name("statusText")]] std::string __statusText;
   std::string statusText() const { return __statusText; }
-  [[js::name("url")]] std::string __url;
   std::string url() const { return __url; }
-  [[js::name("type")]] std::string __type;
   std::string type() const { return __type; }
-  [[js::name("headers")]] Headers *__headers;
   inline Headers *headers() const;
   Response *clone() const;
 };
 
 class Request : public Body {
+  [[js::name("url")]] std::string __url;
+  [[js::name("method")]] std::string __method;
+  [[js::name("mode")]] std::string __mode;
+  [[js::name("credentials")]] std::string __credentials;
+  [[js::name("cache")]] std::string __cache;
+  [[js::name("redirect")]] std::string __redirect;
+  [[js::name("referrer")]] std::string __referrer;
+  [[js::name("integrity")]] std::string __integrity;
+  [[js::name("destination")]] std::string __destination;
+  [[js::name("headers")]] Headers *__headers;
+  [[js::name("signal")]] AbortSignal *__signal;
  public:
   Request(const char *url);
   Request(const char *url, const js::object &init);
-  [[js::name("url")]] std::string __url;
   std::string url() const { return __url; }
-  [[js::name("method")]] std::string __method;
   std::string method() const { return __method; }
-  [[js::name("mode")]] std::string __mode;
   std::string mode() const { return __mode; }
-  [[js::name("credentials")]] std::string __credentials;
   std::string credentials() const { return __credentials; }
-  [[js::name("cache")]] std::string __cache;
   std::string cache() const { return __cache; }
-  [[js::name("redirect")]] std::string __redirect;
   std::string redirect() const { return __redirect; }
-  [[js::name("referrer")]] std::string __referrer;
   std::string referrer() const { return __referrer; }
-  [[js::name("integrity")]] std::string __integrity;
   std::string integrity() const { return __integrity; }
-  [[js::name("destination")]] std::string __destination;
   std::string destination() const { return __destination; }
-  [[js::name("headers")]] Headers *__headers;
   inline Headers *headers() const;
-  [[js::name("signal")]] AbortSignal *__signal;
   inline AbortSignal *signal() const;
   Request *clone() const;
 };
 
 class AbortSignal : public es5::EventTarget {
- public:
   [[js::name("aborted")]] bool __aborted;
-  bool aborted() const { return __aborted; }
   [[js::name("reason")]] js::value __reason;
+  [[js::name("onabort")]] EventHandler __onabort;
+ public:
+  bool aborted() const { return __aborted; }
   js::value reason() const { return __reason; }
   void throwIfAborted() const;
-  [[js::name("onabort")]] EventHandler __onabort;
   void setOnAbort(const EventHandler &f) { __onabort = f; }
 };
 
 class AbortController : public js::reference {
+  [[js::name("signal")]] AbortSignal *__signal;
  public:
   AbortController();
-  [[js::name("signal")]] AbortSignal *__signal;
   inline AbortSignal *signal() const;
   void abort();
   void abort(const js::value &reason);
 };
 
 class URL : public js::reference {
+  [[js::name("href")]] std::string __href;
+  [[js::name("protocol")]] std::string __protocol;
+  [[js::name("username")]] std::string __username;
+  [[js::name("password")]] std::string __password;
+  [[js::name("host")]] std::string __host;
+  [[js::name("hostname")]] std::string __hostname;
+  [[js::name("port")]] std::string __port;
+  [[js::name("pathname")]] std::string __pathname;
+  [[js::name("search")]] std::string __search;
+  [[js::name("hash")]] std::string __hash;
+  [[js::name("origin")]] std::string __origin;
+  [[js::name("searchParams")]] URLSearchParams *__searchParams;
  public:
   URL(const char *url);
   URL(const char *url, const char *base);
-  [[js::name("href")]] std::string __href;
   std::string href() const { return __href; }
   void setHref(const char *v) { __href = v; }
-  [[js::name("protocol")]] std::string __protocol;
   std::string protocol() const { return __protocol; }
   void setProtocol(const char *v) { __protocol = v; }
-  [[js::name("username")]] std::string __username;
   std::string username() const { return __username; }
   void setUsername(const char *v) { __username = v; }
-  [[js::name("password")]] std::string __password;
   std::string password() const { return __password; }
   void setPassword(const char *v) { __password = v; }
-  [[js::name("host")]] std::string __host;
   std::string host() const { return __host; }
   void setHost(const char *v) { __host = v; }
-  [[js::name("hostname")]] std::string __hostname;
   std::string hostName() const { return __hostname; }
   void setHostName(const char *v) { __hostname = v; }
-  [[js::name("port")]] std::string __port;
   std::string port() const { return __port; }
   void setPort(const char *v) { __port = v; }
-  [[js::name("pathname")]] std::string __pathname;
   std::string pathName() const { return __pathname; }
   void setPathName(const char *v) { __pathname = v; }
-  [[js::name("search")]] std::string __search;
   std::string search() const { return __search; }
   void setSearch(const char *v) { __search = v; }
-  [[js::name("hash")]] std::string __hash;
   std::string hash() const { return __hash; }
   void setHash(const char *v) { __hash = v; }
-  [[js::name("origin")]] std::string __origin;
   std::string origin() const { return __origin; }
-  [[js::name("searchParams")]] URLSearchParams *__searchParams;
   inline URLSearchParams *searchParams() const;
   std::string toString() const;
   std::string toJSON() const;
@@ -959,8 +959,8 @@ class URLSearchParams : public js::reference {
 };
 
 class ReadableStream : public js::reference {
- public:
   [[js::name("locked")]] bool __locked;
+ public:
   bool locked() const { return __locked; }
   ReadableStreamDefaultReader *getReader();
   js::promise<js::value> cancel();
@@ -976,31 +976,31 @@ class ReadableStreamDefaultReader : public js::reference {
 };
 
 class EventSource : public es5::EventTarget {
+  [[js::name("url")]] std::string __url;
+  [[js::name("readyState")]] double __readyState;
+  [[js::name("withCredentials")]] bool __withCredentials;
+  [[js::name("onopen")]] EventHandler __onopen;
+  [[js::name("onerror")]] EventHandler __onerror;
+  [[js::name("onmessage")]] MessageHandler __onmessage;
  public:
   EventSource(const char *url);
-  [[js::name("url")]] std::string __url;
   std::string url() const { return __url; }
-  [[js::name("readyState")]] double __readyState;
   int readyState() const { return (int)__readyState; }
-  [[js::name("withCredentials")]] bool __withCredentials;
   bool withCredentials() const { return __withCredentials; }
   void close();
-  [[js::name("onopen")]] EventHandler __onopen;
   void setOnOpen(const EventHandler &f) { __onopen = f; }
-  [[js::name("onerror")]] EventHandler __onerror;
   void setOnError(const EventHandler &f) { __onerror = f; }
-  [[js::name("onmessage")]] MessageHandler __onmessage;
   void setOnMessage(const MessageHandler &f) { __onmessage = f; }
 };
 
 class BroadcastChannel : public es5::EventTarget {
+  [[js::name("name")]] std::string __name;
+  [[js::name("onmessage")]] MessageHandler __onmessage;
  public:
   BroadcastChannel(const char *name);
-  [[js::name("name")]] std::string __name;
   std::string name() const { return __name; }
   void postMessage(const js::value &message);
   void close();
-  [[js::name("onmessage")]] MessageHandler __onmessage;
   void setOnMessage(const MessageHandler &f) { __onmessage = f; }
 };
 
@@ -1011,17 +1011,17 @@ class TextEncoder : public js::reference {
 };
 
 class TextDecoder : public js::reference {
+  [[js::name("encoding")]] std::string __encoding;
  public:
   TextDecoder();
   explicit TextDecoder(const char *encoding);
-  [[js::name("encoding")]] std::string __encoding;
   std::string encoding() const { return __encoding; }
   std::string decode(const js::value &bytes) const;
 };
 
 class Crypto : public js::reference {
- public:
   [[js::name("subtle")]] SubtleCrypto *__subtle;
+ public:
   inline SubtleCrypto *subtle() const;
   js::value getRandomValues(const js::value &array) const;
   std::string randomUUID() const;
@@ -1076,20 +1076,20 @@ class CustomElementRegistry : public js::reference {
 };
 
 class IntersectionObserverEntry : public js::reference {
- public:
-  [[js::name("target")]] Element *__target;
-  inline Element *target() const;
   [[js::name("isIntersecting")]] bool __isIntersecting;
-  bool isIntersecting() const { return __isIntersecting; }
   [[js::name("intersectionRatio")]] double __intersectionRatio;
-  double intersectionRatio() const { return __intersectionRatio; }
   [[js::name("time")]] double __time;
-  double time() const { return __time; }
+  [[js::name("target")]] Element *__target;
   [[js::name("boundingClientRect")]] es5::ClientRect *__boundingClientRect;
-  inline es5::ClientRect *boundingClientRect() const;
   [[js::name("intersectionRect")]] es5::ClientRect *__intersectionRect;
-  inline es5::ClientRect *intersectionRect() const;
   [[js::name("rootBounds")]] es5::ClientRect *__rootBounds;
+ public:
+  inline Element *target() const;
+  bool isIntersecting() const { return __isIntersecting; }
+  double intersectionRatio() const { return __intersectionRatio; }
+  double time() const { return __time; }
+  inline es5::ClientRect *boundingClientRect() const;
+  inline es5::ClientRect *intersectionRect() const;
   inline es5::ClientRect *rootBounds() const;
 };
 
@@ -1104,10 +1104,10 @@ class IntersectionObserver : public js::reference {
 };
 
 class ResizeObserverEntry : public js::reference {
- public:
   [[js::name("target")]] Element *__target;
-  inline Element *target() const;
   [[js::name("contentRect")]] es5::ClientRect *__contentRect;
+ public:
+  inline Element *target() const;
   inline es5::ClientRect *contentRect() const;
 };
 
@@ -1135,74 +1135,74 @@ class PerformanceObserver : public js::reference {
 };
 
 class ServiceWorkerContainer : public es5::EventTarget {
- public:
-  [[js::name("controller")]] ServiceWorker *__controller;
-  inline ServiceWorker *controller() const;
   [[js::name("ready")]] js::promise<ServiceWorkerRegistration *> __ready;
+  [[js::name("onmessage")]] MessageHandler __onmessage;
+  [[js::name("oncontrollerchange")]] EventHandler __oncontrollerchange;
+  [[js::name("controller")]] ServiceWorker *__controller;
+ public:
+  inline ServiceWorker *controller() const;
   js::promise<ServiceWorkerRegistration *> ready() const { return __ready; }
   [[js::name("register")]] js::promise<ServiceWorkerRegistration *> registerWorker(const char *url);
   [[js::name("register")]] js::promise<ServiceWorkerRegistration *> registerWorker(const char *url, const js::object &options);
   js::promise<ServiceWorkerRegistration *> getRegistration();
-  [[js::name("onmessage")]] MessageHandler __onmessage;
   void setOnMessage(const MessageHandler &f) { __onmessage = f; }
-  [[js::name("oncontrollerchange")]] EventHandler __oncontrollerchange;
   void setOnControllerChange(const EventHandler &f) { __oncontrollerchange = f; }
 };
 
 class ServiceWorkerRegistration : public es5::EventTarget {
- public:
-  [[js::name("installing")]] ServiceWorker *__installing;
-  inline ServiceWorker *installing() const;
-  [[js::name("waiting")]] ServiceWorker *__waiting;
-  inline ServiceWorker *waiting() const;
-  [[js::name("active")]] ServiceWorker *__active;
-  inline ServiceWorker *active() const;
   [[js::name("scope")]] std::string __scope;
+  [[js::name("onupdatefound")]] EventHandler __onupdatefound;
+  [[js::name("installing")]] ServiceWorker *__installing;
+  [[js::name("waiting")]] ServiceWorker *__waiting;
+  [[js::name("active")]] ServiceWorker *__active;
+ public:
+  inline ServiceWorker *installing() const;
+  inline ServiceWorker *waiting() const;
+  inline ServiceWorker *active() const;
   std::string scope() const { return __scope; }
   js::promise<js::value> update();
   js::promise<bool> unregister();
   js::promise<js::value> showNotification(const char *title);
   js::promise<js::value> showNotification(const char *title, const js::object &options);
-  [[js::name("onupdatefound")]] EventHandler __onupdatefound;
   void setOnUpdateFound(const EventHandler &f) { __onupdatefound = f; }
 };
 
 class ServiceWorker : public es5::EventTarget {
- public:
   [[js::name("scriptURL")]] std::string __scriptURL;
-  std::string scriptURL() const { return __scriptURL; }
   [[js::name("state")]] std::string __state;
+  [[js::name("onstatechange")]] EventHandler __onstatechange;
+ public:
+  std::string scriptURL() const { return __scriptURL; }
   std::string state() const { return __state; }
   void postMessage(const js::value &message);
-  [[js::name("onstatechange")]] EventHandler __onstatechange;
   void setOnStateChange(const EventHandler &f) { __onstatechange = f; }
 };
 
 class Notification : public es5::EventTarget {
+  [[js::name("title")]] std::string __title;
+  [[js::name("body")]] std::string __body;
+  [[js::name("tag")]] std::string __tag;
+  [[js::name("onclick")]] EventHandler __onclick;
+  [[js::name("onclose")]] EventHandler __onclose;
+  [[js::name("onshow")]] EventHandler __onshow;
+  [[js::name("onerror")]] EventHandler __onerror;
  public:
   Notification(const char *title);
   Notification(const char *title, const js::object &options);
-  [[js::name("title")]] std::string __title;
   std::string title() const { return __title; }
-  [[js::name("body")]] std::string __body;
   std::string body() const { return __body; }
-  [[js::name("tag")]] std::string __tag;
   std::string tag() const { return __tag; }
   void close();
-  [[js::name("onclick")]] EventHandler __onclick;
   void setOnClick(const EventHandler &f) { __onclick = f; }
-  [[js::name("onclose")]] EventHandler __onclose;
   void setOnClose(const EventHandler &f) { __onclose = f; }
-  [[js::name("onshow")]] EventHandler __onshow;
   void setOnShow(const EventHandler &f) { __onshow = f; }
-  [[js::name("onerror")]] EventHandler __onerror;
   void setOnError(const EventHandler &f) { __onerror = f; }
   // `Notification.permission` and `requestPermission`: `es6::notifications()`.
 };
 
 class NotificationPermissions : public js::reference {
- public:
   [[js::name("permission")]] std::string __permission;
+ public:
   std::string permission() const { return __permission; }
   js::promise<std::string> requestPermission();
 };

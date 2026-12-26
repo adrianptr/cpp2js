@@ -7,6 +7,7 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("repl")]] repl {
 
 class REPLServer : public readline::Interface {
+  [[js::name("context")]] js::object __context;
  public:
   explicit REPLServer(const js::object &options);
   void setupHistory(const std::string &path, const js::function<void(js::value)> &done);
@@ -18,7 +19,6 @@ class REPLServer : public readline::Interface {
   void complete(const std::string &line, const js::function<void(js::value, js::value)> &done);
   void completeOnEditorMode(const js::function<void(js::value, js::value)> &done);
   void defineCommand(const std::string &keyword, const js::value &command);
-  [[js::name("context")]] js::object __context;
   js::object context() const { return __context; }
 };
 

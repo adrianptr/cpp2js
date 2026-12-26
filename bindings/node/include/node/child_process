@@ -18,17 +18,17 @@ namespace [[js::requires("node", 24), js::module("child_process")]] child_proces
 
 // The outcome of `spawnSync`.
 class SpawnResult : public js::reference {
-  static std::string __text(const js::value &v) {
-    return v.is_null() || v.is_undefined() ? std::string() : v.to_string();
-  }
-
- public:
   [[js::name("pid")]] int __pid;
   [[js::name("status")]] js::value __status;
   [[js::name("stdout")]] js::value __out;
   [[js::name("stderr")]] js::value __err;
   [[js::name("signal")]] js::value __signal;
   [[js::name("error")]] js::value __error;
+  static std::string __text(const js::value &v) {
+    return v.is_null() || v.is_undefined() ? std::string() : v.to_string();
+  }
+
+ public:
   int pid() const { return __pid; }
   // -1 when a signal ended the child.
   int status() const { return __status.is_null() ? -1 : __status.to_int(); }
@@ -49,7 +49,6 @@ class Pipe : public events::EventEmitter {
 
 // A running child. Its events are "spawn", "exit", "close", "error", "disconnect" and "message".
 class ChildProcess : public events::EventEmitter {
- public:
   [[js::name("pid")]] int __pid;
   [[js::name("connected")]] bool __connected;
   [[js::name("killed")]] bool __killed;
@@ -61,6 +60,7 @@ class ChildProcess : public events::EventEmitter {
   [[js::name("stdout")]] events::EventEmitter *__stdout;
   [[js::name("stderr")]] events::EventEmitter *__stderr;
   [[js::name("stdio")]] js::array<js::value> __stdio;
+ public:
 
   int pid() const { return __pid; }
   bool connected() const { return __connected; }

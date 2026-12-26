@@ -8,27 +8,27 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("module")]] module {
 
 class Module {
+  [[js::name("id")]] std::string __id;
+  [[js::name("filename")]] std::string __filename;
+  [[js::name("exports")]] js::value __exports;
+  [[js::name("paths")]] js::array<std::string> __paths;
+  [[js::name("loaded")]] bool __loaded;
  public:
   explicit Module(const std::string &id);
   js::value require(const std::string &id);
-  [[js::name("id")]] std::string __id;
   std::string id() const { return __id; }
-  [[js::name("filename")]] std::string __filename;
   std::string filename() const { return __filename; }
-  [[js::name("exports")]] js::value __exports;
   js::value exports() const { return __exports; }
-  [[js::name("paths")]] js::array<std::string> __paths;
   js::array<std::string> paths() const { return __paths; }
-  [[js::name("loaded")]] bool __loaded;
   bool loaded() const { return __loaded; }
 };
 
 class SourceMap {
+  [[js::name("payload")]] js::value __payload;
  public:
   explicit SourceMap(const js::object &payload);
   js::value findEntry(int line, int column) const;
   js::value findOrigin(int line, int column) const;
-  [[js::name("payload")]] js::value __payload;
   js::value payload() const { return __payload; }
 };
 

@@ -11,38 +11,51 @@ class ServerResponse;
 
 // The pool of connections of the requests of a client.
 class Agent : public events::EventEmitter {
+  [[js::name("defaultMaxSockets")]] static int __defaultMaxSockets;
+  [[js::name("maxSockets")]] js::value __maxSockets;
+  [[js::name("maxFreeSockets")]] js::value __maxFreeSockets;
+  [[js::name("maxTotalSockets")]] js::value __maxTotalSockets;
+  [[js::name("keepAlive")]] bool __keepAlive;
+  [[js::name("sockets")]] js::object __sockets;
+  [[js::name("freeSockets")]] js::object __freeSockets;
+  [[js::name("requests")]] js::object __requests;
  public:
   Agent();
   explicit Agent(const js::object &options);
-  [[js::name("defaultMaxSockets")]] static int __defaultMaxSockets;
   static int defaultMaxSockets() { return __defaultMaxSockets; }
   net::Socket *createConnection(const js::object &options);
   std::string getName(const js::object &options) const;
   bool keepSocketAlive(net::Socket *socket);
   void reuseSocket(net::Socket *socket, const js::value &request);
   void destroy();
-  [[js::name("maxSockets")]] js::value __maxSockets;
   int maxSockets() const { return __maxSockets.to_int(); }
   void setMaxSockets(int v) { __maxSockets = v; }
-  [[js::name("maxFreeSockets")]] js::value __maxFreeSockets;
   int maxFreeSockets() const { return __maxFreeSockets.to_int(); }
   void setMaxFreeSockets(int v) { __maxFreeSockets = v; }
-  [[js::name("maxTotalSockets")]] js::value __maxTotalSockets;
   int maxTotalSockets() const { return __maxTotalSockets.to_int(); }
   void setMaxTotalSockets(int v) { __maxTotalSockets = v; }
-  [[js::name("keepAlive")]] bool __keepAlive;
   bool keepAlive() const { return __keepAlive; }
   void setKeepAlive(bool v) { __keepAlive = v; }
-  [[js::name("sockets")]] js::object __sockets;
   js::object sockets() const { return __sockets; }
-  [[js::name("freeSockets")]] js::object __freeSockets;
   js::object freeSockets() const { return __freeSockets; }
-  [[js::name("requests")]] js::object __requests;
   js::object requests() const { return __requests; }
 };
 
 // A request or a response being written.
 class OutgoingMessage : public stream::Stream {
+  [[js::name("headersSent")]] bool __headersSent;
+  [[js::name("writableEnded")]] bool __writableEnded;
+  [[js::name("writableFinished")]] bool __writableFinished;
+  [[js::name("writableObjectMode")]] bool __writableObjectMode;
+  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
+  [[js::name("writableLength")]] int __writableLength;
+  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
+  [[js::name("writableCorked")]] int __writableCorked;
+  [[js::name("closed")]] bool __closed;
+  [[js::name("destroyed")]] bool __destroyed;
+  [[js::name("errored")]] js::value __errored;
+  [[js::name("socket")]] net::Socket *__socket;
+  [[js::name("connection")]] net::Socket *__connection;
  public:
   OutgoingMessage();
   void setHeader(const std::string &name, const js::value &value);
@@ -68,102 +81,94 @@ class OutgoingMessage : public stream::Stream {
   void uncork();
   void destroy();
   void destroy(const js::value &error);
-  [[js::name("headersSent")]] bool __headersSent;
   bool headersSent() const { return __headersSent; }
-  [[js::name("writableEnded")]] bool __writableEnded;
   bool writableEnded() const { return __writableEnded; }
-  [[js::name("writableFinished")]] bool __writableFinished;
   bool writableFinished() const { return __writableFinished; }
-  [[js::name("writableObjectMode")]] bool __writableObjectMode;
   bool writableObjectMode() const { return __writableObjectMode; }
-  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
   bool writableNeedDrain() const { return __writableNeedDrain; }
-  [[js::name("writableLength")]] int __writableLength;
   int writableLength() const { return __writableLength; }
-  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
   int writableHighWaterMark() const { return __writableHighWaterMark; }
-  [[js::name("writableCorked")]] int __writableCorked;
   int writableCorked() const { return __writableCorked; }
-  [[js::name("closed")]] bool __closed;
   bool closed() const { return __closed; }
-  [[js::name("destroyed")]] bool __destroyed;
   bool destroyed() const { return __destroyed; }
-  [[js::name("errored")]] js::value __errored;
   js::value errored() const { return __errored; }
-  [[js::name("socket")]] net::Socket *__socket;
   net::Socket *socket() const { return __socket; }
-  [[js::name("connection")]] net::Socket *__connection;
   net::Socket *connection() const { return __connection; }
 };
 
 // A request received by a server, or the response received by a client.
 class IncomingMessage : public stream::Readable {
+  [[js::name("headers")]] js::object __headers;
+  [[js::name("headersDistinct")]] js::object __headersDistinct;
+  [[js::name("trailers")]] js::object __trailers;
+  [[js::name("trailersDistinct")]] js::object __trailersDistinct;
+  [[js::name("rawHeaders")]] js::array<std::string> __rawHeaders;
+  [[js::name("rawTrailers")]] js::array<std::string> __rawTrailers;
+  [[js::name("method")]] std::string __method;
+  [[js::name("url")]] std::string __url;
+  [[js::name("statusCode")]] js::value __statusCode;
+  [[js::name("statusMessage")]] std::string __statusMessage;
+  [[js::name("httpVersion")]] std::string __httpVersion;
+  [[js::name("httpVersionMajor")]] int __httpVersionMajor;
+  [[js::name("httpVersionMinor")]] int __httpVersionMinor;
+  [[js::name("complete")]] bool __complete;
+  [[js::name("aborted")]] bool __aborted;
+  [[js::name("signal")]] js::value __signal;
+  [[js::name("socket")]] net::Socket *__socket;
+  [[js::name("connection")]] net::Socket *__connection;
  public:
   explicit IncomingMessage(net::Socket *socket);
   void setTimeout(int milliseconds);
   void setTimeout(int milliseconds, const js::function<void()> &callback);
-  [[js::name("headers")]] js::object __headers;
   js::object headers() const { return __headers; }
-  [[js::name("headersDistinct")]] js::object __headersDistinct;
   js::object headersDistinct() const { return __headersDistinct; }
-  [[js::name("trailers")]] js::object __trailers;
   js::object trailers() const { return __trailers; }
-  [[js::name("trailersDistinct")]] js::object __trailersDistinct;
   js::object trailersDistinct() const { return __trailersDistinct; }
-  [[js::name("rawHeaders")]] js::array<std::string> __rawHeaders;
   js::array<std::string> rawHeaders() const { return __rawHeaders; }
-  [[js::name("rawTrailers")]] js::array<std::string> __rawTrailers;
   js::array<std::string> rawTrailers() const { return __rawTrailers; }
-  [[js::name("method")]] std::string __method;
   std::string method() const { return __method; }
-  [[js::name("url")]] std::string __url;
   std::string url() const { return __url; }
-  [[js::name("statusCode")]] js::value __statusCode;
   int statusCode() const { return __statusCode.to_int(); }
-  [[js::name("statusMessage")]] std::string __statusMessage;
   std::string statusMessage() const { return __statusMessage; }
-  [[js::name("httpVersion")]] std::string __httpVersion;
   std::string httpVersion() const { return __httpVersion; }
-  [[js::name("httpVersionMajor")]] int __httpVersionMajor;
   int httpVersionMajor() const { return __httpVersionMajor; }
-  [[js::name("httpVersionMinor")]] int __httpVersionMinor;
   int httpVersionMinor() const { return __httpVersionMinor; }
-  [[js::name("complete")]] bool __complete;
   bool complete() const { return __complete; }
-  [[js::name("aborted")]] bool __aborted;
   bool aborted() const { return __aborted; }
-  [[js::name("signal")]] js::value __signal;
   js::value signal() const { return __signal; }
-  [[js::name("socket")]] net::Socket *__socket;
   net::Socket *socket() const { return __socket; }
-  [[js::name("connection")]] net::Socket *__connection;
   net::Socket *connection() const { return __connection; }
 };
 
 class ClientRequest : public OutgoingMessage {
+  [[js::name("method")]] std::string __method;
+  [[js::name("path")]] std::string __path;
+  [[js::name("host")]] std::string __host;
+  [[js::name("protocol")]] std::string __protocol;
+  [[js::name("aborted")]] bool __aborted;
+  [[js::name("reusedSocket")]] bool __reusedSocket;
+  [[js::name("maxHeadersCount")]] js::value __maxHeadersCount;
  public:
   void abort();
   void setNoDelay(bool noDelay = true);
   void setSocketKeepAlive(bool enable, int initialDelay = 0);
   void clearTimeout(const js::function<void()> &callback);
-  [[js::name("method")]] std::string __method;
   std::string method() const { return __method; }
-  [[js::name("path")]] std::string __path;
   std::string path() const { return __path; }
-  [[js::name("host")]] std::string __host;
   std::string host() const { return __host; }
-  [[js::name("protocol")]] std::string __protocol;
   std::string protocol() const { return __protocol; }
-  [[js::name("aborted")]] bool __aborted;
   bool aborted() const { return __aborted; }
-  [[js::name("reusedSocket")]] bool __reusedSocket;
   bool reusedSocket() const { return __reusedSocket; }
-  [[js::name("maxHeadersCount")]] js::value __maxHeadersCount;
   int maxHeadersCount() const { return __maxHeadersCount.to_int(); }
   void setMaxHeadersCount(int v) { __maxHeadersCount = v; }
 };
 
 class ServerResponse : public OutgoingMessage {
+  [[js::name("statusCode")]] int __statusCode;
+  [[js::name("statusMessage")]] std::string __statusMessage;
+  [[js::name("sendDate")]] bool __sendDate;
+  [[js::name("strictContentLength")]] bool __strictContentLength;
+  [[js::name("req")]] IncomingMessage *__req;
  public:
   explicit ServerResponse(IncomingMessage *request);
   ServerResponse *writeHead(int statusCode);
@@ -176,23 +181,24 @@ class ServerResponse : public OutgoingMessage {
   void writeEarlyHints(const js::object &hints);
   void assignSocket(net::Socket *socket);
   void detachSocket(net::Socket *socket);
-  [[js::name("statusCode")]] int __statusCode;
   int statusCode() const { return __statusCode; }
   void setStatusCode(int v) { __statusCode = v; }
-  [[js::name("statusMessage")]] std::string __statusMessage;
   std::string statusMessage() const { return __statusMessage; }
   void setStatusMessage(const std::string &v) { __statusMessage = v; }
-  [[js::name("sendDate")]] bool __sendDate;
   bool sendDate() const { return __sendDate; }
   void setSendDate(bool v) { __sendDate = v; }
-  [[js::name("strictContentLength")]] bool __strictContentLength;
   bool strictContentLength() const { return __strictContentLength; }
   void setStrictContentLength(bool v) { __strictContentLength = v; }
-  [[js::name("req")]] IncomingMessage *__req;
   IncomingMessage *req() const { return __req; }
 };
 
 class Server : public net::Server {
+  [[js::name("headersTimeout")]] int __headersTimeout;
+  [[js::name("requestTimeout")]] int __requestTimeout;
+  [[js::name("keepAliveTimeout")]] int __keepAliveTimeout;
+  [[js::name("timeout")]] int __timeout;
+  [[js::name("maxHeadersCount")]] js::value __maxHeadersCount;
+  [[js::name("maxRequestsPerSocket")]] js::value __maxRequestsPerSocket;
  public:
   Server();
   explicit Server(const js::object &options);
@@ -204,62 +210,66 @@ class Server : public net::Server {
   void closeIdleConnections();
   Server *setTimeout(int milliseconds);
   Server *setTimeout(int milliseconds, const js::function<void(net::Socket *)> &callback);
-  [[js::name("headersTimeout")]] int __headersTimeout;
   int headersTimeout() const { return __headersTimeout; }
   void setHeadersTimeout(int v) { __headersTimeout = v; }
-  [[js::name("requestTimeout")]] int __requestTimeout;
   int requestTimeout() const { return __requestTimeout; }
   void setRequestTimeout(int v) { __requestTimeout = v; }
-  [[js::name("keepAliveTimeout")]] int __keepAliveTimeout;
   int keepAliveTimeout() const { return __keepAliveTimeout; }
   void setKeepAliveTimeout(int v) { __keepAliveTimeout = v; }
-  [[js::name("timeout")]] int __timeout;
   int timeout() const { return __timeout; }
-  [[js::name("maxHeadersCount")]] js::value __maxHeadersCount;
   int maxHeadersCount() const { return __maxHeadersCount.to_int(); }
   void setMaxHeadersCount(int v) { __maxHeadersCount = v; }
-  [[js::name("maxRequestsPerSocket")]] js::value __maxRequestsPerSocket;
   int maxRequestsPerSocket() const { return __maxRequestsPerSocket.to_int(); }
   void setMaxRequestsPerSocket(int v) { __maxRequestsPerSocket = v; }
 };
 
 // --- the web socket client and its events -------------------------------------------------------------
 class CloseEvent : public js::reference {
+  [[js::name("wasClean")]] bool __wasClean;
+  [[js::name("code")]] int __code;
+  [[js::name("reason")]] std::string __reason;
  public:
   explicit CloseEvent(const std::string &type);
   CloseEvent(const std::string &type, const js::object &options);
-  [[js::name("wasClean")]] bool __wasClean;
   bool wasClean() const { return __wasClean; }
-  [[js::name("code")]] int __code;
   int code() const { return __code; }
-  [[js::name("reason")]] std::string __reason;
   std::string reason() const { return __reason; }
 };
 
 class MessageEvent : public js::reference {
+  [[js::name("data")]] js::value __data;
+  [[js::name("origin")]] std::string __origin;
+  [[js::name("lastEventId")]] std::string __lastEventId;
+  [[js::name("source")]] js::value __source;
+  [[js::name("ports")]] js::value __ports;
  public:
   explicit MessageEvent(const std::string &type);
   MessageEvent(const std::string &type, const js::object &options);
-  [[js::name("data")]] js::value __data;
   js::value data() const { return __data; }
-  [[js::name("origin")]] std::string __origin;
   std::string origin() const { return __origin; }
-  [[js::name("lastEventId")]] std::string __lastEventId;
   std::string lastEventId() const { return __lastEventId; }
-  [[js::name("source")]] js::value __source;
   js::value source() const { return __source; }
-  [[js::name("ports")]] js::value __ports;
   js::value ports() const { return __ports; }
 };
 
 class WebSocket : public js::reference {
- public:
-  explicit WebSocket(const std::string &url);
-  WebSocket(const std::string &url, const js::value &protocols);
   [[js::name("CONNECTING")]] static int __connecting;
   [[js::name("OPEN")]] static int __open;
   [[js::name("CLOSING")]] static int __closing;
   [[js::name("CLOSED")]] static int __closed;
+  [[js::name("readyState")]] int __readyState;
+  [[js::name("bufferedAmount")]] double __bufferedAmount;
+  [[js::name("url")]] std::string __url;
+  [[js::name("extensions")]] std::string __extensions;
+  [[js::name("protocol")]] std::string __protocol;
+  [[js::name("binaryType")]] std::string __binaryType;
+  [[js::name("onopen")]] js::value __onopen;
+  [[js::name("onclose")]] js::value __onclose;
+  [[js::name("onerror")]] js::value __onerror;
+  [[js::name("onmessage")]] js::value __onmessage;
+ public:
+  explicit WebSocket(const std::string &url);
+  WebSocket(const std::string &url, const js::value &protocols);
   // The values of readyState().
   static int connecting() { return __connecting; }
   static int open() { return __open; }
@@ -271,26 +281,16 @@ class WebSocket : public js::reference {
   void close(int code, const std::string &reason);
   void addEventListener(const std::string &type, const js::function<void(js::value)> &listener);
   void removeEventListener(const std::string &type, const js::function<void(js::value)> &listener);
-  [[js::name("readyState")]] int __readyState;
   int readyState() const { return __readyState; }
-  [[js::name("bufferedAmount")]] double __bufferedAmount;
   double bufferedAmount() const { return __bufferedAmount; }
-  [[js::name("url")]] std::string __url;
   std::string url() const { return __url; }
-  [[js::name("extensions")]] std::string __extensions;
   std::string extensions() const { return __extensions; }
-  [[js::name("protocol")]] std::string __protocol;
   std::string protocol() const { return __protocol; }
-  [[js::name("binaryType")]] std::string __binaryType;
   std::string binaryType() const { return __binaryType; }
   void setBinaryType(const std::string &v) { __binaryType = v; }
-  [[js::name("onopen")]] js::value __onopen;
   void setOnOpen(const js::function<void(js::value)> &f) { __onopen = f; }
-  [[js::name("onclose")]] js::value __onclose;
   void setOnClose(const js::function<void(CloseEvent *)> &f) { __onclose = f; }
-  [[js::name("onerror")]] js::value __onerror;
   void setOnError(const js::function<void(js::value)> &f) { __onerror = f; }
-  [[js::name("onmessage")]] js::value __onmessage;
   void setOnMessage(const js::function<void(MessageEvent *)> &f) { __onmessage = f; }
 };
 

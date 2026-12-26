@@ -19,6 +19,19 @@ class Stream : public events::EventEmitter {
 
 // The options of the constructors give the functions that implement a stream: `read`, `write`, `transform`, ...
 class Readable : public Stream {
+  [[js::name("readable")]] bool __readable;
+  [[js::name("readableAborted")]] bool __readableAborted;
+  [[js::name("readableDidRead")]] bool __readableDidRead;
+  [[js::name("readableEnded")]] bool __readableEnded;
+  [[js::name("readableFlowing")]] js::value __readableFlowing;
+  [[js::name("readableHighWaterMark")]] int __readableHighWaterMark;
+  [[js::name("readableLength")]] int __readableLength;
+  [[js::name("readableObjectMode")]] bool __readableObjectMode;
+  [[js::name("readableEncoding")]] js::value __readableEncoding;
+  [[js::name("readableBuffer")]] js::value __readableBuffer;
+  [[js::name("closed")]] bool __closed;
+  [[js::name("destroyed")]] bool __destroyed;
+  [[js::name("errored")]] js::value __errored;
  public:
   Readable();
   explicit Readable(const js::object &options);
@@ -58,37 +71,37 @@ class Readable : public Stream {
   js::promise<js::value> reduce(const js::function<js::value(js::value, js::value)> &f, const js::value &initial) const;
   js::promise<js::array<js::value> > toArray() const;
 
-  [[js::name("readable")]] bool __readable;
   bool readable() const { return __readable; }
-  [[js::name("readableAborted")]] bool __readableAborted;
   bool readableAborted() const { return __readableAborted; }
-  [[js::name("readableDidRead")]] bool __readableDidRead;
   bool readableDidRead() const { return __readableDidRead; }
-  [[js::name("readableEnded")]] bool __readableEnded;
   bool readableEnded() const { return __readableEnded; }
-  [[js::name("readableFlowing")]] js::value __readableFlowing;
   js::value readableFlowing() const { return __readableFlowing; }
-  [[js::name("readableHighWaterMark")]] int __readableHighWaterMark;
   int readableHighWaterMark() const { return __readableHighWaterMark; }
-  [[js::name("readableLength")]] int __readableLength;
   int readableLength() const { return __readableLength; }
-  [[js::name("readableObjectMode")]] bool __readableObjectMode;
   bool readableObjectMode() const { return __readableObjectMode; }
-  [[js::name("readableEncoding")]] js::value __readableEncoding;
   js::value readableEncoding() const { return __readableEncoding; }
-  [[js::name("readableBuffer")]] js::value __readableBuffer;
   js::value readableBuffer() const { return __readableBuffer; }
   void destroy();
   void destroy(const js::value &error);
-  [[js::name("closed")]] bool __closed;
   bool closed() const { return __closed; }
-  [[js::name("destroyed")]] bool __destroyed;
   bool destroyed() const { return __destroyed; }
-  [[js::name("errored")]] js::value __errored;
   js::value errored() const { return __errored; }
 };
 
 class Writable : public Stream {
+  [[js::name("writable")]] bool __writable;
+  [[js::name("writableAborted")]] bool __writableAborted;
+  [[js::name("writableEnded")]] bool __writableEnded;
+  [[js::name("writableFinished")]] bool __writableFinished;
+  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
+  [[js::name("writableLength")]] int __writableLength;
+  [[js::name("writableCorked")]] int __writableCorked;
+  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
+  [[js::name("writableObjectMode")]] bool __writableObjectMode;
+  [[js::name("writableBuffer")]] js::value __writableBuffer;
+  [[js::name("closed")]] bool __closed;
+  [[js::name("destroyed")]] bool __destroyed;
+  [[js::name("errored")]] js::value __errored;
  public:
   Writable();
   explicit Writable(const js::object &options);
@@ -105,38 +118,35 @@ class Writable : public Stream {
   void uncork();
   void setDefaultEncoding(const std::string &encoding);
 
-  [[js::name("writable")]] bool __writable;
   bool writable() const { return __writable; }
-  [[js::name("writableAborted")]] bool __writableAborted;
   bool writableAborted() const { return __writableAborted; }
-  [[js::name("writableEnded")]] bool __writableEnded;
   bool writableEnded() const { return __writableEnded; }
-  [[js::name("writableFinished")]] bool __writableFinished;
   bool writableFinished() const { return __writableFinished; }
-  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
   int writableHighWaterMark() const { return __writableHighWaterMark; }
-  [[js::name("writableLength")]] int __writableLength;
   int writableLength() const { return __writableLength; }
-  [[js::name("writableCorked")]] int __writableCorked;
   int writableCorked() const { return __writableCorked; }
-  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
   bool writableNeedDrain() const { return __writableNeedDrain; }
-  [[js::name("writableObjectMode")]] bool __writableObjectMode;
   bool writableObjectMode() const { return __writableObjectMode; }
-  [[js::name("writableBuffer")]] js::value __writableBuffer;
   js::value writableBuffer() const { return __writableBuffer; }
   void destroy();
   void destroy(const js::value &error);
-  [[js::name("closed")]] bool __closed;
   bool closed() const { return __closed; }
-  [[js::name("destroyed")]] bool __destroyed;
   bool destroyed() const { return __destroyed; }
-  [[js::name("errored")]] js::value __errored;
   js::value errored() const { return __errored; }
 };
 
 // Readable and writable: to pass it as a `Writable`, go through `js::value`.
 class Duplex : public Readable {
+  [[js::name("writable")]] bool __writable;
+  [[js::name("writableAborted")]] bool __writableAborted;
+  [[js::name("writableEnded")]] bool __writableEnded;
+  [[js::name("writableFinished")]] bool __writableFinished;
+  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
+  [[js::name("writableLength")]] int __writableLength;
+  [[js::name("writableCorked")]] int __writableCorked;
+  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
+  [[js::name("writableObjectMode")]] bool __writableObjectMode;
+  [[js::name("writableBuffer")]] js::value __writableBuffer;
  public:
   Duplex();
   explicit Duplex(const js::object &options);
@@ -154,25 +164,15 @@ class Duplex : public Readable {
   void uncork();
   void setDefaultEncoding(const std::string &encoding);
 
-  [[js::name("writable")]] bool __writable;
   bool writable() const { return __writable; }
-  [[js::name("writableAborted")]] bool __writableAborted;
   bool writableAborted() const { return __writableAborted; }
-  [[js::name("writableEnded")]] bool __writableEnded;
   bool writableEnded() const { return __writableEnded; }
-  [[js::name("writableFinished")]] bool __writableFinished;
   bool writableFinished() const { return __writableFinished; }
-  [[js::name("writableHighWaterMark")]] int __writableHighWaterMark;
   int writableHighWaterMark() const { return __writableHighWaterMark; }
-  [[js::name("writableLength")]] int __writableLength;
   int writableLength() const { return __writableLength; }
-  [[js::name("writableCorked")]] int __writableCorked;
   int writableCorked() const { return __writableCorked; }
-  [[js::name("writableNeedDrain")]] bool __writableNeedDrain;
   bool writableNeedDrain() const { return __writableNeedDrain; }
-  [[js::name("writableObjectMode")]] bool __writableObjectMode;
   bool writableObjectMode() const { return __writableObjectMode; }
-  [[js::name("writableBuffer")]] js::value __writableBuffer;
   js::value writableBuffer() const { return __writableBuffer; }
 };
 

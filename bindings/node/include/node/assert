@@ -9,17 +9,17 @@ namespace [[js::requires("node", 24), js::module("assert")]] assert {
 
 // Every check throws an `AssertionError` when it fails; `message` explains it.
 class AssertionError {
+  [[js::name("message")]] std::string __message;
+  [[js::name("actual")]] js::value __actual;
+  [[js::name("expected")]] js::value __expected;
+  [[js::name("operator")]] std::string __comparison;
+  [[js::name("code")]] std::string __code;
  public:
   explicit AssertionError(const js::object &options);
-  [[js::name("message")]] std::string __message;
   std::string message() const { return __message; }
-  [[js::name("actual")]] js::value __actual;
   js::value actual() const { return __actual; }
-  [[js::name("expected")]] js::value __expected;
   js::value expected() const { return __expected; }
-  [[js::name("operator")]] std::string __comparison;
   std::string comparison() const { return __comparison; }
-  [[js::name("code")]] std::string __code;
   std::string code() const { return __code; }
 };
 

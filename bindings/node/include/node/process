@@ -44,98 +44,102 @@ namespace [[js::requires("node", 24)]] process {
 
 // The memory the process uses, in bytes.
 class MemoryUsage : public js::reference {
- public:
   [[js::name("rss")]] double __rss;
-  double rss() const { return __rss; }
   [[js::name("heapTotal")]] double __heapTotal;
-  double heapTotal() const { return __heapTotal; }
   [[js::name("heapUsed")]] double __heapUsed;
-  double heapUsed() const { return __heapUsed; }
   [[js::name("external")]] double __external;
-  double external() const { return __external; }
   [[js::name("arrayBuffers")]] double __arrayBuffers;
+ public:
+  double rss() const { return __rss; }
+  double heapTotal() const { return __heapTotal; }
+  double heapUsed() const { return __heapUsed; }
+  double external() const { return __external; }
   double arrayBuffers() const { return __arrayBuffers; }
 };
 // The counters of `getrusage`.
 class ResourceUsage : public js::reference {
- public:
   [[js::name("userCPUTime")]] double __userCPUTime;
-  double userCPUTime() const { return __userCPUTime; }
   [[js::name("systemCPUTime")]] double __systemCPUTime;
-  double systemCPUTime() const { return __systemCPUTime; }
   [[js::name("maxRSS")]] double __maxRSS;
-  double maxRSS() const { return __maxRSS; }
   [[js::name("sharedMemorySize")]] double __sharedMemorySize;
-  double sharedMemorySize() const { return __sharedMemorySize; }
   [[js::name("unsharedDataSize")]] double __unsharedDataSize;
-  double unsharedDataSize() const { return __unsharedDataSize; }
   [[js::name("unsharedStackSize")]] double __unsharedStackSize;
-  double unsharedStackSize() const { return __unsharedStackSize; }
   [[js::name("minorPageFault")]] double __minorPageFault;
-  double minorPageFault() const { return __minorPageFault; }
   [[js::name("majorPageFault")]] double __majorPageFault;
-  double majorPageFault() const { return __majorPageFault; }
   [[js::name("swappedOut")]] double __swappedOut;
-  double swappedOut() const { return __swappedOut; }
   [[js::name("fsRead")]] double __fsRead;
-  double fsRead() const { return __fsRead; }
   [[js::name("fsWrite")]] double __fsWrite;
-  double fsWrite() const { return __fsWrite; }
   [[js::name("ipcSent")]] double __ipcSent;
-  double ipcSent() const { return __ipcSent; }
   [[js::name("ipcReceived")]] double __ipcReceived;
-  double ipcReceived() const { return __ipcReceived; }
   [[js::name("signalsCount")]] double __signalsCount;
-  double signalsCount() const { return __signalsCount; }
   [[js::name("voluntaryContextSwitches")]] double __voluntaryContextSwitches;
-  double voluntaryContextSwitches() const { return __voluntaryContextSwitches; }
   [[js::name("involuntaryContextSwitches")]] double __involuntaryContextSwitches;
+ public:
+  double userCPUTime() const { return __userCPUTime; }
+  double systemCPUTime() const { return __systemCPUTime; }
+  double maxRSS() const { return __maxRSS; }
+  double sharedMemorySize() const { return __sharedMemorySize; }
+  double unsharedDataSize() const { return __unsharedDataSize; }
+  double unsharedStackSize() const { return __unsharedStackSize; }
+  double minorPageFault() const { return __minorPageFault; }
+  double majorPageFault() const { return __majorPageFault; }
+  double swappedOut() const { return __swappedOut; }
+  double fsRead() const { return __fsRead; }
+  double fsWrite() const { return __fsWrite; }
+  double ipcSent() const { return __ipcSent; }
+  double ipcReceived() const { return __ipcReceived; }
+  double signalsCount() const { return __signalsCount; }
+  double voluntaryContextSwitches() const { return __voluntaryContextSwitches; }
   double involuntaryContextSwitches() const { return __involuntaryContextSwitches; }
 };
 // The release of Node.js; parts that do not apply are empty.
 class Release : public js::reference {
- public:
   [[js::name("name")]] std::string __name;
-  std::string name() const { return __name; }
   [[js::name("sourceUrl")]] std::string __sourceUrl;
-  std::string sourceUrl() const { return __sourceUrl; }
   [[js::name("headersUrl")]] std::string __headersUrl;
-  std::string headersUrl() const { return __headersUrl; }
   [[js::name("libUrl")]] std::string __libUrl;
-  std::string libUrl() const { return __libUrl; }
   [[js::name("lts")]] js::value __lts;
+ public:
+  std::string name() const { return __name; }
+  std::string sourceUrl() const { return __sourceUrl; }
+  std::string headersUrl() const { return __headersUrl; }
+  std::string libUrl() const { return __libUrl; }
   // The code name of a long-term support release, empty otherwise.
   std::string lts() const { return __lts.is_undefined() ? std::string() : __lts.to_string(); }
 };
 // The features this build of Node.js has.
 class Features : public js::reference {
- public:
   [[js::name("inspector")]] bool __inspector;
-  bool inspector() const { return __inspector; }
   [[js::name("debug")]] bool __debug;
-  bool debug() const { return __debug; }
   [[js::name("uv")]] bool __uv;
-  bool uv() const { return __uv; }
   [[js::name("ipv6")]] bool __ipv6;
-  bool ipv6() const { return __ipv6; }
   [[js::name("tls_alpn")]] bool __tls_alpn;
-  bool tlsAlpn() const { return __tls_alpn; }
   [[js::name("tls_sni")]] bool __tls_sni;
-  bool tlsSni() const { return __tls_sni; }
   [[js::name("tls_ocsp")]] bool __tls_ocsp;
-  bool tlsOcsp() const { return __tls_ocsp; }
   [[js::name("tls")]] bool __tls;
-  bool tls() const { return __tls; }
   [[js::name("openssl_is_boringssl")]] bool __openssl_is_boringssl;
-  bool openSslIsBoringSsl() const { return __openssl_is_boringssl; }
   [[js::name("cached_builtins")]] bool __cached_builtins;
-  bool cachedBuiltins() const { return __cached_builtins; }
   [[js::name("require_module")]] bool __require_module;
+ public:
+  bool inspector() const { return __inspector; }
+  bool debug() const { return __debug; }
+  bool uv() const { return __uv; }
+  bool ipv6() const { return __ipv6; }
+  bool tlsAlpn() const { return __tls_alpn; }
+  bool tlsSni() const { return __tls_sni; }
+  bool tlsOcsp() const { return __tls_ocsp; }
+  bool tls() const { return __tls; }
+  bool openSslIsBoringSsl() const { return __openssl_is_boringssl; }
+  bool cachedBuiltins() const { return __cached_builtins; }
   bool requireModule() const { return __require_module; }
 };
 
 // --- standard streams -------------------------------------------------------------------------------------------------
 class Stream : public events::EventEmitter {
+  [[js::name("isTTY")]] bool __isTTY;
+  [[js::name("columns")]] int __columns;
+  [[js::name("rows")]] int __rows;
+  [[js::name("fd")]] int __fd;
  public:
   bool write(const std::string &text);
   bool write(const std::string &text, const js::function<void()> &done);
@@ -148,10 +152,6 @@ class Stream : public events::EventEmitter {
   std::string read();
   void pipe(const js::value &destination);
 
-  [[js::name("isTTY")]] bool __isTTY;
-  [[js::name("columns")]] int __columns;
-  [[js::name("rows")]] int __rows;
-  [[js::name("fd")]] int __fd;
   bool isTTY() const { return __isTTY; }
   int columns() const { return __columns; }
   int rows() const { return __rows; }
@@ -262,11 +262,6 @@ void disconnect();
 
 // Diagnostic reports.
 class Report {
- public:
-  std::string writeReport();
-  std::string writeReport(const std::string &file);
-  js::value getReport() const;
-
   [[js::name("directory")]] std::string __directory;
   [[js::name("filename")]] std::string __filename;
   [[js::name("signal")]] std::string __signal;
@@ -276,6 +271,11 @@ class Report {
   [[js::name("reportOnFatalError")]] bool __reportOnFatalError;
   [[js::name("reportOnSignal")]] bool __reportOnSignal;
   [[js::name("reportOnUncaughtException")]] bool __reportOnUncaughtException;
+ public:
+  std::string writeReport();
+  std::string writeReport(const std::string &file);
+  js::value getReport() const;
+
 
   std::string directory() const { return __directory; }
   void setDirectory(const std::string &directory) { __directory = directory; }

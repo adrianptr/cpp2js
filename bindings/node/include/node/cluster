@@ -9,6 +9,9 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("cluster")]] cluster {
 
 class Worker : public events::EventEmitter {
+  [[js::name("id")]] int __id;
+  [[js::name("process")]] child_process::ChildProcess * __process;
+  [[js::name("exitedAfterDisconnect")]] js::value __exitedAfterDisconnect;
  public:
   bool send(const js::value &message);
   bool send(const js::value &message, const js::function<void(js::value)> &sent);
@@ -19,11 +22,8 @@ class Worker : public events::EventEmitter {
   Worker *disconnect();
   bool isConnected() const;
   bool isDead() const;
-  [[js::name("id")]] int __id;
   int id() const { return __id; }
-  [[js::name("process")]] child_process::ChildProcess * __process;
   child_process::ChildProcess * process() const { return __process; }
-  [[js::name("exitedAfterDisconnect")]] js::value __exitedAfterDisconnect;
   js::value exitedAfterDisconnect() const { return __exitedAfterDisconnect; }
 };
 

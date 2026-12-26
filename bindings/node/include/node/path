@@ -50,6 +50,8 @@ namespace [[js::requires("node", 24), js::module("path")]] path {
 // One flavour of the module: `posix()` and `win32()` give the two, the functions of this namespace use the one of
 // the running platform.
 class PathModule {
+  [[js::name("sep")]] std::string __sep;
+  [[js::name("delimiter")]] std::string __delimiter;
  public:
   template<class... A> std::string join(const A &... parts) const;
   template<class... A> std::string resolve(const A &... parts) const;
@@ -64,8 +66,6 @@ class PathModule {
   std::string toNamespacedPath(const std::string &p) const;
   ParsedPath parse(const std::string &p) const;
   std::string format(const ParsedPath &p) const;
-  [[js::name("sep")]] std::string __sep;
-  [[js::name("delimiter")]] std::string __delimiter;
   std::string sep() const { return __sep; }
   std::string delimiter() const { return __delimiter; }
 };

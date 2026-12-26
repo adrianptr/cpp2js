@@ -11,55 +11,60 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("tls")]] tls {
 
 class SecureContext {
- public:
   [[js::name("context")]] js::value __context;
+ public:
   js::value context() const { return __context; }
 };
 
 // The certificate of one of the two ends.
 class Certificate {
- public:
   [[js::name("subject")]] js::value __subject;
-  js::value subject() const { return __subject; }
   [[js::name("issuer")]] js::value __issuer;
-  js::value issuer() const { return __issuer; }
   [[js::name("subjectaltname")]] std::string __subjectAltName;
-  std::string subjectAltName() const { return __subjectAltName; }
   [[js::name("valid_from")]] std::string __validFrom;
-  std::string validFrom() const { return __validFrom; }
   [[js::name("valid_to")]] std::string __validTo;
-  std::string validTo() const { return __validTo; }
   [[js::name("fingerprint")]] std::string __fingerprint;
-  std::string fingerprint() const { return __fingerprint; }
   [[js::name("fingerprint256")]] std::string __fingerprint256;
-  std::string fingerprint256() const { return __fingerprint256; }
   [[js::name("serialNumber")]] std::string __serialNumber;
-  std::string serialNumber() const { return __serialNumber; }
   [[js::name("raw")]] buffer::Buffer * __raw;
+ public:
+  js::value subject() const { return __subject; }
+  js::value issuer() const { return __issuer; }
+  std::string subjectAltName() const { return __subjectAltName; }
+  std::string validFrom() const { return __validFrom; }
+  std::string validTo() const { return __validTo; }
+  std::string fingerprint() const { return __fingerprint; }
+  std::string fingerprint256() const { return __fingerprint256; }
+  std::string serialNumber() const { return __serialNumber; }
   buffer::Buffer * raw() const { return __raw; }
 };
 
 class CipherInfo {
- public:
   [[js::name("name")]] std::string __name;
-  std::string name() const { return __name; }
   [[js::name("standardName")]] std::string __standardName;
-  std::string standardName() const { return __standardName; }
   [[js::name("version")]] std::string __version;
+ public:
+  std::string name() const { return __name; }
+  std::string standardName() const { return __standardName; }
   std::string version() const { return __version; }
 };
 
 class KeyInfo {
- public:
   [[js::name("type")]] std::string __type;
-  std::string type() const { return __type; }
   [[js::name("name")]] std::string __name;
-  std::string name() const { return __name; }
   [[js::name("size")]] int __size;
+ public:
+  std::string type() const { return __type; }
+  std::string name() const { return __name; }
   int size() const { return __size; }
 };
 
 class TLSSocket : public net::Socket {
+  [[js::name("authorized")]] bool __authorized;
+  [[js::name("authorizationError")]] js::value __authorizationError;
+  [[js::name("alpnProtocol")]] js::value __alpnProtocol;
+  [[js::name("servername")]] js::value __servername;
+  [[js::name("encrypted")]] bool __encrypted;
  public:
   explicit TLSSocket(const js::value &socket);
   TLSSocket(const js::value &socket, const js::object &options);
@@ -86,15 +91,10 @@ class TLSSocket : public net::Socket {
   buffer::Buffer *getTLSTicket() const;
   bool isSessionReused() const;
   void enableTrace();
-  [[js::name("authorized")]] bool __authorized;
   bool authorized() const { return __authorized; }
-  [[js::name("authorizationError")]] js::value __authorizationError;
   js::value authorizationError() const { return __authorizationError; }
-  [[js::name("alpnProtocol")]] js::value __alpnProtocol;
   js::value alpnProtocol() const { return __alpnProtocol; }
-  [[js::name("servername")]] js::value __servername;
   js::value servername() const { return __servername; }
-  [[js::name("encrypted")]] bool __encrypted;
   bool encrypted() const { return __encrypted; }
 };
 

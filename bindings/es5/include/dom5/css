@@ -27,628 +27,628 @@ class CSSKeyframeRule;
 class CSSNamespaceRule;
 
 class CSSStyleDeclaration : public js::reference {
- public:
   [[js::name("alignContent")]] std::string __alignContent;
+  [[js::name("alignItems")]] std::string __alignItems;
+  [[js::name("alignSelf")]] std::string __alignSelf;
+  [[js::name("animation")]] std::string __animation;
+  [[js::name("animationDelay")]] std::string __animationDelay;
+  [[js::name("animationDirection")]] std::string __animationDirection;
+  [[js::name("animationDuration")]] std::string __animationDuration;
+  [[js::name("animationFillMode")]] std::string __animationFillMode;
+  [[js::name("animationIterationCount")]] std::string __animationIterationCount;
+  [[js::name("animationName")]] std::string __animationName;
+  [[js::name("animationPlayState")]] std::string __animationPlayState;
+  [[js::name("animationTimingFunction")]] std::string __animationTimingFunction;
+  [[js::name("backfaceVisibility")]] std::string __backfaceVisibility;
+  [[js::name("background")]] std::string __background;
+  [[js::name("backgroundAttachment")]] std::string __backgroundAttachment;
+  [[js::name("backgroundClip")]] std::string __backgroundClip;
+  [[js::name("backgroundColor")]] std::string __backgroundColor;
+  [[js::name("backgroundImage")]] std::string __backgroundImage;
+  [[js::name("backgroundOrigin")]] std::string __backgroundOrigin;
+  [[js::name("backgroundPosition")]] std::string __backgroundPosition;
+  [[js::name("backgroundRepeat")]] std::string __backgroundRepeat;
+  [[js::name("backgroundSize")]] std::string __backgroundSize;
+  [[js::name("border")]] std::string __border;
+  [[js::name("borderBottom")]] std::string __borderBottom;
+  [[js::name("borderBottomColor")]] std::string __borderBottomColor;
+  [[js::name("borderBottomLeftRadius")]] std::string __borderBottomLeftRadius;
+  [[js::name("borderBottomRightRadius")]] std::string __borderBottomRightRadius;
+  [[js::name("borderBottomStyle")]] std::string __borderBottomStyle;
+  [[js::name("borderBottomWidth")]] std::string __borderBottomWidth;
+  [[js::name("borderCollapse")]] std::string __borderCollapse;
+  [[js::name("borderColor")]] std::string __borderColor;
+  [[js::name("borderImage")]] std::string __borderImage;
+  [[js::name("borderImageOutset")]] std::string __borderImageOutset;
+  [[js::name("borderImageRepeat")]] std::string __borderImageRepeat;
+  [[js::name("borderImageSlice")]] std::string __borderImageSlice;
+  [[js::name("borderImageSource")]] std::string __borderImageSource;
+  [[js::name("borderImageWidth")]] std::string __borderImageWidth;
+  [[js::name("borderLeft")]] std::string __borderLeft;
+  [[js::name("borderLeftColor")]] std::string __borderLeftColor;
+  [[js::name("borderLeftStyle")]] std::string __borderLeftStyle;
+  [[js::name("borderLeftWidth")]] std::string __borderLeftWidth;
+  [[js::name("borderRadius")]] std::string __borderRadius;
+  [[js::name("borderRight")]] std::string __borderRight;
+  [[js::name("borderRightColor")]] std::string __borderRightColor;
+  [[js::name("borderRightStyle")]] std::string __borderRightStyle;
+  [[js::name("borderRightWidth")]] std::string __borderRightWidth;
+  [[js::name("borderSpacing")]] std::string __borderSpacing;
+  [[js::name("borderStyle")]] std::string __borderStyle;
+  [[js::name("borderTop")]] std::string __borderTop;
+  [[js::name("borderTopColor")]] std::string __borderTopColor;
+  [[js::name("borderTopLeftRadius")]] std::string __borderTopLeftRadius;
+  [[js::name("borderTopRightRadius")]] std::string __borderTopRightRadius;
+  [[js::name("borderTopStyle")]] std::string __borderTopStyle;
+  [[js::name("borderTopWidth")]] std::string __borderTopWidth;
+  [[js::name("borderWidth")]] std::string __borderWidth;
+  [[js::name("bottom")]] std::string __bottom;
+  [[js::name("boxShadow")]] std::string __boxShadow;
+  [[js::name("boxSizing")]] std::string __boxSizing;
+  [[js::name("breakAfter")]] std::string __breakAfter;
+  [[js::name("breakBefore")]] std::string __breakBefore;
+  [[js::name("breakInside")]] std::string __breakInside;
+  [[js::name("captionSide")]] std::string __captionSide;
+  [[js::name("clear")]] std::string __clear;
+  [[js::name("clip")]] std::string __clip;
+  [[js::name("clipPath")]] std::string __clipPath;
+  [[js::name("clipRule")]] std::string __clipRule;
+  [[js::name("color")]] std::string __color;
+  [[js::name("columnCount")]] std::string __columnCount;
+  [[js::name("columnFill")]] std::string __columnFill;
+  [[js::name("columnGap")]] std::string __columnGap;
+  [[js::name("columnRule")]] std::string __columnRule;
+  [[js::name("columnRuleColor")]] std::string __columnRuleColor;
+  [[js::name("columnRuleStyle")]] std::string __columnRuleStyle;
+  [[js::name("columnRuleWidth")]] std::string __columnRuleWidth;
+  [[js::name("columns")]] std::string __columns;
+  [[js::name("columnSpan")]] std::string __columnSpan;
+  [[js::name("columnWidth")]] std::string __columnWidth;
+  [[js::name("content")]] std::string __content;
+  [[js::name("counterIncrement")]] std::string __counterIncrement;
+  [[js::name("counterReset")]] std::string __counterReset;
+  [[js::name("cssFloat")]] std::string __cssFloat;
+  [[js::name("cssText")]] std::string __cssText;
+  [[js::name("cursor")]] std::string __cursor;
+  [[js::name("direction")]] std::string __direction;
+  [[js::name("display")]] std::string __display;
+  [[js::name("dominantBaseline")]] std::string __dominantBaseline;
+  [[js::name("emptyCells")]] std::string __emptyCells;
+  [[js::name("enableBackground")]] std::string __enableBackground;
+  [[js::name("fill")]] std::string __fill;
+  [[js::name("fillOpacity")]] std::string __fillOpacity;
+  [[js::name("fillRule")]] std::string __fillRule;
+  [[js::name("filter")]] std::string __filter;
+  [[js::name("flex")]] std::string __flex;
+  [[js::name("flexBasis")]] std::string __flexBasis;
+  [[js::name("flexDirection")]] std::string __flexDirection;
+  [[js::name("flexFlow")]] std::string __flexFlow;
+  [[js::name("flexGrow")]] std::string __flexGrow;
+  [[js::name("flexShrink")]] std::string __flexShrink;
+  [[js::name("flexWrap")]] std::string __flexWrap;
+  [[js::name("floodColor")]] std::string __floodColor;
+  [[js::name("floodOpacity")]] std::string __floodOpacity;
+  [[js::name("font")]] std::string __font;
+  [[js::name("fontFamily")]] std::string __fontFamily;
+  [[js::name("fontFeatureSettings")]] std::string __fontFeatureSettings;
+  [[js::name("fontSize")]] std::string __fontSize;
+  [[js::name("fontSizeAdjust")]] std::string __fontSizeAdjust;
+  [[js::name("fontStretch")]] std::string __fontStretch;
+  [[js::name("fontStyle")]] std::string __fontStyle;
+  [[js::name("fontVariant")]] std::string __fontVariant;
+  [[js::name("fontWeight")]] std::string __fontWeight;
+  [[js::name("glyphOrientationHorizontal")]] std::string __glyphOrientationHorizontal;
+  [[js::name("glyphOrientationVertical")]] std::string __glyphOrientationVertical;
+  [[js::name("height")]] std::string __height;
+  [[js::name("justifyContent")]] std::string __justifyContent;
+  [[js::name("left")]] std::string __left;
+  [[js::name("letterSpacing")]] std::string __letterSpacing;
+  [[js::name("lightingColor")]] std::string __lightingColor;
+  [[js::name("lineHeight")]] std::string __lineHeight;
+  [[js::name("listStyle")]] std::string __listStyle;
+  [[js::name("listStyleImage")]] std::string __listStyleImage;
+  [[js::name("listStylePosition")]] std::string __listStylePosition;
+  [[js::name("listStyleType")]] std::string __listStyleType;
+  [[js::name("margin")]] std::string __margin;
+  [[js::name("marginBottom")]] std::string __marginBottom;
+  [[js::name("marginLeft")]] std::string __marginLeft;
+  [[js::name("marginRight")]] std::string __marginRight;
+  [[js::name("marginTop")]] std::string __marginTop;
+  [[js::name("marker")]] std::string __marker;
+  [[js::name("markerEnd")]] std::string __markerEnd;
+  [[js::name("markerMid")]] std::string __markerMid;
+  [[js::name("markerStart")]] std::string __markerStart;
+  [[js::name("mask")]] std::string __mask;
+  [[js::name("maxHeight")]] std::string __maxHeight;
+  [[js::name("maxWidth")]] std::string __maxWidth;
+  [[js::name("minHeight")]] std::string __minHeight;
+  [[js::name("minWidth")]] std::string __minWidth;
+  [[js::name("opacity")]] std::string __opacity;
+  [[js::name("order")]] std::string __order;
+  [[js::name("orphans")]] std::string __orphans;
+  [[js::name("outline")]] std::string __outline;
+  [[js::name("outlineColor")]] std::string __outlineColor;
+  [[js::name("outlineStyle")]] std::string __outlineStyle;
+  [[js::name("outlineWidth")]] std::string __outlineWidth;
+  [[js::name("overflow")]] std::string __overflow;
+  [[js::name("overflowX")]] std::string __overflowX;
+  [[js::name("overflowY")]] std::string __overflowY;
+  [[js::name("padding")]] std::string __padding;
+  [[js::name("paddingBottom")]] std::string __paddingBottom;
+  [[js::name("paddingLeft")]] std::string __paddingLeft;
+  [[js::name("paddingRight")]] std::string __paddingRight;
+  [[js::name("paddingTop")]] std::string __paddingTop;
+  [[js::name("pageBreakAfter")]] std::string __pageBreakAfter;
+  [[js::name("pageBreakBefore")]] std::string __pageBreakBefore;
+  [[js::name("pageBreakInside")]] std::string __pageBreakInside;
+  [[js::name("perspective")]] std::string __perspective;
+  [[js::name("perspectiveOrigin")]] std::string __perspectiveOrigin;
+  [[js::name("pointerEvents")]] std::string __pointerEvents;
+  [[js::name("position")]] std::string __position;
+  [[js::name("quotes")]] std::string __quotes;
+  [[js::name("right")]] std::string __right;
+  [[js::name("rubyAlign")]] std::string __rubyAlign;
+  [[js::name("rubyOverhang")]] std::string __rubyOverhang;
+  [[js::name("rubyPosition")]] std::string __rubyPosition;
+  [[js::name("stopColor")]] std::string __stopColor;
+  [[js::name("stopOpacity")]] std::string __stopOpacity;
+  [[js::name("stroke")]] std::string __stroke;
+  [[js::name("strokeDasharray")]] std::string __strokeDasharray;
+  [[js::name("strokeDashoffset")]] std::string __strokeDashoffset;
+  [[js::name("strokeLinecap")]] std::string __strokeLinecap;
+  [[js::name("strokeLinejoin")]] std::string __strokeLinejoin;
+  [[js::name("strokeMiterlimit")]] std::string __strokeMiterlimit;
+  [[js::name("strokeOpacity")]] std::string __strokeOpacity;
+  [[js::name("strokeWidth")]] std::string __strokeWidth;
+  [[js::name("tableLayout")]] std::string __tableLayout;
+  [[js::name("textAlign")]] std::string __textAlign;
+  [[js::name("textAlignLast")]] std::string __textAlignLast;
+  [[js::name("textAnchor")]] std::string __textAnchor;
+  [[js::name("textDecoration")]] std::string __textDecoration;
+  [[js::name("textIndent")]] std::string __textIndent;
+  [[js::name("textJustify")]] std::string __textJustify;
+  [[js::name("textOverflow")]] std::string __textOverflow;
+  [[js::name("textShadow")]] std::string __textShadow;
+  [[js::name("textTransform")]] std::string __textTransform;
+  [[js::name("textUnderlinePosition")]] std::string __textUnderlinePosition;
+  [[js::name("top")]] std::string __top;
+  [[js::name("touchAction")]] std::string __touchAction;
+  [[js::name("transform")]] std::string __transform;
+  [[js::name("transformOrigin")]] std::string __transformOrigin;
+  [[js::name("transformStyle")]] std::string __transformStyle;
+  [[js::name("transition")]] std::string __transition;
+  [[js::name("transitionDelay")]] std::string __transitionDelay;
+  [[js::name("transitionDuration")]] std::string __transitionDuration;
+  [[js::name("transitionProperty")]] std::string __transitionProperty;
+  [[js::name("transitionTimingFunction")]] std::string __transitionTimingFunction;
+  [[js::name("unicodeBidi")]] std::string __unicodeBidi;
+  [[js::name("verticalAlign")]] std::string __verticalAlign;
+  [[js::name("visibility")]] std::string __visibility;
+  [[js::name("whiteSpace")]] std::string __whiteSpace;
+  [[js::name("widows")]] std::string __widows;
+  [[js::name("width")]] std::string __width;
+  [[js::name("wordBreak")]] std::string __wordBreak;
+  [[js::name("wordSpacing")]] std::string __wordSpacing;
+  [[js::name("wordWrap")]] std::string __wordWrap;
+  [[js::name("writingMode")]] std::string __writingMode;
+  [[js::name("zIndex")]] std::string __zIndex;
+  [[js::name("zoom")]] std::string __zoom;
+  [[js::name("length")]] double __length;
+  [[js::name("parentRule")]] CSSRule *__parentRule;
+ public:
   std::string alignContent() const { return __alignContent; }
   void setAlignContent(const char *v) { __alignContent = v; }
-  [[js::name("alignItems")]] std::string __alignItems;
   std::string alignItems() const { return __alignItems; }
   void setAlignItems(const char *v) { __alignItems = v; }
-  [[js::name("alignSelf")]] std::string __alignSelf;
   std::string alignSelf() const { return __alignSelf; }
   void setAlignSelf(const char *v) { __alignSelf = v; }
-  [[js::name("animation")]] std::string __animation;
   std::string animation() const { return __animation; }
   void setAnimation(const char *v) { __animation = v; }
-  [[js::name("animationDelay")]] std::string __animationDelay;
   std::string animationDelay() const { return __animationDelay; }
   void setAnimationDelay(const char *v) { __animationDelay = v; }
-  [[js::name("animationDirection")]] std::string __animationDirection;
   std::string animationDirection() const { return __animationDirection; }
   void setAnimationDirection(const char *v) { __animationDirection = v; }
-  [[js::name("animationDuration")]] std::string __animationDuration;
   std::string animationDuration() const { return __animationDuration; }
   void setAnimationDuration(const char *v) { __animationDuration = v; }
-  [[js::name("animationFillMode")]] std::string __animationFillMode;
   std::string animationFillMode() const { return __animationFillMode; }
   void setAnimationFillMode(const char *v) { __animationFillMode = v; }
-  [[js::name("animationIterationCount")]] std::string __animationIterationCount;
   std::string animationIterationCount() const { return __animationIterationCount; }
   void setAnimationIterationCount(const char *v) { __animationIterationCount = v; }
-  [[js::name("animationName")]] std::string __animationName;
   std::string animationName() const { return __animationName; }
   void setAnimationName(const char *v) { __animationName = v; }
-  [[js::name("animationPlayState")]] std::string __animationPlayState;
   std::string animationPlayState() const { return __animationPlayState; }
   void setAnimationPlayState(const char *v) { __animationPlayState = v; }
-  [[js::name("animationTimingFunction")]] std::string __animationTimingFunction;
   std::string animationTimingFunction() const { return __animationTimingFunction; }
   void setAnimationTimingFunction(const char *v) { __animationTimingFunction = v; }
-  [[js::name("backfaceVisibility")]] std::string __backfaceVisibility;
   std::string backfaceVisibility() const { return __backfaceVisibility; }
   void setBackfaceVisibility(const char *v) { __backfaceVisibility = v; }
-  [[js::name("background")]] std::string __background;
   std::string background() const { return __background; }
   void setBackground(const char *v) { __background = v; }
-  [[js::name("backgroundAttachment")]] std::string __backgroundAttachment;
   std::string backgroundAttachment() const { return __backgroundAttachment; }
   void setBackgroundAttachment(const char *v) { __backgroundAttachment = v; }
-  [[js::name("backgroundClip")]] std::string __backgroundClip;
   std::string backgroundClip() const { return __backgroundClip; }
   void setBackgroundClip(const char *v) { __backgroundClip = v; }
-  [[js::name("backgroundColor")]] std::string __backgroundColor;
   std::string backgroundColor() const { return __backgroundColor; }
   void setBackgroundColor(const char *v) { __backgroundColor = v; }
-  [[js::name("backgroundImage")]] std::string __backgroundImage;
   std::string backgroundImage() const { return __backgroundImage; }
   void setBackgroundImage(const char *v) { __backgroundImage = v; }
-  [[js::name("backgroundOrigin")]] std::string __backgroundOrigin;
   std::string backgroundOrigin() const { return __backgroundOrigin; }
   void setBackgroundOrigin(const char *v) { __backgroundOrigin = v; }
-  [[js::name("backgroundPosition")]] std::string __backgroundPosition;
   std::string backgroundPosition() const { return __backgroundPosition; }
   void setBackgroundPosition(const char *v) { __backgroundPosition = v; }
-  [[js::name("backgroundRepeat")]] std::string __backgroundRepeat;
   std::string backgroundRepeat() const { return __backgroundRepeat; }
   void setBackgroundRepeat(const char *v) { __backgroundRepeat = v; }
-  [[js::name("backgroundSize")]] std::string __backgroundSize;
   std::string backgroundSize() const { return __backgroundSize; }
   void setBackgroundSize(const char *v) { __backgroundSize = v; }
-  [[js::name("border")]] std::string __border;
   std::string border() const { return __border; }
   void setBorder(const char *v) { __border = v; }
-  [[js::name("borderBottom")]] std::string __borderBottom;
   std::string borderBottom() const { return __borderBottom; }
   void setBorderBottom(const char *v) { __borderBottom = v; }
-  [[js::name("borderBottomColor")]] std::string __borderBottomColor;
   std::string borderBottomColor() const { return __borderBottomColor; }
   void setBorderBottomColor(const char *v) { __borderBottomColor = v; }
-  [[js::name("borderBottomLeftRadius")]] std::string __borderBottomLeftRadius;
   std::string borderBottomLeftRadius() const { return __borderBottomLeftRadius; }
   void setBorderBottomLeftRadius(const char *v) { __borderBottomLeftRadius = v; }
-  [[js::name("borderBottomRightRadius")]] std::string __borderBottomRightRadius;
   std::string borderBottomRightRadius() const { return __borderBottomRightRadius; }
   void setBorderBottomRightRadius(const char *v) { __borderBottomRightRadius = v; }
-  [[js::name("borderBottomStyle")]] std::string __borderBottomStyle;
   std::string borderBottomStyle() const { return __borderBottomStyle; }
   void setBorderBottomStyle(const char *v) { __borderBottomStyle = v; }
-  [[js::name("borderBottomWidth")]] std::string __borderBottomWidth;
   std::string borderBottomWidth() const { return __borderBottomWidth; }
   void setBorderBottomWidth(const char *v) { __borderBottomWidth = v; }
-  [[js::name("borderCollapse")]] std::string __borderCollapse;
   std::string borderCollapse() const { return __borderCollapse; }
   void setBorderCollapse(const char *v) { __borderCollapse = v; }
-  [[js::name("borderColor")]] std::string __borderColor;
   std::string borderColor() const { return __borderColor; }
   void setBorderColor(const char *v) { __borderColor = v; }
-  [[js::name("borderImage")]] std::string __borderImage;
   std::string borderImage() const { return __borderImage; }
   void setBorderImage(const char *v) { __borderImage = v; }
-  [[js::name("borderImageOutset")]] std::string __borderImageOutset;
   std::string borderImageOutset() const { return __borderImageOutset; }
   void setBorderImageOutset(const char *v) { __borderImageOutset = v; }
-  [[js::name("borderImageRepeat")]] std::string __borderImageRepeat;
   std::string borderImageRepeat() const { return __borderImageRepeat; }
   void setBorderImageRepeat(const char *v) { __borderImageRepeat = v; }
-  [[js::name("borderImageSlice")]] std::string __borderImageSlice;
   std::string borderImageSlice() const { return __borderImageSlice; }
   void setBorderImageSlice(const char *v) { __borderImageSlice = v; }
-  [[js::name("borderImageSource")]] std::string __borderImageSource;
   std::string borderImageSource() const { return __borderImageSource; }
   void setBorderImageSource(const char *v) { __borderImageSource = v; }
-  [[js::name("borderImageWidth")]] std::string __borderImageWidth;
   std::string borderImageWidth() const { return __borderImageWidth; }
   void setBorderImageWidth(const char *v) { __borderImageWidth = v; }
-  [[js::name("borderLeft")]] std::string __borderLeft;
   std::string borderLeft() const { return __borderLeft; }
   void setBorderLeft(const char *v) { __borderLeft = v; }
-  [[js::name("borderLeftColor")]] std::string __borderLeftColor;
   std::string borderLeftColor() const { return __borderLeftColor; }
   void setBorderLeftColor(const char *v) { __borderLeftColor = v; }
-  [[js::name("borderLeftStyle")]] std::string __borderLeftStyle;
   std::string borderLeftStyle() const { return __borderLeftStyle; }
   void setBorderLeftStyle(const char *v) { __borderLeftStyle = v; }
-  [[js::name("borderLeftWidth")]] std::string __borderLeftWidth;
   std::string borderLeftWidth() const { return __borderLeftWidth; }
   void setBorderLeftWidth(const char *v) { __borderLeftWidth = v; }
-  [[js::name("borderRadius")]] std::string __borderRadius;
   std::string borderRadius() const { return __borderRadius; }
   void setBorderRadius(const char *v) { __borderRadius = v; }
-  [[js::name("borderRight")]] std::string __borderRight;
   std::string borderRight() const { return __borderRight; }
   void setBorderRight(const char *v) { __borderRight = v; }
-  [[js::name("borderRightColor")]] std::string __borderRightColor;
   std::string borderRightColor() const { return __borderRightColor; }
   void setBorderRightColor(const char *v) { __borderRightColor = v; }
-  [[js::name("borderRightStyle")]] std::string __borderRightStyle;
   std::string borderRightStyle() const { return __borderRightStyle; }
   void setBorderRightStyle(const char *v) { __borderRightStyle = v; }
-  [[js::name("borderRightWidth")]] std::string __borderRightWidth;
   std::string borderRightWidth() const { return __borderRightWidth; }
   void setBorderRightWidth(const char *v) { __borderRightWidth = v; }
-  [[js::name("borderSpacing")]] std::string __borderSpacing;
   std::string borderSpacing() const { return __borderSpacing; }
   void setBorderSpacing(const char *v) { __borderSpacing = v; }
-  [[js::name("borderStyle")]] std::string __borderStyle;
   std::string borderStyle() const { return __borderStyle; }
   void setBorderStyle(const char *v) { __borderStyle = v; }
-  [[js::name("borderTop")]] std::string __borderTop;
   std::string borderTop() const { return __borderTop; }
   void setBorderTop(const char *v) { __borderTop = v; }
-  [[js::name("borderTopColor")]] std::string __borderTopColor;
   std::string borderTopColor() const { return __borderTopColor; }
   void setBorderTopColor(const char *v) { __borderTopColor = v; }
-  [[js::name("borderTopLeftRadius")]] std::string __borderTopLeftRadius;
   std::string borderTopLeftRadius() const { return __borderTopLeftRadius; }
   void setBorderTopLeftRadius(const char *v) { __borderTopLeftRadius = v; }
-  [[js::name("borderTopRightRadius")]] std::string __borderTopRightRadius;
   std::string borderTopRightRadius() const { return __borderTopRightRadius; }
   void setBorderTopRightRadius(const char *v) { __borderTopRightRadius = v; }
-  [[js::name("borderTopStyle")]] std::string __borderTopStyle;
   std::string borderTopStyle() const { return __borderTopStyle; }
   void setBorderTopStyle(const char *v) { __borderTopStyle = v; }
-  [[js::name("borderTopWidth")]] std::string __borderTopWidth;
   std::string borderTopWidth() const { return __borderTopWidth; }
   void setBorderTopWidth(const char *v) { __borderTopWidth = v; }
-  [[js::name("borderWidth")]] std::string __borderWidth;
   std::string borderWidth() const { return __borderWidth; }
   void setBorderWidth(const char *v) { __borderWidth = v; }
-  [[js::name("bottom")]] std::string __bottom;
   std::string bottom() const { return __bottom; }
   void setBottom(const char *v) { __bottom = v; }
-  [[js::name("boxShadow")]] std::string __boxShadow;
   std::string boxShadow() const { return __boxShadow; }
   void setBoxShadow(const char *v) { __boxShadow = v; }
-  [[js::name("boxSizing")]] std::string __boxSizing;
   std::string boxSizing() const { return __boxSizing; }
   void setBoxSizing(const char *v) { __boxSizing = v; }
-  [[js::name("breakAfter")]] std::string __breakAfter;
   std::string breakAfter() const { return __breakAfter; }
   void setBreakAfter(const char *v) { __breakAfter = v; }
-  [[js::name("breakBefore")]] std::string __breakBefore;
   std::string breakBefore() const { return __breakBefore; }
   void setBreakBefore(const char *v) { __breakBefore = v; }
-  [[js::name("breakInside")]] std::string __breakInside;
   std::string breakInside() const { return __breakInside; }
   void setBreakInside(const char *v) { __breakInside = v; }
-  [[js::name("captionSide")]] std::string __captionSide;
   std::string captionSide() const { return __captionSide; }
   void setCaptionSide(const char *v) { __captionSide = v; }
-  [[js::name("clear")]] std::string __clear;
   std::string clear() const { return __clear; }
   void setClear(const char *v) { __clear = v; }
-  [[js::name("clip")]] std::string __clip;
   std::string clip() const { return __clip; }
   void setClip(const char *v) { __clip = v; }
-  [[js::name("clipPath")]] std::string __clipPath;
   std::string clipPath() const { return __clipPath; }
   void setClipPath(const char *v) { __clipPath = v; }
-  [[js::name("clipRule")]] std::string __clipRule;
   std::string clipRule() const { return __clipRule; }
   void setClipRule(const char *v) { __clipRule = v; }
-  [[js::name("color")]] std::string __color;
   std::string color() const { return __color; }
   void setColor(const char *v) { __color = v; }
-  [[js::name("columnCount")]] std::string __columnCount;
   std::string columnCount() const { return __columnCount; }
   void setColumnCount(const char *v) { __columnCount = v; }
-  [[js::name("columnFill")]] std::string __columnFill;
   std::string columnFill() const { return __columnFill; }
   void setColumnFill(const char *v) { __columnFill = v; }
-  [[js::name("columnGap")]] std::string __columnGap;
   std::string columnGap() const { return __columnGap; }
   void setColumnGap(const char *v) { __columnGap = v; }
-  [[js::name("columnRule")]] std::string __columnRule;
   std::string columnRule() const { return __columnRule; }
   void setColumnRule(const char *v) { __columnRule = v; }
-  [[js::name("columnRuleColor")]] std::string __columnRuleColor;
   std::string columnRuleColor() const { return __columnRuleColor; }
   void setColumnRuleColor(const char *v) { __columnRuleColor = v; }
-  [[js::name("columnRuleStyle")]] std::string __columnRuleStyle;
   std::string columnRuleStyle() const { return __columnRuleStyle; }
   void setColumnRuleStyle(const char *v) { __columnRuleStyle = v; }
-  [[js::name("columnRuleWidth")]] std::string __columnRuleWidth;
   std::string columnRuleWidth() const { return __columnRuleWidth; }
   void setColumnRuleWidth(const char *v) { __columnRuleWidth = v; }
-  [[js::name("columns")]] std::string __columns;
   std::string columns() const { return __columns; }
   void setColumns(const char *v) { __columns = v; }
-  [[js::name("columnSpan")]] std::string __columnSpan;
   std::string columnSpan() const { return __columnSpan; }
   void setColumnSpan(const char *v) { __columnSpan = v; }
-  [[js::name("columnWidth")]] std::string __columnWidth;
   std::string columnWidth() const { return __columnWidth; }
   void setColumnWidth(const char *v) { __columnWidth = v; }
-  [[js::name("content")]] std::string __content;
   std::string content() const { return __content; }
   void setContent(const char *v) { __content = v; }
-  [[js::name("counterIncrement")]] std::string __counterIncrement;
   std::string counterIncrement() const { return __counterIncrement; }
   void setCounterIncrement(const char *v) { __counterIncrement = v; }
-  [[js::name("counterReset")]] std::string __counterReset;
   std::string counterReset() const { return __counterReset; }
   void setCounterReset(const char *v) { __counterReset = v; }
-  [[js::name("cssFloat")]] std::string __cssFloat;
   std::string cssFloat() const { return __cssFloat; }
   void setCssFloat(const char *v) { __cssFloat = v; }
-  [[js::name("cssText")]] std::string __cssText;
   std::string cssText() const { return __cssText; }
   void setCssText(const char *v) { __cssText = v; }
-  [[js::name("cursor")]] std::string __cursor;
   std::string cursor() const { return __cursor; }
   void setCursor(const char *v) { __cursor = v; }
-  [[js::name("direction")]] std::string __direction;
   std::string direction() const { return __direction; }
   void setDirection(const char *v) { __direction = v; }
-  [[js::name("display")]] std::string __display;
   std::string display() const { return __display; }
   void setDisplay(const char *v) { __display = v; }
-  [[js::name("dominantBaseline")]] std::string __dominantBaseline;
   std::string dominantBaseline() const { return __dominantBaseline; }
   void setDominantBaseline(const char *v) { __dominantBaseline = v; }
-  [[js::name("emptyCells")]] std::string __emptyCells;
   std::string emptyCells() const { return __emptyCells; }
   void setEmptyCells(const char *v) { __emptyCells = v; }
-  [[js::name("enableBackground")]] std::string __enableBackground;
   std::string enableBackground() const { return __enableBackground; }
   void setEnableBackground(const char *v) { __enableBackground = v; }
-  [[js::name("fill")]] std::string __fill;
   std::string fill() const { return __fill; }
   void setFill(const char *v) { __fill = v; }
-  [[js::name("fillOpacity")]] std::string __fillOpacity;
   std::string fillOpacity() const { return __fillOpacity; }
   void setFillOpacity(const char *v) { __fillOpacity = v; }
-  [[js::name("fillRule")]] std::string __fillRule;
   std::string fillRule() const { return __fillRule; }
   void setFillRule(const char *v) { __fillRule = v; }
-  [[js::name("filter")]] std::string __filter;
   std::string filter() const { return __filter; }
   void setFilter(const char *v) { __filter = v; }
-  [[js::name("flex")]] std::string __flex;
   std::string flex() const { return __flex; }
   void setFlex(const char *v) { __flex = v; }
-  [[js::name("flexBasis")]] std::string __flexBasis;
   std::string flexBasis() const { return __flexBasis; }
   void setFlexBasis(const char *v) { __flexBasis = v; }
-  [[js::name("flexDirection")]] std::string __flexDirection;
   std::string flexDirection() const { return __flexDirection; }
   void setFlexDirection(const char *v) { __flexDirection = v; }
-  [[js::name("flexFlow")]] std::string __flexFlow;
   std::string flexFlow() const { return __flexFlow; }
   void setFlexFlow(const char *v) { __flexFlow = v; }
-  [[js::name("flexGrow")]] std::string __flexGrow;
   std::string flexGrow() const { return __flexGrow; }
   void setFlexGrow(const char *v) { __flexGrow = v; }
-  [[js::name("flexShrink")]] std::string __flexShrink;
   std::string flexShrink() const { return __flexShrink; }
   void setFlexShrink(const char *v) { __flexShrink = v; }
-  [[js::name("flexWrap")]] std::string __flexWrap;
   std::string flexWrap() const { return __flexWrap; }
   void setFlexWrap(const char *v) { __flexWrap = v; }
-  [[js::name("floodColor")]] std::string __floodColor;
   std::string floodColor() const { return __floodColor; }
   void setFloodColor(const char *v) { __floodColor = v; }
-  [[js::name("floodOpacity")]] std::string __floodOpacity;
   std::string floodOpacity() const { return __floodOpacity; }
   void setFloodOpacity(const char *v) { __floodOpacity = v; }
-  [[js::name("font")]] std::string __font;
   std::string font() const { return __font; }
   void setFont(const char *v) { __font = v; }
-  [[js::name("fontFamily")]] std::string __fontFamily;
   std::string fontFamily() const { return __fontFamily; }
   void setFontFamily(const char *v) { __fontFamily = v; }
-  [[js::name("fontFeatureSettings")]] std::string __fontFeatureSettings;
   std::string fontFeatureSettings() const { return __fontFeatureSettings; }
   void setFontFeatureSettings(const char *v) { __fontFeatureSettings = v; }
-  [[js::name("fontSize")]] std::string __fontSize;
   std::string fontSize() const { return __fontSize; }
   void setFontSize(const char *v) { __fontSize = v; }
-  [[js::name("fontSizeAdjust")]] std::string __fontSizeAdjust;
   std::string fontSizeAdjust() const { return __fontSizeAdjust; }
   void setFontSizeAdjust(const char *v) { __fontSizeAdjust = v; }
-  [[js::name("fontStretch")]] std::string __fontStretch;
   std::string fontStretch() const { return __fontStretch; }
   void setFontStretch(const char *v) { __fontStretch = v; }
-  [[js::name("fontStyle")]] std::string __fontStyle;
   std::string fontStyle() const { return __fontStyle; }
   void setFontStyle(const char *v) { __fontStyle = v; }
-  [[js::name("fontVariant")]] std::string __fontVariant;
   std::string fontVariant() const { return __fontVariant; }
   void setFontVariant(const char *v) { __fontVariant = v; }
-  [[js::name("fontWeight")]] std::string __fontWeight;
   std::string fontWeight() const { return __fontWeight; }
   void setFontWeight(const char *v) { __fontWeight = v; }
-  [[js::name("glyphOrientationHorizontal")]] std::string __glyphOrientationHorizontal;
   std::string glyphOrientationHorizontal() const { return __glyphOrientationHorizontal; }
   void setGlyphOrientationHorizontal(const char *v) { __glyphOrientationHorizontal = v; }
-  [[js::name("glyphOrientationVertical")]] std::string __glyphOrientationVertical;
   std::string glyphOrientationVertical() const { return __glyphOrientationVertical; }
   void setGlyphOrientationVertical(const char *v) { __glyphOrientationVertical = v; }
-  [[js::name("height")]] std::string __height;
   std::string height() const { return __height; }
   void setHeight(const char *v) { __height = v; }
-  [[js::name("justifyContent")]] std::string __justifyContent;
   std::string justifyContent() const { return __justifyContent; }
   void setJustifyContent(const char *v) { __justifyContent = v; }
-  [[js::name("left")]] std::string __left;
   std::string left() const { return __left; }
   void setLeft(const char *v) { __left = v; }
-  [[js::name("letterSpacing")]] std::string __letterSpacing;
   std::string letterSpacing() const { return __letterSpacing; }
   void setLetterSpacing(const char *v) { __letterSpacing = v; }
-  [[js::name("lightingColor")]] std::string __lightingColor;
   std::string lightingColor() const { return __lightingColor; }
   void setLightingColor(const char *v) { __lightingColor = v; }
-  [[js::name("lineHeight")]] std::string __lineHeight;
   std::string lineHeight() const { return __lineHeight; }
   void setLineHeight(const char *v) { __lineHeight = v; }
-  [[js::name("listStyle")]] std::string __listStyle;
   std::string listStyle() const { return __listStyle; }
   void setListStyle(const char *v) { __listStyle = v; }
-  [[js::name("listStyleImage")]] std::string __listStyleImage;
   std::string listStyleImage() const { return __listStyleImage; }
   void setListStyleImage(const char *v) { __listStyleImage = v; }
-  [[js::name("listStylePosition")]] std::string __listStylePosition;
   std::string listStylePosition() const { return __listStylePosition; }
   void setListStylePosition(const char *v) { __listStylePosition = v; }
-  [[js::name("listStyleType")]] std::string __listStyleType;
   std::string listStyleType() const { return __listStyleType; }
   void setListStyleType(const char *v) { __listStyleType = v; }
-  [[js::name("margin")]] std::string __margin;
   std::string margin() const { return __margin; }
   void setMargin(const char *v) { __margin = v; }
-  [[js::name("marginBottom")]] std::string __marginBottom;
   std::string marginBottom() const { return __marginBottom; }
   void setMarginBottom(const char *v) { __marginBottom = v; }
-  [[js::name("marginLeft")]] std::string __marginLeft;
   std::string marginLeft() const { return __marginLeft; }
   void setMarginLeft(const char *v) { __marginLeft = v; }
-  [[js::name("marginRight")]] std::string __marginRight;
   std::string marginRight() const { return __marginRight; }
   void setMarginRight(const char *v) { __marginRight = v; }
-  [[js::name("marginTop")]] std::string __marginTop;
   std::string marginTop() const { return __marginTop; }
   void setMarginTop(const char *v) { __marginTop = v; }
-  [[js::name("marker")]] std::string __marker;
   std::string marker() const { return __marker; }
   void setMarker(const char *v) { __marker = v; }
-  [[js::name("markerEnd")]] std::string __markerEnd;
   std::string markerEnd() const { return __markerEnd; }
   void setMarkerEnd(const char *v) { __markerEnd = v; }
-  [[js::name("markerMid")]] std::string __markerMid;
   std::string markerMid() const { return __markerMid; }
   void setMarkerMid(const char *v) { __markerMid = v; }
-  [[js::name("markerStart")]] std::string __markerStart;
   std::string markerStart() const { return __markerStart; }
   void setMarkerStart(const char *v) { __markerStart = v; }
-  [[js::name("mask")]] std::string __mask;
   std::string mask() const { return __mask; }
   void setMask(const char *v) { __mask = v; }
-  [[js::name("maxHeight")]] std::string __maxHeight;
   std::string maxHeight() const { return __maxHeight; }
   void setMaxHeight(const char *v) { __maxHeight = v; }
-  [[js::name("maxWidth")]] std::string __maxWidth;
   std::string maxWidth() const { return __maxWidth; }
   void setMaxWidth(const char *v) { __maxWidth = v; }
-  [[js::name("minHeight")]] std::string __minHeight;
   std::string minHeight() const { return __minHeight; }
   void setMinHeight(const char *v) { __minHeight = v; }
-  [[js::name("minWidth")]] std::string __minWidth;
   std::string minWidth() const { return __minWidth; }
   void setMinWidth(const char *v) { __minWidth = v; }
-  [[js::name("opacity")]] std::string __opacity;
   std::string opacity() const { return __opacity; }
   void setOpacity(const char *v) { __opacity = v; }
-  [[js::name("order")]] std::string __order;
   std::string order() const { return __order; }
   void setOrder(const char *v) { __order = v; }
-  [[js::name("orphans")]] std::string __orphans;
   std::string orphans() const { return __orphans; }
   void setOrphans(const char *v) { __orphans = v; }
-  [[js::name("outline")]] std::string __outline;
   std::string outline() const { return __outline; }
   void setOutline(const char *v) { __outline = v; }
-  [[js::name("outlineColor")]] std::string __outlineColor;
   std::string outlineColor() const { return __outlineColor; }
   void setOutlineColor(const char *v) { __outlineColor = v; }
-  [[js::name("outlineStyle")]] std::string __outlineStyle;
   std::string outlineStyle() const { return __outlineStyle; }
   void setOutlineStyle(const char *v) { __outlineStyle = v; }
-  [[js::name("outlineWidth")]] std::string __outlineWidth;
   std::string outlineWidth() const { return __outlineWidth; }
   void setOutlineWidth(const char *v) { __outlineWidth = v; }
-  [[js::name("overflow")]] std::string __overflow;
   std::string overflow() const { return __overflow; }
   void setOverflow(const char *v) { __overflow = v; }
-  [[js::name("overflowX")]] std::string __overflowX;
   std::string overflowX() const { return __overflowX; }
   void setOverflowX(const char *v) { __overflowX = v; }
-  [[js::name("overflowY")]] std::string __overflowY;
   std::string overflowY() const { return __overflowY; }
   void setOverflowY(const char *v) { __overflowY = v; }
-  [[js::name("padding")]] std::string __padding;
   std::string padding() const { return __padding; }
   void setPadding(const char *v) { __padding = v; }
-  [[js::name("paddingBottom")]] std::string __paddingBottom;
   std::string paddingBottom() const { return __paddingBottom; }
   void setPaddingBottom(const char *v) { __paddingBottom = v; }
-  [[js::name("paddingLeft")]] std::string __paddingLeft;
   std::string paddingLeft() const { return __paddingLeft; }
   void setPaddingLeft(const char *v) { __paddingLeft = v; }
-  [[js::name("paddingRight")]] std::string __paddingRight;
   std::string paddingRight() const { return __paddingRight; }
   void setPaddingRight(const char *v) { __paddingRight = v; }
-  [[js::name("paddingTop")]] std::string __paddingTop;
   std::string paddingTop() const { return __paddingTop; }
   void setPaddingTop(const char *v) { __paddingTop = v; }
-  [[js::name("pageBreakAfter")]] std::string __pageBreakAfter;
   std::string pageBreakAfter() const { return __pageBreakAfter; }
   void setPageBreakAfter(const char *v) { __pageBreakAfter = v; }
-  [[js::name("pageBreakBefore")]] std::string __pageBreakBefore;
   std::string pageBreakBefore() const { return __pageBreakBefore; }
   void setPageBreakBefore(const char *v) { __pageBreakBefore = v; }
-  [[js::name("pageBreakInside")]] std::string __pageBreakInside;
   std::string pageBreakInside() const { return __pageBreakInside; }
   void setPageBreakInside(const char *v) { __pageBreakInside = v; }
-  [[js::name("perspective")]] std::string __perspective;
   std::string perspective() const { return __perspective; }
   void setPerspective(const char *v) { __perspective = v; }
-  [[js::name("perspectiveOrigin")]] std::string __perspectiveOrigin;
   std::string perspectiveOrigin() const { return __perspectiveOrigin; }
   void setPerspectiveOrigin(const char *v) { __perspectiveOrigin = v; }
-  [[js::name("pointerEvents")]] std::string __pointerEvents;
   std::string pointerEvents() const { return __pointerEvents; }
   void setPointerEvents(const char *v) { __pointerEvents = v; }
-  [[js::name("position")]] std::string __position;
   std::string position() const { return __position; }
   void setPosition(const char *v) { __position = v; }
-  [[js::name("quotes")]] std::string __quotes;
   std::string quotes() const { return __quotes; }
   void setQuotes(const char *v) { __quotes = v; }
-  [[js::name("right")]] std::string __right;
   std::string right() const { return __right; }
   void setRight(const char *v) { __right = v; }
-  [[js::name("rubyAlign")]] std::string __rubyAlign;
   std::string rubyAlign() const { return __rubyAlign; }
   void setRubyAlign(const char *v) { __rubyAlign = v; }
-  [[js::name("rubyOverhang")]] std::string __rubyOverhang;
   std::string rubyOverhang() const { return __rubyOverhang; }
   void setRubyOverhang(const char *v) { __rubyOverhang = v; }
-  [[js::name("rubyPosition")]] std::string __rubyPosition;
   std::string rubyPosition() const { return __rubyPosition; }
   void setRubyPosition(const char *v) { __rubyPosition = v; }
-  [[js::name("stopColor")]] std::string __stopColor;
   std::string stopColor() const { return __stopColor; }
   void setStopColor(const char *v) { __stopColor = v; }
-  [[js::name("stopOpacity")]] std::string __stopOpacity;
   std::string stopOpacity() const { return __stopOpacity; }
   void setStopOpacity(const char *v) { __stopOpacity = v; }
-  [[js::name("stroke")]] std::string __stroke;
   std::string stroke() const { return __stroke; }
   void setStroke(const char *v) { __stroke = v; }
-  [[js::name("strokeDasharray")]] std::string __strokeDasharray;
   std::string strokeDasharray() const { return __strokeDasharray; }
   void setStrokeDasharray(const char *v) { __strokeDasharray = v; }
-  [[js::name("strokeDashoffset")]] std::string __strokeDashoffset;
   std::string strokeDashoffset() const { return __strokeDashoffset; }
   void setStrokeDashoffset(const char *v) { __strokeDashoffset = v; }
-  [[js::name("strokeLinecap")]] std::string __strokeLinecap;
   std::string strokeLinecap() const { return __strokeLinecap; }
   void setStrokeLinecap(const char *v) { __strokeLinecap = v; }
-  [[js::name("strokeLinejoin")]] std::string __strokeLinejoin;
   std::string strokeLinejoin() const { return __strokeLinejoin; }
   void setStrokeLinejoin(const char *v) { __strokeLinejoin = v; }
-  [[js::name("strokeMiterlimit")]] std::string __strokeMiterlimit;
   std::string strokeMiterlimit() const { return __strokeMiterlimit; }
   void setStrokeMiterlimit(const char *v) { __strokeMiterlimit = v; }
-  [[js::name("strokeOpacity")]] std::string __strokeOpacity;
   std::string strokeOpacity() const { return __strokeOpacity; }
   void setStrokeOpacity(const char *v) { __strokeOpacity = v; }
-  [[js::name("strokeWidth")]] std::string __strokeWidth;
   std::string strokeWidth() const { return __strokeWidth; }
   void setStrokeWidth(const char *v) { __strokeWidth = v; }
-  [[js::name("tableLayout")]] std::string __tableLayout;
   std::string tableLayout() const { return __tableLayout; }
   void setTableLayout(const char *v) { __tableLayout = v; }
-  [[js::name("textAlign")]] std::string __textAlign;
   std::string textAlign() const { return __textAlign; }
   void setTextAlign(const char *v) { __textAlign = v; }
-  [[js::name("textAlignLast")]] std::string __textAlignLast;
   std::string textAlignLast() const { return __textAlignLast; }
   void setTextAlignLast(const char *v) { __textAlignLast = v; }
-  [[js::name("textAnchor")]] std::string __textAnchor;
   std::string textAnchor() const { return __textAnchor; }
   void setTextAnchor(const char *v) { __textAnchor = v; }
-  [[js::name("textDecoration")]] std::string __textDecoration;
   std::string textDecoration() const { return __textDecoration; }
   void setTextDecoration(const char *v) { __textDecoration = v; }
-  [[js::name("textIndent")]] std::string __textIndent;
   std::string textIndent() const { return __textIndent; }
   void setTextIndent(const char *v) { __textIndent = v; }
-  [[js::name("textJustify")]] std::string __textJustify;
   std::string textJustify() const { return __textJustify; }
   void setTextJustify(const char *v) { __textJustify = v; }
-  [[js::name("textOverflow")]] std::string __textOverflow;
   std::string textOverflow() const { return __textOverflow; }
   void setTextOverflow(const char *v) { __textOverflow = v; }
-  [[js::name("textShadow")]] std::string __textShadow;
   std::string textShadow() const { return __textShadow; }
   void setTextShadow(const char *v) { __textShadow = v; }
-  [[js::name("textTransform")]] std::string __textTransform;
   std::string textTransform() const { return __textTransform; }
   void setTextTransform(const char *v) { __textTransform = v; }
-  [[js::name("textUnderlinePosition")]] std::string __textUnderlinePosition;
   std::string textUnderlinePosition() const { return __textUnderlinePosition; }
   void setTextUnderlinePosition(const char *v) { __textUnderlinePosition = v; }
-  [[js::name("top")]] std::string __top;
   std::string top() const { return __top; }
   void setTop(const char *v) { __top = v; }
-  [[js::name("touchAction")]] std::string __touchAction;
   std::string touchAction() const { return __touchAction; }
   void setTouchAction(const char *v) { __touchAction = v; }
-  [[js::name("transform")]] std::string __transform;
   std::string transform() const { return __transform; }
   void setTransform(const char *v) { __transform = v; }
-  [[js::name("transformOrigin")]] std::string __transformOrigin;
   std::string transformOrigin() const { return __transformOrigin; }
   void setTransformOrigin(const char *v) { __transformOrigin = v; }
-  [[js::name("transformStyle")]] std::string __transformStyle;
   std::string transformStyle() const { return __transformStyle; }
   void setTransformStyle(const char *v) { __transformStyle = v; }
-  [[js::name("transition")]] std::string __transition;
   std::string transition() const { return __transition; }
   void setTransition(const char *v) { __transition = v; }
-  [[js::name("transitionDelay")]] std::string __transitionDelay;
   std::string transitionDelay() const { return __transitionDelay; }
   void setTransitionDelay(const char *v) { __transitionDelay = v; }
-  [[js::name("transitionDuration")]] std::string __transitionDuration;
   std::string transitionDuration() const { return __transitionDuration; }
   void setTransitionDuration(const char *v) { __transitionDuration = v; }
-  [[js::name("transitionProperty")]] std::string __transitionProperty;
   std::string transitionProperty() const { return __transitionProperty; }
   void setTransitionProperty(const char *v) { __transitionProperty = v; }
-  [[js::name("transitionTimingFunction")]] std::string __transitionTimingFunction;
   std::string transitionTimingFunction() const { return __transitionTimingFunction; }
   void setTransitionTimingFunction(const char *v) { __transitionTimingFunction = v; }
-  [[js::name("unicodeBidi")]] std::string __unicodeBidi;
   std::string unicodeBidi() const { return __unicodeBidi; }
   void setUnicodeBidi(const char *v) { __unicodeBidi = v; }
-  [[js::name("verticalAlign")]] std::string __verticalAlign;
   std::string verticalAlign() const { return __verticalAlign; }
   void setVerticalAlign(const char *v) { __verticalAlign = v; }
-  [[js::name("visibility")]] std::string __visibility;
   std::string visibility() const { return __visibility; }
   void setVisibility(const char *v) { __visibility = v; }
-  [[js::name("whiteSpace")]] std::string __whiteSpace;
   std::string whiteSpace() const { return __whiteSpace; }
   void setWhiteSpace(const char *v) { __whiteSpace = v; }
-  [[js::name("widows")]] std::string __widows;
   std::string widows() const { return __widows; }
   void setWidows(const char *v) { __widows = v; }
-  [[js::name("width")]] std::string __width;
   std::string width() const { return __width; }
   void setWidth(const char *v) { __width = v; }
-  [[js::name("wordBreak")]] std::string __wordBreak;
   std::string wordBreak() const { return __wordBreak; }
   void setWordBreak(const char *v) { __wordBreak = v; }
-  [[js::name("wordSpacing")]] std::string __wordSpacing;
   std::string wordSpacing() const { return __wordSpacing; }
   void setWordSpacing(const char *v) { __wordSpacing = v; }
-  [[js::name("wordWrap")]] std::string __wordWrap;
   std::string wordWrap() const { return __wordWrap; }
   void setWordWrap(const char *v) { __wordWrap = v; }
-  [[js::name("writingMode")]] std::string __writingMode;
   std::string writingMode() const { return __writingMode; }
   void setWritingMode(const char *v) { __writingMode = v; }
-  [[js::name("zIndex")]] std::string __zIndex;
   std::string zIndex() const { return __zIndex; }
   void setZIndex(const char *v) { __zIndex = v; }
-  [[js::name("zoom")]] std::string __zoom;
   std::string zoom() const { return __zoom; }
   void setZoom(const char *v) { __zoom = v; }
-  [[js::name("length")]] double __length;
   int length() const { return (int)__length; }
-  [[js::name("parentRule")]] CSSRule *__parentRule;
   inline CSSRule *parentRule() const;
   std::string item(int index) const;
   std::string getPropertyValue(const char *name) const;
@@ -660,11 +660,11 @@ class CSSStyleDeclaration : public js::reference {
 };
 
 class MediaList : public js::reference {
- public:
   [[js::name("mediaText")]] std::string __mediaText;
+  [[js::name("length")]] double __length;
+ public:
   std::string mediaText() const { return __mediaText; }
   void setMediaText(const char *v) { __mediaText = v; }
-  [[js::name("length")]] double __length;
   int length() const { return (int)__length; }
   std::string item(int index) const;
   void appendMedium(const char *medium);
@@ -672,29 +672,29 @@ class MediaList : public js::reference {
 };
 
 class StyleSheet : public js::reference {
- public:
   [[js::name("type")]] std::string __type;
-  std::string type() const { return __type; }
   [[js::name("href")]] std::string __href;
-  std::string href() const { return __href; }
   [[js::name("title")]] std::string __title;
-  std::string title() const { return __title; }
-  [[js::name("ownerNode")]] Node *__ownerNode;
-  inline Node *ownerNode() const;
-  [[js::name("parentStyleSheet")]] StyleSheet *__parentStyleSheet;
-  inline StyleSheet *parentStyleSheet() const;
-  [[js::name("media")]] MediaList *__media;
-  inline MediaList *media() const;
   [[js::name("disabled")]] bool __disabled;
+  [[js::name("ownerNode")]] Node *__ownerNode;
+  [[js::name("parentStyleSheet")]] StyleSheet *__parentStyleSheet;
+  [[js::name("media")]] MediaList *__media;
+ public:
+  std::string type() const { return __type; }
+  std::string href() const { return __href; }
+  std::string title() const { return __title; }
+  inline Node *ownerNode() const;
+  inline StyleSheet *parentStyleSheet() const;
+  inline MediaList *media() const;
   bool disabled() const { return __disabled; }
   void setDisabled(bool v) { __disabled = v; }
 };
 
 class CSSStyleSheet : public StyleSheet {
- public:
   [[js::name("cssRules")]] js::array<CSSRule *> __cssRules;
-  inline js::array<CSSRule *> cssRules() const;
   [[js::name("ownerRule")]] CSSRule *__ownerRule;
+ public:
+  inline js::array<CSSRule *> cssRules() const;
   inline CSSRule *ownerRule() const;
   int insertRule(const char *rule, int index = 0);
   void deleteRule(int index);
@@ -704,68 +704,68 @@ class CSSStyleSheet : public StyleSheet {
 };
 
 class CSSRule : public js::reference {
- public:
   [[js::name("cssText")]] std::string __cssText;
+  [[js::name("type")]] double __type;
+  [[js::name("parentRule")]] CSSRule *__parentRule;
+  [[js::name("parentStyleSheet")]] CSSStyleSheet *__parentStyleSheet;
+ public:
   std::string cssText() const { return __cssText; }
   void setCssText(const char *v) { __cssText = v; }
-  [[js::name("type")]] double __type;
   int type() const { return (int)__type; }
-  [[js::name("parentRule")]] CSSRule *__parentRule;
   inline CSSRule *parentRule() const;
-  [[js::name("parentStyleSheet")]] CSSStyleSheet *__parentStyleSheet;
   inline CSSStyleSheet *parentStyleSheet() const;
 };
 
 class CSSStyleRule : public CSSRule {
- public:
   [[js::name("selectorText")]] std::string __selectorText;
+  [[js::name("style")]] CSSStyleDeclaration *__style;
+ public:
   std::string selectorText() const { return __selectorText; }
   void setSelectorText(const char *v) { __selectorText = v; }
-  [[js::name("style")]] CSSStyleDeclaration *__style;
   inline CSSStyleDeclaration *style() const;
 };
 
 class CSSImportRule : public CSSRule {
- public:
   [[js::name("href")]] std::string __href;
-  std::string href() const { return __href; }
   [[js::name("media")]] MediaList *__media;
-  inline MediaList *media() const;
   [[js::name("styleSheet")]] CSSStyleSheet *__styleSheet;
+ public:
+  std::string href() const { return __href; }
+  inline MediaList *media() const;
   inline CSSStyleSheet *styleSheet() const;
 };
 
 class CSSMediaRule : public CSSRule {
- public:
   [[js::name("media")]] MediaList *__media;
-  inline MediaList *media() const;
   [[js::name("cssRules")]] js::array<CSSRule *> __cssRules;
+ public:
+  inline MediaList *media() const;
   inline js::array<CSSRule *> cssRules() const;
   int insertRule(const char *rule, int index);
   void deleteRule(int index);
 };
 
 class CSSFontFaceRule : public CSSRule {
- public:
   [[js::name("style")]] CSSStyleDeclaration *__style;
+ public:
   inline CSSStyleDeclaration *style() const;
 };
 
 class CSSPageRule : public CSSRule {
- public:
   [[js::name("selectorText")]] std::string __selectorText;
+  [[js::name("style")]] CSSStyleDeclaration *__style;
+ public:
   std::string selectorText() const { return __selectorText; }
   void setSelectorText(const char *v) { __selectorText = v; }
-  [[js::name("style")]] CSSStyleDeclaration *__style;
   inline CSSStyleDeclaration *style() const;
 };
 
 class CSSKeyframesRule : public CSSRule {
- public:
   [[js::name("name")]] std::string __name;
+  [[js::name("cssRules")]] js::array<CSSRule *> __cssRules;
+ public:
   std::string name() const { return __name; }
   void setName(const char *v) { __name = v; }
-  [[js::name("cssRules")]] js::array<CSSRule *> __cssRules;
   inline js::array<CSSRule *> cssRules() const;
   void appendRule(const char *rule);
   void deleteRule(const char *select);
@@ -773,19 +773,19 @@ class CSSKeyframesRule : public CSSRule {
 };
 
 class CSSKeyframeRule : public CSSRule {
- public:
   [[js::name("keyText")]] std::string __keyText;
+  [[js::name("style")]] CSSStyleDeclaration *__style;
+ public:
   std::string keyText() const { return __keyText; }
   void setKeyText(const char *v) { __keyText = v; }
-  [[js::name("style")]] CSSStyleDeclaration *__style;
   inline CSSStyleDeclaration *style() const;
 };
 
 class CSSNamespaceRule : public CSSRule {
- public:
   [[js::name("namespaceURI")]] std::string __namespaceURI;
-  std::string namespaceURI() const { return __namespaceURI; }
   [[js::name("prefix")]] std::string __prefix;
+ public:
+  std::string namespaceURI() const { return __namespaceURI; }
   std::string prefix() const { return __prefix; }
 };
 

@@ -8,13 +8,13 @@ extern "JS" {
 namespace [[js::requires("node", 24), js::module("wasi")]] wasi {
 
 class WASI {
+  [[js::name("wasiImport")]] js::object __wasiImport;
  public:
   explicit WASI(const js::object &options);
   int start(const js::value &instance);
   void initialize(const js::value &instance);
   void finalizeBindings(const js::value &instance);
   js::object getImportObject();
-  [[js::name("wasiImport")]] js::object __wasiImport;
   js::object wasiImport() const { return __wasiImport; }
 };
 

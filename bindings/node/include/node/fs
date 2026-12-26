@@ -11,14 +11,6 @@ namespace [[js::requires("node", 24), js::module("fs")]] fs {
 
 // --- classes ---------------------------------------------------------------------------------------------------
 class Stats {
- public:
-  bool isFile() const;
-  bool isDirectory() const;
-  bool isBlockDevice() const;
-  bool isCharacterDevice() const;
-  bool isSymbolicLink() const;
-  bool isFIFO() const;
-  bool isSocket() const;
   [[js::name("dev")]] double __dev;
   [[js::name("ino")]] double __ino;
   [[js::name("mode")]] int __mode;
@@ -29,29 +21,36 @@ class Stats {
   [[js::name("size")]] double __size;
   [[js::name("blksize")]] double __blksize;
   [[js::name("blocks")]] double __blocks;
-  double dev() const { return __dev; }
-  double ino() const { return __ino; }
-  int mode() const { return __mode; }
-  int nLink() const { return __nlink; }
-  int uid() const { return __uid; }
-  int gid() const { return __gid; }
-  double rDev() const { return __rdev; }
-  double size() const { return __size; }
-  double blkSize() const { return __blksize; }
-  double blocks() const { return __blocks; }
-  // Times in milliseconds since 1970.
   [[js::name("atimeMs")]] double __atimeMs;
   [[js::name("mtimeMs")]] double __mtimeMs;
   [[js::name("ctimeMs")]] double __ctimeMs;
   [[js::name("birthtimeMs")]] double __birthtimeMs;
-  double aTimeMs() const { return __atimeMs; }
-  double mTimeMs() const { return __mtimeMs; }
-  double cTimeMs() const { return __ctimeMs; }
+ public:
+  bool isFile() const;
+  bool isDirectory() const;
+  bool isBlockDevice() const;
+  bool isCharacterDevice() const;
+  bool isSymbolicLink() const;
+  bool isFIFO() const;
+  bool isSocket() const;
+  double dev() const { return __dev; }
+  double ino() const { return __ino; }
+  int mode() const { return __mode; }
+  int nlink() const { return __nlink; }
+  int uid() const { return __uid; }
+  int gid() const { return __gid; }
+  double rdev() const { return __rdev; }
+  double size() const { return __size; }
+  double blksize() const { return __blksize; }
+  double blocks() const { return __blocks; }
+  // Times in milliseconds since 1970.
+  double atimeMs() const { return __atimeMs; }
+  double mtimeMs() const { return __mtimeMs; }
+  double ctimeMs() const { return __ctimeMs; }
   double birthTimeMs() const { return __birthtimeMs; }
 };
 
 class StatFs {
- public:
   [[js::name("type")]] double __type;
   [[js::name("bsize")]] double __bsize;
   [[js::name("frsize")]] double __frsize;
@@ -60,21 +59,22 @@ class StatFs {
   [[js::name("bavail")]] double __bavail;
   [[js::name("files")]] double __files;
   [[js::name("ffree")]] double __ffree;
+ public:
   double type() const { return __type; }
-  double bSize() const { return __bsize; }
-  double frSize() const { return __frsize; }
+  double bsize() const { return __bsize; }
+  double frsize() const { return __frsize; }
   double blocks() const { return __blocks; }
-  double bFree() const { return __bfree; }
-  double bAvail() const { return __bavail; }
+  double bfree() const { return __bfree; }
+  double bavail() const { return __bavail; }
   double files() const { return __files; }
-  double fFree() const { return __ffree; }
+  double ffree() const { return __ffree; }
 };
 
 // An entry of a directory.
 class Dirent {
- public:
   [[js::name("name")]] std::string __name;
   [[js::name("parentPath")]] std::string __parentPath;
+ public:
   std::string name() const { return __name; }
   std::string parentPath() const { return __parentPath; }
   bool isFile() const;
@@ -88,8 +88,8 @@ class Dirent {
 
 // An open directory (`opendirSync`).
 class Dir {
- public:
   [[js::name("path")]] std::string __path;
+ public:
   std::string path() const { return __path; }
   // The next entry, null when there are no more.
   Dirent *readSync();
@@ -103,6 +103,9 @@ class Dir {
 };
 
 class ReadStream : public events::EventEmitter {
+  [[js::name("bytesRead")]] double __bytesRead;
+  [[js::name("path")]] std::string __path;
+  [[js::name("pending")]] bool __pending;
  public:
   // The next chunk, "" when none is available.
   std::string read();
@@ -112,15 +115,15 @@ class ReadStream : public events::EventEmitter {
   void pipe(const js::value &destination);
   void close();
   void destroy();
-  [[js::name("bytesRead")]] double __bytesRead;
-  [[js::name("path")]] std::string __path;
-  [[js::name("pending")]] bool __pending;
   double bytesRead() const { return __bytesRead; }
   std::string path() const { return __path; }
   bool pending() const { return __pending; }
 };
 
 class WriteStream : public events::EventEmitter {
+  [[js::name("bytesWritten")]] double __bytesWritten;
+  [[js::name("path")]] std::string __path;
+  [[js::name("pending")]] bool __pending;
  public:
   bool write(const std::string &text);
   bool write(const std::string &text, const js::function<void()> &done);
@@ -128,9 +131,6 @@ class WriteStream : public events::EventEmitter {
   void end(const std::string &text);
   void close();
   void destroy();
-  [[js::name("bytesWritten")]] double __bytesWritten;
-  [[js::name("path")]] std::string __path;
-  [[js::name("pending")]] bool __pending;
   double bytesWritten() const { return __bytesWritten; }
   std::string path() const { return __path; }
   bool pending() const { return __pending; }
@@ -140,6 +140,8 @@ typedef WriteStream FileWriteStream;
 
 // A fast writer of UTF-8 text; `options` gives `dest` (a path) or `fd`.
 class Utf8Stream : public events::EventEmitter {
+  [[js::name("fd")]] int __fd;
+  [[js::name("file")]] std::string __file;
  public:
   explicit Utf8Stream(const js::object &options);
   bool write(const std::string &text);
@@ -148,8 +150,6 @@ class Utf8Stream : public events::EventEmitter {
   void reopen(const std::string &file);
   void end();
   void destroy();
-  [[js::name("fd")]] int __fd;
-  [[js::name("file")]] std::string __file;
   int fd() const { return __fd; }
   std::string file() const { return __file; }
 };
@@ -339,8 +339,8 @@ namespace promises {
 
 // An open file (`promises::open`): take it from the promise as `static_cast<FileHandle>(value)`.
 class FileHandle : public events::EventEmitter {
- public:
   [[js::name("fd")]] int __fd;
+ public:
   int fd() const { return __fd; }
   js::promise<js::value> appendFile(const std::string &data);
   js::promise<js::value> chmod(int mode);

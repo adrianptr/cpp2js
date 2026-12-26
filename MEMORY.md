@@ -3054,3 +3054,12 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Layout** (agent): a package of its own (`bindings/dom`), so that `es5` does not depend on `es6`. The headers of
   `es5` moved from `dom/` to `dom5/`, which freed the name; those of `es6` are in `dom6/`.
 
+### D-149 — Binding names: abbreviations stay, fields are private
+
+- **Status**: Accepted (owner, 2026-12-26). Refines D-139.
+- **Names**: camelCase is for compound words (`pathName`, `homeDir`, `birthTimeMs`, `onClick`). Concatenated
+  abbreviations and system names keep their spelling: `bsize`, `ffree`, `nlink`, `rdev`, `atimeMs`, `netmask`,
+  `lineno`, `srclang`; single words too (`subtype`, `dataset`).
+- **Fields**: a `[[js::name]]` field with accessors is private (declared before `public:`), so only the accessors are
+  the interface.
+
