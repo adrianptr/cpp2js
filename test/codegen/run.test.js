@@ -366,6 +366,27 @@ test('[[js::module]] on a function or a variable binds it to the module itself (
     'int main() { return make(1) + more::twice(1) * 10 + count * 1000; }\n', globals), 7202);
 });
 
+test('the folders of the source files do not appear in the generated names', function () {
+  var files = {
+    '/home/someone/main.cpp': '#include <functional>\n#include "a/util.h"\n#include "b/util.h"\n' +
+      'int main() { return first() * 10 + second(); }\n',
+    '/home/someone/a/util.h': 'inline int first() { std::function<int()> f = []() { return 1; }; return f(); }\n',
+    '/home/someone/b/util.h': 'inline int second() { std::function<int()> f = []() { return 2; }; return f(); }\n'
+  };
+  var result = compile({ inputs: ['/home/someone/main.cpp'], embedStd: true, platform: 'node',
+    readFile: function (f) {
+      var text = files[f.replace(/\\/g, '/')];
+      return text === undefined ? require('fs').readFileSync(f, 'utf8') : text;
+    } });
+  var context = { process: {} };
+  assert.ok(result.success);
+  assert.ok(result.files[0].contents.indexOf('someone') < 0);
+  assert.ok(/lambda_at_util_h_1_/.test(result.files[0].contents));
+  require('vm').runInNewContext(result.files[0].contents, context);
+  // Two files of the same name keep their own lambdas.
+  assert.equal(context.process.exitCode, 12);
+});
+
 test('unused CommonJS modules are not required', function () {
   var globals = { require: function () { throw new Error('required'); } };
   assert.equal(runWith('extern "JS" { namespace [[js::module("x")]] m { int f(int a); } }\nint main() { return 3; }', globals), 3);

@@ -3119,3 +3119,10 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **Discarded**: calling `require` from a `__js__` fragment in the example only.
 - **Example** (owner): `bindings/node/examples/express`, tested with a stand-in module because the tests install
   nothing; tried once by hand with Express 5.2.1.
+
+### D-155 — No folder names in the generated names
+
+- **Status**: Accepted (owner, 2026-12-26).
+- **Rule**: a closure class is named after the file name, line and column of its lambda, without folders, so that a
+  bundle does not show the directories (and the user name) of the machine that compiled it. Files of the same name
+  get a number. Diagnostics keep the full path. `__FILE__`, `assert` and source maps keep the paths as given.

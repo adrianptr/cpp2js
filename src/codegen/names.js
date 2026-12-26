@@ -86,6 +86,33 @@ var BUILTIN_CODES = {
   'unsigned long long': 'ullong', 'long double': 'ldouble', 'std::nullptr_t': 'nullptr'
 };
 
+/** Short names of the positions of lambdas, by full position. Filled while one bundle is generated. */
+var lambdaPositions = {};
+var shortPositions = {};
+
+/**
+ * A closure class is named after the position of its lambda. Only the name of the file goes into the
+ * output: the folders are of the machine that compiles. Files of the same name in different folders
+ * are told apart by a number.
+ */
+function withoutFolders(name) {
+  return name.replace(/\(lambda at (.*?):(\d+:\d+)\)/g, function (all, file, position) {
+    var short, count;
+    if (!lambdaPositions[all]) {
+      short = file.replace(/^.*[\/\\]/, '') + ':' + position;
+      count = shortPositions[short] = (shortPositions[short] || 0) + 1;
+      lambdaPositions[all] = '(lambda at ' + short + (count > 1 ? ':' + count : '') + ')';
+    }
+    return lambdaPositions[all];
+  });
+}
+
+/** Forgets the positions of the previous bundle. */
+function resetPositions() {
+  lambdaPositions = {};
+  shortPositions = {};
+}
+
 /**
  * Encodes a type as part of an identifier: `const char *` ->
  * `const_char_ptr`, `geo::Vec &` -> `geo_Vec_ref`.
@@ -110,7 +137,7 @@ function encodeType(type) {
     case T.TypeKind.MEMBER_POINTER:
       return prefix + 'mp_' + encodeType(t.cls) + '_' + encodeType(t.pointee);
     default:
-      return prefix + sanitize(t.decl.qualifiedName || t.decl.name || 'anon');
+      return prefix + sanitize(withoutFolders(t.decl.qualifiedName || t.decl.name || 'anon'));
   }
 }
 
@@ -442,6 +469,7 @@ module.exports = {
   overrideRoot: overrideRoot,
   baseRecords: baseRecords,
   encodeType: encodeType,
+  resetPositions: resetPositions,
   signatureSuffix: signatureSuffix,
   canonical: canonical,
   RESERVED: RESERVED

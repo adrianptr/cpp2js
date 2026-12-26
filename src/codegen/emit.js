@@ -17,6 +17,7 @@ var renameLocals = require('./minify-names').renameLocals;
 var shaker = require('./shake');
 var coroutines = require('./coroutines');
 var threadsRuntime = require('./threads-runtime');
+var names = require('./names');
 
 /** Names declared at the top level of a statement (functions, classes, variables). */
 function declaredNames(stmt) {
@@ -373,6 +374,7 @@ function libraryProgram(body, std, options) {
 function generate(units, options, diagnostics) {
   var shared = {};
   helpers.setPlatform(options.platform);
+  names.resetPositions();
   var lowering;
   var exportStmts;
   // The first pass only discovers which variables have their address taken
