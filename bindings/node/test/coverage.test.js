@@ -52,9 +52,9 @@ var PROGRAM = '#include <node/path>\n#include <node/os>\n#include <node/process>
   '  std::string dir = "/a/b";\n' +
   '  p::ParsedPath f = p::parse("/x/y/z.tar.gz");\n' +
   '  std::string out = p::join(dir, "c", "..", "d") + " " + p::relative("/a/b/c", "/a/d") + " " + f.dir() + " " + f.name() + f.ext();\n' +
-  '  f.base(""); f.ext(".zip");\n' +
+  '  f.setBase(""); f.setExt(".zip");\n' +
   '  out += " " + p::format(f) + " " + p::win32().join("a", "b") + " " + p::posix().sep() + p::delimiter();\n' +
-  '  out += " " + os::type() + " " + os::endianness() + " " + std::to_string(os::loadavg().size()) + " " + os::userInfo().username() + " " + os::cpus()[0].model() + " " + std::to_string(os::cpus()[0].times().idle() > 0);\n' +
+  '  out += " " + os::type() + " " + os::endianness() + " " + std::to_string(os::loadAvg().size()) + " " + os::userInfo().userName() + " " + os::cpus()[0].model() + " " + std::to_string(os::cpus()[0].times().idle() > 0);\n' +
   '  out += " " + std::to_string((int)os::cpus().size() == os::cpuCount()) + " " + std::to_string(os::constants().get("signals").get("SIGINT").to_int());\n' +
   '  out += " " + std::to_string(os::interfaceNames().size()) + " " + std::to_string(os::networkInterfaces("none").size());\n' +
   '  node::process::write(out.c_str());\n' +

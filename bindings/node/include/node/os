@@ -37,7 +37,7 @@ class NetworkInterface : public js::reference {
   [[js::name("address")]] std::string __address;
   std::string address() const { return __address; }
   [[js::name("netmask")]] std::string __netmask;
-  std::string netmask() const { return __netmask; }
+  std::string netMask() const { return __netmask; }
   [[js::name("family")]] std::string __family;
   std::string family() const { return __family; }
   [[js::name("mac")]] std::string __mac;
@@ -51,9 +51,9 @@ class NetworkInterface : public js::reference {
 class UserInfo : public js::reference {
  public:
   [[js::name("username")]] std::string __username;
-  std::string username() const { return __username; }
+  std::string userName() const { return __username; }
   [[js::name("homedir")]] std::string __homedir;
-  std::string homedir() const { return __homedir; }
+  std::string homeDir() const { return __homedir; }
   [[js::name("uid")]] int __uid;
   int uid() const { return __uid; }
   [[js::name("gid")]] int __gid;
@@ -106,7 +106,7 @@ inline std::vector<CpuInfo> cpus() {
 }
 inline int cpuCount() { return __cpus().length(); }
 // The load averages of the last 1, 5 and 15 minutes (zeros on Windows).
-inline std::vector<double> loadavg() { return js::array<double>(__loadavg()).to_vector(); }
+inline std::vector<double> loadAvg() { return js::array<double>(__loadavg()).to_vector(); }
 // The names of the network interfaces, and the addresses of one of them.
 inline std::vector<std::string> interfaceNames() {
   return js::array<std::string>(js::object(__networkInterfaces()).keys()).to_vector();

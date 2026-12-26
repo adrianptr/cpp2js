@@ -68,8 +68,8 @@ class ChildProcess : public events::EventEmitter {
   // -1 while the child runs.
   int exitCode() const { return __exitCode.is_null() ? -1 : __exitCode.to_int(); }
   std::string signalCode() const { return __signalCode; }
-  std::string spawnfile() const { return __spawnfile; }
-  js::array<std::string> spawnargs() const { return __spawnargs; }
+  std::string spawnFile() const { return __spawnfile; }
+  js::array<std::string> spawnArgs() const { return __spawnargs; }
   // The pipes to the child: a writable stream and two readable ones (null when not piped).
   events::EventEmitter stdinStream() const { return __stdin; }
   events::EventEmitter stdoutStream() const { return __stdout; }

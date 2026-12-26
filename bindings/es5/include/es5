@@ -1,5 +1,5 @@
 // <es5> — the DOM of ES5 browsers, typed (D-025). Namespace dom::. Every class describes a JavaScript object
-// (D-138): a variable is a reference to it, and `x.name()` / `x.name(v)` read and write its properties.
+// (D-138): a variable is a reference to it, and `x.name()` / `x.setName(v)` read and write its properties.
 // Every class is a js::reference, with get, set, call, is_null, ... for what is not declared here;
 // an object converts to js::value by itself, and `static_cast<C>(value)` goes back.
 #pragma once
@@ -69,7 +69,7 @@ class Node : public EventTarget {
   std::string nodeName() const { return __nodeName; }
   [[js::name("textContent")]] std::string __textContent;
   std::string textContent() const { return __textContent; }
-  void textContent(const char * v) { __textContent = v; }
+  void setTextContent(const char * v) { __textContent = v; }
   [[js::name("parentNode")]] Node __parentNode;
   Node parentNode() const { return __parentNode; }
   [[js::name("firstChild")]] Node __firstChild;
@@ -105,13 +105,13 @@ class Element : public Node {
   std::string tagName() const { return __tagName; }
   [[js::name("id")]] std::string __id;
   std::string id() const { return __id; }
-  void id(const char * v) { __id = v; }
+  void setId(const char * v) { __id = v; }
   [[js::name("className")]] std::string __className;
   std::string className() const { return __className; }
-  void className(const char * v) { __className = v; }
+  void setClassName(const char * v) { __className = v; }
   [[js::name("innerHTML")]] std::string __innerHTML;
   std::string innerHTML() const { return __innerHTML; }
-  void innerHTML(const char * v) { __innerHTML = v; }
+  void setInnerHTML(const char * v) { __innerHTML = v; }
   std::string getAttribute(const char *name) const;
   void setAttribute(const char *name, const char *v);
   void removeAttribute(const char *name);
@@ -133,20 +133,20 @@ class Element : public Node {
   int offsetHeight() const { return (int)__offsetHeight; }
   [[js::name("scrollTop")]] double __scrollTop;
   int scrollTop() const { return (int)__scrollTop; }
-  void scrollTop(int v) { __scrollTop = v; }
+  void setScrollTop(int v) { __scrollTop = v; }
   void focus();
   void blur();
   void click();
   // Form controls (<input>, <textarea>, <select>).
   [[js::name("value")]] std::string __value;
   std::string value() const { return __value; }
-  void value(const char * v) { __value = v; }
+  void setValue(const char * v) { __value = v; }
   [[js::name("checked")]] bool __checked;
   bool checked() const { return __checked; }
-  void checked(bool v) { __checked = v; }
+  void setChecked(bool v) { __checked = v; }
   [[js::name("disabled")]] bool __disabled;
   bool disabled() const { return __disabled; }
-  void disabled(bool v) { __disabled = v; }
+  void setDisabled(bool v) { __disabled = v; }
 };
 
 class Document : public Node {
@@ -164,12 +164,12 @@ class Document : public Node {
   Element documentElement() const { return __documentElement; }
   [[js::name("title")]] std::string __title;
   std::string title() const { return __title; }
-  void title(const char * v) { __title = v; }
+  void setTitle(const char * v) { __title = v; }
   [[js::name("readyState")]] std::string __readyState;
   std::string readyState() const { return __readyState; }
   [[js::name("cookie")]] std::string __cookie;
   std::string cookie() const { return __cookie; }
-  void cookie(const char * v) { __cookie = v; }
+  void setCookie(const char * v) { __cookie = v; }
 };
 
 class Storage : public js::reference {
@@ -188,15 +188,15 @@ class Location : public js::reference {
  public:
   [[js::name("href")]] std::string __href;
   std::string href() const { return __href; }
-  void href(const char * v) { __href = v; }
+  void setHref(const char * v) { __href = v; }
   [[js::name("pathname")]] std::string __pathname;
-  std::string pathname() const { return __pathname; }
+  std::string pathName() const { return __pathname; }
   [[js::name("search")]] std::string __search;
   std::string search() const { return __search; }
   [[js::name("hash")]] std::string __hash;
   std::string hash() const { return __hash; }
   [[js::name("hostname")]] std::string __hostname;
-  std::string hostname() const { return __hostname; }
+  std::string hostName() const { return __hostname; }
   void reload();
 };
 
@@ -218,11 +218,11 @@ class XMLHttpRequest : public EventTarget {
   std::string responseText() const { return __responseText; }
   std::string getResponseHeader(const char *name) const;
   [[js::name("onreadystatechange")]] Callback __onreadystatechange;
-  void onreadystatechange(const Callback &f) { __onreadystatechange = f; }
+  void setOnReadyStateChange(const Callback &f) { __onreadystatechange = f; }
   [[js::name("onload")]] Callback __onload;
-  void onload(const Callback &f) { __onload = f; }
+  void setOnLoad(const Callback &f) { __onload = f; }
   [[js::name("onerror")]] Callback __onerror;
-  void onerror(const Callback &f) { __onerror = f; }
+  void setOnError(const Callback &f) { __onerror = f; }
 };
 
 class Console : public js::reference {

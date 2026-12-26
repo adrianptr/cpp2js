@@ -2918,10 +2918,14 @@ a compile error. Workers may later be offered as a message-passing binding.
 ### D-139 — Bindings expose methods, never data members
 
 - **Status**: Accepted (owner, 2026-12-26). Applies to every binding, existing and future.
-- **Rule**: a property is read with `x.name()` and written with `x.name(v)`. A result with a fixed shape (a JSON
+- **Rule**: a property is read with `x.name()` and written with `x.setName(v)` (owner, 2026-12-26; an earlier
+  `x.name(v)` for writing is superseded). Names of several words are in camelCase (`pathName`, `hostName`,
+  `homeDir`, `birthTimeMs`, `onReadyStateChange`); only accessors are renamed, functions and methods keep the
+  names of JavaScript (`os::homedir()`, `getElementById`), as do acronyms (`pid`, `href`). **Discarded**: renaming
+  every compound name (the documentation of Node.js and of the DOM would no longer apply). A result with a fixed shape (a JSON
   object) is a class with such methods, not a struct nor a `js::value`. Dictionaries with free keys (`env`,
   `parseEnv`, `querystring::parse`) stay `js::object`.
 - **Shape**: a class of `extern "JS"` over the object itself; `ParsedPath` and `CpuUsage`, which are also arguments,
   are C++ classes with private fields, getters and setters. Supersedes the plain structs of D-135 and the member
-  properties of `url` and `util`; `Report::setX(v)` became `x(v)`.
+  properties of `url` and `util`; `Report` keeps `setX(v)`.
 

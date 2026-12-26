@@ -17,7 +17,8 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 `<node/querystring>`, `<node/url>` and `<node/util>` bind every public name of their module (checked by `test/coverage.test.js`). The other
 modules are partial; they are completed one at a time.
 
-- Objects have no data members: `x.name()` reads a property and `x.name(v)` writes it (`u.pathname("/z")`). `delete` is a C++
+- Objects have no data members: `x.pathName()` reads a property and `x.setPathName(v)` writes
+  it, in camelCase; functions and methods keep the names of Node.js (`os::homedir()`). `delete` is a C++
   keyword: `URLSearchParams` and `MIMEParams` call it `remove`. A missing value is an empty string.
 - `path::parse()` returns a `ParsedPath`; `path::posix()` and `path::win32()` give the two flavours.
 - `os::cpus()`, `os::networkInterfaces(name)` and `os::userInfo()` return objects; `os::constants()` is a `js::value`.

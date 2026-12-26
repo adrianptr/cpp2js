@@ -130,10 +130,10 @@ class MIMEType : public js::reference {
   explicit MIMEType(const std::string &input);
   [[js::name("type")]] std::string __type;
   std::string type() const { return __type; }
-  void type(const std::string &v) { __type = v; }
+  void setType(const std::string &v) { __type = v; }
   [[js::name("subtype")]] std::string __subtype;
-  std::string subtype() const { return __subtype; }
-  void subtype(const std::string &v) { __subtype = v; }
+  std::string subType() const { return __subtype; }
+  void setSubType(const std::string &v) { __subtype = v; }
   [[js::name("essence")]] std::string __essence;
   std::string essence() const { return __essence; }
   [[js::name("params")]] MIMEParams __params;

@@ -11,7 +11,7 @@ var PROGRAM = '#include <es5>\n' +
   '  dom::Document doc = dom::document();\n' +
   '  dom::Element b = doc.getElementById("btn");\n' +
   '  dom::Element p = doc.createElement("p");\n' +
-  '  p.innerHTML("hi"); p.style().setProperty("color", "red");\n' +
+  '  p.setInnerHTML("hi"); p.style().setProperty("color", "red");\n' +
   '  doc.body().appendChild(p);\n' +
   '  b.addEventListener("click", [](dom::Event e) { clicks += e.clientX(); dom::console().log("clicked", e.type()); });\n' +
   '  dom::window().setTimeout([]() { dom::console().log("timer", clicks); }, 10);\n' +
@@ -59,7 +59,7 @@ var OBJECTS = '#include <es5>\n' +
   'int main() {\n' +
   '  dom::XMLHttpRequest x;\n' +
   '  x.open("GET", "/a");\n' +
-  '  x.onload([x]() { dom::console().log(x.status(), x.responseText()); });\n' +
+  '  x.setOnLoad([x]() { dom::console().log(x.status(), x.responseText()); });\n' +
   '  x.send();\n' +
   '  dom::Storage s = dom::window().localStorage();\n' +
   '  s.setItem("k", "v");\n' +
@@ -69,7 +69,7 @@ var OBJECTS = '#include <es5>\n' +
   '  dom::Element same = static_cast<dom::Element>(any);\n' +
   '  dom::Node node = same;\n' +
   '  dom::console().log(dom::Element(any).id(), node.parentNode().is_null(), e.get("extra").to_int(), e.equals(node));\n' +
-  '  e.scrollTop(e.scrollTop() + 1);\n' +
+  '  e.setScrollTop(e.scrollTop() + 1);\n' +
   '  dom::EventHandler h = [](dom::Event ev) { dom::console().log(ev.clientX(), ev.target().nodeName()); };\n' +
   '  e.addEventListener("click", h);\n' +
   '  e.removeEventListener("click", h);\n' +

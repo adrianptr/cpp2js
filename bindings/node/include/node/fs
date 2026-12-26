@@ -32,22 +32,22 @@ class Stats {
   double dev() const { return __dev; }
   double ino() const { return __ino; }
   int mode() const { return __mode; }
-  int nlink() const { return __nlink; }
+  int nLink() const { return __nlink; }
   int uid() const { return __uid; }
   int gid() const { return __gid; }
-  double rdev() const { return __rdev; }
+  double rDev() const { return __rdev; }
   double size() const { return __size; }
-  double blksize() const { return __blksize; }
+  double blkSize() const { return __blksize; }
   double blocks() const { return __blocks; }
   // Times in milliseconds since 1970.
   [[js::name("atimeMs")]] double __atimeMs;
   [[js::name("mtimeMs")]] double __mtimeMs;
   [[js::name("ctimeMs")]] double __ctimeMs;
   [[js::name("birthtimeMs")]] double __birthtimeMs;
-  double atimeMs() const { return __atimeMs; }
-  double mtimeMs() const { return __mtimeMs; }
-  double ctimeMs() const { return __ctimeMs; }
-  double birthtimeMs() const { return __birthtimeMs; }
+  double aTimeMs() const { return __atimeMs; }
+  double mTimeMs() const { return __mtimeMs; }
+  double cTimeMs() const { return __ctimeMs; }
+  double birthTimeMs() const { return __birthtimeMs; }
 };
 
 class StatFs {
@@ -61,13 +61,13 @@ class StatFs {
   [[js::name("files")]] double __files;
   [[js::name("ffree")]] double __ffree;
   double type() const { return __type; }
-  double bsize() const { return __bsize; }
-  double frsize() const { return __frsize; }
+  double bSize() const { return __bsize; }
+  double frSize() const { return __frsize; }
   double blocks() const { return __blocks; }
-  double bfree() const { return __bfree; }
-  double bavail() const { return __bavail; }
+  double bFree() const { return __bfree; }
+  double bAvail() const { return __bavail; }
   double files() const { return __files; }
-  double ffree() const { return __ffree; }
+  double fFree() const { return __ffree; }
 };
 
 // An entry of a directory.

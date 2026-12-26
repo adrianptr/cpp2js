@@ -11,15 +11,15 @@ class ParsedPath {
 
  public:
   std::string root() const { return __root; }
-  void root(const std::string &v) { __root = v; }
+  void setRoot(const std::string &v) { __root = v; }
   std::string dir() const { return __dir; }
-  void dir(const std::string &v) { __dir = v; }
+  void setDir(const std::string &v) { __dir = v; }
   std::string base() const { return __base; }
-  void base(const std::string &v) { __base = v; }
+  void setBase(const std::string &v) { __base = v; }
   std::string ext() const { return __ext; }
-  void ext(const std::string &v) { __ext = v; }
+  void setExt(const std::string &v) { __ext = v; }
   std::string name() const { return __name; }
-  void name(const std::string &v) { __name = v; }
+  void setName(const std::string &v) { __name = v; }
 
   void *__tojs() const {
     js::value o = js::value::object();
