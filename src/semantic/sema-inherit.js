@@ -442,9 +442,9 @@ Sema.prototype.checkNotAbstract = function (type, range, what) {
  *
  * @returns {?Object} CtorInitializer, or null if `name` is not a base.
  */
-Sema.prototype.baseInitializer = function (ctor, name, args, style, range) {
+Sema.prototype.baseInitializer = function (ctor, name, args, style, range, type) {
   var record = ctor.parent;
-  var info = this.classifyName(name);
+  var info = type ? { kind: 'type', type: type.unqualified || type } : this.classifyName(name);
   var bases = record.bases || [];
   var base = null;
   var i;

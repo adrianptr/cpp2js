@@ -19,7 +19,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 2   | Infrastructure (CLI, diagnostics, tests)| In progress  | 7 / 8    |
 | 3   | Preprocessor                            | Done         | 9 / 9    |
 | 4   | Lexer                                   | Done         | 7 / 7    |
-| 5   | Parser and AST                          | In progress  | 13 / 14  |
+| 5   | Parser and AST                          | Done         | 14 / 14  |
 | 6   | Semantic analysis                       | Done         | 14 / 14  |
 | 7   | Lowering and code generation            | In progress  | 27 / 28  |
 | 8   | Printer, minifier, source maps          | Done         | 8 / 8    |
@@ -27,7 +27,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` to do
 | 10  | Runtime, standard library, JS bindings  | In progress  | 19 / 25  |
 | 11  | Quality, documentation, release         | In progress  | 10 / 15   |
 
-**Overall: 144 / 158 items done.**
+**Overall: 145 / 158 items done.**
 
 ---
 
@@ -123,7 +123,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] Syntax error recovery and diagnostics (D-069).
 - [x] `__js__` statements/expressions in the AST (D-026, D-058).
 - [x] `extern "JS"` blocks and `[[js::module("...")]]` attributes on namespaces (D-031).
-- [ ] A base named by a template-id in a member initializer (`: Box<int>(v)`) does not parse (found with D-141).
+- [x] A base named by a template-id in a member initializer (`: Box<int>(v)`) (found with D-141).
 
 ## Phase 6 — Semantic analysis
 

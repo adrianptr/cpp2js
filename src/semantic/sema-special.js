@@ -417,7 +417,7 @@ Sema.prototype._assignDeleted = function (fields) {
  *
  * @returns {?Object} CtorInitializer.
  */
-Sema.prototype.actOnMemberInitializer = function (ctor, name, args, style, range) {
+Sema.prototype.actOnMemberInitializer = function (ctor, name, args, style, range, type) {
   var record = ctor.parent;
   var found = record.scope.lookupLocal(name);
   var field = null;
@@ -425,11 +425,11 @@ Sema.prototype.actOnMemberInitializer = function (ctor, name, args, style, range
   var i;
   var diag;
   var node;
-  node = this.baseInitializer(ctor, name, args, style, range);
+  node = this.baseInitializer(ctor, name, args, style, range, type);
   if (node) {
     return node;
   }
-  if (name === record.name) {
+  if (type ? type.decl === record : name === record.name) {
     // Delegating constructor (C++11 12.6.2/6).
     if (ctor.ctorInits.length) {
       this.error('an initializer for a delegating constructor must appear alone', range);

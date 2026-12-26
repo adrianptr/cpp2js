@@ -430,6 +430,26 @@ Parser.prototype._parseConstructorMember = function (record) {
   this.expectSemi('at end of declaration list');
 };
 
+/** Skips `<...>`, the template arguments of a base named in a ctor-initializer. */
+Parser.prototype._skipTemplateArguments = function () {
+  var depth = 0;
+  do {
+    if (this.isPunct('(')) {
+      this.next();
+      this._skipBalanced();
+      continue;
+    }
+    if (this.isPunct('<')) {
+      depth++;
+    } else if (this.isPunct('>')) {
+      depth--;
+    } else if (this.isPunct('>>')) {
+      depth -= 2;
+    }
+    this.next();
+  } while (depth > 0 && this.peek().kind !== TokenKind.EOF);
+};
+
 /**
  * Skips an optional ctor-initializer and the function body (both are
  * parsed later, when the class is complete).
@@ -437,8 +457,12 @@ Parser.prototype._parseConstructorMember = function (record) {
 Parser.prototype._skipFunctionBody = function () {
   if (this.acceptPunct(':')) {
     for (;;) {
-      while (this.peek().kind === TokenKind.IDENTIFIER || this.isPunct('::')) {
-        this.next();
+      while (this.peek().kind === TokenKind.IDENTIFIER || this.isPunct('::') || this.isPunct('<')) {
+        if (this.isPunct('<')) {
+          this._skipTemplateArguments();
+        } else {
+          this.next();
+        }
       }
       if (this.isPunct('(')) {
         this.next();
@@ -459,6 +483,17 @@ Parser.prototype._skipFunctionBody = function () {
   this._skipBraces();
 };
 
+/** Whether the name of the mem-initializer at the current position has template arguments. */
+Parser.prototype._initializerIsTemplateId = function () {
+  var i;
+  for (i = 1; this.peek(i).kind !== TokenKind.EOF && !this.isPunct('(', i) && !this.isPunct('{', i); i++) {
+    if (this.isPunct('<', i)) {
+      return true;
+    }
+  }
+  return false;
+};
+
 /**
  * `: mem-initializer, ...` of a constructor definition, parsed in the
  * scope of the constructor's parameters (C++11 12.6.2).
@@ -469,6 +504,7 @@ Parser.prototype.parseMemberInitializers = function (ctor) {
   var open;
   var args;
   var style;
+  var type;
   if (ctor.methodKind !== 'constructor') {
     this.diagnostics.error('only constructors take base initializers', this.rangeOf(colon));
   }
@@ -477,11 +513,17 @@ Parser.prototype.parseMemberInitializers = function (ctor) {
     if (nameTok.kind !== TokenKind.IDENTIFIER) {
       this.fail('expected class member or base class name');
     }
-    this.next();
-    // A qualified base class (`ns::Base(x)`): the last name identifies the base.
-    while (this.isPunct('::') && this.peek(1).kind === TokenKind.IDENTIFIER) {
+    type = null;
+    if (this._initializerIsTemplateId()) {
+      // A base named with template arguments (`: Box<int>(v)`) is read as a type.
+      type = this.sema.typeFromSpecifiers(this.parseDeclSpecifiers());
+    } else {
       this.next();
-      nameTok = this.next();
+      // A qualified base class (`ns::Base(x)`): the last name identifies the base.
+      while (this.isPunct('::') && this.peek(1).kind === TokenKind.IDENTIFIER) {
+        this.next();
+        nameTok = this.next();
+      }
     }
     if (this.isPunct('{')) {
       args = this.parseBracedInitList().inits;
@@ -494,7 +536,7 @@ Parser.prototype.parseMemberInitializers = function (ctor) {
     }
     if (ctor.methodKind === 'constructor' && args.indexOf(null) === -1) {
       this.sema.actOnMemberInitializer(ctor, nameTok.value, args, style,
-        this.rangeFrom(nameTok));
+        this.rangeFrom(nameTok), type);
     }
     if (!this.acceptPunct(',')) {
       break;

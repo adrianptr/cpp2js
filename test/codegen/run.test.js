@@ -1804,3 +1804,23 @@ test('extern "JS": a C++ class extends a JavaScript class (D-141)', function () 
     assert.ok(lines.indexOf(line) >= 0, 'line ' + line + ' is rejected');
   });
 });
+
+test('bases named by a template-id in a member initializer', function () {
+  var program = '#include <cstdio>\n#include <vector>\n' +
+    'namespace ns { template<class T> struct B { T v; B(T x) : v(x) {} }; }\n' +
+    'struct D : ns::B<int>, ns::B<char> { D() : ns::B<int>(1), ns::B<char>(\'c\') {} };\n' +
+    'template<class T> struct E : ns::B<T> { E(T x) : ns::B<T>(x) {} };\n' +
+    'template<class T> struct W : ns::B<std::vector<std::vector<T>>> {\n' +
+    '  W() : ns::B<std::vector<std::vector<T>>>{std::vector<std::vector<T>>(2)} {} };\n' +
+    'template<class T> struct M : ns::B<T> { M(); };\n' +
+    'template<class T> M<T>::M() : ns::B<T>(T(7)) {}\n' +
+    'int main() {\n  D d; E<int> e(5); W<int> w; M<int> m;\n' +
+    '  printf("%d %c %d %d %d\\n", d.ns::B<int>::v, d.ns::B<char>::v, e.v, (int)w.v.size(), m.v);\n' +
+    '  return 0;\n}\n';
+  ['es5', 'es6'].forEach(function (target) {
+    var written = '';
+    require('../support/bindings').run(program, { target: target, platform: 'node' },
+      { process: { exitCode: undefined, stdout: { write: function (t) { written += t; } } } });
+    assert.equal(written, '1 c 5 2 7\n');
+  });
+});
