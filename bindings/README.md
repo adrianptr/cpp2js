@@ -54,7 +54,8 @@ used without it today only because they ship with the compiler.
 ```
 <name>/
   include/<headers>      what `#include <...>` finds (e.g. include/es5, include/node/fs)
-  test/*.test.js         tests; they use only test/support/bindings.js of cpp2js
+  test/*.test.js         tests; they use only test/support/ of cpp2js
+  examples/<example>/    the C++ files of an example and a README that says how to build and run it
   README.md              scope, requirements (target, platform) and limits
 ```
 

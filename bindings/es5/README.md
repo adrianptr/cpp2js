@@ -27,3 +27,7 @@ declare. A pointer converts to `js::value` by itself; `static_cast<es5::Element 
 `hasAttribute` to tell the difference.
 
 Needs `--platform browser` or `mixed` (any target). See `bindings/README.md` for the package rules.
+
+## Examples
+
+[examples/](examples/README.md) holds programs ready to build and run.

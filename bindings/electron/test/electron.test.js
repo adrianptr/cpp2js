@@ -57,6 +57,8 @@ test('<electron/renderer> sends and invokes over IPC (D-118)', function () {
   var sent = [];
   var electron = { ipcRenderer: { send: function (c, d) { sent.push(c + ':' + (d.a !== undefined ? d.a : d)); },
     invoke: function () { return sync(7); } } };
+  // A sandboxed preload script can load `electron` only: a module nothing uses is not required.
+  assert.ok(!/require\('events'\)/.test(support.build(RENDERER, { target: 'es6', platform: 'mixed' }).files[0].contents));
   support.run(RENDERER, { target: 'es6', platform: 'mixed' }, { require: function () { return electron; } });
   assert.deepEqual(sent, ['ping:1', 'got:7']);
 });

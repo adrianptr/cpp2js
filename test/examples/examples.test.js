@@ -105,6 +105,8 @@ fs.readdirSync(DIR).sort().forEach(function (file) {
     var shown = /--target es6/.test(command) ? 'es6' : 'es5';
     var embed = /--embed-std/.test(command);
     var updated = page;
+    // The examples of the compiler need no binding package: those have their own (D-153).
+    assert.ok(!/#include\s*<(es5|es6|dom|dom5\/|dom6\/|node\/|electron\/)/.test(find(list, 'C++')), 'uses a binding package');
     ['es5', 'es6'].forEach(function (target) {
       var files = build(name, find(list, 'C++'), target, embed);
       assert.equal(run(name, files, find(list, 'Input') || ''), find(list, 'Output'), target);

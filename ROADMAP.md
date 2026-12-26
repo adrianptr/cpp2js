@@ -252,7 +252,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
   WebRTC and media capture. Open: newer APIs outside this choice (WebGPU, WebXR, WebAssembly, device APIs).
 - [x] Complete Electron bindings (D-135): every module of Electron 45 (D-150).
 - [x] Fixed-shape results are classes with getters and setters (D-152).
-- [ ] Examples inside the binding packages (`bindings/<name>/examples`).
+- [x] Examples inside the binding packages, one folder each with its C++ files (D-153).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118).
 - [x] `-L <dir>` / `-l <name>`: external binding packages found like linker libraries; `bindings/README.md` explains the external future and the installation (D-119).
 - [x] Binding packages are self-contained under `bindings/<name>/` (include, test, README), movable to their own repositories; `--isystem` (D-118).
@@ -415,3 +415,4 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - **2026-12-26** — `<es6>`: WebGL, WebAudio, WebRTC and media capture (D-147).
 - **2026-12-26** — Electron bindings complete (D-150).
 - **2026-12-26** — Results with a fixed shape are classes in all the bindings (D-152).
+- **2026-12-26** — Examples in the binding packages, tried on Node.js 24, Electron 45 and Firefox (D-153).

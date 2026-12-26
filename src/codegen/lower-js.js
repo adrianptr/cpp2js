@@ -190,6 +190,7 @@ Lowering.prototype.useModule = function (ns) {
   stmt = J.varDecl('var', [{ name: name, init: J.call(J.id('require'), [J.literal(ns.jsModule)]) }]);
   // Loaded when the program starts, not at the top level of the output (D-137).
   stmt.startup = true;
+  stmt.moduleVariable = name;
   this.requires.push(stmt);
   return name;
 };

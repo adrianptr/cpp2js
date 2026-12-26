@@ -202,6 +202,23 @@ function assemble(statements, exportStmts, entry, rewrite, main, platform, runEx
 }
 
 /**
+ * Drops the `require` of the modules nothing names any more: only unused code did. A module that is
+ * loaded for nothing may not even exist where the program runs (a sandboxed preload script of Electron
+ * can load `electron` and nothing else).
+ */
+function usedModules(statements, exportStmts) {
+  var rest = statements.filter(function (s) { return !s.moduleVariable; });
+  var text;
+  if (rest.length === statements.length) {
+    return statements;
+  }
+  text = rest.concat(exportStmts).map(textOf).join('\n');
+  return statements.filter(function (s) {
+    return !s.moduleVariable || new RegExp('\\' + s.moduleVariable + '(?![\\w$])').test(text);
+  });
+}
+
+/**
  * The statements of the program after the unused standard library code was
  * dropped (D-102): the helpers it needs, the code and the entry point.
  */
@@ -237,6 +254,7 @@ function program(lowering, body, exportStmts, options) {
     }
   }
   result.commit();
+  result.body = usedModules(result.body, exportStmts);
   if (std) {
     if (coroutines.needsCoroutines(result.body)) {
       lowering.diagnostics.error('threads need the embedded standard library (--embed-std)');

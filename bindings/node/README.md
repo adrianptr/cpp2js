@@ -53,3 +53,7 @@ Every header binds every public name of its module (checked by `test/coverage.te
   Options are a `js::object`. `promises::open` is fulfilled with a value to take as `static_cast<fs::promises::FileHandle *>(value)`.
 - `child_process::spawnSync` returns a `SpawnResult` with the output and the status; the asynchronous functions return a
   `ChildProcess`.
+
+## Examples
+
+[examples/](examples/README.md) holds programs ready to build and run.

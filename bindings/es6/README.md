@@ -17,3 +17,7 @@ elements yet: `customElements()->define` takes a constructor written in JavaScri
 
 Needs `--target es6` and `--platform browser` or `mixed`. Depends on the `es5` package. Limits: JavaScript `Map`/`Set`,
 `Symbol` and typed arrays are not wrapped (use `js::value`). See `bindings/README.md`.
+
+## Examples
+
+[examples/](examples/README.md) holds programs ready to build and run.

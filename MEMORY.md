@@ -3098,3 +3098,14 @@ a compile error. Workers may later be offered as a message-passing binding.
 - **`js::object`** takes a pointer to a JavaScript class, so a result can be passed back as options.
   **Discarded**: an overload for each class in every function that takes options.
 - **Limit**: result classes of earlier work may have getters only.
+
+### D-153 — Examples of the binding packages
+
+- **Status**: Accepted (owner, 2026-12-26).
+- **Layout**: `bindings/<name>/examples/<example>/` holds the `.cpp` files, what is needed to run them and a README
+  with the commands, the generated JavaScript and the output; `examples/README.md` of the package is the index.
+  `test/support/examples.js` checks them. The pages of the root `examples/` use no binding package (checked).
+  **Discarded**: Markdown pages with the C++ inside (the owner wants the file to compile).
+- **Unused modules** (agent): a module nothing names after the unused code is dropped is not required any more.
+  Found by running the Electron example: a sandboxed preload script cannot load `events`, which the bundle
+  required without using it.

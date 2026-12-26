@@ -17,5 +17,12 @@ uses are included by all three.
 - Options are JavaScript objects (`js::object`); results with a fixed shape (`Rectangle`, `Display`) are classes.
 - The items of a touch bar are created with `electron::TouchBar::createButton(options)` and the like.
 
+- A sandboxed preload script (the default of Electron) can load `electron` only: in it, use no module of Node.js
+  and embed the standard library (`--embed-std`). See [examples/sum](examples/sum/README.md).
+
 A bundle that uses these headers needs Electron 45 or later. They depend on `<js>` and `<node/events>`. See
 `bindings/README.md`.
+
+## Examples
+
+[examples/](examples/README.md) holds programs ready to build and run.
