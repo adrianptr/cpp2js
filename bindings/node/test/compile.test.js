@@ -4,7 +4,7 @@ var path = require('path');
 var test = require('../../../test/harness').test;
 var support = require('../../../test/support/bindings');
 
-var HEADERS = ['path', 'os', 'events', 'process', 'fs', 'child_process', 'querystring', 'url', 'util', 'buffer', 'stream'];
+var HEADERS = ['path', 'os', 'events', 'process', 'fs', 'child_process', 'querystring', 'url', 'util', 'buffer', 'stream', 'net', 'http', 'https'];
 
 test('<node/...>: every function and method of every header compiles, es5 and es6', function () {
   support.checkDeclarations(HEADERS.map(function (name) {

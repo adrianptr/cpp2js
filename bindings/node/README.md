@@ -2,7 +2,7 @@
 
 One header per module, namespace `node::<module>`: `<node/fs>`, `<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`,
 `<node/child_process>`,
-`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`. Modules are loaded with `require` at run time (D-031). Functions return `std::string`,
+`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>`, `<node/https>`. Modules are loaded with `require` at run time (D-031). Functions return `std::string`,
 `js::array<std::string>`, objects or `js::value`; callbacks are `js::function`.
 
 The headers are `extern "JS"` declarations (D-138): the classes (`EventEmitter`, `Stats`, `ChildProcess`, ...) are the
@@ -14,7 +14,7 @@ Needs `--platform node` or `mixed` (any target). See `bindings/README.md`.
 ## Coverage
 
 `<node/path>`, `<node/os>`, `<node/events>`, `<node/process>`, `<node/fs>`, `<node/child_process>`,
-`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>` and `<node/stream>` bind every public name of their module (checked by `test/coverage.test.js`). The other
+`<node/querystring>`, `<node/url>`, `<node/util>`, `<node/buffer>`, `<node/stream>`, `<node/net>`, `<node/http>` and `<node/https>` bind every public name of their module (checked by `test/coverage.test.js`). The other
 modules are partial; they are completed one at a time.
 
 - Objects have no data members: `x.pathName()` reads a property and `x.setPathName(v)` writes
@@ -25,6 +25,8 @@ modules are partial; they are completed one at a time.
 - The options of the stream constructors give the functions that implement them (`write`, `transform`, ...). `Duplex`
   derives `Readable` only (go through `js::value` to pass it as a `Writable`). `stream::promises` and
   `stream::consumers` are `stream/promises` and `stream/consumers`.
+- `net::Server::address()` and `net::Socket::address()` give an `AddressInfo`. `headers()` is a `js::object`
+  (`req.headers().get("host")`). The `timeout` of an `http::Server` is written with `setTimeout`, as in Node.js.
 - `path::parse()` returns a `ParsedPath`; `path::posix()` and `path::win32()` give the two flavours.
 - `os::cpus()`, `os::networkInterfaces(name)` and `os::userInfo()` return objects; `os::constants()` is a `js::value`.
 - Event listeners take zero to three `js::value` parameters. To remove one later, keep it in a `js::function`.

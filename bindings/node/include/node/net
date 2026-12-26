@@ -1,0 +1,173 @@
+// <node/net> — the `net` module of Node.js, namespace node::net.
+#pragma once
+#include <node/stream>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("net")]] net {
+
+// Where a server or a socket is bound; empty when it is not.
+class AddressInfo : public js::reference {
+ public:
+  [[js::name("address")]] std::string __address;
+  std::string address() const { return __address; }
+  [[js::name("family")]] std::string __family;
+  std::string family() const { return __family; }
+  [[js::name("port")]] int __port;
+  int port() const { return __port; }
+};
+
+class SocketAddress : public js::reference {
+ public:
+  SocketAddress();
+  explicit SocketAddress(const js::object &options);
+  static bool isSocketAddress(const js::value &value);
+  // Undefined (`is_undefined()`) when the text is not an address.
+  static SocketAddress parse(const std::string &input);
+  [[js::name("address")]] std::string __address;
+  std::string address() const { return __address; }
+  [[js::name("family")]] std::string __family;
+  std::string family() const { return __family; }
+  [[js::name("port")]] int __port;
+  int port() const { return __port; }
+  [[js::name("flowlabel")]] int __flowlabel;
+  int flowLabel() const { return __flowlabel; }
+  js::value toJSON() const;
+};
+
+// Addresses, ranges and subnets to refuse.
+class BlockList : public js::reference {
+ public:
+  BlockList();
+  static bool isBlockList(const js::value &value);
+  void addAddress(const std::string &address);
+  void addAddress(const std::string &address, const std::string &type);
+  void addRange(const std::string &start, const std::string &end);
+  void addRange(const std::string &start, const std::string &end, const std::string &type);
+  void addSubnet(const std::string &net, int prefix);
+  void addSubnet(const std::string &net, int prefix, const std::string &type);
+  bool check(const std::string &address) const;
+  bool check(const std::string &address, const std::string &type) const;
+  js::value toJSON() const;
+  void fromJSON(const js::value &data);
+  [[js::name("rules")]] js::array<std::string> __rules;
+  js::array<std::string> rules() const { return __rules; }
+};
+
+// A TCP or pipe connection.
+class Socket : public stream::Duplex {
+ public:
+  Socket();
+  explicit Socket(const js::object &options);
+  Socket connect(int port);
+  Socket connect(int port, const std::string &host);
+  Socket connect(int port, const js::function<void()> &connected);
+  Socket connect(int port, const std::string &host, const js::function<void()> &connected);
+  // A Unix socket or a named pipe.
+  Socket connect(const std::string &path);
+  Socket connect(const std::string &path, const js::function<void()> &connected);
+  Socket connect(const js::object &options);
+  Socket connect(const js::object &options, const js::function<void()> &connected);
+  Socket setTimeout(int milliseconds);
+  Socket setTimeout(int milliseconds, const js::function<void()> &callback);
+  Socket setNoDelay(bool noDelay = true);
+  Socket setKeepAlive(bool enable, int initialDelay = 0);
+  void setTypeOfService(int type);
+  int getTypeOfService() const;
+  AddressInfo address() const;
+  void resetAndDestroy();
+  void destroySoon();
+  void ref();
+  void unref();
+  [[js::name("pending")]] bool __pending;
+  bool pending() const { return __pending; }
+  [[js::name("connecting")]] bool __connecting;
+  bool connecting() const { return __connecting; }
+  [[js::name("readyState")]] std::string __readyState;
+  std::string readyState() const { return __readyState; }
+  [[js::name("bufferSize")]] js::value __bufferSize;
+  int bufferSize() const { return __bufferSize.to_int(); }
+  [[js::name("timeout")]] js::value __timeout;
+  int timeout() const { return __timeout.to_int(); }
+  [[js::name("bytesRead")]] double __bytesRead;
+  double bytesRead() const { return __bytesRead; }
+  [[js::name("bytesWritten")]] double __bytesWritten;
+  double bytesWritten() const { return __bytesWritten; }
+  [[js::name("remoteAddress")]] std::string __remoteAddress;
+  std::string remoteAddress() const { return __remoteAddress; }
+  [[js::name("remoteFamily")]] std::string __remoteFamily;
+  std::string remoteFamily() const { return __remoteFamily; }
+  [[js::name("remotePort")]] js::value __remotePort;
+  int remotePort() const { return __remotePort.to_int(); }
+  [[js::name("localAddress")]] std::string __localAddress;
+  std::string localAddress() const { return __localAddress; }
+  [[js::name("localFamily")]] std::string __localFamily;
+  std::string localFamily() const { return __localFamily; }
+  [[js::name("localPort")]] js::value __localPort;
+  int localPort() const { return __localPort.to_int(); }
+};
+typedef Socket Stream;
+
+class Server : public events::EventEmitter {
+ public:
+  Server();
+  explicit Server(const js::object &options);
+  explicit Server(const js::function<void(Socket)> &connectionListener);
+  Server(const js::object &options, const js::function<void(Socket)> &connectionListener);
+  Server listen(int port);
+  Server listen(int port, const std::string &host);
+  Server listen(int port, const js::function<void()> &listening);
+  Server listen(int port, const std::string &host, const js::function<void()> &listening);
+  Server listen(const std::string &path);
+  Server listen(const std::string &path, const js::function<void()> &listening);
+  Server listen(const js::object &options);
+  Server listen(const js::object &options, const js::function<void()> &listening);
+  Server close();
+  // `callback(error)` when every connection has ended.
+  Server close(const js::function<void(js::value)> &callback);
+  AddressInfo address() const;
+  void getConnections(const js::function<void(js::value, int)> &callback) const;
+  Server ref();
+  Server unref();
+  [[js::name("listening")]] bool __listening;
+  bool listening() const { return __listening; }
+  [[js::name("maxConnections")]] js::value __maxConnections;
+  int maxConnections() const { return __maxConnections.to_int(); }
+  void setMaxConnections(int v) { __maxConnections = v; }
+};
+
+Server createServer();
+Server createServer(const js::object &options);
+Server createServer(const js::function<void(Socket)> &connectionListener);
+Server createServer(const js::object &options, const js::function<void(Socket)> &connectionListener);
+Socket connect(int port);
+Socket connect(int port, const std::string &host);
+Socket connect(int port, const js::function<void()> &connected);
+Socket connect(int port, const std::string &host, const js::function<void()> &connected);
+// A Unix socket or a named pipe.
+Socket connect(const std::string &path);
+Socket connect(const std::string &path, const js::function<void()> &connected);
+Socket connect(const js::object &options);
+Socket connect(const js::object &options, const js::function<void()> &connected);
+Socket createConnection(int port);
+Socket createConnection(int port, const std::string &host);
+Socket createConnection(int port, const js::function<void()> &connected);
+Socket createConnection(int port, const std::string &host, const js::function<void()> &connected);
+// A Unix socket or a named pipe.
+Socket createConnection(const std::string &path);
+Socket createConnection(const std::string &path, const js::function<void()> &connected);
+Socket createConnection(const js::object &options);
+Socket createConnection(const js::object &options, const js::function<void()> &connected);
+
+// 4, 6, or 0 when the text is not an IP address.
+int isIP(const std::string &input);
+bool isIPv4(const std::string &input);
+bool isIPv6(const std::string &input);
+bool getDefaultAutoSelectFamily();
+void setDefaultAutoSelectFamily(bool value);
+int getDefaultAutoSelectFamilyAttemptTimeout();
+void setDefaultAutoSelectFamilyAttemptTimeout(int milliseconds);
+
+}  // namespace net
+}  // extern "JS"
+}  // namespace node

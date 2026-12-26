@@ -1,0 +1,56 @@
+// <node/https> — the `https` module of Node.js, namespace node::https.
+#pragma once
+#include <node/http>
+
+namespace node {
+extern "JS" {
+namespace [[js::module("https")]] https {
+
+using http::ClientRequest;
+using http::IncomingMessage;
+using http::ServerResponse;
+
+class Agent : public http::Agent {
+ public:
+  Agent();
+  explicit Agent(const js::object &options);
+};
+
+// `options` gives the key and the certificate.
+class Server : public http::Server {
+ public:
+  explicit Server(const js::object &options);
+  Server(const js::object &options, const js::function<void(IncomingMessage, ServerResponse)> &requestListener);
+};
+
+Server createServer(const js::object &options);
+Server createServer(const js::object &options,
+    const js::function<void(IncomingMessage, ServerResponse)> &requestListener);
+ClientRequest request(const std::string &url);
+ClientRequest request(const std::string &url, const js::function<void(IncomingMessage)> &response);
+ClientRequest request(const url::URL &url);
+ClientRequest request(const url::URL &url, const js::function<void(IncomingMessage)> &response);
+ClientRequest request(const js::object &options);
+ClientRequest request(const js::object &options, const js::function<void(IncomingMessage)> &response);
+ClientRequest request(const std::string &url, const js::object &options, const js::function<void(IncomingMessage)> &response);
+ClientRequest request(const url::URL &url, const js::object &options, const js::function<void(IncomingMessage)> &response);
+ClientRequest get(const std::string &url);
+ClientRequest get(const std::string &url, const js::function<void(IncomingMessage)> &response);
+ClientRequest get(const url::URL &url);
+ClientRequest get(const url::URL &url, const js::function<void(IncomingMessage)> &response);
+ClientRequest get(const js::object &options);
+ClientRequest get(const js::object &options, const js::function<void(IncomingMessage)> &response);
+ClientRequest get(const std::string &url, const js::object &options, const js::function<void(IncomingMessage)> &response);
+ClientRequest get(const url::URL &url, const js::object &options, const js::function<void(IncomingMessage)> &response);
+
+[[js::name("globalAgent")]] extern Agent __globalAgent;
+
+}  // namespace https
+}  // extern "JS"
+
+namespace https {
+
+inline Agent globalAgent() { return __globalAgent; }
+
+}  // namespace https
+}  // namespace node
