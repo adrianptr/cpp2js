@@ -46,6 +46,8 @@ class CanvasRenderingContext2D;
 class Path2D;
 class ImageBitmap;
 class OffscreenCanvas;
+class WebGLRenderingContext;
+class WebGL2RenderingContext;
 class Animation;
 class Touch;
 class TouchEvent;
@@ -665,6 +667,9 @@ class HTMLCanvasElement : public es5::HTMLCanvasElement {
  public:
   js::value captureStream() const;
   js::value captureStream(double frameRate) const;
+  // The contexts of `<dom6/webgl>`.
+  [[js::name("getContext")]] WebGLRenderingContext *getWebGL(const char *type = "webgl");
+  [[js::name("getContext")]] WebGL2RenderingContext *getWebGL2(const char *type = "webgl2");
 };
 
 class CanvasRenderingContext2D : public es5::CanvasRenderingContext2D {

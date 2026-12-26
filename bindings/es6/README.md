@@ -7,6 +7,7 @@ newer browsers added (`es6::Element : es5::Element`); every other name of `es5` 
 | Header | Content |
 | ------ | ------- |
 | `<dom6/web>` | modern elements and documents, shadow DOM, fetch, `URL`, streams, observers, custom elements, clipboard, service workers, caches, notifications, crypto, permissions, touch, Web Animations, newer canvas |
+| `<dom6/webgl>` | WebGL 1 and 2 (`canvas->getWebGL()`, constants in `es6::gl`), typed arrays for buffers |
 
 A pointer of `es5` becomes one of `es6` with a cast: `static_cast<es6::HTMLElement *>(element)`. Since a class has one
 base, `es6::HTMLElement` is not an `es6::Element`: it has the same modern members. C++ classes cannot be custom

@@ -249,7 +249,7 @@ Developed together with Phase 6: the parser queries semantic analysis while pars
 - [x] DOM bindings of ES5 browsers (`<es5>`): the interfaces of IE11 (D-135, D-146). Open: WebGL.
 - [x] `<dom>`: `dom::` names `es5` or `es6` (D-148).
 - [ ] Complete DOM bindings of ES2015+ browsers (`<es6>`) (D-135, D-147): done the modern DOM and common APIs
-  (`<dom6/web>`); next WebGL, WebAudio, WebRTC and media capture.
+  (`<dom6/web>`), WebGL (`<dom6/webgl>`); next WebAudio, WebRTC and media capture.
 - [ ] Complete Electron bindings (D-135).
 - [x] Electron binding headers `<electron/main>`, `<electron/renderer>` (D-118). Open: `Menu`, `Tray`, `nativeTheme`, `contextBridge`.
 - [x] `-L <dir>` / `-l <name>`: external binding packages found like linker libraries; `bindings/README.md` explains the external future and the installation (D-119).

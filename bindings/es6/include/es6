@@ -6,3 +6,4 @@
 #endif
 #include <es5>
 #include <dom6/web>
+#include <dom6/webgl>

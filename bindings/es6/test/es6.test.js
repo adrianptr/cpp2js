@@ -64,6 +64,44 @@ test('<es6>: promises, fetch, URL, observers and touch; <es6> needs --target es6
 
 test('<es6>: every function and method of the header compiles', function () {
   support.checkDeclarations([
-    { file: path.join(__dirname, '../include/dom6/web'), include: 'es6', min: 300 }
+    { file: path.join(__dirname, '../include/dom6/web'), include: 'es6', min: 300 },
+    { file: path.join(__dirname, '../include/dom6/webgl'), include: 'es6', min: 200 }
   ], ['es6'], 'browser');
+});
+
+var WEBGL = '#include <es6>\n' +
+  'int main() {\n' +
+  '  es6::HTMLCanvasElement *canvas = static_cast<es6::HTMLCanvasElement *>(static_cast<es5::Element *>(es6::document()->getElementById("c")));\n' +
+  '  es6::WebGLRenderingContext *g = canvas->getWebGL();\n' +
+  '  es6::WebGLBuffer *buffer = g->createBuffer();\n' +
+  '  g->bindBuffer(es6::gl::ARRAY_BUFFER, buffer);\n' +
+  '  js::array<double> points;\n' +
+  '  points.push_back(1.5);\n' +
+  '  g->bufferData(es6::gl::ARRAY_BUFFER, new es6::Float32Array(points), es6::gl::STATIC_DRAW);\n' +
+  '  g->clearColor(0, 0, 0, 1);\n' +
+  '  g->clear(es6::gl::COLOR_BUFFER_BIT);\n' +
+  '  es6::WebGL2RenderingContext *two = canvas->getWebGL2();\n' +
+  '  two->drawArraysInstanced(es6::gl::TRIANGLES, 0, 3, 2);\n' +
+  '  two->bufferData(es6::gl::ARRAY_BUFFER, 16, es6::gl::STATIC_DRAW);\n' +
+  '  es6::console()->log(g->drawingBufferWidth());\n' +
+  '  return 0;\n' +
+  '}\n';
+
+test('<es6>: WebGL 1 and 2 (D-147)', function () {
+  var calls = [];
+  var buffer = {};
+  var record = function (name) {
+    return function () { calls.push(name + ' ' + Array.prototype.join.call(arguments, ',')); };
+  };
+  var one = { createBuffer: function () { return buffer; }, bindBuffer: record('bind'), bufferData: record('data'),
+    clearColor: record('color'), clear: record('clear'), drawingBufferWidth: 300 };
+  var two = { drawArraysInstanced: record('instanced'), bufferData: record('data2') };
+  support.run(WEBGL, { target: 'es6' }, {
+    Float32Array: Float32Array,
+    document: { getElementById: function () {
+      return { getContext: function (type) { return type === 'webgl2' ? two : one; } };
+    } },
+    console: { log: record('log') } });
+  assert.deepEqual(calls, ['bind 34962,[object Object]', 'data 34962,1.5,35044', 'color 0,0,0,1', 'clear 16384',
+    'instanced 4,0,3,2', 'data2 34962,16,35044', 'log 300']);
 });
